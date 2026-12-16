@@ -41,7 +41,7 @@ class Battle{
   constructor(c){
     this.c=c;this.r=new D.Rng('b:'+c.seed);this.ty=c.type;this.t=0;this.phase='deploy';this.units=[];this.proj=[];this.ev=[];this.zones=[];this.fires=[];this.id=1;this.sel=null;this.stance=['def','adv'];this.kills=[0,0];this.lostN=[0,0];this.spent=[0,0];this.out=null;this.tk=0;
     const P=s=>D.sum(c.sides[s].units.map(u=>D.UNIT[u.t].pw*u.h*(1+u.x/190)))*(1+.055*(c.sides[s].tech||0))*(c.sides[s].ready||1)*(.6+.4*(c.sides[s].mor??1));
-    this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made exactly as strong as they say */const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,c.p0||this.pw[0],this.pw[1],c.big,c.sides[0].res));
+    this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made exactly as strong as they say */const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,c.p0||this.pw[0],this.pw[1],c.big,c.sides[0].res));if(c.hq)this.hard=c.hq;
     this.supply=[0,0];this.inc=[5,5];this.cd={strike:8,smoke:5,rally:10};this.cd1={strike:28,rally:30};this.warn=[];this.buff=[0,0];
     this.ros=[0,1].map(s=>c.sides[s].units.map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,s:0,res:0})));
     this.resv=[c.sides[0].res||0,c.sides[1].res||0];
@@ -76,7 +76,7 @@ class Battle{
   init_conv(){this.supply=[430,0];this.trucks=6;this.arr=0;this.lostT=0;this.need=3;this.wv=this.waves(5);this.zone=(x,y)=>y>70&&y<H-14;this.tmax=260;const P=this.lanes[0];for(let i=0;i<6;i++){const u=this.mk('trk',0,P.pts[P.pts.length-1][0],H+10,{i:-1,x:0,h:1});u.lane=0;u.ls=-i*44;u.up=1;u.mode='truck'}}
   init_skir(){this.supply=[430,430];this.tix=[100,100];this.stance=['adv','adv'];const B=this.river&&this.bridges.length>2?this.bridges.slice().sort((a,b)=>a[0]-b[0]).slice(0,3).map(b=>[b[0],b[1]+b[2]/2-8]):null;this.posts=(B||[[112,415],[260,400],[408,415]]).map(([x,y])=>({x,y,v:0,o:-1}));this.fixPosts();this.zone=(x,y)=>y>540&&y<H-14;this.tmax=170}
   init_conq(){const b=this.c.big;this.supply=[560,260];this.inc=[6.5,4.5];this.posts=[[260+this.r.r(-70,70),572],[260+this.r.r(-90,90),345],[260,118]].map(([x,y])=>{if(this.river){const ry=this.river.reduce((b,p)=>Math.abs(p[0]-x)<Math.abs(b[0]-x)?p:b)[1];if(Math.abs(y-ry)<66)y=ry+(y>=ry?68:-68)}return{x,y,v:-1,o:1}});this.fixPosts();this.sec=0;this.left=b?250:225;this.zone=(x,y)=>y>660&&y<H-10;this.tmax=400;this.stance=['adv','def'];this.dug()}
-  init_field(){this.supply=[640,640];this.mor=[100,100];this.hq=[{x:260,y:782},{x:260,y:38}];for(const h of this.hq)this.set(h.x,h.y,0);this.zone=(x,y)=>y>520&&y<H-10;this.tmax=300;if(this.c.me!==0)this.stance=['adv','adv']}
+  init_field(){this.supply=[640,640];this.mor=[100,100];this.hq=[{x:260,y:782},{x:260,y:38}];for(const h of this.hq)this.set(h.x,h.y,0);this.zone=(x,y)=>y>520&&y<H-10;this.tmax=300;if(this.c.me!==0)this.stance=['adv','adv'];if(this.c.sup1){this.supply[1]*=this.c.sup1;this.inc[1]*=this.c.sup1}}
   fixPosts(){for(const p of this.posts){for(let dx=-20;dx<=20;dx+=20)for(let dy=-20;dy<=20;dy+=20){const z=this.cell(p.x+dx,p.y+dy);if(z===7||(z===3&&!this.river))this.set(p.x+dx,p.y+dy,0)}}}
   /* ---- units ---- */
   mk(t,s,x,y,u,f=1){const B=T[t],S=this.c.sides[s],q=(1+(u.x||0)/190)*(1+.055*(S.tech||0)),e={id:this.id++,t,s,x,y,px:x,py:y,a:s?Math.PI/2:-Math.PI/2,ta:s?Math.PI/2:-Math.PI/2,mx:B.hp*q*f,hp:B.hp*q*f*(u.h??1),sp:B.sp,rg:B.rg,dm:B.dm*q*f*C(.7+.3*(S.ready||1),.7,1.1),rt:B.rt,vs:B.vs,ar:B.ar,spl:B.spl||0,r:B.r*(f<1?.86:1),cd:this.r.f(),tg:null,mode:'hold',hold:0,up:[0,0],u:u.i??-1,rk:D.rank(u.x||0),x0:u.x||0,dd:0,k:B.k,ward:B.ward,feed:B.feed,spot:B.spot,heal:B.heal,mn:B.mn,arc:B.arc,sh:B.sh,wait:0,go:this.r.r(1,3),f,hit:0,fl:0,wk:this.r.f()*6};this.units.push(e);return e}
@@ -119,7 +119,7 @@ D.along=(P,s)=>{if(s<=0)return[P.pts[0][0],P.pts[0][1],Math.PI/2];let i=1;while(
 const M=Battle.prototype;
 /* ---- one fixed tick ---- */
 M.step=function(dt){
-  if(this.phase!=='fight')return;this.t+=dt;this.tk++;const U=this.units;
+  if(this.phase!=='fight')return;this.t+=dt;this.tk++;const U=this.units;if(this.tk%60===0&&this.t>8&&this.oops)this.oops();
   for(const k in this.cd)if(this.cd[k]>0)this.cd[k]=Math.max(0,this.cd[k]-dt);for(const k in this.cd1)this.cd1[k]-=dt;for(const w of this.warn){w.t-=dt;if(w.t<=0)this.ability('strike',w.x,w.y,1)}this.warn=this.warn.filter(w=>w.t>0);
   for(let s=0;s<2;s++){this.supply[s]+=this.inc[s]*dt;if(this.buff[s]>0)this.buff[s]-=dt}
   const rf=this.c.rein;if(rf)for(let s=0;s<2;s++){const q=rf[s];if(q&&!q.in&&this.t>=q.t){q.in=1;this.supply[s]+=s?130:110;if(s===0)for(const u of q.units)this.ros[0].push({i:u.i,t:u.t,x:u.x,h:u.h,s:0,res:0,re:1});else if(this.wv){for(const k of['inf','arm','inf','rec'])this.q.push([{i:-1,t:k,x:4,h:1},.4])}else this.resv[1]+=2;this.emit('relief',{s,nm:q.nm,n:q.units.length})}}

@@ -124,7 +124,7 @@ Object.assign(D.EV,{
   ['Share them with a neighbor','Half the cost, half the glory',(s,n)=>{n.ec.tre-=pct(n,.2);n.pride=C(n.pride+4,-80,80);const b=calm(s,n).sort((a,b)=>s.O(b.i,n.i)-s.O(a.i,n.i))[0];if(b){s.op(b.i,n.i,9);s.P(n.i,b.i).t*=.8}}],
   ['Let someone else pay','Sensible and dull',(s,n)=>{bl(n,'mid',2)}]]},
  council_:{w:(s,n)=>reg(s,n,x=>x.core!==n.i&&x.unr>.12).length?1.1:0,set:(s,n)=>({r:s.r.pick(reg(s,n,x=>x.core!==n.i&&x.unr>.12)).id}),t:(s,n,d)=>`${s.S.R[d.r].nm} asks for its own council`,x:()=>'They kept their language, their songs and a flag in every attic. Now they want a say over their schools and taxes.',o:[
-  ['Grant it','Calmer streets there, grumbling here',(s,n,d)=>{const x=s.S.R[d.r];x.unr*=.35;x.yr=(x.yr||0)+40;n.pride=C(n.pride-5,-80,80);n.parties.forEach(p=>{if(p.id==='nat')p.mom+=.12})}],
+  ['Grant it','Calmer streets there, grumbling here',(s,n,d)=>{const x=s.S.R[d.r];x.unr*=.35;x.yr=(x.yr||0)+40;x.ig=Math.min(1,(x.ig||0)+.3);n.pride=C(n.pride-5,-80,80);n.parties.forEach(p=>{if(p.id==='nat')p.mom+=.12})}],
   ['Send money and engineers','Costs money, buys time',(s,n,d)=>{n.ec.tre-=pct(n,.15);const x=s.S.R[d.r];x.inf=C(x.inf+.6,1,10);x.unr*=.7}],
   ['One country, one law','Pride now, trouble later',(s,n,d)=>{n.pride=C(n.pride+4,-80,80);const x=s.S.R[d.r];x.unr=C(x.unr+.18,0,1)}]]},
  list:{w:(s,n)=>n.camp&&s.S.me.office!=='strat'?1.4:0,t:()=>'A consultant offers you a list of undecided voters',x:()=>'Two million names, what they fear and when they are home. He will not say where it came from.',o:[

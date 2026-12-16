@@ -38,6 +38,7 @@ class Sim{
     const S=this.S;S.day++;
     if(this.armiesDay)this.armiesDay();
     if(S.day%30===0)this.month();
+    if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
   }
   month(){
     const S=this.S;S.mo=(S.mo||0)+1;
@@ -46,12 +47,12 @@ class Sim{
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.migrate();
     for(const n of this.live()){this.politics(n);this.research(n)}
-    this.dipMonth();this.warMonth();
+    this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
     for(const n of this.live())this.think(n);
     if(S.me)this.meMonth();
     if(S.day%120===0)this.council();
     this.shocks();
-    for(const n of S.N){const h=n.h;const put=(k,v)=>{h[k].push(+v.toFixed(2));if(h[k].length>144)h[k].shift()};
+    for(const n of S.N){const h=n.h;const put=(k,v)=>{(h[k]=h[k]||[]).push(+v.toFixed(k==='pc'?4:2));if(h[k].length>144)h[k].shift()};put('pc',n.ec.gdp/(n.ec.pl||this.pop(n.i)));
       put('gdp',n.ec.gdp);put('un',n.ec.un);put('inf',n.ec.inf);put('hap',n.hap);put('debt',n.ec.debt/Math.max(1,n.ec.gdp)*100);put('appr',n.appr);put('mil',this.pow(n.i));put('stab',n.stab)}
     if(S.day%360===0)this.newYear();
     this.exiles();this.mark();this.emit('month');
@@ -98,7 +99,7 @@ D.newGame=function(cfg){
       ec:{gdp:0,un:r.r(4,8),inf:r.r(1.6,4.5),rate:3,conf:.5,D:1,tre:0,debt:0,rev:0,exp:0,rb:{},xb:{},tfp:1,sf:1,sat:{f:1,n:1,m:1,g:1},st:{f:2,n:1.5},prod:{},need:{},imp:{},exv:{},bal:0,grow:0,shock:0,ban:0,print:0,risk:0,bub:0},
       edu:r.r(1.5,2.6)*Math.sqrt(rich),hea:r.r(1.5,2.5),hou:r.r(1.6,2.4),pol:r.r(1.3,2.2),corr:demo?r.r(.12,.35):r.r(.35,.6),safe:r.r(50,68),
       hap:52,stab:demo?r.r(56,72):r.r(48,62),appr:50,wear:0,pride:0,iss:{},mil:{bud:r.r(1.6,2.8),man:0,arms:r.r(4,10),plants:1,ready:.9},tech:{ind:r.i(0,1),soc:r.i(0,1),mil:r.i(0,1),sig:r.i(0,1),p:0,fo:'ind',lab:1},
-      intel:{},mem:[],mods:[],queue:[],h:{gdp:[],un:[],inf:[],hap:[],debt:[],appr:[],mil:[],stab:[]},rep:60,bills:[],scan:0,elog:[],cd:{},style:i};
+      intel:{},mem:[],mods:[],queue:[],h:{gdp:[],un:[],inf:[],hap:[],debt:[],appr:[],mil:[],stab:[],pc:[]},rep:60,bills:[],scan:0,elog:[],cd:{},style:i};
     S.N.push(N);
     own[i].forEach(k=>{const x=S.R[k];x.ctrl=x.core=i;x.nm=city(cul[i])});
   }
