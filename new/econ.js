@@ -3,7 +3,7 @@
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype,CK=['f','n','m','g'],VAL={f:2.5,n:3,m:3.4,g:6};
 D.VAL=VAL;
-M.weather=function(){const S=this.S;for(const r of S.R){r.wx+=(1-r.wx)*.16;if(r.wx>.985)r.wx=1;r.dev=Math.max(0,r.dev-.011-(r.inf>5?.003:0)-(this.atWar(r.owner)?-.005:0))}
+M.weather=function(){const S=this.S;for(const r of S.R){r.wx+=(1-r.wx)*.16;if(r.wx>.985)r.wx=1;r.dev=Math.max(0,r.dev-.011-(r.inf>5?.003:0)-(this.atWar(r.owner)?-.005:.003))}
   let p=0;for(const n of S.N)p+=n.pol*n.ec.gdp;p/=D.sum(S.N.map(n=>n.ec.gdp))||1;S.clim.heat=C(S.clim.heat+(p-1.75)*.0016+(S.clim.mood||0)*.004,-.6,1.6)};
 M.q=function(n,r){return(1-.75*r.dev)*(.74+.05*r.inf)*(1-.4*r.unr)*(1+.035*n.tech.ind)*(r.ctrl===r.owner?1:.4)};
 /* ---- the world market: who makes what, who sells to whom ---- */
@@ -32,7 +32,22 @@ M.market=function(dry){
   for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){if(!N[i].alive||!N[j].alive)continue;const a=Math.min(this.access(i,j),this.access(j,i)),v=.034*Math.sqrt(Math.max(0,N[i].ec.gdp)*Math.max(0,N[j].ec.gdp))*a*a;F[i][j]+=v;F[j][i]+=v}
   S.flow=F;
 };
-/* ---- one nation, one month ---- */
+/* ---- the state's books for one month. L gives a law's level, so the same sums price a law before it passes ---- */
+M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
+  const rb={'Income tax':tr*.4*G*(1-n.corr*.18)*(1-.9*Math.max(0,tr-.28)),'Corporate tax':cr*.26*G*C(.6+e.conf*.8,.5,1.2)*(1-1.2*Math.max(0,cr-.25)),'Sales and fees':.052*G,'Tariffs':tf*(e.I||0)/12};
+  const xb={};for(const k of['health','edu','housing','welfare','surv','green'])xb[k]=D.lvl(D.LAWS[k].cost,L(k))/100*G;
+  xb.welfare+=e.un*(.02+.035*L('welfare'))/100*G;xb.admin=(3.2+.34*(L('health')+L('edu')+L('housing')+L('welfare'))+D.lvl(D.LAWS.immig.cost,L('immig'))*.8+D.lvl(D.LAWS.fdi.cost,L('fdi'))+D.lvl(D.LAWS.emerg.cost,L('emerg')))/100*G;xb.roads=1.2/100*G;xb.mil=n.mil.bud/100*G;
+  /* conscription was priced on the law screen but never charged */
+  xb.draft=D.lvl(D.LAWS.draft.cost,L('draft'))/100*G;
+  xb.debt=e.debt*Math.max(.5,e.rate*.62+1)/100/12;xb.lab=n.tech.lab*.12/100*G;
+  const occ=D.sum(S.R.filter(r=>r.ctrl===i&&r.owner!==i).map(r=>r.pop));if(occ)xb.occup=occ*.05;
+  return{rb,xb}};
+/* what one law change does to the monthly books once it has fully landed. Positive is better for the treasury */
+M.lawBooks=function(n,k,t){const now=x=>n.laws[x].e,then=x=>x===k?t:n.laws[x].e,a=this.books(n,now),b=this.books(n,then),sum=o=>D.sum(Object.values(o));return(sum(b.rb)-sum(a.rb))-(sum(b.xb)-sum(a.xb))};
+/* money flowing out each month, everything counted: running costs, recruits and building sites */
+M.flow=function(n){const e=n.ec;return e.rev-e.exp-(e.oa||0)};
+/* how long the cash lasts, and where borrowing takes the debt */
+M.runway=function(n){const e=n.ec,G=e.gdp/12,net=this.flow(n),floor=G*.06;if(net>=0)return{ok:1,net};const d=-net,cash=Math.max(0,e.tre-floor),mo=cash/d,yr=(e.debt+Math.max(0,12-mo)*d)/Math.max(1,e.gdp);const t75=e.debt/e.gdp<.75?Math.max(0,(e.gdp*.75-e.debt)/d+mo):0;return{ok:0,net,mo,yr,t75}};
 M.econ=function(n,init){
   const S=this.S,e=n.ec,L=k=>n.laws[k].e,i=n.i,pop=this.pop(i),K=this.cap_(i),w=C(e.gdp/pop/21,.3,3),war=this.atWar(i);
   const tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
@@ -53,6 +68,8 @@ M.econ=function(n,init){
   const g1=pot*e.sf*(.42+.58*Math.min(e.D,1.07));
   e.gdp=init&&!e.h0?pot0*(.42+.58):e.gdp+(g1-e.gdp)*.35;if(init)e.h0=1;
   const h=n.h.gdp;e.grow=h.length>=12?(e.gdp/h[h.length-12]-1)*100:h.length>3?(Math.pow(e.gdp/h[0],12/h.length)-1)*100:1.8;
+  /* income per person. The head count moves at the pace output does, so new land does not read as a pay rise or a pay cut */
+  e.pl=e.pl?e.pl+(pop-e.pl)*(init?1:.35):pop;{const hp=n.h.pc;e.pcg=hp&&hp.length>=12?(e.gdp/e.pl/hp[hp.length-12]-1)*100:e.grow-.6}
   /* jobs */
   const us=5.1+Math.max(0,L('wage')-1.7-.35*(w-1)-.08*n.tech.ind)*.7+L('welfare')*.2-(n.edu-2)*.35+Math.max(0,L('immig')-2)*.4-L('draft')*.35+Math.max(0,L('green')-2)*.35-(L('fdi')-2)*.22+Math.max(0,cr-.25)*5;
   const ut=C(us+58*(1-e.D)+19*(1-e.sf)+this.mget(n,'un'),1.3,42);
@@ -77,14 +94,15 @@ M.econ=function(n,init){
   n.unr=ua;n.safe+=(C(62-1.1*(e.un-5)+4*(L('surv')-2)+2.5*(n.hou-2)-30*ua+(n.stab-58)*.2-(war&&S.R.some(r=>r.owner===i&&r.ctrl!==i)?18:0)-12*(n.corr-.3),5,96)-n.safe)*.1;
   n.corr=C(n.corr+((.34-.075*(L('lib')-2)+(D.GOV[n.gov].demo?0:.16)+(L('emerg')>2?.06:0)+this.mget(n,'corr'))-n.corr)*.022,.02,.95);
   /* the books */
-  const G=e.gdp/12,rb={'Income tax':tr*.4*G*(1-n.corr*.18)*(1-.9*Math.max(0,tr-.28)),'Corporate tax':cr*.26*G*C(.6+e.conf*.8,.5,1.2)*(1-1.2*Math.max(0,cr-.25)),'Sales and fees':.052*G,'Tariffs':tf*I/12};
-  const xb={};for(const k of['health','edu','housing','welfare','surv','green'])xb[k]=D.lvl(D.LAWS[k].cost,L(k))/100*G;
-  xb.welfare+=e.un*(.02+.035*L('welfare'))/100*G;xb.admin=(3.2+.34*(L('health')+L('edu')+L('housing')+L('welfare'))+L('immig')*.06+D.lvl(D.LAWS.emerg.cost,L('emerg')))/100*G;xb.roads=1.2/100*G;xb.mil=n.mil.bud/100*G;xb.debt=e.debt*Math.max(.5,e.rate*.62+1)/100/12;xb.lab=n.tech.lab*.12/100*G;
-  const occ=D.sum(S.R.filter(r=>r.ctrl===i&&r.owner!==i).map(r=>r.pop));if(occ)xb.occup=occ*.05;
+  const G=e.gdp/12,bk=this.books(n,L);const rb=bk.rb,xb=bk.xb;
   e.rb=rb;e.xb=xb;e.rev=D.sum(Object.values(rb));e.exp=D.sum(Object.values(xb));
   if(!init){e.tre+=e.rev-e.exp;e.print=(e.print||0)*.85;
+    /* money paid straight from the treasury this month: recruits and building sites */
+    const oq=e.oq||{};e.ob={rec:oq.rec||0,bld:oq.bld||0};e.oq={};e.oa=(e.oa??(e.ob.rec+e.ob.bld))*.6+(e.ob.rec+e.ob.bld)*.4;e.bor=0;
     const min=G*.06;
-    if(e.tre<min){const b=min-e.tre+G*.04;if(e.ban>S.day||dr>2.1){e.print=Math.min(14,(e.print||0)+b/G*9);e.tre+=b}else{e.debt+=b;e.tre+=b}}
+    if(e.tre<min){const b=min-e.tre+G*.04;if(e.ban>S.day||dr>2.1){e.print=Math.min(14,(e.print||0)+b/G*9);e.tre+=b;e.bor=-b}else{e.debt+=b;e.tre+=b;e.bor=b}}
+    /* a year of the books, kept small, to say what moved */
+    (e.bh=e.bh||[]).push({g:+G.toFixed(3),r:+e.rev.toFixed(3),x:Object.fromEntries(Object.entries(xb).map(([k,v])=>[k,+v.toFixed(3)])),t:Object.fromEntries(Object.entries(rb).map(([k,v])=>[k,+v.toFixed(3)])),o:+(e.ob.rec+e.ob.bld).toFixed(3)});if(e.bh.length>13)e.bh.shift()
     else if(e.tre>G*.9&&e.debt>0&&!this.isMe(i)){const p=Math.min(e.debt,(e.tre-G*.75)*.35);e.tre-=p;e.debt-=p}
     if(dr>1.45&&e.risk>3.4&&this.r.chance(.03+(dr-1.45)*.06)&&!(e.ban>S.day))this.defaults(n);
     if(e.bub>.55&&this.r.chance(.05))this.crash(n)}
@@ -98,7 +116,7 @@ M.crash=function(n){const e=n.ec;e.shock+=.09+.022*this.L(n,'fdi');e.bub=0;this.
   this.news('econ',n.i,this.r.pick([`${n.adj} Markets Crash After Long Boom`,`Bubble Bursts in ${n.name}`]),[`Years of cheap money and easy confidence ended in a single week of selling in ${this.S.R[n.cap].nm}. Firms are freezing hiring.`,hit.length?`The shock is spreading to its main trading partners: ${D.list(hit)}.`:`Weak trade ties mean the damage has mostly stayed at home.`],{i:3,r:n.cap})};
 /* ---- building ---- */
 M.bcost=function(n,k){return D.BUILD[k].c*2.7*Math.pow(Math.max(40,n.ec.gdp)/400,.6)};
-M.startBuild=function(n,k,r){const c=this.bcost(n,k);n.ec.tre-=c;n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
+M.startBuild=function(n,k,r){const c=this.bcost(n,k);n.ec.tre-=c;const q=n.ec.oq||(n.ec.oq={});q.bld=(q.bld||0)+c;n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
 M.build=function(n){
   for(const p of n.queue){const r=p.r>=0?this.S.R[p.r]:null;if(r&&r.ctrl!==n.i){p.dead=1;continue}if(r&&r.dev>.5)continue;p.left-=(n.ec.sat.m<.8&&p.k!=='school'?.6:1);
     if(p.left<=0){p.dead=1;const G=this.L(n,'green');
@@ -114,13 +132,14 @@ M.people=function(n,init){
   const S=this.S,e=n.ec;if(init)return;
   const w=C(e.gdp/this.pop(n.i)/21,.3,3),g=(.0078-.0031*Math.sqrt(w)+.0009*(n.hea-2)+(L=>L)(.0006*(n.hou-2))-.05*Math.max(0,.9-e.sat.f))/12;
   for(const r of S.R){if(r.ctrl!==n.i)continue;r.pop=Math.max(.05,r.pop*(1+g-r.dev*.0012));
-    const for_=r.core!==n.i,occ=r.owner!==n.i;const t=C((47-n.hap)/55+(for_?.16:0)+(occ?.38:0)+r.dev*.3-(this.L(n,'surv')-2)*.04-(this.L(n,'emerg')>2?.08:0)+(1-e.sat.f)*1.5,0,1);r.unr+=(t-r.unr)*.09;
-    if(for_&&!occ)r.yr=(r.yr||0)+1;if(for_&&!occ&&r.yr>200&&r.unr<.2&&this.r.chance(.015)){r.core=n.i;r.yr=0}
-    if(r.unr>.68&&this.r.chance(.05)&&!occ)this.uprising(n,r)}
+    const for_=r.core!==n.i,occ=r.owner!==n.i;if(r.ig===undefined&&r.yr)r.ig=Math.min(1,r.yr/120);const ig=for_&&!occ?(r.ig||0):0;const t=C((47-n.hap)/55+(for_?.16*(1-.6*ig):0)+(occ?.38:0)+r.dev*.3-(this.L(n,'surv')-2)*.04-(this.L(n,'emerg')>2?.08:0)+(1-e.sat.f)*1.5,0,1);r.unr+=(t-r.unr)*.09;
+    /* settling in: people under a new flag calm down over about six years of peace, faster with good roads. The old owner's claim fades far more slowly */
+    if(for_&&!occ){r.yr=(r.yr||0)+1;if(r.unr<.45)r.ig=Math.min(1,(r.ig||0)+(this.atWar(n.i)?.4:1)*C(1+(r.inf-4)*.08,.8,1.45)/72)}if(for_&&!occ&&r.yr>200&&r.unr<.2&&this.r.chance(.015)){r.core=n.i;r.yr=0;r.ig=0}
+    if(r.unr>.68&&this.r.chance(.05)&&!occ)this.uprising(n,r);else if(r.unr>.42&&!occ&&this.riot&&this.r.chance(.03+(r.unr-.42)*.15))this.riot(n,r)}
 };
 M.uprising=function(n,r){const S=this.S;r.unr*=.55;r.dev=C(r.dev+.18,0,1);n.stab-=5;const o=r.core;
   if(o!==n.i&&this.n(o).alive&&this.r.chance(.3)&&!this.S.armies.some(a=>a.r===r.id)&&this.G.adj[r.id].some(x=>S.R[x.r].owner===o)&&r.id!==n.cap){
-    r.owner=r.ctrl=o;r.yr=0;const p=this.P(n.i,o);p.t=C(p.t+25,0,100);this.mem(n.i,o,'loss',-30,`${r.nm} broke away to ${this.n(o).name}`,200);n.pride-=18;this.n(o).pride+=15;
+    r.owner=r.ctrl=o;r.yr=0;r.ig=0;const p=this.P(n.i,o);p.t=C(p.t+25,0,100);this.mem(n.i,o,'loss',-30,`${r.nm} broke away to ${this.n(o).name}`,200);n.pride-=18;this.n(o).pride+=15;
     this.news('terr',[n.i,o],`${r.nm} Breaks Away to Join ${this.n(o).name}`,[`After months of unrest, crowds in ${r.nm} took over the council hall and raised the ${this.n(o).adj} flag. ${n.adj} police withdrew without a fight.`,`${n.name} calls it theft. The region was ${this.n(o).adj} before ${n.name} held it, and nobody there had forgotten.`],{i:3,r:r.id})}
   else this.news('unrest',n.i,this.r.pick([`Riots Sweep ${r.nm}`,`Barricades Go Up in ${r.nm}`,`Government Faces Growing Public Protests in ${r.nm}`]),[`Anger over ${this.gripe(n)} spilled into the streets of ${r.nm}. Shops and rail yards were damaged.`,`If conditions do not improve, the unrest could spread and pull down national stability.`],{i:2,r:r.id})};
 M.gripe=function(n){const e=n.ec,a=[[e.un-6,'unemployment at '+e.un.toFixed(0)+'%'],[(e.inf-4)*1.1,'prices rising '+e.inf.toFixed(0)+'% a year'],[(1-e.sat.f)*40,'empty food shelves'],[(1-e.sat.n)*30,'blackouts'],[n.wear/10,'a war with no end in sight'],[(1.5-this.L(n,'lib'))*3,'shrinking freedoms'],[(1.6-n.hou)*4,'the cost of housing']];a.sort((x,y)=>y[0]-x[0]);return a[0][0]>.5?a[0][1]:'rule from the capital'};

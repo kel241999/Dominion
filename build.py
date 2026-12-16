@@ -1,6 +1,6 @@
 """puts the modules back into one page. usage: python3 build.py [outfile]"""
 import re,sys
-ORDER=['core','data','geo','sim','econ','pol','dip','war','me','more','battle','stand','art','face','audio','mapview','battleview','store','ui','ui2','ui3']
+ORDER=['core','data','geo','sim','econ','pol','dip','war','me','more','action','battle','stand','art','face','audio','mapview','battleview','store','ui','ui2','ui3','ui4']
 s=open('orig.html').read()
 i=s.index('<script>\n/* ==== core.js');j=s.index('</script>',i)
 import os

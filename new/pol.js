@@ -23,10 +23,10 @@ M.lawPos=function(n){const o={};for(const a of D.AX){let s=0,w=0;for(const k of 
 M.norm=function(n){const t=D.sum(Object.values(n.blocs).map(b=>b.w));for(const k in n.blocs)n.blocs[k].w/=t};
 M.inGov=(n,p)=>p===n.pm||n.co.includes(p);
 M.conds=function(n){const e=n.ec,L=k=>n.laws[k].e,tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp'));
-  return{jobs:C((6.2-e.un)/5,-2.2,1),prices:C((3.6-e.inf)/4.5,-2.6,.5),income:C((e.grow-1.2)/3.5,-1.8,1.1),wage:(L('wage')-2)*.5,tax:-(tr-.26)*5.5,corp:-(cr-.22)*6,health:(n.hea-2)*.66,edu:(n.edu-2)*.6,house:(n.hou-2)*.68,welf:(L('welfare')-2)*.6,
-    free:C((L('lib')-2)*.45-Math.max(0,L('surv')-2)*.4-Math.max(0,L('emerg')-1)*.35,-2.2,1),safe:(n.safe-58)/22,env:(1.9-n.pol)*.6,pride:n.pride/40,war:-n.wear/38,food:-(1-e.sat.f)*9,power:-(1-e.sat.n)*6,trade:(2-L('trade'))*.3,draft:-Math.max(0,L('draft')-1.5)*.6,army:(n.mil.ready-.85)*1.5+(n.mil.bud-2.2)*.25,immig:(L('immig')-2)*.4}};
-M.worries=function(n){const e=n.ec,L=k=>n.laws[k].e,war=this.atWar(n.i);let thr=0;for(const b of this.live())if(b!==n)thr=Math.max(thr,this.P(n.i,b.i).t);
-  return{jobs:C((e.un-5.5)/8,0,1),prices:C((e.inf-3.6)/8,0,1),security:C((thr-38)/70+(war?.35:0)+(52-n.safe)/70,0,1),fatigue:C(n.wear/80,0,1),freedom:C((L('surv')-2.2)/2+(1.6-L('lib'))/2+(L('emerg')-1)/3,0,1),climate:C((n.pol-1.8)/1.5+(n.dis||0)*.07,0,1),pride:C(Math.abs(n.pride)/60,0,1),services:C((2.1-(n.hea+n.edu+n.hou)/3)/1.3,0,1)}};
+  return{jobs:C((6.2-e.un)/5,-2.2,1),prices:C((3.6-e.inf)/4.5,-2.6,.5),income:C(((e.pcg??e.grow-.6)-.6)/3.5,-1.8,1.1),wage:(L('wage')-2)*.5,tax:-(tr-.26)*5.5,corp:-(cr-.22)*6,health:(n.hea-2)*.66,edu:(n.edu-2)*.6,house:(n.hou-2)*.68,welf:(L('welfare')-2)*.6,
+    free:C((L('lib')-2)*.45-Math.max(0,L('surv')-2)*.4-Math.max(0,L('emerg')-1)*.35,-2.2,1),safe:(n.safe-58)/22,env:(1.9-n.pol)*.6,pride:n.pride<0?n.pride/40:1.25*Math.tanh(n.pride/45),war:-n.wear/38,food:-(1-e.sat.f)*9,power:-(1-e.sat.n)*6,trade:(2-L('trade'))*.3,draft:-Math.max(0,L('draft')-1.5)*.6,army:(n.mil.ready-.85)*1.5+(n.mil.bud-2.2)*.25,immig:(L('immig')-2)*.4}};
+M.worries=function(n){const e=n.ec,L=k=>n.laws[k].e,war=this.atWar(n.i);let thr=0,def=0;for(const b of this.live())if(b!==n){const w=this.war(n.i,b.i),ag=w&&w.A[0]===n.i;if(w&&!ag)def=1;thr=Math.max(thr,ag?55:this.P(n.i,b.i).t)}
+  return{jobs:C((e.un-5.5)/8,0,1),prices:C((e.inf-3.6)/8,0,1),security:C((thr-38)/70+(war?(def?.35:.12):0)+(52-n.safe)/70,0,1),fatigue:C(n.wear/80,0,1),freedom:C((L('surv')-2.2)/2+(1.6-L('lib'))/2+(L('emerg')-1)/3,0,1),climate:C((n.pol-1.8)/1.5+(n.dis||0)*.07,0,1),pride:C(Math.max(0,n.pride-12)/110+Math.max(0,-n.pride-8)/55,0,.7),services:C((2.1-(n.hea+n.edu+n.hou)/3)/1.3,0,1)}};
 /* how each group of people would take a change in one law, once it has fully landed */
 M.feel=function(n,k,t){const L=D.LAWS[k],f=n.laws[k].l,d=t-f,c={};if(!d)return[];const R=L.rate;
   if(k==='tax')c.tax=-(R[t]-R[f])*5.5;else if(k==='corp')c.corp=-(R[t]-R[f])*6;else if(k==='wage')c.wage=d*.5;else if(k==='health')c.health=d*.66;else if(k==='edu')c.edu=d*.6;else if(k==='housing')c.house=d*.42;else if(k==='welfare')c.welf=d*.6;else if(k==='trade')c.trade=-d*.3;else if(k==='immig')c.immig=d*.4;else if(k==='green')c.env=d*.16;else if(k==='lib')c.free=d*.45;else if(k==='surv'){c.free=-(Math.max(0,t-2)-Math.max(0,f-2))*.4;c.safe=d*.18}else if(k==='draft')c.draft=-(Math.max(0,t-1.5)-Math.max(0,f-1.5))*.6;else if(k==='emerg')c.free=-(Math.max(0,t-1)-Math.max(0,f-1))*.35;
@@ -36,7 +36,8 @@ M.feel=function(n,k,t){const L=D.LAWS[k],f=n.laws[k].l,d=t-f,c={};if(!d)return[]
 M.polls=function(n,inst){
   const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.075,0,.75);
   for(const k in n.blocs){const b=n.blocs[k],B=D.BLOC[k];let s=53+mh;for(const a of D.AX)s+=15*B.p[a]*lp[a];/* do these laws sound like us? */for(const q in B.c)s+=9.5*B.c[q]*c[q];s=C(s,3,97);if(inst||b.x===undefined)b.x=D.lerp(53,s,.35);b.x+=(s-b.x)*.014;s=C(52+(s-b.x)*.72+(s-53)*.38,3,97);b.s+=(s-b.s)*(inst?1:.13);
-    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(b.s-50)/50*(p.i===n.pm?1.6:.9):(50-b.s)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*1.55)}),t=D.sum(u);
+    if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
+    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*1.55)}),t=D.sum(u);
     u.forEach((x,i)=>{b.v[i]=(b.v[i]??0)+(x/t-(b.v[i]??0))*(inst?1:.16)})}
   let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;
@@ -88,8 +89,8 @@ D.lawSay=(k,d)=>({tax:['cut income taxes','raise taxes on high earners'],corp:['
 M.circ=function(n,k){const e=n.ec,war=this.atWar(n.i),def=(e.exp-e.rev)*12/Math.max(1,e.gdp),dr=e.debt/Math.max(1,e.gdp),w=n.iss||{},thr=w.security||0;
   switch(k){case'tax':return C(def*9+(dr>1?.35:0),-.6,1)-(e.grow<-1?.35:0);case'corp':return C(def*6,-.5,.8)-(e.un>8?.55:0);case'wage':return e.un>9?-.5:e.inf>6?.3:0;case'health':return n.epi>this.S.day?.9:n.hea<1.4?.4:def>.05?-.35:0;case'edu':return n.edu<1.6?.4:def>.06?-.4:0;case'housing':return n.hou<1.5?.5:0;case'welfare':return e.un>8?.65:def>.05?-.4:0;case'trade':return(e.sat.f<.95||e.sat.n<.95?-.7:0)+(e.bal<-e.gdp*.04?.3:0);case'fdi':return e.conf<.4?.4:0;case'immig':return e.un<3.8?.5:e.un>9?-.6:(n.mig||0)>this.pop(n.i)*.01?-.4:0;case'green':return n.pol>2.3||(n.dis||0)>2?.6:e.grow<-1?-.4:0;case'lib':return thr>.6?-.4:(w.freedom||0)>.4?.4:0;case'surv':return thr>.5?.5:0;case'draft':return war?1.15+(n.wear>55?-.6:0):thr>.5?.5:-.25;case'emerg':return war?1.3:n.epi>this.S.day?.5:-.8}return 0};
 M.lean=function(n,b,p){const pr=C(D.lawPref(p.p,b.k)+this.circ(n,b.k)*.55,0,4),gain=Math.abs(b.f-pr)-Math.abs(b.t-pr),g=this.inGov(n,p.i);let s=gain*1.3-.12+(b.deals[p.i]||0)+(b.sun?.3:0)+(b.slow?.18:0);
-  if(b.by===p.i)s+=2;else if(b.gov)s+=g?p.dis*(p.i===n.pm?1.05:.5*C(n.coh/70,.2,1.3)+(p.rel/100)*.3):-.3+(p.rel/100)*.5;else if(g)s-=.65*p.dis;
-  if(b.gov)s+=(n.appr-50)/100*.6;if(!D.GOV[n.gov].demo)s+=b.gov?1.6:-2;return s};
+  if(b.by===p.i)s+=2+(gain<0?gain*.3:0);else if(b.gov)s+=g?p.dis*(p.i===n.pm?1.05:.5*C(n.coh/70,.2,1.3)+(p.rel/100)*.3):-.3+(p.rel/100)*.5;else if(g)s-=.65*p.dis;
+  if(b.gov)s+=(n.appr-50)/100*.9;if(!D.GOV[n.gov].demo)s+=b.gov?1.6:-2;return s};
 M.whip=function(n,b){const Z=x=>1/(1+Math.exp(-x*4.1));let y=0;const P=n.parties.map(p=>{const s=this.lean(n,b,p),q=Z(s);y+=p.seats*q;return{i:p.i,s,q,yes:Math.round(p.seats*q)}});const sd=Math.sqrt(D.sum(n.parties.map((p,i)=>p.seats*P[i].q*(1-P[i].q))))+n.chamber*.012;const need=Math.floor(n.chamber/2)+1;return{P,yes:Math.round(y),need,odds:C(1/(1+Math.exp(-(y-need+.5)/sd*1.7)),.01,.99)}};
 M.mkBill=function(n,k,to,by,gov){return{id:this.S.uid++,k,f:n.laws[k].l,t:to,by,gov:!!gov,deals:{},sun:0,slow:0,d:this.S.day}};
 M.vote=function(n,b){
@@ -112,7 +113,7 @@ M.setLaw=function(n,k,to,b){const l=n.laws[k],f=l.l;l.l=to;l.d=this.S.day;if(b&&
 M.politics=function(n){
   const S=this.S,r=this.r,e=n.ec,L=k=>n.laws[k].e,demo=D.GOV[n.gov].demo,war=this.atWar(n.i);
   for(const p of n.parties){p.mom*=.93;p.pen=p.pen.filter(x=>Math.abs(x.w*Math.pow(.5,(S.day-x.d)/30/x.h))>.04);p.rel*=.985}
-  n.pride*=.965;if(!war)n.wear=Math.max(0,n.wear*.94-.3);
+  {const w0=n.iss||{},hard=C(Math.max(w0.jobs||0,w0.prices||0,w0.services||0),0,1);n.pride*=n.pride>0?(war?.975:.93-.03*hard):.965}n.wq=(n.wq||0)*.975;if(!war)n.wear=Math.max(0,n.wear*.94-.3);
   this.polls(n);this.norm(n);
   const st=C(31+.52*n.hap+(demo?2+(L('lib')-2)*1.2:7+L('surv')*2.2-n.corr*12)-n.wear*.14-Math.max(0,e.inf-7)*.9-(n.unr||0)*24-(demo&&!n.maj?3:0)-(L('emerg')>1&&!war?(L('emerg')-1)*2.5:0)+this.mget(n,'stab'),2,97);n.stab=C(n.stab+(st-n.stab)*.085,0,100);
   if(n.suns)n.suns=n.suns.filter(s=>{if(s.u>S.day)return true;if(n.laws[s.k].l===s.to){n.laws[s.k].l=s.back;this.news('law',n.i,`${n.adj} ${D.title(D.LAWS[s.k].n)} Law Expires`,[`The sunset clause ran out and ${D.LAWS[s.k].n.toLowerCase()} returns to "${D.LAWS[s.k].lv[s.back]}".`],{i:1,r:n.cap})}return false});

@@ -32,7 +32,15 @@ D.OFF={head:['Head of government','You set the agenda, declare war and sign trea
 /* what the history books would call you */
 D.LEG=[[0,'Newcomer'],[20,'Promising'],[50,'Respected'],[90,'Formidable'],[140,'Maker of an era'],[220,'Legend']];
 D.legacy=v=>{let i=0;while(i<D.LEG.length-1&&D.LEG[i+1][0]<=v)i++;return{n:D.LEG[i][1],next:D.LEG[i+1]||null,i}};
-M.meElection=function(res){const me=this.S.me,n=this.me,o=me.office;me.terms++;const k=n.pm===me.party?'head':n.co.includes(me.party)?'partner':'strat';if(k==='head'){me.won++;me.leg+=10}else if(o==='head')me.lost++;me.office=k;res.off=[o,k];me.pl=[];for(const g of me.goals)if(!g.dn)g.miss=1;this.newAgenda()};
+M.meElection=function(res){const me=this.S.me,n=this.me,o=me.office;this.term();me.terms++;const k=n.pm===me.party?'head':n.co.includes(me.party)?'partner':'strat';if(k==='head'){me.won++;me.leg+=10}else if(o==='head')me.lost++;me.office=k;res.off=[o,k];me.pl=[];for(const g of me.goals)if(!g.dn)g.miss=1;this.newAgenda()};
+/* the record of one term, kept for the screen and the last page */
+/* a promise kept: rewarded now, and remembered by voters for years */
+M.keep=function(g){const S=this.S,me=S.me,n=this.me;g.dn=S.day;me.leg+=8;me.pc=C(me.pc+18,0,150);const P=n.parties[me.party];P.mom+=.06;P.pen.push({w:.14,d:S.day,h:48,x:`keeping its word: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`});n.stab+=2;this.emit('goal',g);this.hist('me',n.i,`Promise kept: ${g.x}`,{k:1})};
+M.term=function(){const me=this.S.me;if(!me.goals||!me.goals.length)return;/* a promise met in the last weeks of a term still counts */for(const g of me.goals)if(!g.dn&&this.S.day-me.gd>60&&this.goalP(g)>=1)this.keep(g);(me.rec=me.rec||[]).push({d:this.S.day,k:me.goals.filter(g=>g.dn).map(g=>g.x),m:me.goals.filter(g=>!g.dn).map(g=>g.x)});if(me.rec.length>8)me.rec.shift()};
+/* signed trade pacts, which ordinary trade is not */
+M.pacts=function(n){return this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length};
+/* the economy measured on the land held when a promise was made: conquests do not count as growth */
+M.baseGdp=function(n,R){if(!R)return n.ec.gdp;const set=new Set(R);let a=0,b=0,ka=0,kb=0;for(const x of this.S.R)if(x.ctrl===n.i){const k=(x.fac*3+x.farm*1.1+x.mine*1.3+x.nrg*1.6+x.inf*.8)*(1-x.dev)*(x.owner===n.i?1:.45);b+=x.pop;kb+=k;if(set.has(x.id)&&x.owner===n.i){a+=x.pop;ka+=k}}return n.ec.gdp*(b?.65*a/b+.35*(kb?ka/kb:1):1)};
 M.meOffice=function(k,why){this.S.me.office=k;this.emit('office',{k,why})};
 const BOK={mil:['arms','fort','inf','nrg','mine'],nat:['arms','farm','fac','fort','inf'],env:['clean','farm','school','homes','lab'],mark:['inf','fac','lab','nrg','mine'],prog:['homes','school','farm','inf','clean'],trad:['farm','homes','inf','fort','school'],civ:['inf','school','homes','farm','clean','lab','fac']};
 /* what the current office lets the player do. Returns '' when allowed, or the reason it is not */
@@ -60,22 +68,28 @@ M.newAgenda=function(){const S=this.S,me=S.me,n=this.me,e=n.ec,r=this.r,o=[],p=n
   const A=(k,w,x,v,b,ex)=>o.push([w,{k,x,v,b,...ex}]);
   A('un',Math.max(.2,(e.un-4)*.5),`Bring unemployment under ${Math.max(3.5,Math.round((e.un-1.8)*2)/2)}%`,Math.max(3.5,Math.round((e.un-1.8)*2)/2),e.un);
   if(e.inf>3.4)A('inf',(e.inf-2)*.5,`Bring inflation under ${Math.max(2.5,Math.round(e.inf*.55*2)/2)}%`,Math.max(2.5,Math.round(e.inf*.55*2)/2),e.inf);
-  A('gdp',1,'Grow the economy by 9%',e.gdp*1.09,e.gdp);A('hap',1.1,`Lift happiness to ${Math.min(80,Math.round(n.hap+6))}`,Math.min(80,Math.round(n.hap+6)),n.hap);
+  A('gdp',1,'Grow the economy by 9%',e.gdp*1.09,e.gdp,{R:S.R.filter(x=>x.ctrl===n.i&&x.owner===n.i).map(x=>x.id)});A('hap',1.1,`Lift happiness to ${Math.min(80,Math.round(n.hap+6))}`,Math.min(80,Math.round(n.hap+6)),n.hap);
   if(e.debt/e.gdp>.55)A('debt',e.debt/e.gdp,`Cut debt to ${Math.round(e.debt/e.gdp*85)}% of the economy`,e.debt/e.gdp*.85,e.debt/e.gdp);
   const cl=S.R.filter(x=>x.core===n.i&&x.owner!==n.i);if(cl.length){const x=r.pick(cl);A('land',1.1,`Win back ${x.nm}, by treaty or by force`,1,0,{r:x.id})}
   const tr=this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length;if(tr<4)A('trade',.9,`Hold trade pacts with ${tr+1} nations`,tr+1,tr);
   const al=this.allies(n.i).length;if(al<2)A('ally',.7,al?'Sign a second alliance':'Sign an alliance',al+1,al);
-  const T=n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig;A('tech',.8,'Make two breakthroughs',T+2,T);A('edu',.5,'Raise the education level by half a point',Math.min(4.2,n.edu+.5),n.edu);
+  const T=n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig;A('tech',.8,'Make two breakthroughs',T+2,T);if(n.edu<3.7)A('edu',.5,'Raise the education level by half a point',Math.min(4.2,n.edu+.5),n.edu);
   const q=p.pri.filter(([k,d])=>C(n.laws[k].l+d,0,4)!==n.laws[k].l);if(q.length){const[k,d]=r.pick(q);A('law',1.5,`Get the chamber to ${D.lawSay(k,d)}`,n.laws[k].l+d,n.laws[k].l,{l:k,s:d})}
   if(this.atWar(n.i))A('peace',2,'End the war without losing land',1,0,{c:this.own(n.i).length});
   if(e.prod.n<e.need.n)A('self',.8,'Make as much energy as we use',1,e.prod.n/e.need.n);
   const g=[];while(g.length<3&&o.length){const x=r.weighted(o,z=>z[0]);o.splice(o.indexOf(x),1);g.push(x[1])}me.goals=g;me.gd=S.day};
-M.goalP=function(g){const n=this.me,e=n.ec,S=this.S,up=(v)=>C((v-g.b)/(g.v-g.b||1),0,1),dn=v=>C((g.b-v)/(g.b-g.v||1),0,1);switch(g.k){case'un':return dn(e.un);case'inf':return dn(e.inf);case'gdp':return up(e.gdp);case'hap':return up(n.hap);case'debt':return dn(e.debt/e.gdp);case'land':return S.R[g.r].owner===n.i?1:0;case'trade':return up(this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length);case'ally':return up(this.allies(n.i).length);case'tech':return up(n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig);case'edu':return up(n.edu);case'law':return n.laws[g.l].l*g.s>=g.v*g.s?1:0;case'peace':return this.atWar(n.i)?.3:this.own(n.i).length>=g.c?1:0;case'self':return C((e.prod.n/e.need.n-g.b)/(1-g.b||1),0,1)}return 0};
+M.goalP=function(g){const n=this.me,e=n.ec,S=this.S,up=(v)=>C((v-g.b)/(g.v-g.b||1),0,1),dn=v=>C((g.b-v)/(g.b-g.v||1),0,1);switch(g.k){case'un':return dn(e.un);case'inf':return dn(e.inf);case'gdp':return up(this.baseGdp(n,g.R));case'hap':return up(n.hap);case'debt':return dn(e.debt/e.gdp);case'land':return S.R[g.r].owner===n.i?1:0;case'trade':return C(this.pacts(n)/(g.v||1),0,1);case'ally':return C(this.allies(n.i).length/(g.v||1),0,1);case'tech':return up(n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig);case'edu':return up(n.edu);case'law':return n.laws[g.l].l*g.s>=g.v*g.s?1:0;case'peace':return this.atWar(n.i)?0:this.own(n.i).length>=g.c?1:0;case'self':return C((e.prod.n/e.need.n-g.b)/(1-g.b||1),0,1)}return 0};
 M.meMonth=function(){
   const S=this.S,me=S.me,n=this.me,r=this.r,demo=D.GOV[n.gov].demo;if(!n.alive)return;
   {const L=D.legacy(me.leg);if(L.i>(me.lv||0)){me.lv=L.i;this.hist('me',n.i,`The papers call you ${L.n.toLowerCase()}`,{k:1});this.emit('legacy',L.n)}}
   me.pc=C(me.pc+(me.office==='head'?4.2:me.office==='partner'?3.2:2.6)+(n.appr-42)/22+this.allies(n.i).length*.3+(this.L(n,'emerg')>1?1.2:0),0,150);
-  for(const g of me.goals)if(!g.dn&&S.day-me.gd>60&&this.goalP(g)>=1){g.dn=S.day;me.leg+=8;me.pc=C(me.pc+18,0,150);n.parties[me.party].mom+=.16;n.stab+=2;this.emit('goal',g);this.hist('me',n.i,`Promise kept: ${g.x}`,{k:1})}
+  for(const g of me.goals)if(!g.dn&&S.day-me.gd>60&&this.goalP(g)>=1)this.keep(g);
+  /* campaign season: what is still undone is held against those in power */
+  if(demo&&n.camp&&me.cc!==n.nextEl&&me.office!=='strat'){me.cc=n.nextEl;const P=n.parties[me.party];for(const g of me.goals)if(!g.dn)P.pen.push({w:-.06,d:S.day,h:24,x:`not delivering: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`})}
+  /* no elections here, but the years still come in terms */
+  if(!demo&&S.day-me.gd>=n.term){this.term();this.newAgenda()}
+  /* peace pays: each full year without war buys influence and standing */
+  if(!this.atWar(n.i)){me.pz=(me.pz||0)+1;if(me.pz%12===0){const l=n.hap>=55?2:1;me.pc=C(me.pc+8,0,150);me.leg+=l;this.emit('toast',`A year at peace: +8 influence, +${l} legacy`)}}else me.pz=0;
   for(const q of(me.pl||[]).slice()){const ok=n.laws[q.k].l*q.d>=(q.f+q.d)*q.d;if(ok||S.day>q.u){me.pl=me.pl.filter(z=>z!==q);const p=n.parties[q.p];if(p){p.rel=C(p.rel+(ok?14:-38),-100,100);if(!ok){n.coh-=12;this.emit('toast',`${p.nm} will remember your broken promise`);this.hist('betray',n.i,`Promise to ${p.nm} broken: ${D.lawSay(q.k,q.d)}`)}else this.emit('toast',`${p.nm}: promise kept`)}}}
   if(me.office==='head'&&demo&&r.chance(.055)&&S.dec.length<2){const b=this.oppLaw(n);if(b){S.dec.push({k:'motion',b});this.emit('decision')}}
   if(S.day>(me.ev||150)&&S.dec.length<1){const L=Object.keys(D.EV).map(k=>[k,D.EV[k].w(this,n)]).filter(x=>x[1]>0&&!((me.seen||{})[x[0]]>S.day));const T=D.sum(L.map(x=>x[1]));if(L.length&&r.chance(C(T*.06,.05,.3))){const k=r.weighted(L,x=>x[1])[0],d={k};if(D.EV[k].set)Object.assign(d,D.EV[k].set(this,n));(me.seen=me.seen||{})[k]=S.day+1300;me.ev=S.day+r.i(3,6)*30;S.dec.push(d);this.emit('decision')}}
@@ -161,7 +175,8 @@ M.advise=function(){const n=this.me,e=n.ec,S=this.S,o=[],G=e.gdp/12,L=k=>n.laws[
   if(e.sat.n<.96)A(7*(1-e.sat.n)+1.8,'Blackouts are slowing factories','Build a power plant or find a seller.','build:nrg');
   if(e.un>7.5)A((e.un-6)*.35,`Unemployment is ${e.un.toFixed(1)}%`,L('corp')>2?'High company taxes are holding hiring back.':'Factories, roads and lower interest rates help.','build:fac');
   if(e.inf>5)A((e.inf-4)*.35,`Prices are rising ${e.inf.toFixed(1)}% a year`,e.sat.f<.97||e.sat.n<.97?'Shortages are driving it.':'The economy is running hot. Spend less or raise taxes.','econ');
-  if(e.exp>e.rev*1.04&&e.debt/e.gdp>.6)A((e.exp/e.rev-1)*9,'The budget is in the red',`You borrow ${D.money((e.exp-e.rev))} a month.`,'laws');
+  {const rw=this.runway(n);if(!rw.ok&&(e.debt/e.gdp>.6||rw.mo<6)&&-rw.net>e.gdp/12*.01)A(C(-rw.net/(e.gdp/12)*30,1,6),'The budget is in the red',rw.mo<1?`You are short ${D.money(-rw.net)} a month and the treasury is borrowing to cover it.`:`You are short ${D.money(-rw.net)} a month. Cash lasts about ${D.mos(Math.max(1,Math.round(rw.mo)))}.`,'econ:budget')}
+  if(!this.atWar(n.i)&&n.pq&&S.day-n.pq<900&&n.mil.bud>3.4)A(1.5,'The war is over. The war budget is not',`The army still gets ${n.mil.bud.toFixed(1)}% of the economy. At 2.5% you would save about ${D.money((n.mil.bud-2.5)/100*G)} a month.`,'army');
   if(e.tre>G*1.2)A(1.3,'Money is sitting idle',`${D.money(e.tre)} in the treasury. Put it to work.`,'build');
   if(n.stab<42)A((45-n.stab)*.14,'The country is fraying',`Stability is ${Math.round(n.stab)}. The cause: ${this.gripe(n)}.`,'gov');
   if(n.pol>2.6)A(.9,'The air is getting worse','Stricter rules or a cleanup program would help.','build:clean');
