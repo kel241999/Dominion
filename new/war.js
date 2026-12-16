@@ -1,0 +1,163 @@
+/* ==== war.js ==== */
+/* war: armies on the map, battles between AIs, occupation, exhaustion, peace */
+(function(D){'use strict';
+const C=D.clamp,M=D.Sim.prototype,U=D.UNIT;
+M.unit=function(t,x=0,h=1){return{i:this.S.uid++,t,x,h}};
+M.uPow=(n,u)=>U[u.t].pw*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
+M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u);return s*(.55+.45*a.mor)*n.mil.ready*(1+.03*Math.min(6,k-1))};
+M.pow=function(i){let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);return s};
+M.army=function(id){return this.S.armies.find(a=>a.id===id)};
+M.newArmy=function(i,r,us){const n=this.n(i);n.ac=(n.ac||0)+1;const a={id:this.S.uid++,n:i,r,u:us||[],nm:`${D.ord(n.ac)} ${this.S.R[r].nm}`,mv:null,mor:1,cd:0,f:0,au:!this.isMe(i)};this.S.armies.push(a);return a};
+const MIX={inf:.34,arm:.13,def:.15,rec:.09,art:.11,sup:.06,air:.06,med:.06};
+M.genArmies=function(r){for(const n of this.S.N){const tot=C(Math.round(Math.sqrt(n.ec.gdp)*.4*(n.mil.bud/2.2)),6,20),us=[];us.push('inf','inf','def','arm','art');while(us.length<tot)us.push(r.weighted(Object.keys(MIX),k=>MIX[k]));
+  const k=C(Math.round(tot/5.5),2,4),bd=r.shuffle(this.S.R.filter(x=>x.owner===n.i&&this.G.adj[x.id].some(e=>this.S.R[e.r].owner!==n.i))).sort((a,b)=>b.pop-a.pop),at=[n.cap];for(const x of bd){if(at.length>=k)break;if(!at.includes(x.id))at.push(x.id)}
+  const A=at.map(x=>this.newArmy(n.i,x));us.forEach((t,i)=>A[i%A.length].u.push(this.unit(t,r.i(0,18))));A.forEach(a=>a.au=1)}};
+M.recruitOk=function(n,t){const u=U[t],m=this.uCost(n,t);return n.mil.man<u.man?'Not enough recruits':n.mil.arms<u.arms?'Not enough weapons in store':n.ec.tre<m?'Not enough money':n.cap_>this.S.day&&this.cnt(n.i)>=(n.capN||99)?'Council arms limits':''};
+M.uCost=(n,t)=>U[t].money*(1+.05*n.tech.mil)*1.15;
+M.cnt=function(i){let s=0;for(const a of this.S.armies)if(a.n===i)s+=a.u.length;return s+(this.n(i).tq||[]).length};
+M.recruit=function(n,t,aid){const u=U[t];n.mil.man-=u.man;n.mil.arms-=u.arms;n.ec.tre-=this.uCost(n,t);(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
+/* ---- moving ---- */
+M.stepDays=function(a,from,e){const x=this.S.R[e.r],c=this.G.land[e.r];return Math.round((12*D.TERR[c.terr].mv/(.72+.06*x.inf)+(e.riv?3:0))*(e.sea?1.7:1)+(e.sea?9:0)+(x.dev>.4?3:0))};
+M.canEnter=function(i,r){const c=this.S.R[r].ctrl;return this.pal(i,c)||!!this.war(i,c)};
+M.path=function(a,to){return D.route(this.G,a.r,to,(u,v,e)=>{const c=this.S.R[v].ctrl;if(c===a.n)return this.stepDays(a,u,e);if(this.war(a.n,c))return this.stepDays(a,u,e)*1.6+(v===to?0:9);if(this.P(a.n,c).al)return this.stepDays(a,u,e)*1.1;return Infinity})};
+M.order=function(a,to){if(a.f)return false;const p=this.path(a,to);if(!p||!p.length)return false;const e=this.G.adj[a.r].find(x=>x.r===p[0]),d=this.stepDays(a,a.r,e);if(a.mv&&a.mv.p[0]===p[0])a.mv.p=p;else a.mv={p,left:d,tot:d};return true};
+M.goHome=function(a){const S=this.S,own=S.R.filter(x=>x.ctrl===a.n&&x.owner===a.n);a.mv=null;a.f=0;if(!own.length){a.u=[];return}const c=this.G.land[a.r];own.sort((x,y)=>D.dist(this.G.land[x.id].x,this.G.land[x.id].y,c.x,c.y)-D.dist(this.G.land[y.id].x,this.G.land[y.id].y,c.x,c.y));a.r=own[0].id;a.cd=Math.max(a.cd,10)};
+M.foes=function(i,r){return this.S.armies.filter(b=>b.r===r&&b.n!==i&&b.u.length&&this.war(i,b.n))};
+M.armiesDay=function(){
+  const S=this.S;
+  for(const a of S.armies.slice()){if(!a.u.length||a.f)continue;if(a.cd>0)a.cd--;a.mor=Math.min(1,a.mor+.0035);
+    if(a.mv&&--a.mv.left<=0){const to=a.mv.p.shift();if(!this.canEnter(a.n,to)){a.mv=null;continue}const from=a.r;a.r=to;this.arrive(a,from);
+      if(a.mv&&!a.f&&a.mv.p.length){const e=this.G.adj[a.r].find(x=>x.r===a.mv.p[0]);if(S.R[a.r].sg){a.mv=null}else a.mv.tot=a.mv.left=this.stepDays(a,a.r,e)}else if(!a.f)a.mv=null}}
+  for(const x of S.R)if(x.sg){const h=S.armies.filter(a=>a.r===x.id&&a.u.length&&!this.war(a.n,x.sg.n)&&this.war(a.n,x.ctrl));if(!h.length)x.sg=null;else if(!h.some(a=>a.f)&&--x.sg.d<=0)this.capture(x,x.sg.n)}
+  for(const f of S.fights.slice())if(!f.w&&S.day>=f.e)this.auto(f);
+  if(S.day%8===0)for(const n of this.live())if(this.atWar(n.i))this.generals(n);
+  S.armies=S.armies.filter(a=>a.u.length||a.f);
+};
+M.big=function(x){const R=this.S.R.filter(r=>r.owner===x.owner).sort((a,b)=>b.pop-a.pop);return x.id===this.n(x.owner).cap||R.indexOf(x)<Math.max(1,Math.round(R.length*.25))};
+M.arrive=function(a,from){const S=this.S,x=S.R[a.r],on=S.fights.find(f=>f.r===x.id);
+  if(on&&!on.w){const sd=on.A.length&&!this.war(a.n,on.an)?'A':'B';on[sd].push(a.id);a.f=on.id;a.mv=null;return}
+  const E=this.foes(a.n,x.id).filter(b=>!b.f);
+  if(E.length){this.fight(a,E,x,null,from);return}
+  if(this.war(a.n,x.ctrl)){a.mv=a.mv&&a.mv.p.length?a.mv:null;
+    if(!x.gd&&(x.fort>=1||this.big(x))){const g=[];const n=this.n(x.ctrl);for(let k=0;k<1+x.fort;k++)g.push(this.unit('def',15,.9));for(let k=0;k<(this.big(x)?2:1);k++)g.push(this.unit('inf',5,.8));if(x.fort>1)g.push(this.unit('art',5,.8));this.fight(a,[],x,g,from);return}
+    x.sg={n:a.n,d:Math.round(12+x.pop*1.4+x.fort*7)}}
+};
+M.fight=function(a,E,x,g,from){const S=this.S,w=this.war(a.n,E.length?E[0].n:x.ctrl),A=[a,...S.armies.filter(b=>b!==a&&b.r===x.id&&b.u.length&&!b.f&&!this.war(b.n,a.n)&&this.war(b.n,E.length?E[0].n:x.ctrl))];
+  const atk=this.war(a.n,x.ctrl)||!E.length;/* the side standing on its own ground defends */
+  const SA=atk?A:E,SB=atk?E:A,an=atk?a.n:E[0].n,bn=atk?(E.length?E[0].n:x.ctrl):a.n;
+  if(!SA.length&&!SB.length)return;
+  const cp=x.id===this.n(x.owner).cap,ty=cp?'city':x.fort>=2?'fort':this.big(x)?'city':g||x.fort>=1?'fort':'field';
+  const me=S.me&&!S.me.auto&&[...SA,...SB].some(b=>this.isMe(b.n))||(S.me&&!S.me.auto&&g&&this.isMe(x.ctrl));
+  const f={id:S.uid++,r:x.id,A:SA.map(b=>b.id),B:SB.map(b=>b.id),an,bn,g:g||null,ty,d:S.day,e:S.day+this.r.i(7,12),w:me?1:0,fr:from??-1};
+  for(const b of[...SA,...SB]){b.f=f.id;b.mv=null}S.fights.push(f);w.bt=(w.bt||0)+1;
+  if(me)this.emit('battle',f);else this.emit('fight',f)};
+M.sideU=function(f,s){const o=[];for(const id of f[s]){const a=this.army(id);if(a)for(const u of a.u)o.push([u,a])}if(s==='B'&&f.g)for(const u of f.g)o.push([u,{n:f.bn,mor:.9,gar:1}]);return o};
+M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s);for(const[u,a]of L){const n=this.n(a.n);p+=this.uPow(n,u)*(.55+.45*a.mor)*n.mil.ready}const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
+M.winOdds=function(f){const q=Math.pow(this.sidePow(f,'A')/this.sidePow(f,'B'),1.75);return q/(1+q)};
+M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.abs(p-.5)*2,hp={},xp={};
+  for(const s of['A','B'])for(const[u]of this.sideU(f,s)){const w=(s==='A')===win;let l=w?r.r(.05,.16)+cl*.16:r.r(.24,.42)+(1-cl)*.2+cl*.06;if(u.t==='art'||u.t==='sup'||u.t==='med')l*=.7;hp[u.i]=C(u.h-l,0,1);xp[u.i]=w?r.i(9,15):r.i(5,9)}
+  return this.settle(f,{win,hp,xp,auto:1})};
+/* every battle, commanded or not, lands here */
+M.settle=function(f,o){
+  const S=this.S,x=S.R[f.r],w=this.war(f.an,f.bn),rep={win:o.win,r:f.r,ty:f.ty,lost:{A:[],B:[]},men:{A:0,B:0},an:f.an,bn:f.bn},val={A:0,B:0};S.fights=S.fights.filter(z=>z!==f);
+  for(const s of['A','B'])for(const[u,a]of this.sideU(f,s)){const h=o.hp[u.i]??u.h,d=Math.max(0,u.h-h);rep.men[s]+=Math.round(U[u.t].man*1000*d*.32);val[s]+=U[u.t].pw*d;u.h=h;const r0=D.rank(u.x);u.x=Math.min(140,u.x+(o.xp[u.i]||0));if(h>.1&&D.rank(u.x)>r0&&this.isMe(a.n))(rep.up=rep.up||[]).push([u.t,D.rank(u.x)]);if(h<=.1)rep.lost[s].push(u.t)}
+  for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
+  const W=o.win?f.an:f.bn,L=o.win?f.bn:f.an;
+  if(w){for(const s of['A','B']){const i=s==='A'?f.an:f.bn;w.cas[i]=(w.cas[i]||0)+rep.men[s];const n=this.n(i);n.wear=C(n.wear+rep.men[s]/1000/Math.max(4,this.pop(i))*9*(D.GOV[n.gov].demo?1.15:.85),0,100)}
+    const sg=w.A.includes(W)?1:-1;w.pt=C((w.pt||0)+sg*(2.5+Math.max(0,(o.win?val.B-val.A:val.A-val.B))*1.1),-45,45)}
+  this.n(W).pride=C(this.n(W).pride+3+(this.big(x)?3:0),-80,80);this.n(L).pride=C(this.n(L).pride-3-(this.big(x)?3:0),-80,80);
+  const ls=o.win?'B':'A';for(const id of f[ls]){const a=this.army(id);if(a&&a.u.length)this.retreat(a,x)}
+  x.dev=C(x.dev+.07+(f.ty==='city'?.08:0),0,1);
+  if(o.win){if(f.g)x.gd=1;const own=f.A.map(id=>this.army(id)).filter(a=>a&&a.u.length);if(own.length&&this.war(f.an,x.ctrl)){x.sg={n:f.an,d:f.g||f.ty!=='field'?4:Math.round(9+x.pop*.9)}}}
+  else x.sg=null;
+  const wn=this.n(W),ln=this.n(L);rep.tot=rep.men.A+rep.men.B;
+  this.news('battle',[W,L],`${wn.name} ${o.win?this.r.pick(['Storms','Breaks Through at','Wins the Field at']):this.r.pick(['Holds','Throws Back Attack on','Stands Firm at'])} ${x.nm}`,[`The fighting around ${x.nm} cost about ${rep.tot.toLocaleString('en-US')} casualties on both sides. ${ln.name} ${rep.lost[ls].length?`lost ${rep.lost[ls].length===1?`${D.an(U[rep.lost[ls][0]].n.toLowerCase())} formation`:`${D.num(rep.lost[ls].length)} formations, ${D.list([...new Set(rep.lost[ls])].map(t=>U[t].n.toLowerCase()))} among them`}`:o.win?'gave ground but kept its formations':'fell back with its formations intact'}.`,o.win&&w?(this.pal(W,x.owner)?`Its columns are now within reach of freeing ${x.nm}.`:`The road into ${this.n(x.owner).name} lies open, for now.`):`Winning here does not end the war. ${w?`${D.cap(w.nm)} is in month ${Math.max(1,Math.round(w.days/30))}.`:''}`],{i:this.isMe(W)||this.isMe(L)||this.big(x)?2:1,r:x.id,hist:rep.tot>2500||this.isMe(W)||this.isMe(L)});
+  this.emit('settled',{f,rep});return rep};
+M.pal=function(i,j){return i===j||!!this.P(i,j).al};
+M.retreat=function(a,x){const S=this.S,o=this.G.adj[x.id].filter(e=>this.pal(a.n,S.R[e.r].ctrl)&&!this.foes(a.n,e.r).length).sort((p,q)=>(p.sea?1:0)-(q.sea?1:0)||S.R[q.r].pop-S.R[p.r].pop);
+  if(o.length){a.r=o[0].r;a.mv=null;return}
+  if(x.ctrl===a.n&&!this.foes(a.n,x.id).length)return;
+  const c=S.R.filter(r=>r.ctrl===a.n&&!this.foes(a.n,r.id).length);
+  if(!c.length||this.r.chance(.35)){this.hist('battle',a.n,`The ${a.nm} corps surrenders at ${x.nm}`,{r:x.id});a.u=[]}else{this.goHome(a);a.u.forEach(u=>u.h*=.7);a.cd=30}};
+M.capture=function(x,i){const S=this.S,old=x.ctrl,w=this.war(i,old);x.sg=null;x.gd=0;const lib=this.pal(i,x.owner);x.ctrl=lib?x.owner:i;x.unr=C(x.unr+(lib?-.2:.3),0,1);x.dev=C(x.dev+.05,0,1);const n=this.n(i),o=this.n(x.owner);
+  if(w){const sg=w.A.includes(i)?1:-1;w.pt=C((w.pt||0)+sg*2,-45,45)}n.pride=C(n.pride+2+(x.core===i?6:0),-80,80);if(!lib){o.pride=C(o.pride-4-(x.id===o.cap?16:0),-80,80);o.stab-=1+(x.id===o.cap?9:0)}
+  const cap=x.id===o.cap&&!lib;this.news('terr',[i,old],lib?`${x.nm} Is Free Again`:cap?`${n.adj} Troops Enter ${x.nm}, Capital of ${o.name}`:this.r.pick([`${x.nm} Falls to ${n.name}`,`${n.name} Takes ${x.nm}`]),[lib?`Residents lined the roads as ${n.adj} columns pushed the occupiers out.`:`${n.adj} forces now control ${x.nm}, home to ${x.pop.toFixed(1)} million people. Many have already fled.`,cap?`The government has moved inland. Losing the capital may not end the war, but it changes every conversation about peace.`:x.res&&!lib?`With it ${x.res==='rare'?'go':'goes'} the ${D.RES[x.res].toLowerCase()} that ${o.name} relied on.`:''],{i:cap?3:this.isMe(i)||this.isMe(old)?2:1,r:x.id,hist:true});this.emit('map')};
+/* ---- declaring war ---- */
+M.declare=function(a,b,why,goal){
+  const S=this.S,A=this.n(a),B=this.n(b),x=S.R[goal]||S.R[B.cap];if(this.war(a,b))return;S.wn=S.wn||{};const wk=S.wn[x.nm]=(S.wn[x.nm]||0)+1;const nm=`the ${['','','Second ','Third ','Fourth ','Fifth ','Sixth '][wk]??wk+'th '}${x.nm} War`;
+  const w={id:S.uid++,nm,A:[a],B:[b],why,goal:x.id,d:S.day,days:0,pt:0,ws:0,cas:{},bt:0};
+  const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);for(const y of S.R)y.gd=0;
+  A.rep-=9+(hadNap?12:0)+(hadAl?16:0)+(neuB?10:0);this.mem(b,a,'war',-38,`${A.name} started ${nm}`,220);this.mem(a,b,'war',-12,nm,120);if(hadNap||hadAl)this.mem(b,a,'betray',-30,`${A.name} tore up our pact in ${this.year()}`,260);
+  if(D.GOV[A.gov].demo)this.mod(A,'hap',A._cab&&A._cab.hawk>.3?1.5:-1.5,5,'war fever');this.mod(B,'hap',1.5,6,'rally to the flag');A.ec.shock+=.012;B.ec.shock+=.02;
+  for(const n of this.live()){if(n===A||n===B)continue;this.op(n.i,a,-7-(S.O[n.i][b]>20?8:0)-(neuB?9:0));if(neuB)this.mem(n.i,a,'war',-7,`${A.name} attacked neutral ${B.name}`,110);if(S.O[n.i][b]>35)this.mem(n.i,a,'war',-8,`${A.name}'s attack on ${B.name}`,80)}
+  this.news('war',[a,b],this.r.pick([`${A.name} Declares War on ${B.name}`,`War: ${A.adj} Forces Cross into ${B.name}`]),[`${A.leader.nm} announced the attack before dawn. The causes are no mystery: ${D.list(why)}.`,`${B.leader.nm} has called up reserves and asked allies to honor their word.`,`The stated goal is ${x.nm}. Wars rarely stop at their stated goals.`],{i:3,r:x.id});
+  for(const c of this.live()){if(c===A||c===B||this.atWar(c.i)&&this.war(c.i,a))continue;const pb=this.P(b,c.i),pa=this.P(a,c.i);
+    if(pb.al){if(this.isMe(c.i)){S.dec.push({k:'arms',a:b,foe:a,w:w.id});this.emit('decision');continue}const v=c.leader.t.hon*.75+S.O[c.i][b]/170-c.wear/90-(1-this.odds(c.i,a))*.35-(pa.al?.6:0)-(this.atWar(c.i)?.3:0);if(v>.33+this.r.r(-.1,.1))this.join(w,c.i,'B');else this.breakDeal(c.i,b,'ally')}
+    else if(pa.al&&!this.isMe(c.i)&&S.O[c.i][b]<-20&&c.leader.t.agg+this.r.f()*.4>.75)this.join(w,c.i,'A')}
+  this.emit('war',w);this.emit('map');return w};
+M.join=function(w,i,s){const S=this.S,n=this.n(i),foe=w[s==='A'?'B':'A'],fr=w[s];if(foe.includes(i)||fr.includes(i))return;for(const f of foe){const p=this.P(i,f);p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;this.mem(f,i,'war',-18,`${n.name} joined ${w.nm} against us`,140)}for(const f of fr){this.mem(f,i,'aid',16,`${n.name} stood with us in ${w.nm}`,180);this.op(f,i,10)}fr.push(i);n.rep=C(n.rep+4,0,100);
+  this.news('war',[i,...fr.filter(x=>x!==i)],`${n.name} Enters ${w.nm}`,[`Honoring its ties to ${this.n(fr[0]).name}, ${n.name} is sending troops. ${this.n(foe[0]).name} now faces ${fr.length} enemies.`],{i:2,r:n.cap})};
+/* ---- each month of war ---- */
+M.rval=function(x){const n=this.n(x.owner);return x.pop+(x.id===n.cap?this.pop(n.i)*.08+1:0)+(x.res?1.5:0)};
+M.warMonth=function(){const S=this.S;
+  for(const n of this.live()){const m=n.mil,us=S.armies.filter(a=>a.n===n.i),G=n.ec.gdp/12,up=D.sum(us.flatMap(a=>a.u.map(u=>U[u.t].money)))*.055,f=m.bud/100*G;
+    m.ready+=(C(f/Math.max(.05,up*1.5),.5,1.15)-m.ready)*.15;m.up=up;const mx=this.pop(n.i)*(.35+.62*this.L(n,'draft'));m.mx=mx;m.man=C(m.man+mx*.035,0,Math.max(mx,m.man*.97));
+    const fac=D.sum(S.R.filter(r=>r.ctrl===n.i).map(r=>r.fac*(1-r.dev)));m.mk=(m.plants*.42+fac*.018)*C(m.bud/2.2,.3,2.2)*n.ec.sat.m*(this.L(n,'emerg')>1?1.35:1);m.arms=Math.min(40+m.plants*10,m.arms+m.mk);
+    for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&m.man>.2){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4}}
+    if(n.tq){for(const q of n.tq)if(--q.left<=0){q.d=1;let a=us.find(a=>a.id===q.a&&a.u.length<12)||us.filter(a=>a.u.length<12&&!a.f&&S.R[a.r].owner===n.i).sort((p,s)=>p.u.length-s.u.length)[0];if(!a)a=this.newArmy(n.i,n.cap);a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
+  for(const w of S.wars.slice()){w.days+=30;w.pt*=.97;w.press=(w.press||0)*.9;const side=s=>w[s],tot=s=>D.sum(S.R.filter(x=>side(s).includes(x.owner)).map(x=>this.rval(x)))||1,occ=(s,o)=>D.sum(S.R.filter(x=>side(s).includes(x.owner)&&side(o).includes(x.ctrl)).map(x=>this.rval(x)))/tot(s)*100;
+    const ob=occ('B','A'),oa=occ('A','B');w.oa=oa;w.ob=ob;w.ws=C(ob*1.1-oa*1.1+w.pt*.9,-100,100);
+    for(const s of['A','B'])for(const i of side(s)){const n=this.n(i),sc=s==='A'?w.ws:-w.ws,home=S.R.some(x=>x.owner===i&&x.ctrl!==i);n.wear=C(n.wear+(.9+Math.max(0,-sc)*.02+(w.days>720?.5:0))*(home?.7:1)*(this.L(n,'emerg')>1?.85:1)*(w[s][0]===i?1:.7),0,100)}
+    if(w.cf){if(S.day>=w.cf){if(this.r.chance(.6+(w.press||0)))this.endWar(w,{});else{w.cf=0;this.news('war',[...w.A,...w.B],`Peace Negotiations Collapse in ${w.nm}`,[`Talks ended with both delegations blaming the other. Guns were heard again by nightfall.`],{i:2,r:w.goal})}}continue}
+    this.talks(w)}
+};
+M.endWish=function(w,i){const s=w.A.includes(i)?'A':'B',n=this.n(i),sc=s==='A'?w.ws:-w.ws,t=n.leader.t,held=this.S.R[w.goal].ctrl===i;return n.wear/95-.06+Math.max(0,-sc)/72+(n.stab<35?.14:0)+(n.ec.debt>n.ec.gdp*1.2?.1:0)+(w.press||0)+(s==='A'&&held&&sc>8?.34:0)-t.agg*.26-(sc>22&&!held&&s==='A'?.14:0)+(n.nextEl&&n.nextEl-this.S.day<240&&n.appr<48?.1:0)+(D.GOV[n.gov].demo&&(n._cab||{}).hawk<-.1?.14:0)};
+/* what a side would ask for, given the score */
+M.terms=function(w,win){const S=this.S,s=win==='A'?w.ws:-w.ws,me=w[win],th=w[win==='A'?'B':'A'],P0=me[0],k=s<13?0:s<48?1:s<76?2:3;
+  const c=S.R.filter(x=>th.includes(x.owner)&&(me.includes(x.ctrl)||x.id===w.goal||x.core===P0)).map(x=>[x,(x.core===P0?3:0)+(x.id===w.goal&&win==='A'?2.5:0)+(me.includes(x.ctrl)?2:0)+(x.res?.7:0)-(x.id===this.n(x.owner).cap&&s<80?9:0)]).filter(z=>z[1]>(s>58?1.5:2.4)).sort((a,b)=>b[1]-a[1]).slice(0,k).map(z=>[z[0].id,me.includes(z[0].ctrl)&&z[0].ctrl!==P0&&z[0].core!==P0?z[0].ctrl:P0]);
+  return{win,cede:c,rep:s>30?Math.round(this.n(th[0]).ec.gdp*.012*(s/60)*10)/10:0}};
+M.talks=function(w){const S=this.S,a=w.A[0],b=w.B[0],A=this.n(a),B=this.n(b);if(!A.alive||!B.alive){this.endWar(w,{});return}
+  const ea=this.endWish(w,a),eb=this.endWish(w,b),capB=S.R[B.cap].ctrl!==b,capA=S.R[A.cap].ctrl!==a,me=S.me&&(this.isMe(a)||this.isMe(b));
+  if(!me){
+    if(w.ws>88||(capB&&w.ob>62)){this.endWar(w,this.terms(w,'A'),1);return}
+    if(w.ws<-88||(capA&&w.oa>62)){this.endWar(w,this.terms(w,'B'),1);return}
+    if(w.days<90)return;
+    if(ea>.6&&eb>.6){const t=Math.abs(w.ws)<24?{}:this.terms(w,w.ws>0?'A':'B');if(Math.abs(w.ws)<24&&this.r.chance(.3)){w.cf=S.day+180;this.news('peace',[...w.A,...w.B],`Ceasefire in ${w.nm}`,[`Both armies will hold their lines for six months while envoys talk. Nobody is calling it peace yet.`],{i:2,r:w.goal});return}this.endWar(w,t);return}
+    if(w.ws>34&&eb>.72||w.ws<-34&&ea>.72){if(this.r.chance(.5))this.endWar(w,this.terms(w,w.ws>0?'A':'B'))}
+    return}
+  if(w.days<90||(w.ask||0)>S.day)return;const ai=this.isMe(a)?b:a,sd=w.A.includes(ai)?'A':'B',sc=sd==='A'?w.ws:-w.ws,e=this.endWish(w,ai);
+  if(sc>70||e>.6){w.ask=S.day+150;const t=sc>13?this.terms(w,sd):sc<-20?this.terms(w,sd==='A'?'B':'A'):{};if(sc<-20&&t.cede)t.cede=t.cede.slice(0,Math.max(1,t.cede.length-1));S.dec.push({k:'peace',w:w.id,a:ai,t});this.emit('decision')}};
+/* chance the enemy takes the player's terms */
+M.peaceOdds=function(w,t){const S=this.S,i=S.me.n,sd=w.A.includes(i)?'A':'B',ai=w[sd==='A'?'B':'A'][0],sc=sd==='A'?w.ws:-w.ws,e=this.endWish(w,ai);let ask=0;for(const[r,to]of t.cede||[])ask+=(w[sd].includes(to)?1:-1)*(this.rval(S.R[r])/this.pop(ai)*1.6+(w[sd].includes(S.R[r].ctrl)?.06:.28));ask+=(t.rep||0)/this.n(ai).ec.gdp*14*(t.win===sd?1:-1);const v=e-.55+sc/95-ask;return C(1/(1+Math.exp(-v*6.5)),.01,.99)};
+M.endWar=function(w,t,cap){const S=this.S,a=w.A[0],b=w.B[0],A=this.n(a),B=this.n(b);S.wars=S.wars.filter(z=>z!==w);const win=t.win||null,W=win?this.n(w[win][0]):null,L=win?this.n(w[win==='A'?'B':'A'][0]):null,names=[];
+  for(const f of S.fights.slice())if([...w.A,...w.B].includes(f.an)&&[...w.A,...w.B].includes(f.bn)&&!this.war(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}
+  for(const[r,to]of t.cede||[]){const x=S.R[r],from=x.owner;if(from===to)continue;names.push(x.nm);this.cede(x,to,from);this.mem(from,to,'land',-38,`${this.n(to).name} took ${x.nm} in ${this.year()}`,300)}
+  for(const x of S.R){x.sg=null;x.gd=0;if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner}
+  if(t.rep&&W&&L){L.ec.tre-=t.rep;W.ec.tre+=t.rep;L.ec.shock+=.01}
+  for(const i of w.A)for(const j of w.B){const p=this.P(i,j);p.tu=S.day+1800;p.t=50}
+  for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al)this.goHome(q);
+  const cas=D.sum(Object.values(w.cas)),yrs=w.days/360;
+  for(const s of['A','B'])for(const i of w[s]){const n=this.n(i),won=win===s,lost=win&&!won;n.pride=C(n.pride+(won?22:lost?-26:-4),-80,80);this.mod(n,'hap',won?3:1.5,8,'peace');if(i===w[s][0]){if(lost)this.parPen(n,-.6,`losing ${w.nm}`,50);else if(s==='A'&&n.wear>48&&!won)this.parPen(n,-.5,`the pointless ${w.nm.replace('the ','')}`,50);else if(won)n.parties[n.pm].pen.push({w:.4,d:S.day,h:26,x:`winning ${w.nm}`})}if(lost)n.stab-=7}
+  this.news('peace',[...w.A,...w.B],win?(cap?`${L.name} Surrenders, ${w.nm} Ends`:`${D.cap(w.nm)} Ends in ${W.adj} Victory`):`${D.cap(w.nm)} Ends Without a Winner`,[names.length?`Under the treaty ${D.list(names)} ${names.length>1?'pass':'passes'} to ${W.name}.${t.rep?` ${L.name} will also pay ${D.money(t.rep)} in reparations.`:''}`:`Borders return to where they were. ${w.days<360?'It lasted '+Math.round(w.days/30)+' months':'It took '+yrs.toFixed(1)+' years'} to change nothing.`,`About ${cas.toLocaleString('en-US')} people were killed or wounded across ${w.bt||0} battles.`,win?`${L.adj} schoolchildren will learn the name of ${names[0]||'this war'} for a long time.`:`Voters in both countries are asking what it was for.`],{i:3,r:w.goal});
+  if(S.me&&[...w.A,...w.B].includes(S.me.n))this.emit('peace',{w,win,names});this.emit('map')};
+/* ---- AI generals ---- */
+M.generals=function(n){const S=this.S,G=this.G,t=n.leader.t,us=S.armies.filter(a=>a.n===n.i&&a.au&&!a.f&&a.u.length);if(!us.length)return;
+  const en=new Set();for(const w of this.warsOf(n.i))if(!w.cf)for(const i of w.A.includes(n.i)?w.B:w.A)en.add(i);if(!en.size)return;
+  const tgt=new Set();
+  for(const a of us){if(a.cd>0||a.mv)continue;const hp=D.sum(a.u.map(u=>u.h))/a.u.length;if(S.R[a.r].sg&&S.R[a.r].sg.n===n.i)continue;if(hp<.45||a.mor<.45){if(S.R[a.r].ctrl!==n.i||S.R[a.r].owner!==n.i){const h=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i);if(h.length){const c=G.land[a.r];h.sort((x,y)=>D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)-D.dist(G.land[y.id].x,G.land[y.id].y,c.x,c.y));this.order(a,h[0].id)}}continue}
+    let best=null,bv=-1e9;const mp=this.aPow(a);
+    for(const x of S.R){const foe=S.armies.filter(b=>b.r===x.id&&b.u.length&&en.has(b.n)),hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
+      const p=x.id===a.r?[]:this.path(a,x.id);if(!p||p.length>5)continue;const fp=D.sum(foe.map(b=>this.est(n.i,b.n,this.aPow(b),'a'+b.id).mid)),gp=(!x.gd&&(x.fort>=1||this.big(x)))?2.2+x.fort*2.2:0,q=mp/Math.max(.4,(fp+gp)*D.TERR[G.land[x.id].terr].df*(hostile?1+.1*x.fort:.92)),pw=Math.pow(q,1.7)/(1+Math.pow(q,1.7));
+      if(pw<.4+t.cau*.16-t.agg*.12)continue;let v=this.rval(x)*.13+pw*2.2-p.length*.85+(x.owner===n.i?1.6:0)+(x.core===n.i?.9:0)+S.wars.some(w=>w.goal===x.id)*.9+(x.id===this.n(x.owner).cap?.15:0)-(tgt.has(x.id)?1.1:0)+this.r.f()*.5;if(v>bv){bv=v;best=x}}
+    if(best&&best.id!==a.r){if(this.order(a,best.id))tgt.add(best.id)}
+    else if(!best){const own=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i&&G.adj[x.id].some(e=>en.has(S.R[e.r].ctrl)));if(own.length&&!own.some(x=>x.id===a.r)){own.sort((x,y)=>this.rval(y)-this.rval(x));this.order(a,own[Math.min(own.length-1,this.r.i(0,1))].id)}}}
+};
+M.garrison=function(n){const S=this.S,us=S.armies.filter(a=>a.n===n.i&&a.au&&!a.f&&!a.mv);if(!us.length)return;const b=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i).map(x=>{let v=x.id===n.cap?22:0;for(const e of this.G.adj[x.id]){const o=S.R[e.r].owner;if(o!==n.i)v=Math.max(v,this.P(n.i,o).t+(x.core!==n.i?9:0)+x.pop*.8)}return[x,v]}).sort((p,q)=>q[1]-p[1]);const want=b.slice(0,us.length).map(x=>x[0].id);const free=us.filter(a=>!want.includes(a.r)),open=want.filter(r=>!us.some(a=>a.r===r));free.forEach((a,i)=>{if(open[i]!==undefined)this.order(a,open[i])})};
+})(globalThis.D=globalThis.D||{});
+/* stepping out of a battle before it starts */
+(function(D){'use strict';const C=D.clamp,M=D.Sim.prototype;
+M.canLeave=function(f,s){const a=this.army(f[s][0]);if(!a)return false;const x=this.S.R[f.r];return this.G.adj[x.id].some(e=>this.pal(a.n,this.S.R[e.r].ctrl)&&!this.foes(a.n,e.r).length)};
+M.withdraw=function(f,s){const S=this.S,x=S.R[f.r];S.fights=S.fights.filter(z=>z!==f);for(const q of['A','B'])for(const id of f[q]){const a=this.army(id);if(!a)continue;a.f=0;a.cd=q===s?16:4;if(q===s){a.mor=C(a.mor-.12,.2,1);a.u.forEach(u=>u.h=Math.max(.12,u.h-.05));this.retreat(a,x)}}
+  if(s==='B'){const w=f.A.map(i=>this.army(i)).filter(a=>a&&a.u.length);if(w.length&&this.war(f.an,x.ctrl))x.sg={n:f.an,d:Math.round(8+x.pop)}}const n=this.n(s==='A'?f.an:f.bn);n.pride=C(n.pride-3,-80,80);this.emit('map')};
+})(globalThis.D);
+

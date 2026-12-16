@@ -1,0 +1,12 @@
+"""puts the modules back into one page. usage: python3 build.py [outfile]"""
+import re,sys
+ORDER=['core','data','geo','sim','econ','pol','dip','war','me','more','battle','stand','art','face','audio','mapview','battleview','store','ui','ui2','ui3']
+s=open('orig.html').read()
+i=s.index('<script>\n/* ==== core.js');j=s.index('</script>',i)
+import os
+css=open('new/extra.css').read() if os.path.exists('new/extra.css') else ''
+head=s[:i].replace('</style>',css+'</style>',1)
+if os.path.exists('new/meta.txt'): head=re.sub(r'<meta name="claude:search" content="[^"]*">',lambda m:'<meta name="claude:search" content="'+open('new/meta.txt').read().strip()+'">',head)
+js='\n'.join(open(f'new/{f}.js').read().rstrip('\n')+'\n' for f in ORDER if os.path.exists(f'new/{f}.js'))
+out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
+open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

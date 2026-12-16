@@ -1,0 +1,4 @@
+qFight()};
+})(globalThis.D=globalThis.D||{});
+
+D.ui.boot();

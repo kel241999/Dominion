@@ -1,0 +1,7 @@
+node_modules/
+shots/
+*.log
+.DS_Store
+# personal save files, never commit
+test/mysave.jsonl
+*.save.json

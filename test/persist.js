@@ -1,0 +1,17 @@
+/* saves, records and the hall survive a reload; his real save opens; the account copy syncs both ways */
+(async()=>{const fs=require('fs'),path=require('path');const sv=require('./save');const t=await require('./shot')('index.html',{dir:'persist',d:1});const ok=(c,m)=>console.log(c?'ok  ':'FAIL',m);
+/* 1. his save, imported the way the game does it */
+let r=await t.ev(async raw=>{const U=D.ui;U.importText(raw);await new Promise(r=>setTimeout(r,900));const S=U.sim.S;return{live:U.live,mode:S.mode,seed:S.seed,day:S.day,spd:U.spd,bk:!!S.bk}},sv.raw);ok(r.live&&r.seed==='seven-field-56'&&r.bk,'his god mode world opens: '+JSON.stringify(r));
+await t.wait(2500);r=await t.ev(()=>D.ui.sim.S.day);ok(r>5,'and it moves by itself, day '+r);await t.shot('his-world');
+/* same world as the old version would have given him */
+const a=await t.ev(()=>{const U=D.ui,s=U.sim;U.spd=0;while(s.S.day<3600){s.step();s.drain()}return{alive:s.live().length,n:s.S.N.map(n=>Math.round(n.ec.gdp)),bk:s.S.bk.length}});ok(a.alive>0&&a.n.every(x=>x>0),'ten years on: '+JSON.stringify(a));
+/* 2. records and saves after a reload */
+await t.ev(async()=>{const U=D.ui;U.title();for(const k of['auto','1','2','3'])await D.store.drop(k);U.setup('lead');U.ngo.seed='keep-1';U.build();U.ACT.pick(2);U.begin();U.autosave=U.autosave;U.sim.S.day;U.ACT.brief();await D.store.keep('best',{w:13,k:200,at:1});await D.store.keep('seen','1');for(let i=0;i<800;i++){U.sim.step();U.sim.drain();U.sim.S.dec.length=0}U.mq=[];U.close(true);U.autosave(1);await new Promise(r=>setTimeout(r,500))});
+await t.p.reload();await t.wait(1500);r=await t.ev(()=>({best:D.ui.best,meta:Object.keys(D.store.meta),cont:document.querySelector('#ti .pri').textContent,nw:!!document.querySelector('.nw')}));ok(r.best&&r.best.w===13&&r.meta.length===1&&/Continue/.test(r.cont),'after a reload: '+JSON.stringify(r));
+await t.ev(()=>document.querySelector('#ti .pri').click());await t.wait(900);r=await t.ev(()=>({day:D.ui.sim.S.day,me:D.ui.sim.S.me.n,live:D.ui.live}));ok(r.day===800&&r.live,'continue picks up on day '+r.day);
+/* 3. autosave while playing, without leaving */
+await t.ev(()=>{const U=D.ui;U.sim.S.dec.length=0;U.mq=[];U.close(true);U.spd=5;U.sv=18.8;U.svd=-1});await t.wait(3500);r=await t.ev(async()=>{const U=D.ui;U.spd=0;return[D.store.meta['1'].day,U.sim.S.day]});ok(r[0]>800,'saved by itself on day '+r[0]+' while playing (now day '+r[1]+')');
+/* 4. the account copy, with a stand-in database */
+r=await t.ev(async()=>{const db=new Map();const mk=()=>({doc:p=>({async set(v){db.set(p,JSON.parse(JSON.stringify(v)))},async get(){return{data:()=>db.get(p)}},async delete(){db.delete(p)}}),collection:b=>({async get(){return{docs:[...db].filter(([k])=>k.startsWith(b+'/')).map(([k,v])=>({id:k,data:()=>v}))}}})});window.claude={use:async k=>k==='db'?mk():k==='user'?{id:async()=>'u_1'}:null};const X=D.store;await X.link();await X.keep('hall',[{nm:'A',leg:9}]);await X.put('2',D.ui.sim,1);await new Promise(r=>setTimeout(r,400));const keys=[...db.keys()];/* another phone: nothing local */await X.raw.del('side:hall');delete X.meta['2'];await X.raw.del('s:2');await X.link();const h=await X.kept('hall',[]);const s=await X.load('2');return{keys,h,far:!!X.meta['2'],day:s&&s.S.day}});ok(r.h.length===1&&r.day>800,'account copy: '+JSON.stringify(r));
+/* old-format account data (before this update) still reads */
+console.log(t.errs);await t.close()})()

@@ -1,0 +1,5 @@
+/* does commanding a battle match the odds the game shows? AI plays the human side in real campaign fights */
+const dir=process.argv[2]||'src',W=+process.argv[3]||10,Y=+process.argv[4]||30;const D=require('./eng')(dir);const T={};let n=0;const t0=Date.now();
+for(let w=0;w<W;w++){const s=D.newGame({seed:'c'+w,me:-1});s.drain();
+ for(let d=0;d<Y*360;d++){s.step();for(const e of s.drain())if(e.t==='fight'){const f=e.x;if(!s.S.fights.includes(f))continue;for(const side of['A','B']){const p=s.winOdds(f),o=side==='A'?p:1-p;if(!f[side].length&&side==='A')continue;const b=D.battleFrom(s,f,side);b.c.auto0=1;b.autoDeploy(0);b.start();let q=0;while(b.phase==='fight'&&q++<30*500){b.step(1/30);if(q%30===0)b.drain()}const k=b.ty,z=T[k]=T[k]||{};const B=Math.min(4,Math.floor(o*5));const c=z[B]=z[B]||[0,0,0,0];c[0]++;c[1]+=b.win===0?1:0;c[2]+=o;c[3]+=b.t;n++}}}}
+console.log(n,'battles',((Date.now()-t0)/1000).toFixed(0)+'s');for(const k in T)console.log(k.padEnd(6),[0,1,2,3,4].map(i=>{const c=T[k][i];return c?`odds ${(c[2]/c[0]*100).toFixed(0)}% -> won ${(c[1]/c[0]*100).toFixed(0)}% (n${c[0]}, ${(c[3]/c[0]).toFixed(0)}s)`:'-'}).join(' | '))

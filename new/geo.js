@@ -1,0 +1,125 @@
+/* ==== geo.js ==== */
+/* geo: the physical world. Same seed, same world. Never saved, always regrown. */
+(function(D){'use strict';
+const W=1000,H=1400;
+D.WW=W;D.WH=H;
+D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles'];
+function blobs(shape,r){
+  const j=(x,y,a,b)=>({x:x*W+r.r(-40,40),y:y*H+r.r(-50,50),a:a*W*r.r(.92,1.08),b:b*H*r.r(.92,1.08),t:r.r(-.5,.5)});
+  if(shape===0)return[j(.5,.5,.46,.38)];
+  if(shape===1)return r.chance(.5)?[j(.42,.27,.4,.22),j(.58,.75,.4,.21)]:[j(.28,.48,.27,.4),j(.76,.5,.23,.38)];
+  if(shape===2)return[j(.3,.22,.3,.17),j(.72,.45,.27,.2),j(.38,.78,.36,.18)];
+  if(shape===3)return[j(.2,.45,.17,.3),j(.5,.16,.36,.12),j(.8,.48,.17,.3),j(.48,.83,.36,.13)];
+  const o=[];for(let i=0;i<8;i++)o.push(j(.18+.64*((i*0.618)%1),.1+.8*(i+.5)/8,.17,.085));return o;
+}
+function clipCell(i,pts,box){
+  let P=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],L=[-1,-1,-1,-1];
+  const a=pts[i],near=pts.map((p,k)=>[k,(p[0]-a[0])**2+(p[1]-a[1])**2]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]).slice(0,34);
+  for(const[j]of near){
+    const b=pts[j],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[0]-a[0],ny=b[1]-a[1];
+    const S=P.map(p=>(p[0]-mx)*nx+(p[1]-my)*ny);
+    if(!S.some(s=>s>1e-9))continue;
+    const Q=[],M=[];
+    for(let k=0;k<P.length;k++){
+      const n=(k+1)%P.length,A=P[k],B=P[n],sa=S[k],sb=S[n],ia=sa<=0,ib=sb<=0,t=sa/(sa-sb);
+      if(ia){Q.push(A);M.push(L[k]);if(!ib){Q.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]);M.push(j)}}
+      else if(ib){Q.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]);M.push(L[k])}
+    }
+    P=Q;L=M;
+  }
+  return{P,L};
+}
+D.genGeo=function(seed,shapeIn){
+  const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn>=0?shapeIn:q0;/* always draw the number, so a reloaded world grows back exactly the same */
+  /* sites */
+  const sp=90,cols=Math.round(W/sp),rows=Math.round(H/sp);let pts=[];
+  for(let y=-1;y<=rows;y++)for(let x=-1;x<=cols;x++)pts.push([(x+.5+(y%2?.25:-.25)+r.r(-.36,.36))*W/cols,(y+.5+r.r(-.36,.36))*H/rows]);
+  const box=[-W/cols*1.2,-H/rows*1.2,W+W/cols*1.2,H+H/rows*1.2];
+  for(let k=0;k<1;k++)pts=pts.map((p,i)=>{const c=clipCell(i,pts,box).P;let A=0,X=0,Y=0;for(let a=0;a<c.length;a++){const b=(a+1)%c.length,z=c[a][0]*c[b][1]-c[b][0]*c[a][1];A+=z;X+=(c[a][0]+c[b][0])*z;Y+=(c[a][1]+c[b][1])*z}return[p[0]*.4+X/(3*A)*.6,p[1]*.4+Y/(3*A)*.6]});
+  const verts=[],vk=new Map();
+  const vid=(x,y)=>{const a=Math.round(x*4),b=Math.round(y*4);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=vk.get((a+i)+','+(b+j));if(l!==undefined&&D.dist(verts[l].x,verts[l].y,x,y)<.2)return l}verts.push({x,y,nb:[],c:[]});vk.set(a+','+b,verts.length-1);return verts.length-1};
+  const edges=[],ek=new Map(),cells=pts.map((p,i)=>({id:i,x:p[0],y:p[1],nb:[],ed:[],r:-1}));
+  pts.forEach((p,i)=>{const{P,L}=clipCell(i,pts,box),c=cells[i],ids=P.map(q=>vid(q[0],q[1]));
+    for(let k=0;k<P.length;k++){const n=(k+1)%P.length,j=L[k],a=ids[k],b=ids[n];if(a===b)continue;
+      let e;if(j>=0){const key=Math.min(i,j)+'_'+Math.max(i,j);e=ek.get(key);if(e===undefined){e=edges.length;edges.push({a:i,b:j,v0:a,v1:b,len:D.dist(verts[a].x,verts[a].y,verts[b].x,verts[b].y),riv:0});ek.set(key,e);verts[a].nb.push([b,e]);verts[b].nb.push([a,e])}
+        if(edges[e].len>7)c.nb.push(j)}
+      else{e=edges.length;edges.push({a:i,b:-1,v0:a,v1:b,len:1,riv:0})}
+      c.ed.push({e,rev:edges[e].v0!==a});
+      if(!verts[a].c.includes(i))verts[a].c.push(i);if(!verts[b].c.includes(i))verts[b].c.push(i)}
+  });
+  for(const c of cells)c.nb=c.nb.filter(j=>cells[j].nb.includes(c.id));
+  /* wobbly edges */
+  edges.forEach((e,i)=>{const q=new D.Rng(seed+':e'+i),A=[verts[e.v0].x,verts[e.v0].y],B=[verts[e.v1].x,verts[e.v1].y];
+    const sub=(p,s,lv,am)=>{if(!lv||D.dist(p[0],p[1],s[0],s[1])<5)return[s];const d=q.r(-am,am),m=[(p[0]+s[0])/2-(s[1]-p[1])*d,(p[1]+s[1])/2+(s[0]-p[0])*d];return sub(p,m,lv-1,am*.8).concat(sub(m,s,lv-1,am*.8))};
+    e.pts=[A].concat(e.b<0?[B]:sub(A,B,4,.2))});
+  for(const c of cells){c.poly=[];for(const{e,rev}of c.ed){const p=rev?edges[e].pts.slice().reverse():edges[e].pts;for(let k=0;k<p.length-1;k++)c.poly.push(p[k])}}
+  /* land and height */
+  const bl=blobs(shape,r),nf=shape===4?.0042:.0032;
+  for(const c of cells){
+    let b=-1;for(const o of bl){const co=Math.cos(o.t),si=Math.sin(o.t),dx=c.x-o.x,dy=c.y-o.y,u=(dx*co+dy*si)/o.a,v=(-dx*si+dy*co)/o.b;b=Math.max(b,1-Math.sqrt(u*u+v*v))}
+    const ed=Math.min(c.x,W-c.x,c.y,H-c.y);
+    c.h0=b+N.fbm(c.x*nf,c.y*nf,4)*1.05-Math.max(0,(70-ed)/70)*1.6;
+    c.edge=ed<34;
+  }
+  const inner=cells.filter(c=>!c.edge),want=shape===4?70:shape===0?80:76,cut=inner.map(c=>c.h0).sort((a,b)=>b-a)[Math.min(want,inner.length-1)];
+  for(const c of cells)c.land=!c.edge&&c.h0>cut;
+  const comps=()=>{const out=[];for(const c of cells)c.comp=-1;for(const c of cells){if(!c.land||c.comp>=0)continue;const q=[c],g=[];c.comp=out.length;while(q.length){const z=q.pop();g.push(z);for(const n of z.nb){const m=cells[n];if(m.land&&m.comp<0){m.comp=out.length;q.push(m)}}}out.push(g)}return out};
+  let isl=0;for(const g of comps())if(g.length<2||(g.length<3&&isl++>2))g.forEach(c=>c.land=false);
+  /* fill one-cell lakes, they read as noise */
+  for(const c of cells)if(!c.land&&!c.edge&&c.nb.every(n=>cells[n].land)&&r.chance(.6))c.land=true;
+  const cm=comps(),land=cells.filter(c=>c.land);
+  land.forEach((c,i)=>c.r=i);
+  for(const c of cells)c.coast=c.land&&c.nb.some(n=>!cells[n].land);
+  const sea=new Map(),q=cells.filter(c=>!c.land);q.forEach(c=>sea.set(c.id,0));for(let i=0;i<q.length;i++)for(const n of q[i].nb)if(!sea.has(n)){sea.set(n,sea.get(q[i].id)+1);q.push(cells[n])}
+  const ridge=D.noise(seed+':ridge');
+  for(const c of land){c.sd=sea.get(c.id)||1;const rd=1-Math.abs(ridge.fbm(c.x*.0045,c.y*.0045,3))*2.6;c.el=D.clamp(.28*c.sd+.75*Math.max(0,rd)+.25*N.n2(c.x*.01,c.y*.01),0,2)}
+  const hs=land.map(c=>c.el).sort((a,b)=>b-a),mt=hs[Math.floor(land.length*.13)],hl=hs[Math.floor(land.length*.32)];
+  const mo=D.noise(seed+':moist'),flip=r.chance(.5);
+  for(const c of land){
+    const lat=Math.abs(c.y/H-.5)*2,pol=flip?1-c.y/H:c.y/H;
+    c.temp=D.clamp(.95-pol*.85-c.el*.12+mo.n2(c.x*.004+9,c.y*.004)*.25,0,1);
+    c.wet=D.clamp(.52+mo.fbm(c.x*.0048,c.y*.0048,3)*.95-.07*(c.sd-1),0,1);
+    c.terr=c.el>=mt?'mount':c.el>=hl?'hills':c.temp<.2?'tundra':c.wet<.33&&c.temp>.42?'desert':c.wet>.8?'marsh':c.wet>.57?'forest':c.wet>.44?'farm':'plains';
+  }
+  /* rivers: walk vertices downhill to the sea */
+  const vh=verts.map(v=>{const L=v.c.map(i=>cells[i]);return L.some(c=>!c.land)?-1:D.sum(L.map(c=>c.el))/L.length+.02});
+  const dn=verts.map(()=>-1),cost=verts.map((v,i)=>vh[i]<0&&v.c.some(c=>cells[c].land)?0:Infinity),pq=[];cost.forEach((c,i)=>{if(c===0)pq.push(i)});
+  while(pq.length){let b=0;for(let i=1;i<pq.length;i++)if(cost[pq[i]]<cost[pq[b]])b=i;const u=pq.splice(b,1)[0];for(const[v,e]of verts[u].nb){if(vh[v]<0)continue;const c=cost[u]+edges[e].len*.01+Math.max(0,vh[v])*1.2;if(c<cost[v]-1e-9){cost[v]=c;dn[v]=e;verts[v].to=u;pq.push(v)}}}
+  const src=verts.map((v,i)=>i).filter(i=>vh[i]>=mt*.82&&dn[i]>=0).sort((a,b)=>cost[b]-cost[a]),rivers=[],used=[];
+  for(const s of src){if(rivers.length>=8)break;if(used.some(u=>D.dist(verts[u].x,verts[u].y,verts[s].x,verts[s].y)<150))continue;
+    const path=[];let v=s,g=0;while(dn[v]>=0&&vh[v]>=0&&g++<60){path.push({e:dn[v],rev:edges[dn[v]].v0!==v});v=verts[v].to}
+    if(path.length<3)continue;used.push(s);const pts=[];let f=1;
+    for(const p of path){const E=edges[p.e],z=p.rev?E.pts.slice().reverse():E.pts;pts.push(...(pts.length?z.slice(1):z));E.riv=Math.max(E.riv,f);f+=.5;for(const k of[E.a,E.b])if(k>=0)cells[k].river=true}
+    rivers.push({pts,n:path.length})}
+  /* sea lanes tie every coast into one graph */
+  const lanes=[],coast=land.filter(c=>c.coast),lk=new Set();
+  const addLane=(a,b)=>{const k=Math.min(a.r,b.r)+'_'+Math.max(a.r,b.r);if(lk.has(k))return;lk.add(k);const q=new D.Rng(seed+k),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=D.dist(a.x,a.y,b.x,b.y),s=q.chance(.5)?1:-1;lanes.push({a:a.r,b:b.r,cx:mx-(b.y-a.y)*.16*s,cy:my+(b.x-a.x)*.16*s,d})};
+  const par=cm.map((_,i)=>i),find=i=>par[i]===i?i:par[i]=find(par[i]),cand=[];
+  for(let i=0;i<coast.length;i++)for(let j=i+1;j<coast.length;j++){const a=coast[i],b=coast[j],d=D.dist(a.x,a.y,b.x,b.y);if(a.comp!==b.comp)cand.push([d,a,b])}
+  cand.sort((x,y)=>x[0]-y[0]);
+  for(const[d,a,b]of cand)if(find(a.comp)!==find(b.comp)){par[find(a.comp)]=find(b.comp);addLane(a,b)}
+  const near=(a,b)=>lanes.some(l=>[l.a,l.b].some(k=>{const c=land[k];return Math.min(D.dist(c.x,c.y,a.x,a.y),D.dist(c.x,c.y,b.x,b.y))<130}));
+  for(const[d,a,b]of cand){if(lanes.length>=9||d>420)break;if(!near(a,b))addLane(a,b)}
+  /* a few long sea routes between far coasts of the same land */
+  const isSea=(x,y)=>{let b=null,m=1e9;for(const c of cells){const d=(c.x-x)**2+(c.y-y)**2;if(d<m){m=d;b=c}}return !b.land};
+  const adj0={land,adj:land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r})).concat(lanes.filter(l=>l.a===c.r||l.b===c.r).map(l=>({r:l.a===c.r?l.b:l.a}))))};
+  const far=[];for(let i=0;i<coast.length;i++)for(let j=i+1;j<coast.length;j++){const a=coast[i],b=coast[j],d=D.dist(a.x,a.y,b.x,b.y);if(d>120&&d<430)far.push([d,a,b])}
+  far.sort((x,y)=>x[0]-y[0]);let ex=0;
+  for(const[d,a,b]of far){if(ex>=4||lanes.length>=9)break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
+  const adj=land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r,sea:false,riv:edges[ek.get(Math.min(c.id,n)+'_'+Math.max(c.id,n))].riv>0})));
+  lanes.forEach((l,i)=>{adj[l.a].push({r:l.b,sea:true,lane:i});adj[l.b].push({r:l.a,sea:true,lane:i})});
+  /* scenery marks */
+  for(const c of land){const q=new D.Rng(seed+':d'+c.id),n=c.terr==='mount'?6:c.terr==='forest'?11:c.terr==='hills'?5:c.terr==='marsh'?6:c.terr==='desert'?4:c.terr==='tundra'?4:3;c.dec=[];
+    for(let i=0;i<n*3&&c.dec.length<n;i++){const a=q.r(0,6.28),d=q.r(16,40),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d*.9;if(!inPoly(c.poly,x,y)||!inPoly(c.poly,x,y+5))continue;if(c.dec.some(o=>D.dist(o.x,o.y,x,y)<10))continue;c.dec.push({x,y,s:q.r(.8,1.25),v:q.i(0,2)})}
+    c.dec.sort((a,b)=>a.y-b.y)}
+  return{seed,shape,cells,edges,verts,land,rivers,lanes,adj,ek};
+};
+const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
+/* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
+D.route=function(G,from,to,cost){
+  const n=G.land.length,d=new Float64Array(n).fill(Infinity),p=new Int16Array(n).fill(-1),done=new Uint8Array(n);d[from]=0;
+  for(let k=0;k<n;k++){let u=-1,b=Infinity;for(let i=0;i<n;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}if(u<0||u===to)break;done[u]=1;for(const e of G.adj[u]){const c=cost?cost(u,e.r,e):1;if(d[u]+c<d[e.r]){d[e.r]=d[u]+c;p[e.r]=u}}}
+  if(d[to]===Infinity)return null;const path=[];for(let v=to;v!==from;v=p[v])path.unshift(v);return path;
+};
+})(globalThis.D=globalThis.D||{});
+

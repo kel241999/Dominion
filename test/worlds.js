@@ -1,0 +1,11 @@
+/* many worlds, many years, AI only. looks for broken numbers and counts what happens */
+const dir=process.argv[2]||'src',N=+process.argv[3]||24,Y=+process.argv[4]||50;const D=require('./eng')(dir);
+const bad=[];const chk=(S,tag)=>{const walk=(o,p,d)=>{if(d>6)return;for(const k in o){const v=o[k];if(typeof v==='number'){if(!Number.isFinite(v))bad.push(tag+' '+p+'.'+k+'='+v)}else if(v&&typeof v==='object')walk(v,p+'.'+k,d+1)}};walk(S,'S',0)};
+const T={},G=[],A={wars:0,days:0,alive:0,cap:0,elect:0,flip:0,fights:0,coup:0,rev:0,falls:0};let err=0;const t0=Date.now();const gdp=[],un=[],inf=[],debt=[],hap=[],stab=[],tr=[],al=[],wl=[],size=[];
+for(let w=0;w<N;w++){let s;try{s=D.newGame({seed:'w'+w,me:-1});for(let d=0;d<Y*360;d++){s.step();for(const e of s.drain()){T[e.t]=(T[e.t]||0)+1;if(e.t==='news')G[e.x.t]=(G[e.x.t]||0)+1;if(e.t==='war')A.wars++;if(e.t==='election'){A.elect++;if(e.x.flip)A.flip++}if(e.t==='fight')A.fights++}}}catch(e){err++;console.log('ERR w'+w,e.stack.split('\n').slice(0,5).join('\n'));continue}
+ chk(s.S,'w'+w);const L=s.live();A.alive+=L.length;for(const n of L){gdp.push(n.ec.gdp/n.h.gdp[0]);un.push(n.ec.un);inf.push(n.ec.inf);debt.push(n.ec.debt/n.ec.gdp);hap.push(n.hap);stab.push(n.stab);size.push(s.regs(n.i).length)}
+ for(const k in s.S.P){tr.push(s.S.P[k].tr);al.push(s.S.P[k].al)}for(const h of s.S.hist)if(h.t==='peace'&&/Ends|Surrender/.test(h.h))0}
+const q=(a,p)=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor((a.length-1)*p)]},f=(n,a)=>console.log(n.padEnd(12),[0,.1,.5,.9,1].map(p=>q(a,p).toFixed(2)).join('  '));
+console.log(`${N} worlds x ${Y}y in ${((Date.now()-t0)/1000).toFixed(1)}s, errors ${err}`);console.log('per world: wars',(A.wars/N).toFixed(1),'alive',(A.alive/N).toFixed(2),'elections',(A.elect/N).toFixed(1),'flip rate',(A.flip/A.elect).toFixed(2),'fights',(A.fights/N).toFixed(1));
+console.log('news per world',Object.entries(G).map(([k,v])=>k+' '+(v/N).toFixed(1)).join(', '));console.log('            min p10 med p90 max');f('gdp x start',gdp);f('unemploy',un);f('inflation',inf);f('debt/gdp',debt);f('happy',hap);f('stable',stab);f('regions',size);console.log('trade pacts',(D.sum(tr)/tr.length).toFixed(2),'alliances',(D.sum(al)/al.length).toFixed(2));
+console.log('bad numbers',bad.length,bad.slice(0,8));

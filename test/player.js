@@ -1,0 +1,11 @@
+/* a player who only answers messages (random or first option), never acts. what does a term feel like? */
+const dir=process.argv[2]||'src',N=+process.argv[3]||24,Y=+process.argv[4]||16,mode=process.argv[5]||'rand';const D=require('./eng')(dir);
+let el=0,win=0,part=0,strat=0,kept=0,made=0,terms=0,dead=0,dec={},gk={},gm={},leg=[],pc=[],gap=[],bat=0,wars=0,coups=0,err=0,ms=0,days=0,votes=0;
+for(let w=0;w<N;w++){const s=D.newGame({seed:'p'+w,me:w%6});const R=new D.Rng('bot'+w);let last=0;s.S.me.auto=1;let g0=s.S.me.goals;for(const g of g0){gm[g.k]=(gm[g.k]||0)+1;made++}
+ try{for(let d=0;d<Y*360;d++){const a=process.hrtime.bigint();s.step();ms+=Number(process.hrtime.bigint()-a)/1e6;days++;
+  while(s.S.dec.length){const q=s.S.dec[0],E=D.DEC[q.k]||D.EV[q.k];dec[q.k]=(dec[q.k]||0)+1;gap.push(s.S.day-last);last=s.S.day;E.t(s,s.me,q);E.x(s,s.me,q);const ok=E.o.map((o,i)=>[o,i]).filter(([o])=>!o[3]||o[3](s,s.me,q));const i=(mode==='first'?ok[0]:R.pick(ok))[1];s.decide(i)}
+  for(const e of s.drain()){if(e.t==='election'&&s.isMe(e.x.n)){el++;const o=s.S.me.office;if(o==='head')win++;else if(o==='partner')part++;else strat++;for(const g of s.S.me.goals){gm[g.k]=(gm[g.k]||0)+1;made++}}if(e.t==='goal'){kept++;gk[e.x.k]=(gk[e.x.k]||0)+1}if(e.t==='war'&&(e.x.A.includes(s.S.me.n)||e.x.B.includes(s.S.me.n)))wars++;if(e.t==='office')coups++}
+  if(!s.me.alive){dead++;break}if(d%360===0)pc.push(s.S.me.pc)}}catch(e){err++;console.log('ERR',w,e.stack.split('\n').slice(0,4).join('\n'))}leg.push(s.S.me.leg)}
+const q=(a,p)=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor((a.length-1)*p)]};
+console.log(`${N} idle players x ${Y}y, errors ${err}, ms/day ${(ms/days).toFixed(3)}`);console.log(`elections ${el}: head ${(win/el*100).toFixed(0)}% partner ${(part/el*100).toFixed(0)}% out ${(strat/el*100).toFixed(0)}%; wars per game ${(wars/N).toFixed(2)}, coups ${coups}, destroyed ${dead}`);
+console.log(`promises kept ${(kept/made*100).toFixed(0)}% of ${made}`,Object.keys(gm).map(k=>`${k} ${gk[k]||0}/${gm[k]}`).join(', '));console.log('legacy med/p90',q(leg,.5),q(leg,.9),' influence p10/50/90',[.1,.5,.9].map(p=>q(pc,p).toFixed(0)).join(' '));console.log('decisions per year',(Object.values(dec).reduce((a,b)=>a+b,0)/N/Y).toFixed(2),'gap days p10/50/90',[.1,.5,.9].map(p=>q(gap,p)).join(' '),JSON.stringify(dec));

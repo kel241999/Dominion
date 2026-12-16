@@ -1,0 +1,8 @@
+/* sideways phone, tiny phone, tablet and desktop */
+(async()=>{for(const[nm,w,h,d]of[['tiny',340,600,1.5],['desk',1280,800,1],['tall',430,932,1.2]]){const t=await require('./shot')('index.html',{dir:'size',w,h,d});const full=async(n,ms=450)=>{await t.wait(ms);await t.shot(nm+'-'+n)};const clr=()=>t.ev(()=>{const U=D.ui;if(U.sim){U.sim.S.dec.length=0}U.mq=[];if(U.modal)U.close(true)});
+await full('0title');await t.act('mode:lead');await t.wait(300);await t.ev(()=>{D.ui.ngo.seed='amber-harbor-12';D.ui.build()});await t.act('pick:1');await full('1pick',800);await t.act('mine');await t.wait(500);await t.ev(()=>document.querySelector('#sh .shb').scrollTop=520);await full('2mine');await t.act('mkok');await t.wait(300);await t.act('begin');await t.wait(900);await t.act('brief');await full('3amb',600);
+await t.ev(()=>document.querySelector('[data-a^="ambset:"]').click());await full('4map',700);
+await t.ev(()=>{const U=D.ui;U.autosave=()=>{};for(let i=0;i<500;i++){U.sim.step();U.events(U.sim.drain());U.mq=[];for(;U.sim.S.dec.length;)U.sim.decide(0)}U.hud()});await clr();await t.ev(()=>D.ui.go('news','hist'));await full('5years');
+await t.ev(()=>D.ui.title());await t.wait(300);await t.act('mode:god');await t.wait(300);await t.act('begin');await full('6god',1200);await t.act('gods');await full('7powers');await t.ev(()=>D.ui.shut());
+await t.ev(()=>{D.ui.title();D.ui.quick();D.ui.ACT.qt('last');D.ui.ACT.stand()});await t.wait(600);await t.ev(()=>{const b=D.ui.bv.b;b.autoDeploy(0);b.start();b.wi=2;b.next=0;b.offer=['res','wall','bomb'];b.phase='pick';b.emit('gift',{})});await full('8gift',500);
+console.log(nm,t.errs);const over=await t.ev(()=>document.documentElement.scrollWidth-innerWidth);console.log('sideways overflow',over);await t.close()}})()
