@@ -39,7 +39,7 @@ M.polls=function(n,inst){
     if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
     const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*1.55)}),t=D.sum(u);
     u.forEach((x,i)=>{b.v[i]=(b.v[i]??0)+(x/t-(b.v[i]??0))*(inst?1:.16)})}
-  let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
+  let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+(b.energy||0)+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;
   n.hap=D.sum(Object.values(n.blocs).map(b=>b.w*b.s));
   let a=0;for(const k in n.blocs){const b=n.blocs[k];let g=0;n.parties.forEach((p,i)=>{if(this.inGov(n,i))g+=b.v[i]});a+=b.w*C(50+(b.s-51)*1.35+20*(g-.42),2,98)}n.appr=a;
@@ -79,7 +79,7 @@ M.election=function(n,why){
     top.length?`Voters named ${D.list(top)} as the deciding issue${top.length>1?'s':''}. Turnout was ${Math.round(res.turn*100)}%.`:`Turnout was ${Math.round(res.turn*100)}% in a calm campaign.`,
     flip?`${n.leader.nm} replaces ${old.ld} and is expected to ${this.promise(pm)}.`:`${n.leader.nm} promises to ${this.promise(pm)}.`],{i:flip?3:2,r:n.cap});
   if(flip)this.hist('lead',n.i,`${n.leader.nm} becomes ${D.GOV[n.gov].head.toLowerCase()} of ${n.name}`,{r:n.cap});
-  n.camp=0;n.dis=0;
+  this.closeForum(n);n.camp=0;n.dis=0;
   if(this.isMe(n.i))this.meElection(res);
   this.emit('election',res);return res;
 };
@@ -111,6 +111,7 @@ M.setLaw=function(n,k,to,b){const l=n.laws[k],f=l.l;l.l=to;l.d=this.S.day;if(b&&
   if(k==='draft'&&to>f)this.mod(n,'hap',-1.2*(to-f),8,'draft anger');if(k==='emerg'&&to>1&&!this.atWar(n.i))this.mod(n,'hap',-2,10,'emergency rule')};
 /* ---- the political month ---- */
 M.politics=function(n){
+  this.auditForum(n);
   const S=this.S,r=this.r,e=n.ec,L=k=>n.laws[k].e,demo=D.GOV[n.gov].demo,war=this.atWar(n.i);
   for(const p of n.parties){p.mom*=.93;p.pen=p.pen.filter(x=>Math.abs(x.w*Math.pow(.5,(S.day-x.d)/30/x.h))>.04);p.rel*=.985}
   {const w0=n.iss||{},hard=C(Math.max(w0.jobs||0,w0.prices||0,w0.services||0),0,1);n.pride*=n.pride>0?(war?.975:.93-.03*hard):.965}n.wq=(n.wq||0)*.975;if(!war)n.wear=Math.max(0,n.wear*.94-.3);
@@ -123,6 +124,13 @@ M.politics=function(n){
   if(demo){
     const left=n.nextEl-S.day;
     if(left<=150&&!n.camp){n.camp=1;n.cday=S.day;if(this.isMe(n.i)||r.chance(.5))this.news('elect',n.i,`Campaign Season Opens in ${n.name}`,[`${n.parties.slice().sort((a,b)=>b.sup-a.sup).slice(0,2).map(p=>`${p.nm} polls at ${Math.round(p.sup*100)}%`).join(', ')}. Voters go in ${D.mos(Math.max(1,Math.round(left/30)))}.`],{i:1,r:n.cap,hist:false})}
+    if(n.camp&&left>0&&!this.isMe(n.i)){
+      const q=this.question(n),op=n.parties.filter(p=>p.i!==n.pm).sort((a,b)=>b.sup-a.sup)[0];
+      if(q&&op){
+        const want=q.k==='budget'?2.5+n.parties[n.pm].p.hawk*1.5:D.lawPref(n.parties[n.pm].p,q.k);
+        this.exchange(n,op.i,q.choices.sort((a,b)=>Math.abs(a.value-want)-Math.abs(b.value-want))[0].d);
+      }
+    }
     if(n.camp)for(const p of n.parties)p.mom+=r.gauss(0,.07)*(1+p.cha*.4);
     if(left<=0)this.election(n);
     else if(n.co.length||!n.maj){let d=0;for(const i of n.co){const p=n.parties[i];for(const[k,s]of p.pri){const pr=D.lawPref(p.p,k);d+=Math.abs(n.laws[k].l-pr)*.5}}n.coh+=((66-d*3+(n.appr-50)*.25+(n.maj?0:-8))-n.coh)*.05;

@@ -26,7 +26,7 @@ M.path=function(a,to){return D.route(this.G,a.r,to,(u,v,e)=>{if(e.sea){const z=t
 const cas0=M.casus;M.casus=function(a,b){const c=cas0.call(this,a,b);for(const q of this.straits()){const z=this.closed(q.l);if(!z||z.by!==b||!this.coastal(a))continue;const sh=[q.a,q.b].map(k=>this.S.R[k]).find(x=>x.ctrl===b&&x.owner===b&&x.id!==this.n(b).cap);const w=.42+(this.n(a).ec.sat.n<.95?.12:0);c.W.push(['need',w,`the closing of the ${q.nm}`,sh?sh.id:this.S.R.find(x=>x.owner===b&&x.id!==this.n(b).cap)?.id]);c.v+=w*this.S.set.aggr}c.W.sort((x,y)=>y[1]-x[1]);return c};
 const dec0=M.declare;M.declare=function(a,b,why,goal){const had=this.war(a,b);const r=dec0.call(this,a,b,why,goal);const w=this.war(a,b);if(w&&!had){const q=this.straits().find(q=>(why||[]).some(t=>String(t).includes('closing of the '+q.nm)));if(q){w.nm=`the ${q.nm} War`;w.st=q.l}}return r};
 M.naval=function(a,b,q){const r=this.r,A=this.n(a),B=this.n(b),fa=this.navy(A),fb=this.navy(B);if(fa<1)return null;
-  let pa=Math.pow(fa*(1+.05*A.tech.mil),1.4),pb=Math.pow(fb*(1+.05*B.tech.mil)*1.15,1.4),p=pa/(pa+pb),bl=null;
+  let pa=Math.pow(fa*D.seaBonus(A)*(1+.05*A.tech.mil),1.4),pb=Math.pow(fb*D.seaBonus(B)*(1+.05*B.tech.mil)*1.15,1.4),p=pa/(pa+pb),bl=null;
   if(r.chance(.25)){bl=r.chance(.5)?a:b;p=C(p+(bl===a?-.12:.12),.04,.96)}
   const win=r.chance(p),la=Math.min(fa,Math.max(win?0:1,Math.round(fa*(win?r.r(.05,.2):r.r(.25,.45))))),lb=Math.min(fb,Math.max(win?1:0,Math.round(fb*(win?r.r(.25,.45):r.r(.05,.2)))));
   A.navy=fa-la;B.navy=fb-lb;const men=(la+lb)*r.i(180,320);

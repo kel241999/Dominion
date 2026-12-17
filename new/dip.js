@@ -35,7 +35,7 @@ M.pickGoal=function(n,r){r=r||this.r;const cl=this.S.R.filter(x=>x.core===n.i&&x
   const k=r.weighted(o,x=>x[1])[0];n.goal={k,r:k==='reclaim'?r.pick(cl).id:-1}};
 M.goalText=function(n){const g=n.goal;return g.k==='reclaim'?`Win back ${this.S.R[g.r].nm} from ${this.n(this.S.R[g.r].owner).name}`:D.GOAL[g.k]};
 /* ---- fog of war ---- */
-M.sure=function(i,b){return i===b?100:this.n(i).intel[b]||0};
+M.sure=function(i,b){return i===b?100:Math.min(100,(this.n(i).intel[b]||0)+(D.hasSystem(this.n(i),"orbit")?12:0))};
 M.est=function(i,b,v,k){const s=this.sure(i,b);if(s>=92)return{lo:v,hi:v,mid:v,ok:1};const e=(1-s/100)*.6,q=D.hash(this.S.seed+k+b+Math.floor(this.S.day/180))/4294967296*2-1,m=v*(1+q*e*.75);return{lo:m*(1-e*.55),hi:m*(1+e*.55),mid:m,ok:0}};
 M.threat=function(a,b){return this.est(a,b,this.pow(b),'pow').mid/Math.max(.5,this.pow(a))};
 /* ---- one diplomatic month ---- */

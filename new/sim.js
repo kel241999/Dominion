@@ -46,7 +46,7 @@ class Sim{
     this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.migrate();
-    for(const n of this.live()){this.politics(n);this.research(n)}
+    for(const n of this.live()){this.politics(n);this.research(n);this.specialize(n)}
     this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
     for(const n of this.live())this.think(n);
     if(S.me)this.meMonth();

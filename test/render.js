@@ -32,3 +32,10 @@ for(const [type,kit] of Object.entries(D.trials)){
  assert(b.out?.report&&!JSON.stringify(b.out.report).includes('NaN'));
  console.log(type,b.out.why,b.out.report.join(' · '));
 }
+const s=D.newGame({seed:'a',me:0});D.ui.sim=s;D.ui.vn=0;s.me.camp=1;
+assert(D.ui.PN.gov_elect().includes('Join debate'));
+assert(D.ui.PN.mil_lab().includes('Advanced programs'));
+D.ui.open=f=>{const html=f().b;assert(!/undefined|NaN/.test(html));};
+D.ui.ACT.studio();D.ui.panel=()=>{};D.ui.hud=()=>{};D.ui.events=()=>{};
+D.ui.ACT.respond(['0','0']);assert.equal(s.me.forum.rounds.length,1);
+console.log('Debate and research panels passed');

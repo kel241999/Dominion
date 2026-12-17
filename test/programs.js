@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),D=require('./eng')('new');
+const sim=D.newGame({seed:'a',me:0}),n=sim.me;
+const original=JSON.parse(JSON.stringify(sim.save()));
+original.y0=2031;
+const old=new D.Sim(original);
+assert.equal(old.year(),2031);
+assert(!old.me.program);
+assert(!sim.equipSystem(n,'flock'));
+assert(sim.study(n,'link'));
+for(let i=0;i<36;i++)sim.specialize(n);
+const cash=n.ec.tre;
+assert(sim.equipSystem(n,'suit'));
+assert(!sim.equipSystem(n,'suit'));
+assert.equal(n.ec.tre,cash-sim.price(n,'suit'));
+for(let i=0;i<3600;i++){old.step();old.drain();old.S.dec=[]}
+assert.equal(old.year(),2041);
+const paths=old.live().filter(z=>z!==old.me).map(z=>z.program.kit.join(','));
+assert(new Set(paths.filter(Boolean)).size>1);
+const copy=new D.Sim(JSON.parse(JSON.stringify(old.save())));
+assert.deepEqual(copy.me.program,old.me.program);
+console.log('AI adoption, purchase, 2031 migration and reload passed',paths);

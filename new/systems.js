@@ -84,4 +84,4 @@ D.fieldReport=b=>{
   if(D.SKY[b.sky].s)report.push(D.SKY[b.sky].s);
   return report;
 };
-})(D);
+})(globalThis.D);

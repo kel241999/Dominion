@@ -24,6 +24,9 @@
 #sh.kb{max-height:100%;height:100%;border-radius:0;padding-top:var(--st)}
 
 /* Command interface */
+.lab summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+.lab .console,.lab .btn{margin-top:8px}
+.lab .console span{color:var(--soft);font-size:14px}
 :root{--bg:#071422;--pan:#0d2033;--up:#162e46;--up2:#23435e;--line:#2e4b62;--ink:#f1f7fc;--soft:#c3d7e8;--dim:#98b5cd;--ok:#69e7c4;--gold:#ffd188;--c:"Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif}
 body{font-variant-numeric:tabular-nums}
 #hud{background:linear-gradient(#061220f5,#061220bc 56%,transparent)}

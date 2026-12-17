@@ -97,4 +97,4 @@ D.twilight=(m,g)=>{
   }
   g.globalAlpha=1;
 };
-})(D);
+})(globalThis.D);

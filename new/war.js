@@ -3,7 +3,7 @@
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype,U=D.UNIT;
 M.unit=function(t,x=0,h=1){return{i:this.S.uid++,t,x,h}};
-M.uPow=(n,u)=>U[u.t].pw*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
+M.uPow=(n,u)=>U[u.t].pw*D.unitBonus(n,u.t)*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
 M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u);return s*(.55+.45*a.mor)*n.mil.ready*(1+.03*Math.min(6,k-1))};
 M.pow=function(i){let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);return s};
 M.army=function(id){return this.S.armies.find(a=>a.id===id)};

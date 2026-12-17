@@ -93,4 +93,4 @@ D.burst=(g,f,q)=>{
   }
   g.restore();
 };
-})(D);
+})(globalThis.D);
