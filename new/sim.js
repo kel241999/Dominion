@@ -65,7 +65,7 @@ D.Sim=Sim;
 D.newGame=function(cfg){
   const G=D.genGeo(cfg.seed,cfg.shape),r=new D.Rng('world:'+cfg.seed),sb=cfg.sb||{};
   const S={v:1,seed:String(cfg.seed),shape:G.shape,mode:cfg.mode||'lead',y0:2030,day:0,mo:0,uid:1,R:[],N:[],O:[],P:{},wars:[],armies:[],fights:[],news:[],hist:[],dec:[],px:{f:1,n:1,m:1,g:1},flow:[],clim:{heat:0,mood:0},council:{log:[],next:120},me:null,set:{aggr:sb.aggr??1,dis:sb.dis??1,rich:sb.rich??1,term:sb.term??4}};
-  const K=G.land.length,count=cfg.classicMap?6:cfg.eightNations?8:14;
+  const K=G.land.length,count=cfg.classicMap?6:cfg.eightNations?8:G.shape===6?20:14;
   /* ground: fertility, people, deposits */
   const fert={plains:1,farm:1.55,forest:.6,hills:.6,mount:.18,desert:.14,tundra:.22,marsh:.7},hab={plains:1.1,farm:1.35,forest:.8,hills:.8,mount:.32,desert:.34,tundra:.36,marsh:.6};
   G.land.forEach((c,i)=>{S.R.push({id:i,owner:-1,ctrl:-1,core:-1,pop:(hab[c.terr]+(c.coast?.3:0)+(c.river?.35:0))*r.r(.6,1.45),farm:fert[c.terr]*r.r(.7,1.3)*(c.river?1.2:1),mine:(c.terr==='mount'?1.6:c.terr==='hills'?1:.12)*r.r(.5,1.4),nrg:.25*r.r(.4,1.2)+(c.river?.35:0)+(c.terr==='desert'?.3:0),fac:0,inf:0,fort:0,dev:0,unr:0,wx:1,res:null,nm:'',sg:null})});
@@ -81,7 +81,7 @@ D.newGame=function(cfg){
   const fertile=G.land.filter(c=>hab[c.terr]>=.8);
   const ok=fertile.length>=count?fertile:G.land,cap=[r.pick(ok)];
   while(cap.length<count){let b=null,m=-1;for(const c of ok){const d=Math.min(...cap.map(k=>D.dist(k.x,k.y,c.x,c.y)))*r.r(.82,1.05);if(d>m){m=d;b=c}}cap.push(b)}
-  const wt=r.shuffle([1.55,1.28,1.05,.95,.82,.66,1.12,.89,.92,1.03,1.16,.78,1,.92].slice(0,count)).map(w=>w*r.r(.92,1.08)),own=cap.map(c=>[c.r]);cap.forEach((c,i)=>S.R[c.r].owner=i);
+  const wt=r.shuffle([1.55,1.28,1.05,.95,.82,.66,1.12,.89,.92,1.03,1.16,.78,1,.92,1.22,.85,1.08,.74,.97,1.34].slice(0,count)).map(w=>w*r.r(.92,1.08)),own=cap.map(c=>[c.r]);cap.forEach((c,i)=>S.R[c.r].owner=i);
   for(let g=0;g<K*3;g++){
     const ord=own.map((o,i)=>[o.length/wt[i],i]).sort((a,b)=>a[0]-b[0]);let did=false;
     for(const[,i]of ord){let b=-1,m=-1e9;for(const k of own[i])for(const e of G.adj[k]){if(S.R[e.r].owner>=0)continue;const c=G.land[e.r],near=G.adj[e.r].filter(z=>S.R[z.r].owner===i).length;const v=near*1.5-D.dist(c.x,c.y,cap[i].x,cap[i].y)*.012-(c.terr==='mount'?.7:0)-(e.riv?.6:0)-(e.sea?3:0)+r.f()*.7;if(v>m){m=v;b=e.r}}
@@ -90,8 +90,8 @@ D.newGame=function(cfg){
   }
   for(const x of S.R)if(x.owner<0){const c=G.land[x.id];let b=0,m=1e9;cap.forEach((k,i)=>{const d=D.dist(k.x,k.y,c.x,c.y);if(d<m){m=d;b=i}});x.owner=b;own[b].push(x.id)}
   /* nations */
-  const nm=r.shuffle(D.NATIONS).slice(0,count),cul=r.shuffle(count===14?D.CITY:D.CITY.slice(0,8)).slice(0,count),cols=r.shuffle(count===14?D.NCOL:D.NCOL.slice(0,8)).slice(0,count),cur=r.shuffle(D.CUR),used=new Set();
-  let gov=r.shuffle(['parl','pres','mon','parl',r.chance(.5)?'pres':'one',r.pick(['one','junta']),'pres','parl','mon','pres','one','parl','mon','junta'].slice(0,count));
+  const nm=r.shuffle(D.NATIONS).slice(0,count),cul=(count>14?[...r.shuffle(D.CITY),...r.shuffle(D.CITY)]:r.shuffle(count===14?D.CITY:D.CITY.slice(0,8))).slice(0,count),cols=r.shuffle(D.NCOL.slice(0,count<14?8:count)).slice(0,count),cur=r.shuffle(D.CUR),used=new Set();
+  let gov=r.shuffle(['parl','pres','mon','parl',r.chance(.5)?'pres':'one',r.pick(['one','junta']),'pres','parl','mon','pres','one','parl','mon','junta','pres','parl','pres','mon','parl','one'].slice(0,count));
   if(sb.gov)gov=gov.map((g,i)=>sb.gov[i]||g);
   const city=s=>{for(let k=0;k<60;k++){const z=r.pick(s[0])+r.pick(s[1]);if(!used.has(z)){used.add(z);return z}}return'Newtown '+used.size};
   const person=()=>r.pick(D.FIRST)+' '+r.pick(D.LAST);
@@ -107,7 +107,7 @@ D.newGame=function(cfg){
     own[i].forEach(k=>{const x=S.R[k];x.ctrl=x.core=i;x.nm=city(cul[i])});
   }
   /* people and industry: scale to believable totals */
-  const tp=D.sum(S.R.map(x=>x.pop));for(const x of S.R)x.pop*=245/tp;
+  const tp=D.sum(S.R.map(x=>x.pop));for(const x of S.R)x.pop*=245*Math.max(1,count/14)/tp;
   for(const n of S.N){const x=S.R[n.cap];x.pop*=2.1;x.inf=7;x.fort=2;x.nm=x.nm;
     for(const y of S.R)if(y.owner===n.i){y.pop=+y.pop.toFixed(3);y.inf=C((y.inf||r.r(3.2,5.6))*Math.pow(n.rich,.3),2,9);y.fac=y.pop*r.r(.28,.62)*Math.pow(n.rich,.7)*(y.res==='ore'||y.res==='port'?1.4:1)}}
   for(const x of S.R)for(const k of['pop','farm','mine','nrg','fac','inf'])x[k]=+x[k].toFixed(3);
@@ -123,11 +123,11 @@ D.newGame=function(cfg){
   sim.genArmies(r);sim.genRel(r);
   for(const n of S.N){sim.econ(n,true);sim.people(n,true);for(let k=0;k<3;k++)sim.polls(n,true);sim.setup(n,r)}
   for(const n of S.N)for(const b of S.N)if(a=>a,n!==b)n.intel[b.i]=Math.round(C(22+sim.O(n.i,b.i)*.25+(sim.P(n.i,b.i).al?25:0)+n.tech.sig*5,8,80));
-  if(!cfg.classicMap)sim.formPacts();sim.genGoals(r);
+  if(!cfg.classicMap){sim.formPacts();if(sim.firstZones)sim.firstZones()}sim.genGoals(r);
   if(sb.rel)for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(S.O[a.i][b.i]+sb.rel,-90,90);
   if(sb.tens)for(const k in S.P)S.P[k].t=C(S.P[k].t+sb.tens,0,90);
   sim.drain();S.news=[];
-  if(cfg.me>=0){const n=S.N[cfg.me];S.me={n:cfg.me,party:n.pm,office:'head',pc:60,goals:[],leg:0,terms:0,won:0,lost:0,bt:{w:0,l:0},fund:0,tips:{},start:0};
+  if(cfg.me>=0){const n=S.N[cfg.me];if(cfg.side)sim.takeLead(n,cfg.side);S.me={n:cfg.me,party:n.pm,office:'head',pc:60,goals:[],leg:0,terms:0,won:0,lost:0,bt:{w:0,l:0},fund:0,tips:{},start:0};
     if(D.GOV[n.gov].demo){n.nextEl=r.i(26,36)*30}sim.newAgenda();sim.firstDay()}
   S.news=[];sim.mark();
   sim.save();return sim;

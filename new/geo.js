@@ -1,12 +1,16 @@
 /* ==== geo.js ==== */
 /* geo: the physical world. Same seed, same world. Never saved, always regrown. */
 (function(D){'use strict';
-const W=1000,H=1400;
-D.WW=W;D.WH=H;
-D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean'];
-function blobs(shape,r){
+const W0=1000,H0=1400;
+D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean','World of oceans'];
+/* the largest map is drawn on a bigger sheet, so regions keep their size and the extra room is water */
+D.sheet=shape=>shape===6?[1360,1900]:[W0,H0];
+/* oceans: name, where its label would like to sit, and how wide the letters may spread */
+const SEAS=[['Boreal Ocean',.56,.10,.5],['Meridian Ocean',.50,.345,1],['Sunset Ocean',.10,.335,.4],['Tempest Ocean',.92,.39,.4],['Coral Ocean',.52,.668,1],['Austral Ocean',.57,.90,.5]];
+function blobs(shape,r,W,H){
   const j=(x,y,a,b)=>({x:x*W+r.r(-40,40),y:y*H+r.r(-50,50),a:a*W*r.r(.92,1.08),b:b*H*r.r(.92,1.08),t:r.r(-.5,.5)});
   if(shape===5)return[j(.50,.23,.44,.185),j(.48,.78,.43,.18),j(.88,.55,.08,.085)];
+  if(shape===6)return[j(.28,.165,.25,.115),j(.80,.19,.155,.125),j(.185,.505,.145,.105),j(.70,.505,.235,.095),j(.30,.835,.24,.105),j(.80,.825,.16,.12)];
   if(shape===0)return[j(.5,.5,.46,.38)];
   if(shape===1)return r.chance(.5)?[j(.42,.27,.4,.22),j(.58,.75,.4,.21)]:[j(.28,.48,.27,.4),j(.76,.5,.23,.38)];
   if(shape===2)return[j(.3,.22,.3,.17),j(.72,.45,.27,.2),j(.38,.78,.36,.18)];
@@ -31,9 +35,9 @@ function clipCell(i,pts,box){
   return{P,L};
 }
 D.genGeo=function(seed,shapeIn,extension){
-  const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn>=0?shapeIn:q0;/* always draw the number, so a reloaded world grows back exactly the same */
+  const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn>=0?shapeIn:q0,[W,H]=D.sheet(shape);/* always draw the number, so a reloaded world grows back exactly the same */
   /* sites */
-  const sp=shape===5?71:90,cols=Math.round(W/sp),rows=Math.round(H/sp);let pts=[];
+  const sp=shape>=5?71:90,cols=Math.round(W/sp),rows=Math.round(H/sp);let pts=[];
   for(let y=-1;y<=rows;y++)for(let x=-1;x<=cols;x++)pts.push([(x+.5+(y%2?.25:-.25)+r.r(-.36,.36))*W/cols,(y+.5+r.r(-.36,.36))*H/rows]);
   const box=[-W/cols*1.2,-H/rows*1.2,W+W/cols*1.2,H+H/rows*1.2];
   for(let k=0;k<1;k++)pts=pts.map((p,i)=>{const c=clipCell(i,pts,box).P;let A=0,X=0,Y=0;for(let a=0;a<c.length;a++){const b=(a+1)%c.length,z=c[a][0]*c[b][1]-c[b][0]*c[a][1];A+=z;X+=(c[a][0]+c[b][0])*z;Y+=(c[a][1]+c[b][1])*z}return[p[0]*.4+X/(3*A)*.6,p[1]*.4+Y/(3*A)*.6]});
@@ -55,15 +59,20 @@ D.genGeo=function(seed,shapeIn,extension){
     e.pts=[A].concat(e.b<0?[B]:sub(A,B,4,.2))});
   for(const c of cells){c.poly=[];for(const{e,rev}of c.ed){const p=rev?edges[e].pts.slice().reverse():edges[e].pts;for(let k=0;k<p.length-1;k++)c.poly.push(p[k])}}
   /* land and height */
-  const bl=blobs(shape,r),nf=shape===4?.0042:.0032;
+  const bl=blobs(shape,r,W,H),nf=shape===4?.0042:.0032;
   for(const c of cells){
     let b=-1;for(const o of bl){const co=Math.cos(o.t),si=Math.sin(o.t),dx=c.x-o.x,dy=c.y-o.y,u=(dx*co+dy*si)/o.a,v=(-dx*si+dy*co)/o.b;b=Math.max(b,1-Math.sqrt(u*u+v*v))}
     const ed=Math.min(c.x,W-c.x,c.y,H-c.y);
     c.h0=b+N.fbm(c.x*nf,c.y*nf,4)*1.05-Math.max(0,(70-ed)/70)*1.6;
     c.edge=ed<34;
     if(shape===5&&Math.abs(c.y-H*.5)<120)c.h0=-10;
+    /* open water between the continents: two wide oceans across, three narrower ones down */
+    if(shape===6){
+      const wob=(k,o)=>N.n2(k*.0032+o,o*3.7)*W*.05,across=(y,a,o)=>Math.abs(c.y-H*y-wob(c.x,o))<a,down=(x,a,o)=>Math.abs(c.x-W*x-wob(c.y,o))<a;
+      if(across(.345,74,3)||across(.668,74,7)||c.y<H*.345&&down(.565,62,11)||c.y>H*.345&&c.y<H*.668&&down(.395,62,17)||c.y>H*.668&&down(.575,62,23))c.h0=-10;
+    }
   }
-  const inner=cells.filter(c=>!c.edge),want=shape===5?132:shape===4?70:shape===0?80:76,cut=inner.map(c=>c.h0).sort((a,b)=>b-a)[Math.min(want,inner.length-1)];
+  const inner=cells.filter(c=>!c.edge),want=shape===6?186:shape===5?132:shape===4?70:shape===0?80:76,cut=inner.map(c=>c.h0).sort((a,b)=>b-a)[Math.min(want,inner.length-1)];
   for(const c of cells)c.land=!c.edge&&c.h0>cut;
   const comps=()=>{const out=[];for(const c of cells)c.comp=-1;for(const c of cells){if(!c.land||c.comp>=0)continue;const q=[c],g=[];c.comp=out.length;while(q.length){const z=q.pop();g.push(z);for(const n of z.nb){const m=cells[n];if(m.land&&m.comp<0){m.comp=out.length;q.push(m)}}}out.push(g)}return out};
   let isl=0;for(const g of comps())if(g.length<2||(g.length<3&&isl++>2))g.forEach(c=>c.land=false);
@@ -101,19 +110,25 @@ D.genGeo=function(seed,shapeIn,extension){
   cand.sort((x,y)=>x[0]-y[0]);
   for(const[d,a,b]of cand)if(find(a.comp)!==find(b.comp)){par[find(a.comp)]=find(b.comp);addLane(a,b)}
   const near=(a,b)=>lanes.some(l=>[l.a,l.b].some(k=>{const c=land[k];return Math.min(D.dist(c.x,c.y,a.x,a.y),D.dist(c.x,c.y,b.x,b.y))<130}));
-  for(const[d,a,b]of cand){if(lanes.length>=9||d>420)break;if(!near(a,b))addLane(a,b)}
+  for(const[d,a,b]of cand){if(lanes.length>=(shape===6?16:9)||d>420)break;if(!near(a,b))addLane(a,b)}
   // Connect the two shores of the ocean along independent shipping lanes.
   if(shape===5)for(const x of [W*.18,W*.52,W*.82]){
     const shore=sign=>coast.filter(c=>sign*(c.y-H*.5)>0)
       .sort((a,b)=>D.dist(a.x,a.y,x,H*.5)-D.dist(b.x,b.y,x,H*.5))[0];
     const a=shore(-1),b=shore(1);if(a&&b)addLane(a,b);
   }
+  /* every ocean is crossed in at least two places */
+  if(shape===6){
+    const cross=(ok,side)=>{const A=coast.filter(c=>ok(c)&&side(c)<0),B=coast.filter(c=>ok(c)&&side(c)>0);let m=1e9,p=null;for(const a of A)for(const b of B){const d=D.dist(a.x,a.y,b.x,b.y);if(d<m&&a.comp!==b.comp){m=d;p=[a,b]}}if(p)addLane(...p)};
+    for(const y of [.345,.668])for(const x of [.2,.5,.8])cross(c=>Math.abs(c.x-W*x)<W*.17,c=>c.y-H*y);
+    for(const [x,a,b] of [[.565,0,.345],[.395,.345,.668],[.575,.668,1]])cross(c=>c.y>H*a&&c.y<H*b,c=>c.x-W*x);
+  }
   /* a few long sea routes between far coasts of the same land */
   const isSea=(x,y)=>{let b=null,m=1e9;for(const c of cells){const d=(c.x-x)**2+(c.y-y)**2;if(d<m){m=d;b=c}}return !b.land};
   const adj0={land,adj:land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r})).concat(lanes.filter(l=>l.a===c.r||l.b===c.r).map(l=>({r:l.a===c.r?l.b:l.a}))))};
   const far=[];for(let i=0;i<coast.length;i++)for(let j=i+1;j<coast.length;j++){const a=coast[i],b=coast[j],d=D.dist(a.x,a.y,b.x,b.y);if(d>120&&d<430)far.push([d,a,b])}
   far.sort((x,y)=>x[0]-y[0]);let ex=0;
-  for(const[d,a,b]of far){if(ex>=4||lanes.length>=9)break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
+  for(const[d,a,b]of far){if(ex>=4||lanes.length>=(shape===6?24:9))break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
   const adj=land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r,sea:false,riv:edges[ek.get(Math.min(c.id,n)+'_'+Math.max(c.id,n))].riv>0})));
   lanes.forEach((l,i)=>{adj[l.a].push({r:l.b,sea:true,lane:i});adj[l.b].push({r:l.a,sea:true,lane:i})});
   const originalLanes=lanes.length;
@@ -145,7 +160,13 @@ D.genGeo=function(seed,shapeIn,extension){
   for(const c of land){const q=new D.Rng(seed+':d'+c.id),n=c.terr==='mount'?6:c.terr==='forest'?11:c.terr==='hills'?5:c.terr==='marsh'?6:c.terr==='desert'?4:c.terr==='tundra'?4:3;c.dec=[];
     for(let i=0;i<n*3&&c.dec.length<n;i++){const a=q.r(0,6.28),d=q.r(16,40),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d*.9;if(!inPoly(c.poly,x,y)||!inPoly(c.poly,x,y+5))continue;if(c.dec.some(o=>D.dist(o.x,o.y,x,y)<10))continue;c.dec.push({x,y,s:q.r(.8,1.25),v:q.i(0,2)})}
     c.dec.sort((a,b)=>a.y-b.y)}
-  return{seed,shape,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek};
+  /* name the oceans where the water is widest */
+  const oceans=shape!==6?[]:SEAS.map(([nm,x,y,w])=>{
+    let best=null,m=-1e9;
+    for(const c of cells){if(c.land||c.x<60||c.x>W-60||c.y<60||c.y>H-60)continue;const off=D.dist(c.x,c.y,x*W,y*H);if(off>W*.17)continue;const gap=Math.min(170,...land.map(z=>D.dist(z.x,z.y,c.x,c.y)))-off*.16;if(gap>m){m=gap;best=c}}
+    return best&&{nm,x:best.x,y:best.y,w};
+  }).filter(Boolean);
+  return{seed,shape,W,H,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek,oceans};
 };
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */

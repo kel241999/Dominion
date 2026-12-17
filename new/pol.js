@@ -5,10 +5,10 @@ const C=D.clamp,M=D.Sim.prototype;
 const ab=s=>s.split(' ').filter(w=>!/^(and|of|the)$/i.test(w)).map(w=>w[0]).join('').toUpperCase().slice(0,3);
 M.genParties=function(r,person){
   for(const n of this.S.N){const demo=D.GOV[n.gov].demo;
-    let ids=demo?['prog','mark',...r.shuffle(['nat','env','trad','mil','civ','civ']).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3)]:n.gov==='junta'?['mil',r.pick(['trad','nat']),'civ']:[r.pick(['prog','trad','nat']),r.pick(['mark','civ','env'])];
+    let ids=n.gov==='pres'?['dem','rep',...r.shuffle(['env','civ','mark']).slice(0,r.i(1,2))]:demo?['prog','mark',...r.shuffle(['nat','env','trad','mil','civ','civ']).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3)]:n.gov==='junta'?['mil',r.pick(['trad','nat']),'civ']:[r.pick(['prog','trad','nat']),r.pick(['mark','civ','env'])];
     ids=[...new Set(ids)];
-    n.parties=ids.map((id,i)=>this.mkParty(n,id,i,r,person));
-    n.pm=demo?r.weighted(n.parties,p=>({prog:1.2,mark:1.2,civ:1,nat:.8,trad:.8,env:.6,mil:.3})[p.id]).i:0;
+    n.parties=ids.map((id,i)=>this.mkParty(n,id,i,r,person));this.twoParty(n);
+    n.pm=demo?r.weighted(n.parties,p=>p.minor?0:({dem:1,rep:1,prog:1.2,mark:1.2,civ:1,nat:.8,trad:.8,env:.6,mil:.3})[p.id]).i:0;
     const pos=n.parties[n.pm].p;for(const k of D.LAWK){let l=D.lawPref(pos,k)*.45+2*.55+r.gauss(0,.55);if(k==='emerg')l=demo?0:n.gov==='junta'?3:1;if(k==='draft')l-=.5;if(k==='surv'&&demo)l-=.5;if(k==='lib')l+=demo?.6:-1;l=C(Math.round(l),0,4);n.laws[k]={l,e:l,d:-999}}
     const own=this.S.R.filter(x=>x.owner===n.i),sh=f=>D.sum(own.map(f))/Math.max(.1,D.sum(own.map(x=>x.pop))),age=r.r(-.45,.45),mx={work:C(.55+sh(x=>x.fac)*1.1,.6,1.6),rural:C(.55+sh(x=>x.farm)*.6,.6,1.6),biz:C(.6+.45*(n.rich||1),.6,1.7),mid:C(.7+.3*(n.rich||1),.7,1.4),youth:1+age,retire:1-age};
     for(const k in D.BLOC){const b=D.BLOC[k];n.blocs[k]={w:b.w*r.r(.75,1.3)*(mx[k]||1),s:52,v:n.parties.map(()=>1/n.parties.length)}}
@@ -37,7 +37,7 @@ M.polls=function(n,inst){
   const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.075,0,.75);
   for(const k in n.blocs){const b=n.blocs[k],B=D.BLOC[k];let s=53+mh;for(const a of D.AX)s+=15*B.p[a]*lp[a];/* do these laws sound like us? */for(const q in B.c)s+=9.5*B.c[q]*c[q];s=C(s,3,97);if(inst||b.x===undefined)b.x=D.lerp(53,s,.35);b.x+=(s-b.x)*.014;s=C(52+(s-b.x)*.72+(s-53)*.38,3,97);b.s+=(s-b.s)*(inst?1:.13);
     if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
-    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*1.55)}),t=D.sum(u);
+    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
     u.forEach((x,i)=>{b.v[i]=(b.v[i]??0)+(x/t-(b.v[i]??0))*(inst?1:.16)})}
   let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+(b.energy||0)+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;
@@ -109,10 +109,11 @@ M.executiveMonth=function(n){
  else n.stab=C(n.stab+2,0,100);
 };
 D.officeEffect=k=>['hawk','firebrand'].includes(k)?'+2 pride':['merchant','planner'].includes(k)?'+0.06% of GDP in treasury':['reformer','idealist'].includes(k)?'+3 cohesion':'+2 stability';
-M.newLeader=function(n,quiet){const p=n.parties[n.pm],r=quiet?this.r0||this.r:this.r,m={mil:['hawk','hawk','firebrand','guardian'],nat:['firebrand','guardian','hawk','gambler'],mark:['merchant','planner','merchant','gambler'],prog:['reformer','idealist','firebrand','planner'],env:['idealist','reformer','planner'],trad:['guardian','planner','firebrand'],civ:['planner','reformer','merchant']}[p.id],k=r.pick(m),T=D.TRAIT[k],t={};for(const q of['agg','cau','hon','opn','amb'])t[q]=C(T[q]+r.gauss(0,.08),.03,.97);
+M.newLeader=function(n,quiet){const p=n.parties[n.pm],r=quiet?this.r0||this.r:this.r,m={dem:['reformer','idealist','planner','guardian'],rep:['merchant','guardian','hawk','planner'],mil:['hawk','hawk','firebrand','guardian'],nat:['firebrand','guardian','hawk','gambler'],mark:['merchant','planner','merchant','gambler'],prog:['reformer','idealist','firebrand','planner'],env:['idealist','reformer','planner'],trad:['guardian','planner','firebrand'],civ:['planner','reformer','merchant']}[p.id],k=r.pick(m),T=D.TRAIT[k],t={};for(const q of['agg','cau','hon','opn','amb'])t[q]=C(T[q]+r.gauss(0,.08),.03,.97);
   t.agg=C(t.agg*this.S.set.aggr,0,1);n.leader={nm:p.ld,k,t,d:this.S.day,p:p.i}};
 /* coalition talks: the two biggest parties each try, the better fit wins */
 M.formGov=function(n,quiet){
+  if(n.gov==='pres'){const P=n.parties;return this.formPres(n,n.won??P.map((_,i)=>i).sort((a,b)=>P[b].sup-P[a].sup)[0],quiet)}
   const P=n.parties,maj=Math.floor(n.chamber/2)+1,ord=P.slice().sort((a,b)=>b.seats-a.seats),opt=[];
   for(const f of ord.slice(0,2)){if(!f.seats)continue;let s=f.seats,co=[],cost=0;const pool=P.filter(p=>p!==f&&p.seats).sort((a,b)=>(D.pdist(f.p,a.p)-a.seats/n.chamber*.35)-(D.pdist(f.p,b.p)-b.seats/n.chamber*.35));
     for(const p of pool){if(s>=maj)break;const d=D.pdist(f.p,p.p);if(d>.92)continue;co.push(p.i);s+=p.seats;cost+=d}
@@ -123,17 +124,24 @@ M.formGov=function(n,quiet){
 };
 M.govName=function(n){const p=n.parties[n.pm];return n.co.length?`${p.nm} coalition`:`${p.nm} government`};
 M.election=function(n,why){
+  this.twoParty(n);
   const r=this.r,S=this.S,P=n.parties,old={pm:n.pm,co:n.co.slice(),seats:P.map(p=>p.seats),ld:n.leader.nm};
   let v=P.map(p=>Math.max(.001,p.sup*(1+r.gauss(0,.055))+r.gauss(0,.005)));const t=D.sum(v);v=v.map(x=>x/t);
-  const s=deal(v,n.chamber,.04);if(n.gov==='pres'){const b=v.indexOf(Math.max(...v)),k=Math.round(n.chamber*.05);let z=k;for(let q=0;z>0&&q<200;q++){const j=q%P.length;if(j!==b&&s[j]>1){s[j]--;s[b]++;z--}}}
+  const mine=this.isMe(n.i)?this.myBallot():null,ballot=mine&&mine.p>=0?mine:null;let s,us=null,story=null;
+  if(n.gov==='pres'){us=this.tally(n,{ballot});v=us.pop;s=us.seats;n.won=us.win;story=mine&&(ballot?this.ballotStory(n,us,ballot):{p:-1})}
+  else{
+    if(ballot){const q=v[ballot.p]+.009,z=(1-q)/Math.max(.001,1-v[ballot.p]),before=deal(v,n.chamber,.04);v=v.map((x,i)=>i===ballot.p?q:x*z);story={p:ballot.p,seats:deal(v,n.chamber,.04)[ballot.p]-before[ballot.p]}}
+    else if(mine)story={p:-1};
+    s=deal(v,n.chamber,.04);
+  }
   P.forEach((p,i)=>{p.last=v[i];p.seats=s[i];p.mom=p.mom*.3});
-  const g=this.formGov(n),pm=P[n.pm],flip=n.pm!==old.pm,big=P.slice().sort((a,b)=>b.seats-a.seats)[0];
+  const g=this.formGov(n),pm=P[n.pm],flip=n.pm!==old.pm,exit=this.exitPoll(n,v);delete n.won;const big=P.slice().sort((a,b)=>b.seats-a.seats)[0];
   if(flip)n.ten=S.day;n.stab+=flip?3:2;n.wear*=.85;n.elog.push({d:S.day,v:v.map(x=>+x.toFixed(3)),s:s.slice(),pm:n.pm,co:n.co.slice()});if(n.elog.length>12)n.elog.shift();
   const top=Object.entries(n.iss).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>.22).slice(0,2).map(x=>D.ISSUE[x[0]]);
   if(flip){for(const b of this.live())if(b!==n)S.O[b.i][n.i]*=.86;this.mod(n,'conf',pm.id==='mark'?.05:pm.id==='prog'||pm.id==='env'?-.025:pm.id==='mil'?-.04:0,10,'new government')}
-  const res={n:n.i,old,v,seats:s,pm:n.pm,co:n.co.slice(),maj:n.maj,flip,turn:C(n.turn*1.05+.08,.4,.93),why,top};
+  const res={n:n.i,old,v,seats:s,pm:n.pm,co:n.co.slice(),maj:n.maj,flip,turn:C(n.turn*1.05+.08,.4,.93),why,top,us,story,exit};
   this.news('elect',n.i,flip?r.pick([`Opposition Party Wins Historic Election in ${n.name}`,`${pm.nm} Takes Power in ${n.name}`,`${n.name} Votes for Change`]):r.pick([`${pm.nm} Holds On in ${n.name}`,`${n.adj} Voters Return the Government`]),[
-    `${pm.nm} will lead ${n.name} after winning ${pm.seats} of ${n.chamber} seats.${big!==pm?` ${big.nm} won more seats but could not find partners.`:''} ${n.co.length?`It governs with ${D.list(n.co.map(i=>P[i].nm))}.`:n.maj?'It holds a majority alone.':'It lacks a majority and must bargain for every vote.'}`,
+    us?`${n.leader.nm} of the ${pm.nm} wins ${us.ev[n.pm]} electoral votes, with ${us.need} needed.${us.house?' Nobody reached a majority, so the House chose.':us.split?' The other side won more votes nationwide but fewer states.':''} ${n.maj?'The same party holds Congress.':'Congress belongs to the other side.'}`:`${pm.nm} will lead ${n.name} after winning ${pm.seats} of ${n.chamber} seats.${big!==pm?` ${big.nm} won more seats but could not find partners.`:''} ${n.co.length?`It governs with ${D.list(n.co.map(i=>P[i].nm))}.`:n.maj?'It holds a majority alone.':'It lacks a majority and must bargain for every vote.'}`,
     top.length?`Voters named ${D.list(top)} as the deciding issue${top.length>1?'s':''}. Turnout was ${Math.round(res.turn*100)}%.`:`Turnout was ${Math.round(res.turn*100)}% in a calm campaign.`,
     flip?`${n.leader.nm} replaces ${old.ld} and is expected to ${this.promise(pm)}.`:`${n.leader.nm} promises to ${this.promise(pm)}.`],{i:flip?3:2,r:n.cap});
   if(flip)this.hist('lead',n.i,`${n.leader.nm} becomes ${D.GOV[n.gov].head.toLowerCase()} of ${n.name}`,{r:n.cap});
@@ -190,8 +198,8 @@ M.politics=function(n){
       }
     }
     if(n.camp)for(const p of n.parties)p.mom+=r.gauss(0,.07)*(1+p.cha*.4);
-    if(left<=0)this.election(n);
-    else if(n.co.length||!n.maj){let d=0;for(const i of n.co){const p=n.parties[i];for(const[k,s]of p.pri){const pr=D.lawPref(p.p,k);d+=Math.abs(n.laws[k].l-pr)*.5}}n.coh+=((66-d*3+(n.appr-50)*.25+(n.maj?0:-8))-n.coh)*.05;
+    if(left<=0){if(this.isMe(n.i)&&!this.myBallot()&&left>-30){if(!S.dec.some(d=>d.k==='ballot')){S.dec.unshift({k:'ballot'});this.emit('decision')}}else{S.dec=S.dec.filter(d=>d.k!=='ballot'||!this.isMe(n.i));this.election(n)}}
+    else if(n.gov!=='pres'&&(n.co.length||!n.maj)){let d=0;for(const i of n.co){const p=n.parties[i];for(const[k,s]of p.pri){const pr=D.lawPref(p.p,k);d+=Math.abs(n.laws[k].l-pr)*.5}}n.coh+=((66-d*3+(n.appr-50)*.25+(n.maj?0:-8))-n.coh)*.05;
       if(n.coh<24&&left>240&&r.chance(.22)){const q=n.co.length?n.parties[r.pick(n.co)]:n.parties[n.pm];this.news('elect',n.i,`Government Falls in ${n.name}`,[`${q.nm} ${n.co.length?'walked out of the coalition':'lost a confidence vote'} after months of quarrels over ${D.list(q.pri.slice(0,2).map(x=>D.LAWS[x[0]].n.toLowerCase()))}.`,`A snap election follows within weeks.`],{i:3,r:n.cap});n.stab-=5;n.nextEl=S.day+60;n.camp=1;n.coh=40}}
     if(n.stab<24&&n.hap<40&&r.chance(.05+(n.parties.some(p=>p.id==='mil')?.04:0)))this.coup(n);
     if(L('emerg')>=3&&L('lib')<1&&!war){n.ero=(n.ero||0)+1;if(n.ero>20){n.ero=0;n.gov='one';n.nextEl=0;n.long=D.GOV.one.f.replace('%',n.name);n.co=[];this.news('coup',n.i,`${n.name} Cancels Elections`,[`After nearly two years of emergency rule in peacetime, ${n.leader.nm} has suspended the vote "until order returns".`,`Democratic neighbors are recalling ambassadors.`],{i:3,r:n.cap});for(const b of this.live())if(b!==n&&D.GOV[b.gov].demo)this.op(b.i,n.i,-18)}}else n.ero=0;

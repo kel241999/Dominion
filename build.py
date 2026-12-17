@@ -1,12 +1,13 @@
 """puts the modules back into one page. usage: python3 build.py [outfile]"""
 import re,sys
-ORDER=['core','data','geo','sim','landmarks','econ','pol','dip','war','me','more','action','systems','programs','forum','era','battle','stand','art','face','audio','orbit','mapview','motion','battleview','store','ui','ui2','ui3','ui4','programview','forumview','eraview','strategicview','intelligence','landmarkview']
+ORDER=['core','data','geo','sim','landmarks','econ','pol','dip','war','me','more','action','systems','programs','forum','era','battle','stand','life','folk','sport','coin','civil','art','face','audio','orbit','mapview','motion','battleview','store','ui','ui2','ui3','ui4','programview','forumview','eraview','strategicview','intelligence','landmarkview','officeview','folkview','gameday','sportview','coinview','resume']
 s=open('orig.html').read()
 i=s.index('<script>\n/* ==== core.js');j=s.index('</script>',i)
 import os
 css=open('new/extra.css').read() if os.path.exists('new/extra.css') else ''
 head=s[:i].replace('</style>',css+'</style>',1)
 if os.path.exists('new/meta.txt'): head=re.sub(r'<meta name="claude:search" content="[^"]*">',lambda m:'<meta name="claude:search" content="'+open('new/meta.txt').read().strip()+'">',head)
+head=head.replace('<title>Dominion</title>','<title>Dominion 2030</title>',1)
 js='\n'.join(open(f'new/{f}.js').read().rstrip('\n')+'\n' for f in ORDER if os.path.exists(f'new/{f}.js'))
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

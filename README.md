@@ -85,3 +85,17 @@ An attacking victory or a battle with at least 2,500 casualties advances local d
 These are landmark penalties in addition to ordinary battle outcomes, subject to the existing stat limits. Ruins cannot be penalized again. The approval penalty fades as repairs progress. National pride follows its regular recovery rules. Occupation pauses repairs. Heads of government can fund triple-speed restoration from Build or the region sheet.
 
 Run `node test/landmarks.js` to check placement, old saves, penalties, repairs, territorial changes, capital defense and strikes.
+
+## DOMINION 2030 · Leaders, voters, sports, currencies and civil wars
+
+New modern campaigns open on "World of oceans": 20 nations, 186 regions, six continents and six oceans. Older campaigns keep their map and get everything else on load (`modernize` in `life.js`).
+
+- **Leaders** (`life.js`, `officeview.js`). Everyone has an age and grows older. Government → Cabinet shows the chain of command: a vice president, deputy or heir, then the speaker and five secretaries. You choose them, and their skill changes the country every month. When your leader dies of age, illness, a plot, at the front or in a captured capital, the next in line takes the oath and you play on as them. You can also step down.
+- **Voters** (`folk.js`, `folkview.js`). Men and women each split into seven personalities: three lean left, three lean right and Pragmatists decide elections. `pres` governments are unions of states with Democrats and Republicans, electoral votes by state, swing states and an election night. The player leads either party and casts a ballot that moves the count, most of all at home. Parliaments vote by seats, and your ballot counts there too. `D.EVEN` keeps the two big parties level over hundreds of computer-run elections.
+- **Sports** (`sport.js`, `sportview.js`, `gameday.js`). Football in unions of states, soccer everywhere else, at high school, college and pro level. Fund a program, attend, give scholarships, invite a rival for a friendly, or play the final yourself: a last drive or a penalty shootout. Both are on the title screen under Game day. A cup comes every four years.
+- **Currencies** (`coin.js`, `coinview.js`). Every nation has its own money, worth what its economy is worth. Two regional unions share a currency and one interest rate from day one. Join, start or leave one, defend your money or let it slide. Strong money makes imports cheap and exports hard. Treaties, alliances, sea lanes and shared money make trade cheaper, and everybody can trade unless there is a war or sanctions.
+- **Civil wars** (`civil.js`, `coinview.js`). Government → People shows how divided a country is. Above 55 it can split into a government and rebels with their own land, army and leader. If it is your country, you choose a side. It ends with one side winning, or with two countries. God mode can start one.
+- `resume.js` keeps an open campaign going when the page is updated.
+- Fixed: "Retire officer" and the nuclear launch shared one action name, so retiring an officer did nothing.
+
+Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1500 mk` for random taps, and the checks above.

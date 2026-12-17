@@ -11,22 +11,19 @@ A.leadfront=()=>{
  f.command.A=f.command.A?null:U.sim.me.leader.nm;
  U.close(true);U.mBattle({f})
 };
+D.FRONT_RISK=.1;
 const settle=M.settle;
 M.settle=function(f,o){
  const m=this.S.me;
  if(m?.office==='head'&&f.command?.A===this.me.leader.nm&&f.A.some(i=>this.army(i)?.n===m.n)){
-  m.pc=C(m.pc+(o.win?5:-8),0,150);this.emit('toast',o.win?'Frontline victory · +5 influence':'Frontline defeat · −8 influence')
+  m.pc=C(m.pc+(o.win?5:-8),0,150);this.emit('toast',o.win?'Frontline victory · +5 influence':'Frontline defeat · −8 influence');
+  /* leading from the front is brave because it is dangerous */
+  if(!o.win&&this.r.chance(D.FRONT_RISK)){const x=this.S.R[f.r],n=this.me,rep=settle.call(this,f,o);if(n.alive&&!m.pass)this.leaderGone(n,'front',x);return rep}
  }
  return settle.call(this,f,o)
 };
-M.capitalDeath=function(n,x){
- const name=n.leader.nm;
- this.succeed(n);this.pickGoal(n);
- this.news('lead',n.i,name+' killed defending '+x.nm,[n.leader.nm+' takes office as the capital falls.'],{i:3,hist:true,r:x.id});
- if(this.isMe(n.i)&&this.S.me.office==='head'){
-  this.S.me.killed={name,city:x.nm};this.emit('over',{k:'capital'})
- }
-};
+/* a fallen capital hands power to whoever is next in line */
+M.capitalDeath=function(n,x){this.leaderGone(n,'capital',x)};
 M.knows=function(a,b){return a===b||b.declared||!!a.files?.[b.i]?.stock};
 M.scanOdds=function(a,b){
  return C(.38+(a.spy||0)*.08+(a.intel[b.i]||0)*.003+(a.cia?.12:0)-(b.fbi?.16:0)-(b.sweep>this.S.day?.22:0),.12,.94)

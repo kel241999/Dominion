@@ -54,8 +54,8 @@ const check=s=>{
   s.settle(battle(),{win:false,hp:{},xp:{}});assert.equal(x.seat.level,0);
   const rep=s.settle(battle(),{win:true,hp:{},xp:{}});
   assert.equal(x.seat.level,1);assert(rep.landmarks.length);
-  assert(!s.S.me.killed);
-  s.capture(x,1);assert.equal(x.seat.level,2);assert(s.S.me.killed);
+  assert(!s.S.me.pass);
+  s.capture(x,1);assert.equal(x.seat.level,2);assert(s.S.me.pass);
 }
 {
   const s=make(),a=s.n(1),b=s.me,x=s.S.R[b.cap];
@@ -63,6 +63,6 @@ const check=s=>{
   s.declare(1,0,['dispute'],x.id);
   s.war(1,0).warnings={'1_0':{ready:s.S.day,expires:s.S.day+90,counter:false}};
   assert(s.nuclearExchange(a,b,x.id));assert.equal(x.seat.level,2);
-  assert(!s.S.me.killed);
+  assert(!s.S.me.pass);
 }
 console.log('Landmarks, migration, approval, repairs, transfers, battles, capital loss and city strikes passed');

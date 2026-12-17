@@ -83,7 +83,7 @@ U.PN.mil_branches=()=>{
 const record=g=>`${g.w} wins · ${g.l} losses · ${g.age} years old`;
 const officer=(g,n)=>`<div class="row"><div class="face">${D.face(g.nm,n.col,true)}</div><div class="g"><small>${D.grades[D.grade(g)]}</small><b>${E(g.nm)}</b><p>${record(g)}</p></div></div>`;
 let confirmId;
-A.release=id=>{if(!U.mine())return;const s=U.sim,a=s.army(+id);if(!a||a.n!==U.vn)return;
+A.retireStaff=id=>{if(!U.mine())return;const s=U.sim,a=s.army(+id);if(!a||a.n!==U.vn)return;
  if(confirmId!==s.officer(a).id){confirmId=a.officer.id;U.panel();return}
  if(s.retireOfficer(a)){confirmId=null;finish('Retired to civilian life')}
 };
@@ -96,7 +96,7 @@ U.PN.mil_staff=()=>{
  return `<div class="console">${officer(g,n)}<b>${E(a.nm)}</b><p>${skill[0]} · +${r*2}% command, plus 6% for ${skill[1].map(k=>D.UNIT[k].n).join(', ')}.</p>
  <small>${g.xp} merit ${r<4?' / '+D.merit[r+1]+' for '+D.grades[r+1]:' · Highest rank'}</small>
  <progress max="${D.merit[r+1]||g.xp}" value="${g.xp}"></progress>
- ${own?btn('release:'+a.id,confirmId===g.id?'Confirm retirement':'Retire officer',!s.canRetire(a)):''}</div>`}).join('')}
+ ${own?btn('retireStaff:'+a.id,confirmId===g.id?'Confirm retirement':'Retire officer',!s.canRetire(a)):''}</div>`}).join('')}
  <h3>Civilian careers</h3><p>A defense minister gives all armies +3% command. A nominee replaces your party leader for the next election. One nomination per term.</p>
  ${(n.veterans||[]).map(g=>`<div class="console">${officer(g,n)}${g.role?`<b>${g.role==='minister'?'Defense minister':g.role==='former'?'Former party leader':'Party leader · '+E(n.parties[g.party]?.nm||'')}</b>`:own?btn('vetJob:'+g.id+':minister',n.defenseMinister?'Replace defense minister':'Appoint defense minister',m.office!=='head')+(D.GOV[n.gov].demo?btn('vetJob:'+g.id+':nominee','Nominate for election',n.nomination===n.tid):''):''}</div>`).join('')||'<p>No retired officers yet.</p>'}</section>`;
 };

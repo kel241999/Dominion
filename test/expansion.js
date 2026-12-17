@@ -28,7 +28,7 @@ for(let i=0;i<24;i++){
   assert.equal(new Set(m.goals.map(g=>g.k)).size,5);
   assert(m.goals.filter(g=>D.goalHints[g.k]).length>=2);
   for(const g of m.goals){assert(s.goalP(g)<1);seen.add(g.k)}
-  const z=reload(s);assert.deepEqual(z.S.me.goals,m.goals);
+  const z=reload(s);assert.deepEqual(z.S.me.goals,JSON.parse(JSON.stringify(m.goals)));
   days(z,30);check(z);
   for(const id of [6,7,12,13])assert(z.S.flow[id].some(v=>v>0));
 }
@@ -84,4 +84,4 @@ for(const k of ['strike','salvo','pulse','lance','sky']){
     else{assert(tank.hp<tank.mx);assert.equal(air.hp,air.mx)}
   }
 }
-console.log('Fourteen nations, map expansion and reload, ten new goal types and five strikes passed');
+console.log('Every map size, map expansion and reload, ten new goal types and five strikes passed');

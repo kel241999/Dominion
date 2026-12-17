@@ -1,0 +1,51 @@
+/* ==== coinview.js ==== What your money is worth, who shares it, and what it does to trade. Also: choosing a side in a civil war. */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,E=U.esc,PN=U.PN,ic=D.ic,S=()=>U.sim.S,me=()=>S().me;
+Object.assign(D.ICONS,{split:'M12 3v6M12 9L5 16v5M12 9l7 7v5M9 20h-8M23 20h-8'});
+Object.assign(D.DK,{ballot:['vote','#23435e'],partition:['split','#5a2f28']});
+const btn=(act,label,off,cls='')=>`<button class="btn ${cls}" data-a="${act}" ${off?'disabled':''}>${label}</button>`;
+const done=msg=>{U.events(U.sim.drain());U.hud();U.panel();U.autosave(1);if(msg)U.toast(msg)};
+const coin=(nm,c1='#f2c86b',c2='#8a5a17')=>`<svg class="coinart" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="44" fill="${c2}"/><circle cx="50" cy="48" r="44" fill="${c1}"/><circle cx="50" cy="48" r="36" fill="none" stroke="${c2}" stroke-width="2.500" stroke-dasharray="3 3.300"/><text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-family="Georgia,serif" font-weight="700" font-size="27" fill="${c2}">${D.code(nm)}</text></svg>`;
+const line=h=>{if(!h||h.length<3)return '';const a=Math.min(...h),b=Math.max(...h),k=b-a||1,P=h.map((v,i)=>(i/(h.length-1)*100).toFixed(1)+' '+(28-(v-a)/k*24).toFixed(1));return `<svg class="fxline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="M${P.join('L')}" fill="none" stroke="#f2c86b" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+/* every currency in use, strongest first */
+const purse=s=>{const L=[];for(const z of s.zones())L.push({nm:z.nm,v:z.v,who:z.ids.map(i=>s.n(i)),z});for(const n of s.live())if(!s.zoneOf(n.i))L.push({nm:n.cur,v:s.coin(n).v,who:[n]});return L.sort((a,b)=>b.v-a.v)};
+const rate=v=>v>=10?v.toFixed(1):v>=1?v.toFixed(2):v.toFixed(3);
+let pickZ=null;
+
+PN.econ_coin=()=>{
+  const s=U.sim,n=s.n(U.vn),mine=U.mine(),head=mine&&me().office==='head',f=s.coin(n),z=s.zoneOf(n.i),nm=s.coinName(n),v=s.coinValue(n),L=purse(s),rk=L.findIndex(x=>x.nm===nm)+1,h=z?z.h:f.h,yr=h&&h.length>12?(v/h[h.length-13]-1)*100:0,why=s.coinWhy(n).filter(x=>Math.abs(x[1])>.008).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])),gap=s.coinGap(n),px=z?1.1:1.9,top=Math.max(.12,...why.map(x=>Math.abs(x[1]))),wait=Math.max(0,(f.wait||0)-S().day);
+  const lead=z&&s.n(z.lead);
+  return `<section class="ops">
+  <div class="signal">THE ${nm.toUpperCase()} · ${D.code(nm)}</div>
+  <div class="console fxhero"><div class="row">${coin(nm,z?'#cfd8df':'#f2c86b',z?'#4b5d6c':'#8a5a17')}<div class="g"><b class="big">${v.toFixed(2)}</b><p>${rk===1?'The strongest money in the world':rk===L.length?'The weakest money in the world':`${D.ord(rk)} strongest of ${L.length} currencies`}</p><p class="${yr>1?'ok':yr<-1?'bad':''}">${h&&h.length>12?`${yr>=0?'+':'−'}${Math.abs(yr).toFixed(1)}% this year`:'An average currency is worth 1.00'}</p></div></div>${line(h)}
+  <p>${z?`You share it with ${E(D.list(z.ids.filter(i=>i!==n.i).map(i=>s.n(i).name)))}. ${lead===n?'Yours is the biggest economy, so you set the interest rate for everybody.':`${E(lead.name)} is the biggest economy and has the last word on interest rates.`}`:'It rises and falls with the economy behind it.'}</p></div>
+  <h3>${z?'Your economy on its own':'Why it is worth that'}</h3><div class="console">${why.slice(0,7).map(([t,x])=>`<div class="why"><span>${t}</span><u class="tug"><i class="${x>0?'up':'dn'}" style="width:${(Math.abs(x)/top*50).toFixed(0)}%"></i></u><b class="${x>0?'ok':'bad'}">${x>0?'+':'−'}${Math.abs(x*100).toFixed(0)}</b></div>`).join('')}</div>
+  <h3>What it does for you</h3><div class="console"><p>${gap>.05?`Your money is dearer than your economy alone would make it. <b class="ok">Imports are cheap</b> and prices rise ${(gap*px).toFixed(1)} points slower, but <b class="bad">your exports are hard to sell</b>.`:gap<-.05?`Your money is cheaper than your economy deserves. <b class="ok">Exports sell easily</b> and factories hire, but <b class="bad">prices rise ${(-gap*px).toFixed(1)} points faster</b>.`:'It is priced about right, so it neither helps nor hurts your exporters.'}</p>
+  ${mine&&!z?`<div class="paths">${Object.entries(D.COIN_MOVES).map(([k,o])=>btn('fx:'+k,`${o.t}${o.c(n)?' · '+D.money(o.c(n)):''}`,!head||wait>0||n.ec.tre<o.c(n))).join('')}</div><p>${wait?`The markets need ${wait} days to settle after your last move.`:`Defending makes your money worth about 8% more within weeks, paid for out of the treasury. Letting it slide makes it worth about 8% less: exports sell better, and prices at home climb.`}</p>`:''}</div>
+  <h3>Shared currencies</h3><p>Neighbors can agree to use the same money. Trade between members is cheaper, but everyone gets the same interest rate, whether it suits them or not.</p>
+  ${s.zones().map(q=>{const inn=q===z,fit=mine&&!z?s.zoneFit(n,q):null,ask=Math.max(0,(f.ask||0)-S().day);return `<div class="console"><div class="row">${coin(q.nm,'#cfd8df','#4b5d6c')}<div class="g"><b>The ${q.nm}</b><p>Worth ${q.v.toFixed(2)} · ${q.ids.length} members${q.rate!==undefined?` · rate ${q.rate.toFixed(1)}%`:''}</p></div></div><div class="flagrow">${q.ids.map(i=>U.fl(s.n(i))+`<span>${E(s.n(i).name)}</span>`).join('')}</div>
+    ${inn&&mine?btn('fxleave','Leave the '+q.nm+' · 15 influence',!head||me().pc<15)+'<p>You get your own money and interest rates back. Expect a rough year, and sour faces next door.</p>':fit?`${fit.R.slice(0,4).map(([t,x])=>`<div class="why"><span>${t}</span><b class="${x>0?'ok':'bad'}">${x>0?'Helps':'Hurts'}</b></div>`).join('')}${btn('fxjoin:'+q.id,ask?'They need time to think':`Ask to join · 15 influence · ${Math.round(fit.p*100)}%`,!head||me().pc<15||ask>0)}`:''}</div>`}).join('')||'<p>Nobody shares a currency right now.</p>'}
+  ${mine&&!z?(()=>{const P=s.zonePartners(n).slice(0,5),ask=(f.ask||0)>S().day;if(!P.length)return '<p>To start your own, sign trade pacts or alliances with friendly countries first.</p>';pickZ=pickZ?.filter(i=>P.some(b=>b.i===i))||P.slice(0,2).map(b=>b.i);return `<div class="console"><b>Start your own</b><p>Friendly treaty partners who might join you.</p><div class="pickrow">${P.map(b=>`<button data-a="fxpick:${b.i}" aria-pressed="${pickZ.includes(b.i)}">${U.fl(b)}${E(b.name)}</button>`).join('')}</div>${btn('fxstart','Propose a shared currency · 25 influence',!head||me().pc<25||!pickZ.length||ask,'pri')}</div>`})():''}
+  <h3>Exchange rates</h3><div class="card">${L.map((x,i)=>`<button class="li fxrow ${x.nm===nm?'on':''}" data-a="nation:${x.who[0].i}"><b class="no">${i+1}</b><span class="fls">${x.who.slice(0,3).map(b=>U.fl(b)).join('')}</span><div class="g"><b>${D.cap(x.nm)}</b><span>${x.z?x.who.length+' countries':E(x.who[0].name)}</span></div><div class="r">${x.nm===nm?'Yours':rate(v/x.v)}<small>${x.nm===nm?'':`${D.code(x.nm)} for 1 ${D.code(nm)}`}</small></div></button>`).join('')}</div>
+  </section>`;
+};
+A.fx=k=>{const s=U.sim;if(U.mine()&&s.coinMove(k)){D.audio.play('coin');done(k==='defend'?'The central bank is buying':'The markets got the message')}};
+A.fxjoin=id=>{const s=U.sim,z=s.zones().find(z=>z.id===+id);if(!U.mine()||!z)return;const r=s.askZone(z);if(r===null)return;D.audio.play(r?'goal':'no');done(r?`Welcome to the ${z.nm}`:'The members voted no. Try again in a few months')};
+A.fxleave=()=>{const s=U.sim,n=s.me,z=s.zoneOf(n.i);if(!U.mine()||!z)return;U.modalOpen(`<div class="mt">${ic('split','big')}<span>${s.date()}</span><h2>Leave the ${z.nm}?</h2></div><div class="mc"><p>The ${E(n.cur)} comes back, worth less at first. You set your own interest rates again, and pride goes up.</p><p>Expect a shock to the economy, dearer trade with ${E(D.list(z.ids.filter(i=>i!==n.i).map(i=>s.n(i).name)))}, and some hard feelings.</p></div><div class="mf">${btn('fxquit','Leave · 15 influence',me().pc<15,'war')}${btn('mclose','Stay')}</div>`,'#23435e')};
+A.fxquit=()=>{U.close(true);if(U.sim.quitZone()){D.audio.play('alarm');done('You have your own money again')}};
+A.fxpick=i=>{i=+i;pickZ=pickZ.includes(i)?pickZ.filter(x=>x!==i):[...pickZ,i];D.audio.play('tap');U.panel()};
+A.fxstart=()=>{const s=U.sim;if(!U.mine())return;const r=s.foundZone(pickZ||[]);if(!r)return;pickZ=null;D.audio.play(r.length?'win':'no');done(r.length?`${D.list(r.map(i=>s.n(i).name))} said yes`:'Nobody was ready to give up their own money')};
+
+/* the interest rate screen has to say when the rate is not yours */
+{const b=PN.econ_bank;PN.econ_bank=function(){const s=U.sim,n=s.n(U.vn),z=s.zoneOf(n.i),h=b();if(!z)return h;const l=s.n(z.lead);return `<div class="card command"><b>The ${z.nm} sets one rate for ${z.ids.length} countries</b><p class="say">${l===n?'You lead the group, so the rate you choose here applies to every member.':`${E(l.name)} has the biggest economy and leads the decision. Your rate buttons will not work until you lead it or leave.`}</p></div>`+h}}
+
+/* ================= civil war: which side are you on ================= */
+U.mSide=function(){
+  const s=U.sim,q=me().side,n=s.n(q.n),d=s.n(q.d);if(!d?.alive){delete me().side;return}
+  const tot=s.pop(n.i)+s.pop(d.i),card=(z,reb)=>`<button class="sidecard" data-a="side:${reb?1:0}" style="--c:${z.col}"><span class="row">${U.fl(z)}<b>${E(z.name)}</b></span><span class="face">${D.face(z.leader.nm,z.parties[z.pm].c,z.gov==='junta')}</span><i>${reb?'The rebels':'The government'}</i><small>Led by ${E(z.leader.nm)}, ${s.age(s.vital(z))}</small><u>${Math.round(s.pop(z.i)/tot*100)}% of the people</u><u>${s.own(z.i).length} regions</u><u>Army strength ${Math.round(s.pow(z.i))}</u><em>${reb?'Lead the rebellion':me().office==='head'?'Save the country':'Stay with the government'}</em></button>`;
+  const L=[...s.own(n.i),...s.own(d.i)].map(x=>({r:x.id,ev:'',o:x.owner}));
+  U.modalOpen(`<div class="mt">${ic('split','big')}<span>${s.date()}</span><h2>Civil war in ${E(n.name)}</h2></div><div class="mc"><p>${E(s.S.R[d.cap].nm)} has its own government tonight. Soldiers are choosing uniforms. So must you.</p>${U.stateMap(n,L,{h:170,fill:z=>s.n(z.o).col,label:'The divided country'})}<div class="sides">${card(n,0)}${card(d,1)}</div></div>`,'#5a2f28');D.audio.play('alarm');
+};
+A.side=r=>{const s=U.sim,reb=!!+r;s.pickSide(reb);U.close(true);U.vn=me().n;U.map.dirty=true;U.hud();U.map.nation(me().n);U.events(s.drain());U.autosave(1);U.toast(reb?'You lead the rebellion now':'You stand with the government')};
+})(globalThis.D);

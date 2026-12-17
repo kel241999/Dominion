@@ -45,7 +45,7 @@ D.orbit=function(m,g,k){
   }
   if(pref.quality!=='Low'){
     g.globalCompositeOperation='overlay';g.globalAlpha=natural?.94:lens==='pol'?.68:.25;
-    g.fillStyle=g.createPattern(texture(),'repeat');g.fillRect(-100,-100,1200,1600);
+    g.fillStyle=g.createPattern(texture(),'repeat');g.fillRect(-100,-100,G.W+200,G.H+200);
   }
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
   if(detail){

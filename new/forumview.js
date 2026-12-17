@@ -5,7 +5,7 @@ const U=D.ui,esc=U.esc,old=U.PN.gov_elect;
 function candidate(s,n,p){
   const c=s.candidate(n,p);
   return `<details class="card lab"><summary class="row"><div class="face">${D.face(c.name,p.c,false)}</div>
-   <div class="g"><b>${esc(c.name)}</b><div>${esc(p.nm)} · ${Math.round(p.sup*100)}%</div></div></summary>
+   <div class="g"><b>${esc(c.name)}</b><div class="sm">${esc(p.nm)} · ${Math.round(p.sup*100)}%</div><div class="sm">${s.age(s.bio(n,p))} years old · ${D.wingName(D.wing(p))}</div></div></summary>
    <div class="console"><b>${D.IDEO[p.id].n}</b><span>${c.job} · ${c.years} years in politics</span>
    <span>${c.style} · Debate ${c.skill} · Charisma ${c.charm} · Reputation ${c.reputation}</span>
    <span>Support base · ${D.BLOC[c.group].n} and the ${c.ally}</span>

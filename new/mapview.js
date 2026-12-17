@@ -11,7 +11,7 @@ class MapView{
   set(sim){this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
     let a=1e9,b=1e9,x=-1e9,y=-1e9;for(const c of G.land){a=Math.min(a,c.x);b=Math.min(b,c.y);x=Math.max(x,c.x);y=Math.max(y,c.y)}this.bb=[a-58,b-62,x+58,y+66];
     this.ed=G.edges.filter(e=>e.b>=0).map(e=>({a:G.cells[e.a].r,b:G.cells[e.b].r,p:line(e.pts),pts:e.pts})).filter(e=>e.a>=0||e.b>=0);this.coast=new Path2D();for(const e of this.ed)if(e.a<0||e.b<0)appendEdge(this.coast,e);
-    this.riv=G.rivers.map(v=>({p:line(v.pts),n:v.n}));const q=new D.Rng('cl'+G.seed);this.cl=[...Array(7)].map(()=>({x:q.r(0,1000),y:q.r(0,1400),s:q.r(.7,1.5),v:q.r(3,7),k:q.i(0,2)}));this.wv=[...Array(46)].map(()=>{let x,y,k=0;do{x=q.r(0,1000);y=q.r(0,1400);k++}while(k<20&&G.land.some(c=>D.dist(c.x,c.y,x,y)<62));return{x,y,o:q.r(0,6)}});
+    this.riv=G.rivers.map(v=>({p:line(v.pts),n:v.n}));const q=new D.Rng('cl'+G.seed);this.cl=[...Array(7)].map(()=>({x:q.r(0,G.W),y:q.r(0,G.H),s:q.r(.7,1.5),v:q.r(3,7),k:q.i(0,2)}));this.wv=[...Array(46)].map(()=>{let x,y,k=0;do{x=q.r(0,G.W);y=q.r(0,G.H);k++}while(k<20&&G.land.some(c=>D.dist(c.x,c.y,x,y)<62));return{x,y,o:q.r(0,6)}});
     this.route_();this.fit(true);this.dirty=true}
   size(){const d=RS.q,w=this.f.clientWidth,h=this.f.clientHeight;if(!w||!h)return;if(this.w!==w||this.h!==h||this.d!==d){const was=this.w;this.w=w;this.h=h;this.d=d;for(const c of[this.b,this.f]){c.width=Math.round(w*d);c.height=Math.round(h*d)}this.dirty=true;if(this.bb){const z=this.c.z;this.zf=this.fitZ();if(!was)this.fit(true);else this.c.z=C(z,this.zf*.85,this.zf*6)}}}
   fitZ(){const[a,b,x,y]=this.bb;return Math.min(this.vw()/(x-a),(this.h-this.pads.t-this.pads.b)/(y-b))}
@@ -50,7 +50,7 @@ class MapView{
   drawBase(){const g=this.bg,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,k=C(z/.4,.5,6);
     g.setTransform(d,0,0,d,0,0);const gr=g.createRadialGradient(w*.5,h*.42,20,w*.5,h*.5,Math.max(w,h)*.8);gr.addColorStop(0,pal.sea0);gr.addColorStop(.55,pal.sea1);gr.addColorStop(1,pal.sea2);g.fillStyle=gr;g.fillRect(0,0,w,h);
     const ox=this.cx()-this.c.x*z,oy=this.cy()-this.c.y*z;g.setTransform(d*z,0,0,d*z,d*ox,d*oy);g.lineJoin=g.lineCap='round';
-    g.strokeStyle='rgba(143,208,196,.07)';g.lineWidth=1/z;g.beginPath();for(let i=-400;i<=1400;i+=100){g.moveTo(i,-500);g.lineTo(i,1900)}for(let i=-500;i<=1900;i+=100){g.moveTo(-400,i);g.lineTo(1400,i)}g.stroke();
+    g.strokeStyle='rgba(143,208,196,.07)';g.lineWidth=1/z;g.beginPath();for(let i=-400;i<=G.W+400;i+=100){g.moveTo(i,-500);g.lineTo(i,G.H+500)}for(let i=-500;i<=G.H+500;i+=100){g.moveTo(-400,i);g.lineTo(G.W+400,i)}g.stroke();
     for(const[W,a]of[[58,.05],[38,.07],[21,.1],[8,.16]]){g.strokeStyle=D.rgba(pal.line,a);g.lineWidth=W;g.stroke(this.coast)}
     g.strokeStyle='rgba(3,16,19,.5)';g.lineWidth=9;g.save();g.translate(3,6);g.stroke(this.coast);g.restore();
     const R=S.R,TT={desert:['#e9cf95',.2],tundra:['#f2f5f2',.26],mount:['#5f544c',.2],forest:['#2f5a3a',.16],marsh:['#3f7a72',.16],hills:['#8a6f48',.1],farm:['#ecd98e',.1],plains:['#d9d39a',.04]};
@@ -69,6 +69,16 @@ class MapView{
     for(const n of S.N){if(!by[n.i]||!n.alive)continue;g.save();const cp=new Path2D();for(const x of R)if(x.owner===n.i)cp.addPath(this.p2[x.id]);g.clip(cp);g.strokeStyle=D.rgba(n.col2,.42);g.lineWidth=17;g.stroke(by[n.i]);g.strokeStyle=D.rgba(n.col2,.75);g.lineWidth=7;g.stroke(by[n.i]);g.restore();g.strokeStyle='rgba(244,239,226,.85)';g.lineWidth=1.5/Math.max(.55,z);g.stroke(by[n.i])}
     g.strokeStyle='rgba(6,22,25,.75)';g.lineWidth=3.2/Math.max(.6,z);g.stroke(this.coast);g.strokeStyle='rgba(244,239,226,.55)';g.lineWidth=1.1/Math.max(.6,z);g.stroke(this.coast);
     g.setLineDash([5,7]);g.strokeStyle='rgba(244,239,226,.28)';g.lineWidth=1.6;for(const l of G.lanes){const a=G.land[l.a],b=G.land[l.b];g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(l.cx,l.cy,b.x,b.y);g.stroke()}g.setLineDash([]);
+    if(G.oceans.length){
+      g.save();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#adddf3c4';g.shadowColor='#031427';g.shadowBlur=6;
+      for(const o of G.oceans){
+        const [a,b]=o.nm.split(' '),px=o.w===1?C(13/z,32,56):C(10.5/z,25,44);
+        g.font='italic 600 '+px+'px Georgia,serif';
+        if('letterSpacing'in g)g.letterSpacing=(o.w===1?7:4)+'px';
+        if(o.w===1)g.fillText(o.nm,o.x,o.y);else{g.fillText(a,o.x,o.y-px*.6);g.fillText(b,o.x,o.y+px*.6)}
+      }
+      if('letterSpacing'in g)g.letterSpacing='0px';g.restore();
+    }
     if(G.shape===5){
       g.save();g.font='italic 600 29px Georgia,serif';g.textAlign='center';g.fillStyle='#adddf3cd';
       g.shadowColor='#031427';g.shadowBlur=6;const waterLabels=D.straitsOf(G,S);
@@ -84,7 +94,7 @@ class MapView{
       if(x.res&&(this.lens==='res'||k>1.9))this.chip(g,X+17*cs,Y-9*cs,{oil:'n',gas:'n',uran:'n',ore:'m',rare:'m',grain:'f',port:'trade'}[x.res],this.lens==='res'?'#f4efe2':'rgba(12,32,36,.85)',this.lens==='res'?'#12292d':'#f4efe2',this.lens==='res'?10:7.5)}
     const font=(s,b=600)=>`${b} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;g.textAlign='center';g.textBaseline='middle';
     if(k>1.55)for(const x of R){const c=G.land[x.id],X=this.sx(c.x),Y=this.sy(c.y)+13*cs+5;if(X<-50||Y<-20||X>w+50||Y>h+20)continue;const cap=S.N[x.owner].cap===x.id;if(!cap&&k<2.1&&x.pop<4)continue;g.font=font(cap?14:12.5,cap?700:500);g.lineWidth=3;g.strokeStyle='rgba(8,26,29,.72)';g.strokeText(x.nm,X,Y);g.fillStyle=pal.ink;g.fillText(x.nm,X,Y)}
-    if(k<2.25){const a=C((2.25-k)/.35,0,1),bx=S.armies.filter(t=>t.u.length&&!t.mv).map(t=>{
+    if(k<2.25){const a=C((2.25-k)/.35,0,1),bx=S.armies.filter(t=>t.u.length&&!t.mv&&!this.quiet(t,k)).map(t=>{
       const c=G.land[t.r];return [this.sx(c.x)-15,this.sy(c.y),13,23]
     });for(const n of S.N){if(!n.alive)continue;const L=this.lab(n.i);if(!L)continue;const s=C(L.w*z*.15,11,26)*(k>1.6?.9:1);g.font=font(s,700);if('letterSpacing'in g)g.letterSpacing=(s*.09).toFixed(1)+'px';const X=this.sx(L.x),W2=g.measureText(n.name).width/2+3;let Y=this.sy(L.y)-(k<1.5?9:0);for(const o of[0,-18,18,-34,34]){if(!bx.some(b=>Math.abs(b[0]-X)<b[2]+W2&&Math.abs(b[1]-(Y+o))<(b[3]+s)*.55)){Y+=o;break}}bx.push([X,Y,W2,s]);g.lineWidth=s*.2;g.strokeStyle=`rgba(8,26,29,${.55*a})`;g.strokeText(n.name,X,Y);g.fillStyle=D.rgba('#ffffff',.95*a);g.fillText(n.name,X,Y);if('letterSpacing'in g)g.letterSpacing='0px'}}
     const v=g.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(6,20,23,.72)');v.addColorStop(.14,'rgba(6,20,23,0)');v.addColorStop(.86,'rgba(6,20,23,0)');v.addColorStop(1,'rgba(6,20,23,.7)');g.fillStyle=v;g.fillRect(0,0,w,h)}
@@ -112,11 +122,12 @@ class MapView{
     /* headlines pinned to the place they happened */
     if(D.straitsOf){const SQ=D.straitsOf(G,S);for(const q of SQ){const l=G.lanes[q.l],a=G.land[l.a],b=G.land[l.b],z0=S.st&&S.st[q.l],cl=z0&&S.N[z0.by].alive,X=this.sx(q.x),Y=this.sy(q.y);if(X<-120||Y<-60||X>this.w+120||Y>this.h+60)continue;
       g.save();g.lineCap='round';g.beginPath();g.moveTo(this.sx(a.x),this.sy(a.y));g.quadraticCurveTo(this.sx(l.cx),this.sy(l.cy),this.sx(b.x),this.sy(b.y));if(cl){g.strokeStyle='rgba(255,122,90,.9)';g.lineWidth=3.4*cs;g.setLineDash([2*cs,6*cs]);g.lineDashOffset=-t*6}else{g.strokeStyle='rgba(121,217,214,.6)';g.lineWidth=2.4*cs;g.setLineDash([8*cs,6*cs]);g.lineDashOffset=-t*10}g.stroke();g.setLineDash([]);
+      if(!cl&&this.far(k)){g.restore();continue}
       const lab=(cl?'Closed: ':'')+q.nm;g.font=`700 ${Math.round(12*cs)}px "Barlow Condensed","Arial Narrow",sans-serif`;const tw=g.measureText(lab).width+14*cs;g.fillStyle=cl?'rgba(140,38,22,.92)':'rgba(8,34,38,.86)';D.rr(g,X-tw/2,Y-10*cs,tw,20*cs,6*cs);g.fill();g.strokeStyle=cl?'#ff8a62':'rgba(121,217,214,.7)';g.lineWidth=1.2;g.stroke();g.fillStyle='#f4efe2';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,X,Y+.5);g.restore()}}
     this.pins=[];const used={};for(const n of S.news){if(S.day-n.d>50)break;if(n.r<0||n.i<2||!PIN[n.t]||used[n.r]||S.fights.some(f=>f.r===n.r))continue;used[n.r]=1;const c=G.land[n.r],a=C((50-(S.day-n.d))/12,0,1),X=this.sx(c.x)+13*cs,Y=this.sy(c.y)-17*cs-3*Math.sin(t*2+n.id);g.globalAlpha=a;g.fillStyle='rgba(8,26,29,.4)';g.beginPath();g.moveTo(X-4,Y+6);g.lineTo(X+4,Y+6);g.lineTo(X,Y+15);g.fill();this.chip(g,X,Y,PIN[n.t],n.i>2?'#f4efe2':'#17393d',n.i>2?'#12292d':'#f4efe2',10);g.globalAlpha=1;this.pins.push({x:X,y:Y,id:n.id})}
     this.sky(g,dt,cs);
     /* clouds */
-    if(!this.puff)this.puff=[0,1,2].map(cloud);g.globalAlpha=C(.62-(k-1)*.2,.1,.5);for(const c of this.cl){if(!D.display.reduced)c.x+=c.v*dt;if(c.x>1250)c.x=-250;const s=this.puff[c.k],W=230*c.s*z,X=this.sx(c.x),Y=this.sy(c.y);if(X<-W||X>w+W)continue;g.drawImage(s,X-W/2,Y-W*.3,W,W*.6)}g.globalAlpha=1;
+    if(!this.puff)this.puff=[0,1,2].map(cloud);g.globalAlpha=C(.62-(k-1)*.2,.1,.5);for(const c of this.cl){if(!D.display.reduced)c.x+=c.v*dt;if(c.x>G.W+250)c.x=-250;const s=this.puff[c.k],W=230*c.s*z,X=this.sx(c.x),Y=this.sy(c.y);if(X<-W||X>w+W)continue;g.drawImage(s,X-W/2,Y-W*.3,W,W*.6)}g.globalAlpha=1;
   }
   /* ---- a short show on the map when nature, luck or a god strikes ---- */
   show(k,r){const c=this.G&&this.G.land[r];if(!c)return;(this.fl=this.fl||[]).push({k,x:c.x,y:c.y,t:0,T:{star:2.6,rain:2.6,quake:1.5,wind:2.4,sun:2.4,sick:2.6,gold:2.2,spark:1.6}[k]||1.7,s:r*7.3});if(this.fl.length>9)this.fl.shift();if((k==='quake'||k==='star')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const m=this.f.parentNode;setTimeout(()=>{m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake')},k==='star'?620:0)}}
@@ -131,9 +142,13 @@ class MapView{
     case'spark':g.strokeStyle=`rgba(255,250,222,${1-q})`;g.lineWidth=3;g.beginPath();for(let i=0;i<14;i++){const a=i/14*TAU+f.s,R=(8+q*46+(i%2)*14)*z;g.moveTo(X+Math.cos(a)*R*.55,Y+Math.sin(a)*R*.55);g.lineTo(X+Math.cos(a)*R,Y+Math.sin(a)*R)}g.stroke();break;
     default:{const c={calm:'190,246,226',rage:'255,96,70',flag:'255,240,214'}[f.k]||'255,255,255';for(let j=0;j<3;j++){const u=C(q*1.5-j*.22,0,1);if(u>0&&u<1)ring(8+u*70,5*(1-u)+1,`rgba(${c},${1-u})`)}}}g.restore()}
     this.fl=this.fl.filter(f=>f.t<f.T)}
+  /* a foreign army at rest is left off the widest view of the largest map */
+  far(k){return this.G.shape===6&&k<.8}
+  quiet(a,k){return this.far(k)&&!(S_me(this)===a.n)&&!a.f&&!a.mv&&!this.sim.atWar(a.n)&&a.id!==this.arm}
   apos(a,fr){const G=this.G,c=G.land[a.r];if(a.mv&&a.mv.p.length&&!a.f){const b=G.land[a.mv.p[0]],t=C(1-(a.mv.left-(fr||0))/Math.max(1,a.mv.tot),0,1),e=G.adj[a.r].find(q=>q.r===a.mv.p[0]);if(e&&e.sea){const l=G.lanes[e.lane],m=1-t;return[m*m*c.x+2*m*t*l.cx+t*t*b.x,m*m*c.y+2*m*t*l.cy+t*t*b.y,b.x-c.x,1]}return[D.lerp(c.x,b.x,t),D.lerp(c.y,b.y,t),b.x-c.x,0]}return[c.x,c.y,0,0]}
   armies(g,fr,cs){const S=this.S,at={},t=this.t,me=S.me?S.me.n:-1;this.tok=[];
-    const L=S.armies.filter(a=>a.u.length).sort((a,b)=>(a.n===me?1:0)-(b.n===me?1:0));
+    const zk=C(this.c.z/.4,.5,6);if(this.far(zk))cs*=.84;
+    const L=S.armies.filter(a=>a.u.length&&!this.quiet(a,zk)).sort((a,b)=>(a.n===me?1:0)-(b.n===me?1:0));
     for(const a of L){const p=this.apos(a,fr),mv=!!(a.mv&&!a.f),key=mv?'m'+a.id:a.r,i=at[key]=(at[key]||0)+1;let X=this.sx(p[0]),Y=this.sy(p[1]);if(!mv){X-=(18+(i-1)*19)*cs;Y-=2*cs}if(X<-30||Y<-30||X>this.w+30||Y>this.h+30)continue;if(a.f&&S.fights.some(f=>f.id===a.f)){const f=S.fights.find(f=>f.id===a.f);X=this.sx(this.G.land[f.r].x)+(f.A.includes(a.id)?-1:1)*(21+i*4)*cs;Y=this.sy(this.G.land[f.r].y)+6*cs}
       const n=S.N[a.n],own=a.n===me;if(a.id===this.arm||(own&&mv)){const pts=[[X,Y]];if(a.mv)for(const r of a.mv.p){const c=this.G.land[r];pts.push([this.sx(c.x),this.sy(c.y)])}g.setLineDash([6,6]);g.lineDashOffset=-t*18;g.strokeStyle=a.id===this.arm?'#fff':'rgba(255,255,255,.5)';g.lineWidth=2;g.beginPath();pts.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);if(pts.length>1){const q=pts[pts.length-1];g.beginPath();g.arc(q[0],q[1],6,0,TAU);g.stroke()}}
       const R=12.5*cs;g.fillStyle='rgba(4,16,18,.45)';g.beginPath();g.ellipse(X+1.5,Y+R*.75,R*1.05,R*.5,0,0,TAU);g.fill();g.fillStyle=D.mix(n.col2,'#000000',.2);g.beginPath();g.arc(X,Y,R,0,TAU);g.fill();g.strokeStyle=own?'#fff':n.col;g.lineWidth=own?2.2:1.8;g.stroke();
@@ -143,8 +158,9 @@ class MapView{
       this.tok.push({x:X,y:Y,id:a.id})}
     this.tok.reverse()}
 }
-const PIN={nature:'smoke',unrest:'rally',terr:'flag',econ:'econ',coup:'mil',war:'war',peace:'peace',crisis:'clock',inc:'bolt',scandal:'news',treaty:'ally',betray:'ban',sanc:'ban',elect:'vote',battle:'war',lead:'star'};D.PIN=PIN;
+const PIN={nature:'smoke',unrest:'rally',terr:'flag',econ:'econ',coup:'mil',war:'war',peace:'peace',crisis:'clock',inc:'bolt',scandal:'news',treaty:'ally',betray:'ban',sanc:'ban',elect:'vote',battle:'war',lead:'star',sport:'ball'};D.PIN=PIN;
 function appendEdge(path,e){e.pts.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y))}
+const S_me=v=>v.S.me?v.S.me.n:-1;
 const poly=P=>{const p=new Path2D();P.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p},line=P=>{const p=new Path2D();P.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));return p};
 function cloud(i){const c=document.createElement('canvas');c.width=230;c.height=138;const g=c.getContext('2d'),r=new D.Rng('cloud'+i);for(let k=0;k<26;k++){const x=115+r.gauss(0,38),y=69+r.gauss(0,15),R=r.r(16,38),q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,230,138)}return c}
 function glyph(g,t,o,k){const s=o.s,x=o.x,y=o.y;

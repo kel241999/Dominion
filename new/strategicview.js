@@ -156,16 +156,15 @@ A.release=([i,r,armed])=>{
 const U=D.ui,A=U.ACT,E=U.esc;
 const btn=(act,label,disabled=false)=>`<button class="btn pri" data-a="${act}" ${disabled?'disabled':''}>${label}</button>`;
 const refresh=msg=>{U.events(U.sim.drain());U.hud();U.panel();U.autosave(1);U.toast(msg)};
-const bio=(n,title,p)=>`<div class="row"><div class="face">${D.face(p.nm,n.col,false)}</div><div class="g"><small>${title}</small><b>${E(p.nm)}</b><p>${D.TRAIT[p.k].n} · ${D.voices[p.k][2]} +12 pts</p></div></div>`;
+const bio=(n,title,p)=>`<div class="row"><div class="face">${D.face(p.nm,n.col,n.gov==='junta')}</div><div class="g"><small>${title}</small><b>${E(p.nm)}</b><p>${D.TRAIT[p.k].n} · ${D.voices[p.k][2]} +12 pts</p></div></div>`;
 const overview=U.PN.gov_over;
 U.PN.gov_over=()=>{
  const s=U.sim,n=s.n(U.vn),e=s.executive(n),v=e?.main;
- return `<section class="ops"><div class="console">${bio(n,D.GOV[n.gov].head,n.leader)}
- ${v?bio(n,v.title+' · '+v.age,v)+`<p>“${D.voices[v.k][0]}”</p><small>Annual effect · ${D.officeEffect(v.k)}</small>
+ return `<section class="ops"><div class="console">${bio(n,D.GOV[n.gov].head+' · '+s.age(s.vital(n)),n.leader)}<!--line-->
+ ${v?(n.gov==='mon'?bio(n,v.title+' · '+v.age,v):'')+`<p>“${D.voices[v.k][0]}”</p><small>${n.gov==='mon'?'The crown':v.nm} · ${D.officeEffect(v.k)} a year</small>
  ${n.gov==='mon'?`<p>Heir · ${E(e.next.nm)} · ${D.TRAIT[e.next.k].n}. The crown passes at 80.</p>`:
- `<p>First in succession. A vice president takes office if the president dies in defense of the capital.</p>
- ${U.mine()&&s.S.me.office==='head'&&!e.changed?btn('changeVP','Choose '+E(e.next.nm)+' · '+D.TRAIT[e.next.k].n+' · 10 influence',s.S.me.pc<10):''}`}`:''}
- <div class="paths">${btn('tab:gov:summits','Summits')+btn('tab:gov:bench','Supreme Court')}</div></div></section>`+overview()
+ ``}`:''}
+ <div class="paths">${btn('tab:gov:cabinet','Cabinet')+btn('tab:gov:summits','Summits')}</div></div></section>`+overview()
 };
 A.changeVP=()=>{if(U.mine()&&U.sim.replaceVP(U.sim.me))refresh('Vice president appointed')};
 A.challengeLaw=k=>{const s=U.sim;if(!U.mine())return;const v=s.petition(s.me,k);if(v)refresh(v.block?'Law overturned':'Law upheld')};

@@ -21,11 +21,11 @@ D.CITY=[
 ];
 D.FIRST=['Ansel','Mira','Tovan','Ilse','Rourke','Selene','Davor','Anika','Corin','Yara','Emeric','Lena','Osric','Nadia','Teodor','Vesna','Kael','Imara','Joss','Maren','Silas','Odette','Bram','Talia','Rafe','Zora','Evander','Freya','Idris','Petra','Lucan','Amara','Soren','Dalia','Hollis','Ines','Marek','Noor','Oren','Sabine','Tamsin','Viktor','Wren','Xenia','Yusef','Adela','Cyrus','Elara','Gideon','Hana'];
 D.LAST=['Varrow','Kestrane','Halloway','Dravik','Morant','Oskarri','Vellan','Tremaine','Sorrel','Okonde','Brightwater','Castellane','Dusk','Farrant','Galloran','Hartwyn','Ivanesh','Jarrow','Koval','Lindqvar','Marchetti','Nakamoro','Orlova','Penhallow','Quist','Rathmore','Sandoval','Thackery','Ulvane','Verhaegen','Whitlock','Yarrow','Zelenko','Abara','Belcourt','Caldwin','Denholm','Estrane','Falk','Grieve','Holt','Imani','Korda','Lazarev','Mbeki-Roe','Norwood','Osei','Pryce','Renard','Solberg'].filter(x=>x!=='Mbeki-Roe');
-D.CUR=['talon','orin','vell','crown','soleil','drake','lumen','garrow','tessera','kessel','florn','ducal','marrow','sovran'];
+D.CUR=['talon','orin','vell','crown','soleil','drake','lumen','garrow','tessera','kessel','florn','ducal','marrow','sovran','quint','tarin','pellar','vesper','corvin','solari','lirren','brandt','kestrel','orrel'];
 D.FIRM=['Steelworks','Shipyards','Power & Light','Motors','Foodstuffs','Chemicals','Rail','Mining','Textiles','Electronics','Aerospace','Timber'];
 D.GOV={
  parl:{n:'Parliamentary republic',demo:1,f:'Republic of %',head:'Prime Minister'},
- pres:{n:'Presidential republic',demo:1,f:'Federation of %',head:'President'},
+ pres:{n:'Union of states',demo:1,f:'United States of %',head:'President'},
  mon:{n:'Constitutional monarchy',demo:1,f:'Kingdom of %',head:'Prime Minister'},
  one:{n:'Single-party state',demo:0,f:'Unity State of %',head:'General Secretary'},
  junta:{n:'Military council',demo:0,f:'Directorate of %',head:'Marshal'}
@@ -33,6 +33,8 @@ D.GOV={
 /* ---------- ideologies: econ left- right+, auth open- strict+, hawk dove- hawk+, green industry- green+ ---------- */
 D.AX=['econ','auth','hawk','green'];
 D.IDEO={
+ dem:{n:'Left wing',c:'#3f7fe6',p:{econ:-.45,auth:-.3,hawk:-.2,green:.34},good:'Wider healthcare, schools and voting rights',bad:'Higher taxes and bigger budgets',names:['Democratic Party']},
+ rep:{n:'Right wing',c:'#e0473f',p:{econ:.46,auth:.26,hawk:.3,green:-.26},good:'Lower taxes, strong defense and secure borders',bad:'Thinner services and lighter environmental rules',names:['Republican Party']},
  prog:{n:'Economic progressives',c:'#e2574c',p:{econ:-.8,auth:-.25,hawk:-.3,green:.2},good:'Strong services, protects workers in a slump',bad:'Costly, and investors get nervous',
   names:['Fair Share Party','Commonweal Party','Hearth and Wage','Builders Compact','Open Hand Party','Shared Harvest']},
  mark:{n:'Market liberals',c:'#f0bd3a',p:{econ:.82,auth:-.45,hawk:-.05,green:-.3},good:'Growth, investment, low taxes',bad:'Services thin out and inequality bites',
@@ -50,21 +52,21 @@ D.IDEO={
 };
 /* how each ideology rides each public worry */
 D.RIDE={
- jobs:{prog:.5,mark:.25,nat:.12,civ:.1},prices:{mark:.45,trad:.2,civ:.15,prog:-.12},security:{mil:.6,nat:.5,trad:.2,env:-.3,prog:-.2},
- fatigue:{env:.4,prog:.35,civ:.25,mark:.1,nat:-.4,mil:-.6},freedom:{civ:.4,mark:.3,env:.25,prog:.2,trad:-.25,nat:-.25,mil:-.45},
- climate:{env:.85,civ:.1,mark:-.15},pride:{nat:.6,mil:.4,trad:.1,env:-.15},services:{prog:.5,civ:.12,env:.05,mark:-.25}
+ jobs:{prog:.5,mark:.25,nat:.12,civ:.1,dem:.32,rep:.28},prices:{mark:.45,trad:.2,civ:.15,prog:-.12,dem:.12,rep:.33},security:{mil:.6,nat:.5,trad:.2,env:-.3,prog:-.2,dem:-.02,rep:.4},
+ fatigue:{env:.4,prog:.35,civ:.25,mark:.1,nat:-.4,mil:-.6,dem:.2,rep:.02},freedom:{civ:.4,mark:.3,env:.25,prog:.2,trad:-.25,nat:-.25,mil:-.45,dem:.25,rep:.12},
+ climate:{env:.85,civ:.1,mark:-.15,dem:.36,rep:-.06},pride:{nat:.6,mil:.4,trad:.1,env:-.15,dem:.02,rep:.36},services:{prog:.5,civ:.12,env:.05,mark:-.25,dem:.38,rep:-.02}
 };
 D.ISSUE={jobs:'jobs',prices:'prices',security:'security',fatigue:'war weariness',freedom:'civil freedoms',climate:'the environment',pride:'national pride',services:'public services'};
 /* ---------- voter blocs ---------- */
 D.BLOC={
- work:{n:'Industrial workers',w:.2,p:{econ:-.45,auth:.12,hawk:.05,green:-.12},c:{jobs:1.3,prices:1,income:.9,wage:.6,health:.5,house:.5,welf:.6,tax:.5,food:1.2,power:.6,safe:.4,pride:.3,war:.5,free:.15}},
- mid:{n:'Middle class',w:.2,p:{econ:.1,auth:-.15,hawk:-.05,green:.15},c:{jobs:.7,prices:1,income:1,health:.6,edu:.7,house:.6,tax:.9,food:1,power:.8,safe:.6,free:.4,env:.3,pride:.2,war:.6}},
+ work:{n:'Industrial workers',w:.2,p:{econ:-.45,auth:.12,hawk:.05,green:-.12},c:{jobs:1.3,prices:1,income:.9,wage:.6,health:.5,house:.5,welf:.6,tax:.5,food:1.2,power:.6,safe:.4,pride:.3,war:.5,free:.15,sport:.25}},
+ mid:{n:'Middle class',w:.2,p:{econ:.1,auth:-.15,hawk:-.05,green:.15},c:{jobs:.7,prices:1,income:1,health:.6,edu:.7,house:.6,tax:.9,food:1,power:.8,safe:.6,free:.4,env:.3,pride:.2,war:.6,sport:.15}},
  biz:{n:'Business owners',w:.08,p:{econ:.75,auth:.05,hawk:0,green:-.35},c:{corp:1.3,income:1.3,tax:.6,prices:.8,power:.9,safe:.5,trade:.6,wage:-.5,war:.4,free:.2}},
- rural:{n:'Farm country',w:.15,p:{econ:.15,auth:.5,hawk:.15,green:-.1},c:{income:.9,jobs:.6,prices:.8,tax:.7,health:.4,safe:.6,pride:.5,food:.6,power:.5,env:.3,war:.4,free:.1}},
- youth:{n:'Students and youth',w:.14,p:{econ:-.35,auth:-.65,hawk:-.4,green:.55},c:{jobs:1.1,edu:.9,house:.8,free:.9,env:.7,prices:.5,draft:1,war:.8,food:.8,power:.5}},
+ rural:{n:'Farm country',w:.15,p:{econ:.15,auth:.5,hawk:.15,green:-.1},c:{income:.9,jobs:.6,prices:.8,tax:.7,health:.4,safe:.6,pride:.5,food:.6,power:.5,env:.3,war:.4,free:.1,sport:.3}},
+ youth:{n:'Students and youth',w:.14,p:{econ:-.35,auth:-.65,hawk:-.4,green:.55},c:{jobs:1.1,edu:.9,house:.8,free:.9,env:.7,prices:.5,draft:1,war:.8,food:.8,power:.5,sport:.9}},
  retire:{n:'Retirees',w:.13,p:{econ:-.1,auth:.4,hawk:.1,green:0},c:{health:1.2,welf:.9,prices:1.2,safe:.8,tax:.3,food:1,power:.6,pride:.3,war:.3}},
  vet:{n:'Service families',w:.05,p:{econ:.1,auth:.5,hawk:.6,green:-.1},c:{army:1.2,safe:.9,pride:1,jobs:.6,prices:.6,health:.5,food:.8}},
- new:{n:'Newcomers',w:.05,p:{econ:-.3,auth:-.5,hawk:-.2,green:.1},c:{free:1,immig:.9,jobs:1,house:.7,health:.5,prices:.6,food:.9,war:.5}}
+ new:{n:'Newcomers',w:.05,p:{econ:-.3,auth:-.5,hawk:-.2,green:.1},c:{free:1,immig:.9,jobs:1,house:.7,health:.5,prices:.6,food:.9,war:.5,sport:.35}}
 };
 /* ---------- laws: five levels, 2 is the middle ---------- */
 D.LAWS={
@@ -164,7 +166,7 @@ D.GOAL={
  reclaim:'Win back lost land',wealth:'Become the richest economy',energy:'Secure its own energy',bloc:'Lead a circle of allies',
  arms:'Field the strongest army',green:'Clean up and lead on climate',order:'Keep the country stable',tech:'Win the research race'
 };
-D.NCOL=[['#d9604f','#8c2f2b'],['#e0a53c','#8a5a17'],['#5f86d8','#2b4587'],['#b06ac4','#5f2f74'],['#8fb545','#4c6a1c'],['#e08aa6','#8e3b5b'],['#cfc6ae','#7a6f55'],['#58a7a0','#1f5d5b'],['#c9ce54','#70772b'],['#71c6f0','#285a84'],['#ae765b','#592f28'],['#e985b3','#7a255e'],['#8087ca','#333b82'],['#4bc38c','#126249']];
+D.NCOL=[['#d9604f','#8c2f2b'],['#e0a53c','#8a5a17'],['#5f86d8','#2b4587'],['#b06ac4','#5f2f74'],['#8fb545','#4c6a1c'],['#e08aa6','#8e3b5b'],['#cfc6ae','#7a6f55'],['#58a7a0','#1f5d5b'],['#c9ce54','#70772b'],['#71c6f0','#285a84'],['#ae765b','#592f28'],['#e985b3','#7a255e'],['#8087ca','#333b82'],['#4bc38c','#126249'],['#db7c35','#904912'],['#9aa3ad','#4b545e'],['#7a5bd0','#38247f'],['#3f8e63','#1b4a32'],['#c24a68','#6b1f36'],['#d9b48f','#8a6239']];
 D.TERR={
  plains:{n:'Plains',c:0,mv:1,df:1},farm:{n:'Farmland',c:0,mv:1,df:1},forest:{n:'Forest',c:1,mv:1.4,df:1.2},hills:{n:'Hills',c:1,mv:1.5,df:1.25},
  mount:{n:'Mountains',c:2,mv:2.2,df:1.5},desert:{n:'Desert',c:0,mv:1.5,df:1},tundra:{n:'Tundra',c:0,mv:1.6,df:1.05},marsh:{n:'Wetlands',c:1,mv:1.8,df:1.15}

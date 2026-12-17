@@ -3,7 +3,8 @@
 'use strict';
 const M=D.Sim.prototype;
 const halls=['Assembly Dome','Union Towers','High Council Hall','Civic Spire',
-  'Palace of Unity','Senate House','National Forum','Crown Terrace','Beacon Hall','Unity Arch','Star Pavilion','Silver Keep','Harbor Exchange','Sky Court'];
+  'Palace of Unity','Senate House','National Forum','Crown Terrace','Beacon Hall','Unity Arch','Star Pavilion','Silver Keep','Harbor Exchange','Sky Court',
+  'Lantern House','Twin Pillars','River Parliament','Summit Hall','Compass Rotunda','Granite Steps'];
 const faiths=['Temple of Dawn','Star Basilica','Shrine of Rivers','Sanctuary of Light'];
 const losses={
   seat:[[0,0,0],[24,12,12],[48,25,24]],
@@ -18,7 +19,7 @@ M.placeSites=function(n){
   if(!n.alive)return;
   const cap=this.S.R[n.cap],regions=this.own(n.i);
   if(!cap||cap.owner!==n.i)return;
-  cap.seat??=make('seat',(D.hash(this.S.seed)+n.i)%halls.length);
+  cap.seat??=make('seat',(D.hash(this.S.seed)+n.i)%(this.S.N.length>14?halls.length:14));
   // After a transfer retain existing houses of worship. Seed new ones only
   // when a nation has none, keeping the largest cities outside the capital first.
   if(regions.some(x=>x.temple))return;
