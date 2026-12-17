@@ -65,3 +65,18 @@ The engine modules are systems.js, programs.js, forum.js and era.js. Visuals and
 - **Government** tracks five distinct promises each new term. Ten new types cover housing, health care, public safety, pollution, food, stability, approval, construction, procurement and cash reserves. Each new promise carries a smaller share of the term's political rewards and penalties. Current three-promise terms finish under their original rules.
 - **Arsenal** opens during a battle you command. It pauses combat while you choose between Airstrike, Rocket barrage, Lance missile, EMP pulse and Skyguard. Tap to fire or drag to aim. Strikes share a cooldown. Smoke and Rally have separate timers. Invalid targets do not consume the strike. Automated commanders retain their previous strike selection.
 - Rebuild with `python3 build.py`. Run `node test/expansion.js` to check countries, save expansion, term goals, targeting and recharge. An optional path argument accepts a local unpacked six-nation save for compatibility testing.
+
+### DOMINION 2030 · National landmarks
+
+Zoom in or open **Economy → Build → National landmarks** and select a city. Each capital has a distinct seat of government. Nations start with one to three places of worship, usually outside the capital. Older campaigns gain landmarks on load without advancing the random sequence.
+
+An attacking victory or a battle with at least 2,500 casualties advances local damage by one stage. Wartime occupation also advances damage, and a fallen capital or nuclear strike destroys local landmarks outright. The leader still dies when the capital falls in war. Building damage alone does not kill the leader.
+
+| Site | Damaged (pride / approval) | Destroyed (total) | Normal repair time |
+| --- | --- | --- | --- |
+| Government | −24 / −12 | −48 / −25 | 12 / 24 months |
+| Worship | −12 / −6 | −24 / −12 | 6 / 12 months |
+
+These are landmark penalties in addition to ordinary battle outcomes, subject to the existing stat limits. Ruins cannot be penalized again. The approval penalty fades as repairs progress. National pride follows its regular recovery rules. Occupation pauses repairs. Heads of government can fund triple-speed restoration from Build or the region sheet.
+
+Run `node test/landmarks.js` to check placement, old saves, penalties, repairs, territorial changes, capital defense and strikes.

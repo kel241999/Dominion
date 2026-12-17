@@ -77,6 +77,7 @@ D.metro=function(g,X,Y,x,c,k,cap,color,lens){
     if(x.fort>=1){g.strokeStyle='#e2ffce';g.lineWidth=1;g.strokeRect(7,6,7,5);g.fillStyle='#0b2634';g.fillRect(7.5,6.5,6,4);g.fillStyle='#ffdaa4';g.fillRect(8,8,5,1)}
   }
   g.restore();
+  if(detail&&(x.seat||x.temple)){D.siteMarker(g,x,X,Y,k);return}
   if(cap||!detail){
     g.beginPath();g.arc(X,Y,cap?4:1.7,0,Math.PI*2);g.fillStyle='#ffecbb';g.fill();
     g.lineWidth=1.5;g.strokeStyle='#082031';g.stroke();

@@ -45,7 +45,7 @@ M.epilogue=function(){const S=this.S,me=S.me,n=this.me,st=me.st||{d:0,gdp:n.h.gd
 /* ================= fallen nations can rise ================= */
 M.revive=function(d,r,how){const S=this.S,x=S.R[r],from=x.owner,F=this.n(from),R=this.r;if(d.alive||from===d.i||!F.alive)return false;
   const take=[x];for(const e of this.G.adj[r]){const y=S.R[e.r];if(!e.sea&&y.owner===from&&y.core===d.i&&y.id!==F.cap&&take.length<4)take.push(y)}if(this.own(from).length<=take.length+1)return false;
-  d.alive=true;for(const y of take){this.cede(y,d.i,from);y.core=d.i;y.unr=.12;y.gd=0;y.dev*=.6}d.cap=r;x.inf=Math.max(x.inf,5);x.fort=Math.max(x.fort,2);
+  d.alive=true;for(const y of take){this.cede(y,d.i,from);y.core=d.i;y.unr=.12;y.gd=0;y.dev*=.6}d.cap=r;this.placeSites(d);x.inf=Math.max(x.inf,5);x.fort=Math.max(x.fort,2);
   const e=d.ec,pop=this.pop(d.i),g=pop*21*C(d.rich,.6,1.4)*.8;Object.assign(e,{gdp:g,D:1,conf:.55,shock:0,bub:0,ban:0,print:0,debt:0,tre:g*.03,un:7.500,inf:3.500,grow:0,risk:0});e.sat={f:1,n:1,m:1,g:1};e.st={f:3,n:2};e.tfp=g/(Math.pow(this.cap_(d.i),.35)*Math.pow(pop*.5,.65));
   Object.assign(d,{mods:[],queue:[],tq:[],wear:0,pride:35,stab:60,hap:57,unr:0,neu:0,suns:[],camp:0,ero:0,ref_:0,epi:0,cd:{},cap_:0,_cab:null,rep:60,coh:70,gov:R.pick(['parl','pres']),founded:this.year()});d.long=D.GOV[d.gov].f.replace('%',d.name);d.laws.emerg={l:0,e:0,d:S.day};d.laws.lib.l=Math.max(2,d.laws.lib.l);Object.assign(d.mil,{man:pop*.8,arms:12,plants:1,ready:.95,bud:2.800});
   for(const b of S.N)if(b!==d){const p=this.P(d.i,b.i);Object.assign(p,{t:b===F?58:12,tr:0,al:0,na:0,sa:0,cr:null,tu:b===F?S.day+900:0});S.O[d.i][b.i]=b===F?-40:8;S.O[b.i][d.i]=b===F?-30:10;d.intel[b.i]=30;b.intel[d.i]=Math.max(25,b.intel[d.i]||0)}d.mem=d.mem.filter(m=>m.a===from);

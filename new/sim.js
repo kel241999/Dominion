@@ -3,7 +3,7 @@
 (function(D){'use strict';
 const C=D.clamp;
 class Sim{
-  constructor(S,G){this.S=S;this.G=G||D.genGeo(S.seed,S.shape,S.extension);this.r=new D.Rng(S.rng);this.ev=[];this.cache={}}
+  constructor(S,G){this.S=S;this.G=G||D.genGeo(S.seed,S.shape,S.extension);this.r=new D.Rng(S.rng);this.ev=[];this.cache={};for(const n of this.live())this.placeSites(n)}
   /* ---- small lookups ---- */
   n(i){return this.S.N[i]}
   L(n,k){return n.laws[k].e}
@@ -44,7 +44,7 @@ class Sim{
   month(){
     const S=this.S;S.mo=(S.mo||0)+1;
     for(const n of S.N)n.mods=n.mods.filter(m=>m.u>S.day);
-    this.weather();this.market();
+    this.restoreSites();this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.migrate();
     for(const n of this.live()){this.politics(n);this.research(n);this.specialize(n)}

@@ -42,7 +42,7 @@ M.polls=function(n,inst){
   let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+(b.energy||0)+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;
   n.hap=D.sum(Object.values(n.blocs).map(b=>b.w*b.s));
-  let a=0;for(const k in n.blocs){const b=n.blocs[k];let g=0;n.parties.forEach((p,i)=>{if(this.inGov(n,i))g+=b.v[i]});a+=b.w*C(50+(b.s-51)*1.35+20*(g-.42),2,98)}n.appr=a;
+  let a=0;for(const k in n.blocs){const b=n.blocs[k];let g=0;n.parties.forEach((p,i)=>{if(this.inGov(n,i))g+=b.v[i]});a+=b.w*C(50+(b.s-51)*1.35+20*(g-.42),2,98)}n.appr=Math.max(0,a-this.landmarkPenalty(n));
 };
 const deal=function(v,total,thr){const q=v.map(x=>x>=thr?x:0),s=v.map(()=>0);if(!D.sum(q))return v.map((x,i)=>i?0:total);for(let k=0;k<total;k++){let b=0,m=-1;for(let i=0;i<q.length;i++){const z=q[i]/(2*s[i]+1);if(z>m){m=z;b=i}}s[b]++}return s};
 M.setup=function(n,r){

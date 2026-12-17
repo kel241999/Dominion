@@ -80,6 +80,8 @@ M.settle=function(f,o){
   {const wn=this.n(W);wn.pride=C(wn.pride+this.glory(wn,3+(this.big(x)?3:0)),-80,80)}this.n(L).pride=C(this.n(L).pride-3-(this.big(x)?3:0),-80,80);
   const ls=o.win?'B':'A';for(const id of f[ls]){const a=this.army(id);if(a&&a.u.length)this.retreat(a,x)}
   x.dev=C(x.dev+.07+(f.ty==='city'?.08:0),0,1);
+  // A repelled raid spares the landmarks unless the fighting was severe.
+  if(o.win || rep.men.A+rep.men.B>=2500)rep.landmarks=this.hitSites(x);
   if(o.win){if(f.g)x.gd=1;const own=f.A.map(id=>this.army(id)).filter(a=>a&&a.u.length);if(own.length&&this.war(f.an,x.ctrl)){x.sg={n:f.an,d:f.g||f.ty!=='field'?4:Math.round(9+x.pop*.9)}}}
   else x.sg=null;
   const wn=this.n(W),ln=this.n(L);rep.tot=rep.men.A+rep.men.B;
@@ -95,7 +97,8 @@ M.retreat=function(a,x){const S=this.S,o=this.G.adj[x.id].filter(e=>this.pal(a.n
   if(!c.length||this.r.chance(.35)){this.hist('battle',a.n,`The ${a.nm} corps surrenders at ${x.nm}`,{r:x.id});a.u=[]}else{this.goHome(a);a.u.forEach(u=>u.h*=.7);a.cd=30}};
 M.capture=function(x,i){const S=this.S,old=x.ctrl,w=this.war(i,old);x.sg=null;x.gd=0;const lib=this.pal(i,x.owner);x.ctrl=lib?x.owner:i;x.unr=C(x.unr+(lib?-.2:.3),0,1);x.dev=C(x.dev+.05,0,1);const n=this.n(i),o=this.n(x.owner);
   if(w){const sg=w.A.includes(i)?1:-1;w.pt=C((w.pt||0)+sg*2,-45,45)}n.pride=C(n.pride+this.glory(n,2+(x.core===i?6:0)),-80,80);if(!lib){o.pride=C(o.pride-4-(x.id===o.cap?16:0),-80,80);o.stab-=1+(x.id===o.cap?9:0)}
-  const cap=x.id===o.cap&&!lib;if(cap&&old===o.i&&w)this.capitalDeath(o,x);this.news('terr',[i,old],lib?`${x.nm} Is Free Again`:cap?`${n.adj} Troops Enter ${x.nm}, Capital of ${o.name}`:this.r.pick([`${x.nm} Falls to ${n.name}`,`${n.name} Takes ${x.nm}`]),[lib?`Residents lined the roads as ${n.adj} columns pushed the occupiers out.`:`${n.adj} forces now control ${x.nm}, home to ${x.pop.toFixed(1)} million people. Many have already fled.`,cap?`The government has moved inland. The remaining forces await orders.`:x.res&&!lib?`With it ${x.res==='rare'?'go':'goes'} the ${D.RES[x.res].toLowerCase()} that ${o.name} relied on.`:''],{i:cap?3:this.isMe(i)||this.isMe(old)?2:1,r:x.id,hist:true});this.emit('map')};
+  const cap=x.id===o.cap&&!lib;if(!lib&&old===o.i&&w)this.hitSites(x,cap);
+  if(cap&&old===o.i&&w)this.capitalDeath(o,x);this.news('terr',[i,old],lib?`${x.nm} Is Free Again`:cap?`${n.adj} Troops Enter ${x.nm}, Capital of ${o.name}`:this.r.pick([`${x.nm} Falls to ${n.name}`,`${n.name} Takes ${x.nm}`]),[lib?`Residents lined the roads as ${n.adj} columns pushed the occupiers out.`:`${n.adj} forces now control ${x.nm}, home to ${x.pop.toFixed(1)} million people. Many have already fled.`,cap?`The government has moved inland. The remaining forces await orders.`:x.res&&!lib?`With it ${x.res==='rare'?'go':'goes'} the ${D.RES[x.res].toLowerCase()} that ${o.name} relied on.`:''],{i:cap?3:this.isMe(i)||this.isMe(old)?2:1,r:x.id,hist:true});this.emit('map')};
 /* ---- declaring war ---- */
 M.declare=function(a,b,why,goal){
   const S=this.S,A=this.n(a),B=this.n(b),x=S.R[goal]||S.R[B.cap];if(this.war(a,b))return;S.wn=S.wn||{};const wk=S.wn[x.nm]=(S.wn[x.nm]||0)+1;const nm=`the ${['','','Second ','Third ','Fourth ','Fifth ','Sixth '][wk]??wk+'th '}${x.nm} War`;

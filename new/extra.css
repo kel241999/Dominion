@@ -102,3 +102,15 @@ body{font-variant-numeric:tabular-nums}
 }
 /* stacked buttons in a command card keep a gap */
 .command .btn+.btn{margin-top:10px}
+.sites .siteStats{font-size:15px;color:var(--ink);padding:3px 0 10px}
+.siteRow{border-top:1px solid #98bbcd30;padding:10px 0}
+.siteRow:last-child{padding-bottom:0}
+.siteInfo{display:flex;gap:12px;text-align:left;align-items:center;width:100%;color:var(--ink);padding:0}
+.siteInfo>svg:first-child{width:34px;height:34px;flex:none}
+.siteInfo>span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.siteInfo small,.siteInfo b{display:block}
+.siteInfo small{font-size:14px;color:var(--soft)}
+.siteInfo b{font-size:17px;line-height:1.25;margin:2px 0}
+.siteRow .btn{width:100%;margin-top:9px;white-space:normal;height:auto;min-height:44px}
+.siteRow .btn:disabled{opacity:.55}
+.siteRisk{display:block;color:var(--soft);margin-top:4px;line-height:1.4}

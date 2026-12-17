@@ -236,6 +236,7 @@ M.nuclearExchange=function(a,b,id){
  const hit=(from,to,x)=>{
   from.deterrent=this.stock(from)-1;from.rep=Math.max(0,from.rep-35);from.stab=Math.max(0,from.stab-10);
   const lost=x.pop*.32;x.pop-=lost;x.dev=1;x.fac*=.5;x.farm*=.6;x.inf=Math.max(1,x.inf*.4);x.nrg*=.55;
+  this.hitSites(x,true);
   x.fallout=S.day+1800;x.blastLoss=(x.blastLoss||0)+lost;
   to.ec.shock+=.16;to.stab=Math.max(0,to.stab-16);to.wear=C(to.wear+24,0,100);
   to.pol=C(to.pol+.85,0,4);this.mod(to,'pol',.7,60,'radioactive contamination');
