@@ -59,6 +59,7 @@ class MapView{
     D.orbit(this,g,k);
     /* occupied ground wears the occupier's stripes */
     for(const x of R)if(x.ctrl!==x.owner){g.save();g.clip(this.p2[x.id]);g.strokeStyle=S.N[x.ctrl].col;g.lineWidth=7;const c=G.land[x.id];g.beginPath();for(let q=-140;q<140;q+=17){g.moveTo(c.x+q-80,c.y+80);g.lineTo(c.x+q+80,c.y-80)}g.stroke();g.restore()}
+    for(const x of R)if(x.fallout>this.S.day){g.fillStyle='rgba(229,124,31,.48)';g.fill(this.p2[x.id])}
     for(const x of R)if(x.dev>.12){g.fillStyle=`rgba(26,18,14,${C(x.dev*.5,0,.4)})`;g.fill(this.p2[x.id])}
     /* scenery */
     for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}
@@ -150,4 +151,3 @@ function town(g,x,y,n,s,cap,c2,id,dev){const L=[[0,0,11],[-7,1.500,7],[7,1,8],[-
 function fort(g,x,y,s){g.fillStyle='#d8cdb3';g.strokeStyle='rgba(8,26,29,.8)';g.lineWidth=1.200;g.beginPath();for(let i=0;i<10;i++){const a=i/10*TAU-Math.PI/2,r=(i%2?3.600:7)*s;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath();g.fill();g.stroke()}
 D.MapView=MapView;
 })(globalThis.D=globalThis.D||{});
-

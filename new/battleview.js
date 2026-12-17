@@ -73,7 +73,7 @@ class BattleView{
       case'drop':F('ring',.4,{r:26,c:'#ffffff'});A.play('drop');break;case'up':F('ring',.6,{r:40,c:'#ffe3a0'});A.play('up');break;case'heal':F('plus',.8);break;case'say':F('txt',1.200,{c:'#ffffff'});break;
       case'sky':this.say(e.t);if(D.SKY[e.n].s)this.hint(`${D.SKY[e.n].n}. ${D.SKY[e.n].s}`,1);break;case'gift':this.gifts();A.play('goal');break;case'got':this.say(e.n);A.play('up');break;case'wave':{const w=`Wave ${e.n}${this.b.c.endless?'':' of '+e.of}`;this.say(e.big?`${w}: something big is coming`:w)}A.play('horn');break;case'breach':F('ring',.6,{r:60,c:'#ff6a4a'});this.shk=9;A.play('breach');this.E('.bbars').classList.add('hit');setTimeout(()=>this.E('.bbars')?.classList.remove('hit'),260);break;
       case'flag':F('ring',.9,{r:70,c:this.col[e.s][0]});this.say(e.s===0?(this.watch?`${this.b.c.sides[0].name} takes a post`:'Post captured'):(this.watch?`${this.b.c.sides[1].name} takes a post`:'They took a post'));A.play(e.s===0?'goal':'fail');break;case'sector':this.say(`Sector ${e.n} secured. Keep moving`);A.play('goal');break;case'safe':F('txt',1.100,{x2:'Through',c:'#b6f5d0',y:40});A.play('coin');break;
-      case'jet':F('jet',.9);A.play('jet');break;case'smoke':A.play('down');break;case'rally':F('rally',.9,{s:e.s});A.play('rally');break;case'oops':this.say(e.t);F('ring',.7,{r:46,c:'#ff8a62'});A.play('boom');this.hn=0;break;case'relief':this.say(e.s===0?`The ${e.nm} has arrived: ${e.n} more units`:'Enemy reinforcements are coming in');A.play(e.s===0?'goal':'horn');this.hn=0;break;case'start':if(!this.watch)this.say('Here they come');A.play('drum');break;case'end':setTimeout(()=>this.finish(),1300);A.play(e.w===0||(this.b.c.endless&&this.b.wi>(this.o.best||0))?'win':'lose');this.say(this.b.c.endless?`The city held for ${D.num(Math.max(0,this.b.wi))} wave${this.b.wi===1?'':'s'}`:this.watch?`${this.b.c.sides[e.w].name} wins`:e.w===0?'Victory':'Defeat');break}}}
+      case'wing':F('wing',1.35);A.play('jet');break;case'jet':F('jet',.9);A.play('jet');break;case'smoke':A.play('down');break;case'rally':F('rally',.9,{s:e.s});A.play('rally');break;case'oops':this.say(e.t);F('ring',.7,{r:46,c:'#ff8a62'});A.play('boom');this.hn=0;break;case'relief':this.say(e.s===0?`The ${e.nm} has arrived: ${e.n} more units`:'Enemy reinforcements are coming in');A.play(e.s===0?'goal':'horn');this.hn=0;break;case'start':if(!this.watch)this.say('Here they come');A.play('drum');break;case'end':setTimeout(()=>this.finish(),1300);A.play(e.w===0||(this.b.c.endless&&this.b.wi>(this.o.best||0))?'win':'lose');this.say(this.b.c.endless?`The city held for ${D.num(Math.max(0,this.b.wi))} wave${this.b.wi===1?'':'s'}`:this.watch?`${this.b.c.sides[e.w].name} wins`:e.w===0?'Victory':'Defeat');break}}}
   finish(){if(this.done)return;this.done=1;this.o.end(this.b.out)}
   frame(dt){if(!this.layout())return;const b=this.b;dt=Math.min(dt,.1);this.t+=dt;
     if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);this.acc-=1/30}if(n>=9)this.acc=0}
@@ -157,6 +157,11 @@ class BattleView{
     case'puff':g.fillStyle=`rgba(214,206,188,${.6*(1-q)})`;for(let i=0;i<4;i++){const a=i*1.700+f.y;g.beginPath();g.arc(f.x+Math.cos(a)*(5+q*14),f.y+Math.sin(a)*(5+q*12)-q*7,4+q*8,0,TAU);g.fill()}break;
     case'ring':g.strokeStyle=D.rgba(f.c,1-q);g.lineWidth=4*(1-q)+1;g.beginPath();g.arc(f.x,f.y,f.r*(.3+q),0,TAU);g.stroke();break;
     case'plus':g.fillStyle=`rgba(143,240,181,${1-q})`;g.fillRect(f.x+10-4,f.y-14-q*12-1.300,8,2.600);g.fillRect(f.x+10-1.300,f.y-14-q*12-4,2.600,8);break;
+    case'wing':{
+      g.save();g.translate(f.x-410+q*820,f.y-190+q*360);g.rotate(.41);
+      g.fillStyle='#132332';g.strokeStyle='#9fbdd1';g.lineWidth=1.8;g.beginPath();
+      for(const [x,y] of [[37,0],[-24,-65],[-11,-20],[-22,-11],[-14,0],[-22,11],[-11,20],[-24,65]])g.lineTo(x,y);
+      g.closePath();g.fill();g.stroke();g.fillStyle='#a8e8ff';g.fillRect(12,-3,8,6);g.restore();break}
     case'jet':{for(const o of[0,-34]){const x=f.x-300+q*760+o,y=f.y-560+q*900+o*.5;g.save();g.translate(x,y);g.rotate(.87);g.fillStyle='rgba(0,0,0,.2)';g.save();g.translate(26,10);jet(g);g.restore();g.fillStyle=D.mix(this.col[f.s][1],'#20282b',.4);jet(g);g.restore()}break}
     case'rally':for(const u of this.b.units)if(u.s===f.s&&u.hp>0){g.strokeStyle=`rgba(255,227,160,${1-q})`;g.lineWidth=3;g.beginPath();g.arc(u.x,u.y,u.r+q*18,0,TAU);g.stroke()}break}}}
   /* ---- the dashboard around the field ---- */
@@ -234,8 +239,8 @@ class BattleView{
     const p=this.E('.bpause'),wait=Math.ceil(b.cd.strike);
     p.innerHTML=`<section class="bp arsenal" role="dialog" aria-label="Battle arsenal">
       <header><h3>Arsenal</h3><span>${wait?'Ready in '+wait+'s':'Ready'}</span><button class="rb" data-b="resume" aria-label="Close arsenal">${D.ic('x')}</button></header>
-      <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All five share one cooldown.</p>
-      ${Object.entries(D.ARSENAL).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
+      <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All weapons share one cooldown.</p>
+      ${Object.entries(D.ARSENAL).filter(([id])=>id!=="bomber"||b.c.sides[0].bomber).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
         ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}</span><strong>${a.cd}s</strong></button>`).join('')}
       <button class="btn" data-b="resume">Resume battle</button></section>`;
     p.hidden=false;D.audio.play('open');
@@ -246,4 +251,3 @@ class BattleView{
 const jet=g=>{g.beginPath();g.moveTo(30,0);g.lineTo(6,-5);g.lineTo(-8,-24);g.lineTo(-15,-24);g.lineTo(-9,-5);g.lineTo(-22,-4);g.lineTo(-29,-12);g.lineTo(-32,-12);g.lineTo(-28,0);g.lineTo(-32,12);g.lineTo(-29,12);g.lineTo(-22,4);g.lineTo(-9,5);g.lineTo(-15,24);g.lineTo(-8,24);g.lineTo(6,5);g.closePath();g.fill()};
 D.BattleView=BattleView;
 })(globalThis.D=globalThis.D||{});
-

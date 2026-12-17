@@ -35,9 +35,10 @@ class Sim{
   mget(n,k){let s=0;for(const m of n.mods)if(m.k===k)s+=m.v;return s}
   /* ---- clock ---- */
   step(){
-    const S=this.S;S.day++;
-    if(this.armiesDay)this.armiesDay();
+    const S=this.S;if(S.me?.killed)return;S.day++;
+    if(this.armiesDay)this.armiesDay();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
     if(S.day%30===0)this.month();
+    this.nuclearClock();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
   }
   month(){
@@ -121,7 +122,7 @@ D.newGame=function(cfg){
   sim.genArmies(r);sim.genRel(r);
   for(const n of S.N){sim.econ(n,true);sim.people(n,true);for(let k=0;k<3;k++)sim.polls(n,true);sim.setup(n,r)}
   for(const n of S.N)for(const b of S.N)if(a=>a,n!==b)n.intel[b.i]=Math.round(C(22+sim.O(n.i,b.i)*.25+(sim.P(n.i,b.i).al?25:0)+n.tech.sig*5,8,80));
-  sim.genGoals(r);
+  if(!cfg.classicMap)sim.formPacts();sim.genGoals(r);
   if(sb.rel)for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(S.O[a.i][b.i]+sb.rel,-90,90);
   if(sb.tens)for(const k in S.P)S.P[k].t=C(S.P[k].t+sb.tens,0,90);
   sim.drain();S.news=[];
@@ -192,4 +193,3 @@ Sim.prototype.pop=function(i){let s=0;for(const r of this.S.R)if(r.ctrl===i)s+=r
 Sim.prototype.cap_=function(i){let s=0;for(const r of this.S.R)if(r.ctrl===i)s+=(r.fac*3+r.farm*1.1+r.mine*1.3+r.nrg*1.6+r.inf*.8)*(1-r.dev)*(r.owner===i?1:.45);return Math.max(.5,s)};
 Sim.prototype.person=function(){return this.r.pick(D.FIRST)+' '+this.r.pick(D.LAST)};
 })(globalThis.D=globalThis.D||{});
-

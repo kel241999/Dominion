@@ -65,6 +65,6 @@ M.specialize=function(n){
   if(candidates.length)this.equipSystem(n,candidates.sort((a,b)=>score(b)-score(a))[0].id);
 };
 D.hasSystem=(n,k)=>!!n.program?.kit.includes(k);
-D.seaBonus=n=>1+(D.hasSystem(n,'fleet')?.07:0)+(D.hasSystem(n,'tide')?.06:0);
+D.seaBonus=n=>1+(n.corvette?.12:0)+(D.hasSystem(n,'fleet')?.07:0)+(D.hasSystem(n,'tide')?.06:0);
 D.unitBonus=(n,t)=>n.program?.kit.some(k=>D.systems[k].host===t)?1.045:1;
 })(globalThis.D);

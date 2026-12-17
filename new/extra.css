@@ -90,3 +90,13 @@ body{font-variant-numeric:tabular-nums}
 .arsenal .weapon:disabled{opacity:.78}
 @media(max-width:394px) and (orientation:portrait){.bv .brow,.bv .seg3,.bv .bab{gap:3px}.bv .seg3 button,.bv .ab span{font-size:13px;white-space:normal;text-align:center;line-height:1.05}}
 @media(orientation:landscape) and (max-height:600px){.arsenal.bp{width:min(740px,96%);grid-template-columns:1fr 1fr}.arsenal header,.arsenal.bp p{grid-column:1/-1}.arsenal .weapon{padding:7px 10px}}
+.command{margin:12px 0;padding:15px;background:linear-gradient(115deg,#172e3f,#101e2c);border:1px solid #324752}.command .say{margin:10px 0}.command .btn{width:100%}#md .mf:has([data-a^="assent"]){display:block}[data-a^="bank:"]{padding-inline:4px;font-size:14px;min-width:0;min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+.shockscene .flare,.shockscene .cloud,.shockscene .wave{transform-origin:170px 148px}
+.shockscene .flare{animation:ignition 2.4s ease-out both}
+.shockscene .wave{animation:shockwave 1.6s .15s ease-out both}
+.shockscene .cloud{animation:plume 3.4s ease-out both}
+@keyframes ignition{0%{transform:scale(.02)}30%{transform:scale(1.4)}100%{opacity:.64}}
+@keyframes plume{0%{opacity:0;transform:scale(.1)}30%{opacity:1;transform:scale(.65,.52)}100%{transform:scale(1.2,1.13)}}
+@keyframes shockwave{from{transform:scale(.01)}to{transform:scale(1.5);opacity:0}}
+}

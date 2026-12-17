@@ -126,6 +126,7 @@ D.TECH={
 };
 /* ---------- building ---------- */
 D.BUILD={
+ reactor:{n:'Nuclear reactor',s:'Classified · Supplies power and unlocks the nuclear program',c:10,m:18,trade:'One per nation · Program funded separately'},
  inf:{n:'Roads and rail',s:'Lifts everything in the region, moves armies faster',c:1,m:8,reg:1,trade:'Slow to pay back'},
  fac:{n:'Factories',s:'Jobs, goods and growth',c:1.3,m:10,reg:1,trade:'Eats power and materials, adds pollution'},
  farm:{n:'Farms',s:'More food, steadier prices',c:.8,m:6,reg:1,trade:'Little growth, weather can ruin it'},
@@ -160,4 +161,3 @@ D.lawPref=(pos,k)=>{const L=D.LAWS[k];let s=0,w=0;for(const a in L.ax){s+=L.ax[a
 D.pdist=(a,b)=>{let s=0;for(const k of D.AX)s+=(a[k]-b[k])**2;return Math.sqrt(s)/2};
 D.lvl=(arr,e)=>{const i=D.clamp(Math.floor(e),0,arr.length-2);return D.lerp(arr[i],arr[i+1],D.clamp(e-i,0,1))};
 })(globalThis.D=globalThis.D||{});
-

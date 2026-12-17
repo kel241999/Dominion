@@ -69,7 +69,7 @@ M.casus=function(a,b){
   X.push(.1,tr*3.4,(1-win)*(.66+t.cau*.75),A.wear/90,A.ec.debt>A.ec.gdp*1.1?.16:0,D.GOV[A.gov].demo?(D.GOV[B.gov].demo?.3:.13):0,p.na>S.day?.22+t.hon*.45:0,p.tu>S.day?1.3:0,p.al?2:0,this.warsOf(a).length*.45,A.stab<35?.14:0,A.rep<35?-.05:.04,this.isNeu(b)?.22:0,this.isNeu(a)?.8:0);
   W.sort((x,y)=>y[1]-x[1]);return{v:(D.sum(W.map(x=>x[1]))*S.set.aggr)-D.sum(X),W,win}};
 M.grudge=function(a,b){const m=this.n(a).mem.filter(e=>e.a===b&&e.w<0).sort((x,y)=>this.memW(x)-this.memW(y))[0];if(!m)return'years of bad blood';const q=this.S.N.find(n=>m.x.startsWith(n.name+' '));return(q&&!/^(sanctions|aid|grain)\b/.test(m.x.slice(q.name.length+1))?'anger that ':'anger over ')+m.x};
-M.odds=function(a,b){const f=(i,vs)=>this.pow(i)+D.sum(this.allies(i).filter(k=>k!==vs&&!this.war(k,i)).map(k=>this.pow(k)*.42));const x=f(a,b),y=this.est(a,b,f(b,a),'odds').mid*1.12,q=Math.pow(x/Math.max(.5,y),1.7);return q/(1+q)};
+M.odds=function(a,b){const f=(i,vs)=>this.pow(i)+D.sum(this.allies(i).filter(k=>k!==vs&&!this.war(k,i)).map(k=>this.pow(k)*.42));const x=f(a,b),y=this.est(a,b,(f(b,a)+D.sum(this.partners(b).filter(j=>j!==a&&!this.P(b,j).al).map(j=>this.pow(j)*.75)))*(this.armed(this.n(b))?1.65:1),'odds').mid*1.12,q=Math.pow(x/Math.max(.5,y),1.7);return q/(1+q)};
 M.startCrisis=function(a,b,cs){const S=this.S,p=this.P(a,b),A=this.n(a),B=this.n(b);const cl=this.claims(a,b).filter(x=>x.ctrl===b);let x=cl.sort((u,v)=>v.pop-u.pop)[0];if(!x){const z=cs.W.find(w=>w[0]==='need'&&S.R[w[3]]);if(z&&S.R[z[3]].id!==B.cap&&S.R[z[3]].owner===b)x=S.R[z[3]]}
   if(!x){const bd=S.R.filter(x=>x.owner===b&&x.id!==B.cap&&this.G.adj[x.id].some(e=>S.R[e.r].owner===a));x=bd.length?this.r.pick(bd):S.R.find(x=>x.owner===b&&x.id!==B.cap)}if(!x)return;
   p.cr={by:a,on:b,r:x.id,end:S.day+60,why:cs.W.slice(0,3).map(w=>w[2]),ans:null};p.t=C(p.t+18,0,100);
@@ -92,6 +92,7 @@ M.want=function(b,a,k){ /* how much b wants deal k with a, with reasons */
   if(k==='trade'){add(o/70,o>=0?'They like you':'They do not trust you');const c=['f','n','m','g'].reduce((s,q)=>s+Math.min(Math.max(0,B.ec.need[q]-B.ec.prod[q]),Math.max(0,this.n(a).ec.prod[q]-this.n(a).ec.need[q]))*D.VAL[q],0)/Math.max(1,B.ec.gdp);add(C(c*9,0,.45),'You sell what they lack');add((t.opn-.5)*.6,t.opn>.5?'Open-minded leader':'Suspicious leader');add(-(this.L(B,'trade')-2)*.18,this.L(B,'trade')>2?'Protectionist laws':'Free-trade laws');add(.06,'Trade pays');if(p.t>50)add(-.35,'Tension is high');if(this.isNeu(a))add(.1,'Neutral ports stay open')}
   if(k==='nap'){add((o+12)/85,o>-12?'Workable relations':'Bad blood');add(C((this.threat(b,a)-.9)*.4,-.2,.4),'Your army worries them');add((t.cau-.4)*.5,'Cautious leader');if(B.goal.k==='reclaim'&&S.R[B.goal.r].owner===a)add(-.55,`They want ${S.R[B.goal.r].nm}`)}
   if(k==='ally'){add((o-42)/55,o>42?'Warm relations':'Not close enough yet');const foe=this.live().filter(n=>n.i!==a&&n.i!==b&&S.O[b][n.i]<-35&&S.O[a][n.i]<-25);add(foe.length*.22,'Shared rivals');{const v=C(this.pow(a)/Math.max(1,this.pow(b))-.8,-.3,.35);add(v,v>0?'Your army would protect them':'Your army is too small to help them')}add((B.goal.k==='bloc'?.2:0),'They want allies');add(-this.allies(b).length*.14,'Already allied');if(this.atWar(a)&&!this.war(a,b))add(-.4,'You are at war');add((this.n(a).rep-60)/90,this.n(a).rep>=60?'You keep your word':'You have broken your word');if(this.isNeu(a)||this.isNeu(b))add(-1.5,this.isNeu(b)?'They are neutral':'You are neutral')}
+  if((k==='trade'||k==='nap')&&this.knows(B,this.n(a))&&this.nearPower(this.n(a),B)&&!this.war(a,b))add((.3+.09*this.stock(this.n(a)))*(this.partners(b).length>=2?.35:1),'Regional nuclear influence');
   if(k==='end')add(.2+o/80,'Goodwill');
   return{v:D.sum(R.map(x=>x[0])),R:R.sort((x,y)=>Math.abs(y[0])-Math.abs(x[0])),p:C(1/(1+Math.exp(-D.sum(R.map(x=>x[0]))*5.5)),.02,.98)}};
 M.sign=function(a,b,k){const S=this.S,p=this.P(a,b),A=this.n(a),B=this.n(b);
@@ -119,14 +120,14 @@ M.foreign=function(n){
     if(!p.sa&&o<-46&&!(p.tu>S.day)){const v=(-o-40)/70-tr*4+(b.rep<40?.3:0);if(v>.1)c.push([v,()=>this.sanction(i,j,1)])}
     if(p.sa&&p.sb===i&&o>-20)c.push([.6,()=>this.sanction(i,j,0)]);
     if(o>22&&n.ec.tre>n.ec.gdp/12*.8&&(b.stab<38||b.ec.sat.f<.9||S.R.some(x=>x.owner===j&&x.dev>.35)))c.push([.3+t.hon*.4,()=>this.aid(i,j,n.ec.gdp*.0035)]);
-    if(p.t>56&&!p.cr&&!(S.me&&me&&S.day<420)&&this.reach(i,j)){const cs=this.casus(i,j);if(cs.v>.4)c.push([cs.v*1.4,()=>this.startCrisis(i,j,cs)])}
+    if(!this.partners(i).includes(j)&&p.t>56&&!p.cr&&!(S.me&&me&&S.day<420)&&this.reach(i,j)){const cs=this.casus(i,j);if(cs.v>.4)c.push([cs.v*1.4,()=>this.startCrisis(i,j,cs)])}
   }
   if(!this.isNeu(i)&&!this.atWar(i)&&!this.allies(i).length&&S.day>(n.cd.neu||0)&&t.agg<.55&&n.goal.k!=='reclaim'){const th=Math.max(0,...this.neigh(i).map(j=>this.threat(i,j)*this.P(i,j).t/100));if(th>.42)c.push([.25+th*.4+t.cau*.3,()=>{n.cd.neu=S.day+3600;this.neutral(n,1)}])}
   if(!c.length)return;c.sort((a,b)=>b[0]-a[0]);const x=c[0][0]>.8||r.chance(.6)?c[0]:r.pick(c);x[1]();
 };
 /* ---- neutrality: a promise to stay out. It buys safety and costs freedom ---- */
 M.isNeu=function(i){return(this.n(i).neu||0)>this.S.day};
-M.neutral=function(n,on){const S=this.S;if(on){n.neu=S.day+1800;for(const b of this.live())if(b!==n){const p=this.P(n.i,b.i);if(p.al){p.al=0;this.mem(b.i,n.i,'deal',-9,`${n.name} left our alliance to stay neutral`,70)}if(!this.war(n.i,b.i))p.t*=.8}n.rep=C(n.rep+4,0,100);this.news('treaty',n.i,`${n.name} Declares Neutrality`,[`${n.leader.nm} says ${n.name} will join no alliance and start no war for five years.`,`Anyone who attacks a neutral country loses the trust of all the others. But nobody has promised to come and help.`],{i:2,r:n.cap})}
+M.neutral=function(n,on){const S=this.S;if(on){S.compacts=S.compacts?.filter(p=>!p.ids.includes(n.i));n.neu=S.day+1800;for(const b of this.live())if(b!==n){const p=this.P(n.i,b.i);if(p.al){p.al=0;this.mem(b.i,n.i,'deal',-9,`${n.name} left our alliance to stay neutral`,70)}if(!this.war(n.i,b.i))p.t*=.8}n.rep=C(n.rep+4,0,100);this.news('treaty',n.i,`${n.name} Declares Neutrality`,[`${n.leader.nm} says ${n.name} will join no alliance and start no war for five years.`,`Anyone who attacks a neutral country loses the trust of all the others. But nobody has promised to come and help.`],{i:2,r:n.cap})}
   else{n.neu=0;n.rep=C(n.rep-9,0,100);for(const j of this.neigh(n.i)){const p=this.P(n.i,j);p.t=C(p.t+8,0,100)}this.news('betray',n.i,`${n.name} Gives Up Its Neutrality`,[`The pledge was meant to last five years. Neighbors are asking what ${n.leader.nm} is planning.`],{i:2,r:n.cap})}this.emit('map')};
 M.offer=function(a,k){const S=this.S;if(S.dec.some(d=>d.k==='offer'&&d.a===a)||(S.me.off||{})[a+k]>S.day)return;(S.me.off=S.me.off||{})[a+k]=S.day+720;S.dec.push({k:'offer',a,d:k});this.emit('decision')};
 /* ---- the International Council ---- */
@@ -158,4 +159,3 @@ M.councilEnd=function(){const S=this.S,q=S.council.cur;if(!q)return;S.council.cu
   if(on&&['sanc','arms'].includes(q.k))for(const[i,v]of V)if(v&&i!==q.on)this.mem(q.on,i,'vote',v>0?-7:6,(v>0?'their vote against us in ':'their support in ')+this.year(),50);
   this.news('council',V.map(v=>v[0]),`${q.k==='sanc'&&ok?'International ':''}Council ${ok?'Approves':'Rejects'} ${noun}`,[`${this.n(q.by).name} brought the motion. It ${ok?'passed':'failed'}, ${y} to ${no}${V.length-y-no?` with ${V.length-y-no} abstaining`:''}.`,`In favor: ${D.list(V.filter(v=>v[1]>0).map(v=>this.n(v[0]).name))||'none'}. Against: ${D.list(V.filter(v=>v[1]<0).map(v=>this.n(v[0]).name))||'none'}.`,ok?after:'Nothing changes today, but everyone saw how everyone voted.'],{i:2,r:on?on.cap:-1});this.emit('councilDone',{V,ok,h:T[0]})};
 })(globalThis.D=globalThis.D||{});
-

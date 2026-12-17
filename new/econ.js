@@ -5,7 +5,7 @@ const C=D.clamp,M=D.Sim.prototype,CK=['f','n','m','g'],VAL={f:2.5,n:3,m:3.4,g:6}
 D.VAL=VAL;
 M.weather=function(){const S=this.S;for(const r of S.R){r.wx+=(1-r.wx)*.16;if(r.wx>.985)r.wx=1;r.dev=Math.max(0,r.dev-.011-(r.inf>5?.003:0)-(this.atWar(r.owner)?-.005:.003))}
   let p=0;for(const n of S.N)p+=n.pol*n.ec.gdp;p/=D.sum(S.N.map(n=>n.ec.gdp))||1;S.clim.heat=C(S.clim.heat+(p-1.75)*.0016+(S.clim.mood||0)*.004,-.6,1.6)};
-M.q=function(n,r){return(1-.75*r.dev)*(.74+.05*r.inf)*(1-.4*r.unr)*(1+.035*n.tech.ind)*(r.ctrl===r.owner?1:.4)};
+M.q=function(n,r){return(r.fallout>this.S.day?.55:1)*(1-.75*r.dev)*(.74+.05*r.inf)*(1-.4*r.unr)*(1+.035*n.tech.ind)*(r.ctrl===r.owner?1:.4)};
 /* ---- the world market: who makes what, who sells to whom ---- */
 M.access=function(a,b){const p=this.P(a,b);if(this.war(a,b)||p.sa)return 0;let v=.34+(p.tr?.5:0)+(p.al?.12:0)+C(this.O(a,b)*.0025,-.2,.15);const n=this.n(a);return C(v*(1-D.lvl(D.LAWS.trade.rate,this.L(n,'trade'))*1.1),0,1)};
 M.market=function(dry){
@@ -13,6 +13,7 @@ M.market=function(dry){
   for(const n of N){n.ec.prod={f:0,n:0,m:0,g:0};n.ec.need={f:0,n:0,m:0,g:0};n._f=0;n._p=0}
   for(const r of S.R){const n=N[r.ctrl],q=this.q(n,r),p=n.ec.prod;p.f+=r.farm*q*r.wx*k.f;p.n+=r.nrg*q*k.n;p.m+=r.mine*q*k.m;p.g+=r.fac*q*(.35+.4*n.ec.sat.n+.25*n.ec.sat.m)*k.g;n._f+=r.fac*(1-r.dev);n._p+=r.pop}
   for(const n of N){const e=n.ec,w=e.gdp?C(e.gdp/Math.max(1,n._p)/21,.3,3):n.rich,g=this.L(n,'green');
+    if(n.reactor)e.prod.n+=1.25*k.n;
     e.need.f=n._p*(.9+.1*w);e.need.n=n._p*.45*Math.sqrt(w)+n._f*1.1*(1-.045*(g-2));e.need.m=n._f*.75+n.mil.plants*.8+n.queue.length*.35;e.need.g=n._p*.5*Math.pow(w,.92)*C(e.D,.7,1.15)}
   if(dry)return;
   const F=N.map(()=>N.map(()=>0));
@@ -59,7 +60,7 @@ M.econ=function(n,init){
   e.sf=C(1-.36*(1-e.sat.n)-.2*(1-e.sat.m)-.24*(1-e.sat.f),.35,1);
   const pot=e.tfp*Math.pow(K,.35)*Math.pow(lab,.65)*(.88+.24*n.stab/100);
   const pot0=pot/(.88+.24*.62);
-  const def=e.gdp?(e.exp-e.rev)*12/e.gdp:0,rr=e.rate-e.inf;
+  const def=e.gdp?(e.exp-e.rev)*12/e.gdp:0,rr=D.loanRate(e)-e.inf;
   const cf=C(.52+(5.6-e.un)*.028+C(e.grow,-8,6)*.02-Math.max(0,Math.abs(e.inf-2.2)-1.2)*.022-(war?.07:0)-n.wear*.0012+(n.stab-58)*.004+this.mget(n,'conf'),.06,.95);
   e.conf+=(cf-e.conf)*.18;
   e.shock*=.925;e.bub=Math.max(0,(e.bub||0)*.975+Math.max(0,e.D-1.018)*(1.1+.12*Math.max(0,L('fdi')-2)));
@@ -79,7 +80,8 @@ M.econ=function(n,init){
   const it=C(2.9+52*Math.max(0,e.D-1)-11*Math.max(0,1-e.D)+6*(S.px.f-1)*(1+(1-e.sat.f)*4)+7*(S.px.n-1)+1.6*(S.px.m-1)+9*(1-e.sat.f)+7*(1-e.sat.n)+Math.max(0,us-1.4-e.un)*.7+wl*1.6+tf*6+e.print*1+this.mget(n,'inf'),-1.5,60);
   e.inf+=(it-e.inf)*.13;
   const dr=e.debt/Math.max(1,e.gdp);e.risk=Math.max(0,dr-.75)*3.6+Math.max(0,50-n.stab)*.04+(e.ban>S.day?6:0);
-  e.rate+=(C(2.3+1.35*(e.inf-2)+38*(e.D-1),.4,28)+e.risk-e.rate)*.18;
+  if(!this.isMe(i)||this.S.me.office!=='head'){delete e.policy;delete e.reserve}
+  e.rate+=(D.policyRate(e)+e.risk-e.rate)*.18;
   /* capital grows where it is welcome */
   const stab=(n.stab-55)/50;
   const gi=.0017+.0042*(e.conf-.5)*2+.0014*(L('fdi')-2)*C(1.35-.35*w,.5,1.3)-.02*(cr-.22)*C(1.25-.25*w,.6,1.2)-.0005*Math.max(0,rr-2)+.0011*stab-.00035*Math.max(0,L('green')-2)-.011*(1-e.sat.n)-.005*(1-e.sat.m)+.0004*(2-L('trade'))*(X+I>0?C((X+I)/e.gdp*4,0,1):0)+.0028*C(S.px.g-1,-.4,.8)+.00045*(L('trade')-2)*C((pop-45)/22,-1,1);/* big home markets can live behind walls, small ones cannot */
@@ -115,12 +117,13 @@ M.crash=function(n){const e=n.ec;e.shock+=.09+.022*this.L(n,'fdi');e.bub=0;this.
   const hit=[];for(const b of this.live())if(b!==n){const ex=(this.S.flow[b.i][n.i]+this.S.flow[n.i][b.i])/Math.max(1,b.ec.gdp);if(ex>.02){b.ec.shock+=C(ex*.9,0,.07);hit.push(b.name)}}
   this.news('econ',n.i,this.r.pick([`${n.adj} Markets Crash After Long Boom`,`Bubble Bursts in ${n.name}`]),[`Years of cheap money and easy confidence ended in a single week of selling in ${this.S.R[n.cap].nm}. Firms are freezing hiring.`,hit.length?`The shock is spreading to its main trading partners: ${D.list(hit)}.`:`Weak trade ties mean the damage has mostly stayed at home.`],{i:3,r:n.cap})};
 /* ---- building ---- */
-M.bcost=function(n,k){return D.BUILD[k].c*2.7*Math.pow(Math.max(40,n.ec.gdp)/400,.6)};
-M.startBuild=function(n,k,r){const c=this.bcost(n,k);n.ec.tre-=c;const q=n.ec.oq||(n.ec.oq={});q.bld=(q.bld||0)+c;n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
+M.bcost=function(n,k){if(k==="reactor")return D.BUILD[k].c;return D.BUILD[k].c*2.7*Math.pow(Math.max(40,n.ec.gdp)/400,.6)};
+M.reactorState=function(n){return n.reactor?'Reactor online':n.queue.some(q=>q.k==='reactor')?'Under construction':''};
+M.startBuild=function(n,k,r){const c=this.bcost(n,k);if(k==='reactor'&&(this.reactorState(n)||n.ec.tre<c))return false;n.ec.tre-=c;const q=n.ec.oq||(n.ec.oq={});q.bld=(q.bld||0)+c;n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
 M.build=function(n){
   for(const p of n.queue){const r=p.r>=0?this.S.R[p.r]:null;if(r&&r.ctrl!==n.i){p.dead=1;continue}if(r&&r.dev>.5)continue;p.left-=(n.ec.sat.m<.8&&p.k!=='school'?.6:1);
     if(p.left<=0){p.dead=1;const G=this.L(n,'green');
-      if(p.k==='inf')r.inf=C(r.inf+1.1,1,10);else if(p.k==='fac')r.fac+=.55+r.fac*.1;else if(p.k==='farm')r.farm=r.farm*1.16+.12;else if(p.k==='nrg'){r.nrg+=.62;if(G<2.6)this.mod(n,'pol',.12,120,'power plant')}
+      if(p.k==='reactor')n.reactor=true;else if(p.k==='inf')r.inf=C(r.inf+1.1,1,10);else if(p.k==='fac')r.fac+=.55+r.fac*.1;else if(p.k==='farm')r.farm=r.farm*1.16+.12;else if(p.k==='nrg'){r.nrg+=.62;if(G<2.6)this.mod(n,'pol',.12,120,'power plant')}
       else if(p.k==='mine')r.mine+=.45;else if(p.k==='fort'){r.fort=C(r.fort+1,0,4);for(const e of this.G.adj[r.id]){const o=this.S.R[e.r].owner;if(o!==n.i){this.P(n.i,o).t=C(this.P(n.i,o).t+3,0,100)}}}
       else if(p.k==='school'){n.edu=Math.min(4.5,n.edu+.16);this.mod(n,'edu',.35,96,'new universities')}else if(p.k==='homes'){n.hou=Math.min(4.4,n.hou+.3);this.mod(n,'hou',.3,72,'housing blocks')}
       else if(p.k==='lab')n.tech.lab++;else if(p.k==='arms')n.mil.plants++;else if(p.k==='clean'){n.pol=Math.max(.1,n.pol-.3);this.mod(n,'pol',-.22,72,'cleanup program')}
@@ -177,4 +180,3 @@ M.plague=function(n){const k=C(2.8-n.hea,.4,2.6);n.ec.shock+=.035*k;this.mod(n,'
   for(const b of this.live())if(b!==n&&this.r.chance(.18*C(2.7-b.hea,.2,2)*(this.P(n.i,b.i).tr?1.4:.7))){b.ec.shock+=.02*C(2.8-b.hea,.3,2.4);this.mod(b,'conf',-.04,6,'epidemic')}};
 M.find_=function(c){const n=this.n(c.owner),k=this.r.pick(['oil','gas','ore','rare']);c.res=k;if(k==='oil')c.nrg+=1.8;else if(k==='gas')c.nrg+=1.4;else c.mine+=1.5;this.news('econ',n.i,`${D.title(D.RES[k])} Found Near ${c.nm}`,[`Survey teams have confirmed ${k==='rare'?'a rich seam of rare metals':k==='ore'?'a long range of iron ore':'a large '+D.RES[k].toLowerCase()} near ${c.nm}. Work crews are already on site.`,`It will ease ${n.name}'s supply, and it gives its neighbors a new reason to study the map.`],{i:2,r:c.id})};
 })(globalThis.D=globalThis.D||{});
-

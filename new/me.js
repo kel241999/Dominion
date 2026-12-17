@@ -44,7 +44,7 @@ M.baseGdp=function(n,R){if(!R)return n.ec.gdp;const set=new Set(R);let a=0,b=0,k
 M.meOffice=function(k,why){this.S.me.office=k;this.emit('office',{k,why})};
 const BOK={mil:['arms','fort','inf','nrg','mine'],nat:['arms','farm','fac','fort','inf'],env:['clean','farm','school','homes','lab'],mark:['inf','fac','lab','nrg','mine'],prog:['homes','school','farm','inf','clean'],trad:['farm','homes','inf','fort','school'],civ:['inf','school','homes','farm','clean','lab','fac']};
 /* what the current office lets the player do. Returns '' when allowed, or the reason it is not */
-M.may=function(k,x){const me=this.S.me,n=this.me;if(!me)return'';if(me.office==='head')return'';const pm=n.parties[n.pm],nm=pm.nm,cab=this.cabinet(n);
+M.may=function(k,x){const me=this.S.me,n=this.me;if(!me)return'';if(k==='build'&&x==='reactor'&&this.reactorState(n))return this.reactorState(n);if(me.office==='head')return'';const pm=n.parties[n.pm],nm=pm.nm,cab=this.cabinet(n);
   if(k==='build'){const ok=BOK[pm.id].concat(me.office==='partner'?BOK[n.parties[me.party].id]:[]);return ok.includes(x)?'':`${nm} will not fund this`}
   if(k==='budget')return me.office==='partner'&&cab.hawk>-.2?'':`${nm} controls the military budget`;
   if(k==='recruit')return this.atWar(n.i)||cab.hawk>-.35?'':`${nm} has frozen recruiting in peacetime`;
@@ -245,4 +245,3 @@ M.newYear=function(){const S=this.S;S.rk={};this.rank().forEach(([i],k)=>S.rk[i]
   const ev=S.hist.filter(h=>h.d>S.day-360&&h.k&&['war','peace','coup','terr','elect','econ'].includes(h.t)).slice(-3);this.news('year',L.map(n=>n.i),`The World in ${this.year(S.day-1)}`,[`${pop.toFixed(0)} million people live under ${L.length} flags. ${L[0].name} has the largest economy, ahead of ${L[1]?L[1].name:'nobody'}.`,ev.length?`The year will be remembered for this: ${ev.map(h=>h.h).join('; ')}.`:'It was a quiet year, and quiet years are underrated.'],{i:1,hist:false});this.emit('year',S.yrs)};
 M.score=function(i){const n=this.n(i),L=this.live(),mx=f=>Math.max(...L.map(f));return Math.round(30*n.ec.gdp/mx(b=>b.ec.gdp)+25*n.hap/100+15*this.pow(i)/mx(b=>this.pow(b.i))+15*(n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig)/Math.max(1,mx(b=>b.tech.ind+b.tech.soc+b.tech.mil+b.tech.sig))+15*n.rep/100)};
 })(globalThis.D=globalThis.D||{});
-

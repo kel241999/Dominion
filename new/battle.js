@@ -30,6 +30,7 @@ D.UPG={
 /* One strike slot. A commander trades coverage for specialization, retaining
    separate smoke and rally timers. Targeting never consumes combat RNG. */
 D.ARSENAL={
+  bomber:{n:'Stealth bomber',s:'Flying wing · wide saturation run.',cd:64,r:108,icon:'strike',color:'#9edbff'},
   strike:{n:'Airstrike',s:'Bomb a line across the field.',cd:42,r:62,icon:'strike',color:'#ffc978'},
   salvo:{n:'Rocket barrage',s:'Scatter nine rockets over a wide area.',cd:45,r:90,icon:'salvo',color:'#ff936a'},
   lance:{n:'Lance missile',s:'Track one ground vehicle. Strong against heavy armor.',cd:34,r:70,icon:'lance',color:'#ffc978',miss:'Aim near an enemy vehicle'},
@@ -120,6 +121,7 @@ class Battle{
   }
   ability(k,x,y,s=0){
     const a=D.ABIL[k],strike=D.ARSENAL[k],slot=strike?'strike':k;
+    if(k==='bomber'&&!this.c.sides[s].bomber)return false;
     if(this.phase!=='fight'||!a||!Number.isFinite(x+y)||x<0||x>W||y<0||y>H)return false;
     if(s===0&&this.cd[slot]>0)return false;
     const targets=this.targets(k,x,y,s);
@@ -131,7 +133,13 @@ class Battle{
     if(strike){
       const count=this.stats[s].weapons??={};count[k]=(count[k]||0)+1;
     }
-    if(k==='strike'){
+    if(k==='bomber'){
+      for(let i=-5;i<=5;i++){
+        const t=.5+(i+5)*.08;
+        this.proj.push({x:x+i*23-150,y:y-390,tx:x+i*21,ty:y+i*9+(i%2)*20,t,T:t,dm:139,spl:52,s,vs:[1,1.16,1,0],bomb:1})
+      }
+      this.emit('wing',{x,y,s});
+    }else if(k==='strike'){
       for(let i=-3;i<=3;i++)this.proj.push({x:x+i*24-200,y:y-420,tx:x+i*22+this.r.r(-6,6),ty:y+i*8+this.r.r(-6,6),t:.55+(i+3)*.09,T:.55+(i+3)*.09,dm:105*(s===0&&this.gift?this.gift.bomb:1),spl:42,s,vs:[1,1.1,.9,0],bomb:1});
       this.emit('jet',{x,y,s});
     }else if(k==='smoke'){
@@ -176,7 +184,7 @@ const M=Battle.prototype;
 /* ---- one fixed tick ---- */
 M.step=function(dt){
   if(this.phase!=='fight')return;this.t+=dt;this.tk++;if(this.tk%15===0)D.fieldTick(this);const U=this.units;if(this.tk%60===0&&this.t>8&&this.oops)this.oops();
-  for(const k in this.cd)if(this.cd[k]>0)this.cd[k]=Math.max(0,this.cd[k]-dt);for(const k in this.cd1)this.cd1[k]-=dt;for(const w of this.warn){w.t-=dt;if(w.t<=0)this.ability('strike',w.x,w.y,1)}this.warn=this.warn.filter(w=>w.t>0);
+  for(const k in this.cd)if(this.cd[k]>0)this.cd[k]=Math.max(0,this.cd[k]-dt);for(const k in this.cd1)this.cd1[k]-=dt;for(const w of this.warn){w.t-=dt;if(w.t<=0)this.ability(this.c.sides[1].bomber?'bomber':'strike',w.x,w.y,1)}this.warn=this.warn.filter(w=>w.t>0);
   for(let s=0;s<2;s++){this.supply[s]+=this.inc[s]*dt;if(this.buff[s]>0)this.buff[s]-=dt}
   const rf=this.c.rein;if(rf)for(let s=0;s<2;s++){const q=rf[s];if(q&&!q.in&&this.t>=q.t){q.in=1;this.supply[s]+=s?130:110;if(s===0)for(const u of q.units)this.ros[0].push({i:u.i,t:u.t,x:u.x,h:u.h,s:0,res:0,re:1});else if(this.wv){for(const k of['inf','arm','inf','rec'])this.q.push([{i:-1,t:k,x:4,h:1},.4])}else this.resv[1]+=2;this.emit('relief',{s,nm:q.nm,n:q.units.length})}}
   this.zones=this.zones.filter(z=>(z.t-=dt)>0);
@@ -288,9 +296,8 @@ D.Battle=Battle;
 /* a rested army one road away will march to the guns */
 D.nearBy=function(sim,f,side){const S=sim.S,n=side==='A'?f.an:f.bn,nb=sim.G.adj[f.r].filter(e=>!e.sea).map(e=>e.r);return S.armies.filter(a=>a.n===n&&!a.f&&!a.mv&&a.cd<=4&&a.u.filter(u=>u.h>.4).length>=2&&nb.includes(a.r)&&!f[side].includes(a.id)).sort((a,b)=>b.u.length-a.u.length)[0]||null};
 /* build a battle from a strategic fight */
-D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:n.mil.ready,mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
+D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{bomber:!!n.bomber,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:n.mil.ready*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h}))}:null);
   return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river&&f.id%2===0,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});
-
