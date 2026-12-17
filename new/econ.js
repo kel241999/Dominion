@@ -104,8 +104,9 @@ M.econ=function(n,init){
     const min=G*.06;
     if(e.tre<min){const b=min-e.tre+G*.04;if(e.ban>S.day||dr>2.1){e.print=Math.min(14,(e.print||0)+b/G*9);e.tre+=b;e.bor=-b}else{e.debt+=b;e.tre+=b;e.bor=b}}
     /* a year of the books, kept small, to say what moved */
-    (e.bh=e.bh||[]).push({g:+G.toFixed(3),r:+e.rev.toFixed(3),x:Object.fromEntries(Object.entries(xb).map(([k,v])=>[k,+v.toFixed(3)])),t:Object.fromEntries(Object.entries(rb).map(([k,v])=>[k,+v.toFixed(3)])),o:+(e.ob.rec+e.ob.bld).toFixed(3)});if(e.bh.length>13)e.bh.shift()
-    else if(e.tre>G*.9&&e.debt>0&&!this.isMe(i)){const p=Math.min(e.debt,(e.tre-G*.75)*.35);e.tre-=p;e.debt-=p}
+    (e.bh=e.bh||[]).push({g:+G.toFixed(3),r:+e.rev.toFixed(3),x:Object.fromEntries(Object.entries(xb).map(([k,v])=>[k,+v.toFixed(3)])),t:Object.fromEntries(Object.entries(rb).map(([k,v])=>[k,+v.toFixed(3)])),o:+(e.ob.rec+e.ob.bld).toFixed(3)});if(e.bh.length>13)e.bh.shift();
+    /* computer nations pay debt down whenever the treasury runs deep */
+    if(e.tre>G*.9&&e.debt>0&&!this.isMe(i)){const p=Math.min(e.debt,(e.tre-G*.75)*.35);e.tre-=p;e.debt-=p}
     if(dr>1.45&&e.risk>3.4&&this.r.chance(.03+(dr-1.45)*.06)&&!(e.ban>S.day))this.defaults(n);
     if(e.bub>.55&&this.r.chance(.05))this.crash(n)}
   else e.print=0;
