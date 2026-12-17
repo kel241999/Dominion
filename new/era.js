@@ -24,7 +24,7 @@ class Realm{
   static create(era,seed,player=0){
     if(!D.eras[era])throw Error('Unknown era');
     // Reuse only physical geography and starting partitions. No modern clock, parties or armies persist.
-    const world=D.newGame({seed,me:-1,shape:1}),r=new D.Rng('crown'+seed);
+    const world=D.newGame({seed,me:-1,shape:1,classicMap:true}),r=new D.Rng('crown'+seed);
     const realms=D.eras[era].houses.map((house,i)=>({i,house,name:r.pick(heirs),age:r.i(30,59),heir:r.pick(heirs),
       reign:1,gold:38,grain:26,pike:5,horse:2,shot:0,sail:1,colony:0,market:1,leg:65,learn:0,tech:[],spent:false}));
     const provinces=world.S.R.map(x=>({i:x.id,nm:x.nm,owner:x.owner,farm:Math.max(1,Math.round(x.farm*2)),

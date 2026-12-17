@@ -14,7 +14,7 @@ M.genPast=function(r,person){
     const A=S.N[w],B=S.N[l];this.S.hist.push({d:yd(y-len),t:'war',n:[w,l],h:`${D.cap(nm)} begins between ${A.name} and ${B.name}`,r:id,k:1},{d:yd(y),t:'terr',n:[w,l],h:`${A.name} takes ${x.nm} from ${B.name} as ${nm} ends`,r:id,k:1});
     B.mem.push({d:yd(y),a:w,k:'land',w:-pw,x:`${A.name} took ${x.nm} in ${y}`,h:420});A.mem.push({d:yd(y),a:l,k:'war',w:-9,x:`${nm} of ${y-len}`,h:200});
     A.past.push(`Won ${x.nm} from ${B.name} in ${y}.`);B.past.push(`Lost ${x.nm} to ${A.name} in ${y}, and still maps it as its own.`)}
-  for(let k=0;k<2;k++){const a=r.i(0,5),b=(a+r.i(1,5))%6,y=r.i(1995,2028),A=S.N[a],B=S.N[b];if(k){B.mem.push({d:yd(y),a,k:'betray',w:-22,x:`${A.name} broke its pact in ${y}`,h:260});S.hist.push({d:yd(y),t:'betray',n:[a,b],h:`${A.name} walks away from its pact with ${B.name}`,r:-1,k:1});B.past.push(`Left alone in ${y} when ${A.name} broke a pact.`)}
+  for(let k=0;k<2;k++){const a=r.i(0,S.N.length-1),b=(a+r.i(1,S.N.length-1))%S.N.length,y=r.i(1995,2028),A=S.N[a],B=S.N[b];if(k){B.mem.push({d:yd(y),a,k:'betray',w:-22,x:`${A.name} broke its pact in ${y}`,h:260});S.hist.push({d:yd(y),t:'betray',n:[a,b],h:`${A.name} walks away from its pact with ${B.name}`,r:-1,k:1});B.past.push(`Left alone in ${y} when ${A.name} broke a pact.`)}
     else{B.mem.push({d:yd(y),a,k:'aid',w:24,x:`${A.name} sent aid after the flood of ${y}`,h:240});S.hist.push({d:yd(y),t:'aid',n:[a,b],h:`${A.name} sends relief to ${B.name} after the great flood`,r:-1,k:1});B.past.push(`Has not forgotten the relief ships ${A.name} sent in ${y}.`)}}
   S.hist.sort((a,b)=>a.d-b.d);
 };
@@ -43,7 +43,7 @@ M.dipMonth=function(){
   const S=this.S,L=this.live(),r=this.r;for(const n of L)n._cab=this.cabinet(n);
   for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i)-S.O[a.i][b.i])*.075;
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*.06,2,98)}
-  for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
+  for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
     const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
     const tT=C(Math.min(34,cl*15)+(adj?7:0)+Math.max(0,-o)*.62+hw*9+(p.sa?14:0)-(p.tr?9:0)-(p.al?32:0)-(p.na>S.day?10:0)-(p.tu>S.day?26:0)-(this.isNeu(i)||this.isNeu(j)?11:0)+(this.mget(a,'tens')+this.mget(b,'tens')),0,96);p.t+=(tT-p.t)*.07;
     if(p.t>34&&adj&&!(p.tu>S.day)&&r.chance((p.t/100)**2*.16*S.set.aggr))this.incident(a,b,p);

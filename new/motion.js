@@ -70,7 +70,7 @@ D.motion=(v,u,moving)=>{
 };
 D.trail=(g,p,x,y)=>{
   if(!p.arc&&!p.bomb)return;
-  const c=p.u?.modules.includes('arc')?'#a5faff':'#ffe2af';
+  const c=p.weapon?D.ARSENAL[p.weapon].color:p.u?.modules.includes('arc')?'#a5faff':'#ffe2af';
   const a=Math.atan2(p.ty-p.y,p.tx-p.x),d=Math.min(60,Math.hypot(x-p.x,y-p.y));
   for(let j=0;j<(D.display.reduced?1:6);j++){
     g.globalAlpha=(6-j)/7;

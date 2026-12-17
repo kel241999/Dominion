@@ -43,7 +43,7 @@ D.fieldInit=b=>{
 };
 D.fieldTick=b=>{
   const air=[0,0],noise=[false,false];
-  for(const u of b.units)if(u.hp>0){
+  for(const u of b.units)if(u.hp>0&&!(u.offline>b.t)){
     if(u.k==='air')air[u.s]+=u.hp/u.mx;
     if(u.modules.includes('ew'))noise[1-u.s]=true;
   }
@@ -64,7 +64,7 @@ D.screen=(b,p)=>{
   if(!p.bomb&&!p.arc)return false;
   const s=1-p.s,f=b.stats[s];
   if((f.next||0)>b.t)return false;
-  const u=b.units.find(v=>v.s===s&&v.hp>0&&v.modules.some(k=>k==='dome'||k==='beam'));
+  const u=b.units.find(v=>v.s===s&&v.hp>0&&!(v.offline>b.t)&&v.modules.some(k=>k==='dome'||k==='beam'));
   if(!u)return false;
   const laser=u.modules.includes('beam');
   f.next=b.t+(laser?12:21);f.intercepts++;
@@ -78,6 +78,8 @@ D.fieldReport=b=>{
   if(f.air+e.air)report.push('Air control in seconds '+pair('air',.5));
   if(f.offline+e.offline)report.push('Signal disruption in seconds '+pair('offline',.5));
   if(f.intercepts+e.intercepts)report.push('Interceptions '+pair('intercepts'));
+  const strikes=Object.entries(f.weapons||{}).map(([id,count])=>D.ARSENAL[id].n+' × '+count);
+  if(strikes.length)report.push('Your strikes · '+strikes.join(' · '));
   if(b.mor)report.push('Final morale '+b.mor.map(Math.round).join(' / '));
   const lead=f.saved>e.saved?'Your side':'The opposition';
   if(Math.abs(f.saved-e.saved)>10)report.push(lead+' absorbed more damage through protection.');

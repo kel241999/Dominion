@@ -11,7 +11,7 @@ D.GIFT={
  plate:['Thicker armor','Everything you own gets 18% more health','def',b=>{b.gift.hp*=1.18;for(const u of b.units)if(u.s===0){u.mx*=1.18;u.hp*=1.18}}],
  eyes:['Long eyes','Everyone sees and shoots 10% farther','eye',b=>{b.gift.rg*=1.1;for(const u of b.units)if(u.s===0)u.rg*=1.1}],
  bomb:['Heavier bombs','Airstrikes hit twice as hard','strike',b=>{b.gift.bomb*=2}],
- clock:['Quick hands','Airstrike, smoke and rally return 30% sooner','clock',b=>{b.gift.cd*=.7}],
+ clock:['Quick hands','Strikes, smoke and rally return 30% sooner','clock',b=>{b.gift.cd*=.7}],
  pay:['Scrap dealers','Wrecks pay 40% more supply','coin',b=>{b.gift.pay*=1.4}],
  heal:['Field hospital','Every unit on the field is fully repaired','health',b=>{for(const u of b.units)if(u.s===0&&u.hp>0)u.hp=u.mx}],
  vets:['The old guard','Units you place from now on arrive as veterans','star',b=>{b.gift.vx=Math.max(b.gift.vx,70);for(const u of b.ros[0])if(!u.s)u.x=Math.max(u.x,70)}]

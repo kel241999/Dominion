@@ -35,7 +35,7 @@ D.legacy=v=>{let i=0;while(i<D.LEG.length-1&&D.LEG[i+1][0]<=v)i++;return{n:D.LEG
 M.meElection=function(res){const me=this.S.me,n=this.me,o=me.office;this.term();me.terms++;const k=n.pm===me.party?'head':n.co.includes(me.party)?'partner':'strat';if(k==='head'){me.won++;me.leg+=10}else if(o==='head')me.lost++;me.office=k;res.off=[o,k];me.pl=[];for(const g of me.goals)if(!g.dn)g.miss=1;this.newAgenda()};
 /* the record of one term, kept for the screen and the last page */
 /* a promise kept: rewarded now, and remembered by voters for years */
-M.keep=function(g){const S=this.S,me=S.me,n=this.me;g.dn=S.day;me.leg+=8;me.pc=C(me.pc+18,0,150);const P=n.parties[me.party];P.mom+=.06;P.pen.push({w:.14,d:S.day,h:48,x:`keeping its word: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`});n.stab+=2;this.emit('goal',g);this.hist('me',n.i,`Promise kept: ${g.x}`,{k:1})};
+M.keep=function(g){const S=this.S,me=S.me,n=this.me;const scale=me.goals.length===5?.6:1;g.dn=S.day;me.leg+=Math.round(8*scale);me.pc=C(me.pc+Math.round(18*scale),0,150);const P=n.parties[me.party];P.mom+=.06*scale;P.pen.push({w:.14*scale,d:S.day,h:48,x:`keeping its word: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`});n.stab=C(n.stab+2*scale,0,100);this.emit('goal',g);this.hist('me',n.i,`Promise kept: ${g.x}`,{k:1})};
 M.term=function(){const me=this.S.me;if(!me.goals||!me.goals.length)return;/* a promise met in the last weeks of a term still counts */for(const g of me.goals)if(!g.dn&&this.S.day-me.gd>60&&this.goalP(g)>=1)this.keep(g);(me.rec=me.rec||[]).push({d:this.S.day,k:me.goals.filter(g=>g.dn).map(g=>g.x),m:me.goals.filter(g=>!g.dn).map(g=>g.x)});if(me.rec.length>8)me.rec.shift()};
 /* signed trade pacts, which ordinary trade is not */
 M.pacts=function(n){return this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length};
@@ -63,29 +63,80 @@ M.chips=function(b,p){const n=this.me,me=this.S.me,o=[];const c=this.bcost(n,'in
   if(!u.lean)o.push({k:'lean',t:'Call in favors',s:`12 influence`,ok:me.pc>=12});if(!u.fund)o.push({k:'fund',t:'Fund their districts',s:D.money(c),ok:n.ec.tre>=c,c});
   const q=p.pri.find(([k,d])=>k!==b.k&&C(n.laws[k].l+d,0,4)!==n.laws[k].l&&!(me.pl||[]).some(z=>z.k===k));if(q&&!u.pledge)o.push({k:'pledge',t:`Promise to ${D.lawSay(q[0],q[1])}`,s:'Within 18 months, or they remember',ok:true,q});return o};
 M.chip=function(b,p,c){const me=this.S.me,n=this.me;b.used[p.i][c.k]=1;if(c.k==='lean'){me.pc-=12;b.deals[p.i]=(b.deals[p.i]||0)+.42}if(c.k==='fund'){n.ec.tre-=c.c;n.corr=C(n.corr+.012,0,1);b.deals[p.i]=(b.deals[p.i]||0)+.6;p.rel+=6}if(c.k==='pledge'){b.deals[p.i]=(b.deals[p.i]||0)+.75;(me.pl=me.pl||[]).push({p:p.i,k:c.q[0],d:c.q[1],f:n.laws[c.q[0]].l,u:this.S.day+540})}};
-/* ---- agenda: three promises a term ---- */
+/* ---- agenda: five distinct goals per new term ---- */
 M.newAgenda=function(){const S=this.S,me=S.me,n=this.me,e=n.ec,r=this.r,o=[],p=n.parties[me.party];
   const A=(k,w,x,v,b,ex)=>o.push([w,{k,x,v,b,...ex}]);
-  A('un',Math.max(.2,(e.un-4)*.5),`Bring unemployment under ${Math.max(3.5,Math.round((e.un-1.8)*2)/2)}%`,Math.max(3.5,Math.round((e.un-1.8)*2)/2),e.un);
+  if(e.un>3.5)A('un',Math.max(.2,(e.un-4)*.5),`Bring unemployment under ${Math.max(3.5,Math.round((e.un-1.8)*2)/2)}%`,Math.max(3.5,Math.round((e.un-1.8)*2)/2),e.un);
   if(e.inf>3.4)A('inf',(e.inf-2)*.5,`Bring inflation under ${Math.max(2.5,Math.round(e.inf*.55*2)/2)}%`,Math.max(2.5,Math.round(e.inf*.55*2)/2),e.inf);
-  A('gdp',1,'Grow the economy by 9%',e.gdp*1.09,e.gdp,{R:S.R.filter(x=>x.ctrl===n.i&&x.owner===n.i).map(x=>x.id)});A('hap',1.1,`Lift happiness to ${Math.min(80,Math.round(n.hap+6))}`,Math.min(80,Math.round(n.hap+6)),n.hap);
+  A('gdp',1,'Grow the economy by 9%',e.gdp*1.09,e.gdp,{R:S.R.filter(x=>x.ctrl===n.i&&x.owner===n.i).map(x=>x.id)});if(n.hap<80)A('hap',1.1,`Lift happiness to ${Math.min(80,Math.round(n.hap+6))}`,Math.min(80,Math.round(n.hap+6)),n.hap);
   if(e.debt/e.gdp>.55)A('debt',e.debt/e.gdp,`Cut debt to ${Math.round(e.debt/e.gdp*85)}% of the economy`,e.debt/e.gdp*.85,e.debt/e.gdp);
   const cl=S.R.filter(x=>x.core===n.i&&x.owner!==n.i);if(cl.length){const x=r.pick(cl);A('land',1.1,`Win back ${x.nm}, by treaty or by force`,1,0,{r:x.id})}
-  const tr=this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length;if(tr<4)A('trade',.9,`Hold trade pacts with ${tr+1} nations`,tr+1,tr);
-  const al=this.allies(n.i).length;if(al<2)A('ally',.7,al?'Sign a second alliance':'Sign an alliance',al+1,al);
-  const T=n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig;A('tech',.8,'Make two breakthroughs',T+2,T);if(n.edu<3.7)A('edu',.5,'Raise the education level by half a point',Math.min(4.2,n.edu+.5),n.edu);
+  const tr=this.live().filter(b=>b!==n&&this.P(n.i,b.i).tr).length;if(tr<Math.min(4,this.live().length-1))A('trade',.9,tr?`Hold trade pacts with ${tr+1} nations`:'Sign a trade pact',tr+1,tr);
+  const al=this.allies(n.i).length;if(!this.isNeu(n.i)&&al<Math.min(2,this.live().length-1))A('ally',.7,al?'Sign a second alliance':'Sign an alliance',al+1,al);
+  const T=n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig;if(T<=30)A('tech',.8,'Make two breakthroughs',T+2,T);if(n.edu<3.7)A('edu',.5,'Raise the education level by half a point',Math.min(4.2,n.edu+.5),n.edu);
   const q=p.pri.filter(([k,d])=>C(n.laws[k].l+d,0,4)!==n.laws[k].l);if(q.length){const[k,d]=r.pick(q);A('law',1.5,`Get the chamber to ${D.lawSay(k,d)}`,n.laws[k].l+d,n.laws[k].l,{l:k,s:d})}
   if(this.atWar(n.i))A('peace',2,'End the war without losing land',1,0,{c:this.own(n.i).length});
   if(e.prod.n<e.need.n)A('self',.8,'Make as much energy as we use',1,e.prod.n/e.need.n);
-  const g=[];while(g.length<3&&o.length){const x=r.weighted(o,z=>z[0]);o.splice(o.indexOf(x),1);g.push(x[1])}me.goals=g;me.gd=S.day};
-M.goalP=function(g){const n=this.me,e=n.ec,S=this.S,up=(v)=>C((v-g.b)/(g.v-g.b||1),0,1),dn=v=>C((g.b-v)/(g.b-g.v||1),0,1);switch(g.k){case'un':return dn(e.un);case'inf':return dn(e.inf);case'gdp':return up(this.baseGdp(n,g.R));case'hap':return up(n.hap);case'debt':return dn(e.debt/e.gdp);case'land':return S.R[g.r].owner===n.i?1:0;case'trade':return C(this.pacts(n)/(g.v||1),0,1);case'ally':return C(this.allies(n.i).length/(g.v||1),0,1);case'tech':return up(n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig);case'edu':return up(n.edu);case'law':return n.laws[g.l].l*g.s>=g.v*g.s?1:0;case'peace':return this.atWar(n.i)?0:this.own(n.i).length>=g.c?1:0;case'self':return C((e.prod.n/e.need.n-g.b)/(1-g.b||1),0,1)}return 0};
+  // Draw at least two from the wider policy pool. Only count completed work.
+  const classic=o.length,head=me.office==='head';
+  if(n.hea<3.45)A('health',.85,'Raise health care by 0.3 points',n.hea+.3,n.hea);
+  if(n.hou<3.8)A('homes',.85,'Improve housing by 0.4 points',n.hou+.4,n.hou);
+  if(n.safe<68)A('safety',.8,'Raise public safety by 4 points',n.safe+4,n.safe);
+  if(n.pol>.6)A('clean',.9,'Cut pollution by 15%',n.pol*.85,n.pol);
+  if(e.need.f>0&&e.prod.f<e.need.f*.99)A('food',1,'Grow enough food to meet domestic demand',1,e.prod.f/e.need.f);
+  if(n.stab<68)A('stable',.9,'Raise stability by 5 points',n.stab+5,n.stab);
+  if(head&&n.appr<72)A('support',.8,'Gain 5 points of public approval',n.appr+5,n.appr);
+  if(head){
+    const done=n.completed||0,owned=n.program?.owned.length||0;
+    A('projects',1.2,'Finish two construction projects',done+2,done);
+    if(owned<Object.keys(D.systems).length&&Object.values(D.systems).some(z=>
+      !n.program?.owned.includes(z.id)&&(z.host!=='sea'||this.coastal(n.i))&&
+      (n.program?.level[z.field]||0)>=z.level-1))
+      A('equip',.8,'Acquire a new military system',owned+1,owned);
+    const cash=e.tre/Math.max(1,e.gdp);
+    if(cash<.08)A('reserve',.85,'Add 1% of current GDP to the treasury',e.tre+e.gdp*.01,e.tre);
+  }
+  const extra=o.splice(classic),last=new Set((me.goals||[]).map(g=>g.k)),g=[];
+  const draw=pool=>{
+    const x=r.weighted(pool,z=>z[0]*(last.has(z[1].k)?.4:1));
+    pool.splice(pool.indexOf(x),1);g.push(x[1]);
+  };
+  while(g.length<3&&o.length)draw(o);
+  while(g.length<5&&extra.length)draw(extra);
+  while(g.length<5&&o.length)draw(o);
+  me.goals=g;me.gd=S.day;
+};
+D.goalHints={
+  health:'Increase health spending through the chamber.',
+  homes:'Build housing or expand housing policy.',
+  safety:'Lower unemployment and unrest to improve safety.',
+  clean:'Fund a cleanup or strengthen environmental laws.',
+  food:'Expand farms. Imports and stockpiles do not count.',
+  stable:'Ease unrest and improve living standards.',
+  support:'Address the concerns of your largest voting blocs.',
+  projects:'Only finished projects count. Lost construction sites do not.',
+  equip:'Buy new equipment under Military · Research.',
+  reserve:'Keep a surplus after construction and recruitment.'
+};
+M.goalP=function(g){const n=this.me,e=n.ec,S=this.S,up=(v)=>C((v-g.b)/(g.v-g.b||1),0,1),dn=v=>C((g.b-v)/(g.b-g.v||1),0,1);switch(g.k){
+  case'health':return up(n.hea);
+  case'homes':return up(n.hou);
+  case'safety':return up(n.safe);
+  case'clean':return dn(n.pol);
+  case'food':return up(e.prod.f/Math.max(.0001,e.need.f));
+  case'stable':return up(n.stab);
+  case'support':return up(n.appr);
+  case'projects':return up(n.completed||0);
+  case'equip':return up(n.program?.owned.length||0);
+  case'reserve':return up(e.tre);
+  case'un':return dn(e.un);case'inf':return dn(e.inf);case'gdp':return up(this.baseGdp(n,g.R));case'hap':return up(n.hap);case'debt':return dn(e.debt/e.gdp);case'land':return S.R[g.r].owner===n.i?1:0;case'trade':return C(this.pacts(n)/(g.v||1),0,1);case'ally':return C(this.allies(n.i).length/(g.v||1),0,1);case'tech':return up(n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig);case'edu':return up(n.edu);case'law':return n.laws[g.l].l*g.s>=g.v*g.s?1:0;case'peace':return this.atWar(n.i)?0:this.own(n.i).length>=g.c?1:0;case'self':return C((e.prod.n/e.need.n-g.b)/(1-g.b||1),0,1)}return 0};
 M.meMonth=function(){
   const S=this.S,me=S.me,n=this.me,r=this.r,demo=D.GOV[n.gov].demo;if(!n.alive)return;
   {const L=D.legacy(me.leg);if(L.i>(me.lv||0)){me.lv=L.i;this.hist('me',n.i,`The papers call you ${L.n.toLowerCase()}`,{k:1});this.emit('legacy',L.n)}}
   me.pc=C(me.pc+(me.office==='head'?4.2:me.office==='partner'?3.2:2.6)+(n.appr-42)/22+this.allies(n.i).length*.3+(this.L(n,'emerg')>1?1.2:0),0,150);
   for(const g of me.goals)if(!g.dn&&S.day-me.gd>60&&this.goalP(g)>=1)this.keep(g);
   /* campaign season: what is still undone is held against those in power */
-  if(demo&&n.camp&&me.cc!==n.nextEl&&me.office!=='strat'){me.cc=n.nextEl;const P=n.parties[me.party];for(const g of me.goals)if(!g.dn)P.pen.push({w:-.06,d:S.day,h:24,x:`not delivering: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`})}
+  if(demo&&n.camp&&me.cc!==n.nextEl&&me.office!=='strat'){me.cc=n.nextEl;const P=n.parties[me.party];for(const g of me.goals)if(!g.dn)P.pen.push({w:me.goals.length===5?-.036:-.06,d:S.day,h:24,x:`not delivering: ${g.x.charAt(0).toLowerCase()+g.x.slice(1)}`})}
   /* no elections here, but the years still come in terms */
   if(!demo&&S.day-me.gd>=n.term){this.term();this.newAgenda()}
   /* peace pays: each full year without war buys influence and standing */

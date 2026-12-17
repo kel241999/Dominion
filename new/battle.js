@@ -27,7 +27,16 @@ D.UPG={
  air:[[['Gun pods','Fires 40% faster',130,u=>{u.rt*=1.4}],['Loiter','+50% health, repairs itself',190,u=>{u.mx*=1.5;u.hp*=1.5;u.regen=7}]],[['Rocket racks','Splash damage, beats armor',140,u=>{u.spl=24;u.vs=[1,1.3,1.5,.9]}],['Bombing run','Hits 70% harder',220,u=>{u.dm*=1.7}]]],
  med:[[['Triage tent','Heals 60% faster',70,u=>{u.hm=1.6}],['Second wind','Fallen infantry get up once',140,u=>{u.rev=1}]],[['Wide rounds','Bigger circle',60,u=>{u.heal*=1.4}],['Steady hands','Infantry nearby fire 20% faster',110,u=>{u.fb=.2;u.feed=u.heal;u.soft=1}]]]
 };
-D.ABIL={strike:{n:'Airstrike',s:'Bombs a line where you tap',cd:42,r:62},smoke:{n:'Smoke',s:'Halves incoming fire in an area',cd:32,r:78},rally:{n:'Rally',s:'Everyone heals a little and fires faster',cd:48,r:0}};
+/* One strike slot. A commander trades coverage for specialization, retaining
+   separate smoke and rally timers. Targeting never consumes combat RNG. */
+D.ARSENAL={
+  strike:{n:'Airstrike',s:'Bomb a line across the field.',cd:42,r:62,icon:'strike',color:'#ffc978'},
+  salvo:{n:'Rocket barrage',s:'Scatter nine rockets over a wide area.',cd:45,r:90,icon:'salvo',color:'#ff936a'},
+  lance:{n:'Lance missile',s:'Track one ground vehicle. Strong against heavy armor.',cd:34,r:70,icon:'lance',color:'#ffc978',miss:'Aim near an enemy vehicle'},
+  pulse:{n:'EMP pulse',s:'Disable vehicles and aircraft for 6 seconds.',cd:30,r:112,icon:'bolt',color:'#78eaff',miss:'Aim near enemy vehicles or aircraft'},
+  sky:{n:'Skyguard',s:'Launch interceptors at up to three aircraft.',cd:36,r:145,icon:'sky',color:'#b0acff',miss:'Aim near enemy aircraft'}
+};
+D.ABIL={...D.ARSENAL,smoke:{n:'Smoke',s:'Protect nearby units from incoming fire.',cd:32,r:78},rally:{n:'Rally',s:'Heal and boost your units.',cd:48,r:0}};
 /* the sky changes how far you see and how fast you move. Same rules for both sides */
 D.SKY={clear:{n:'Clear',s:''},rain:{n:'Heavy rain',s:'Vehicles bog down, gunships fly slower'},snow:{n:'Snowfall',s:'Men on foot move slower'},fog:{n:'Thick fog',s:'Nobody shoots as far. Recon still finds targets'},night:{n:'Night',s:'Shorter range for all but recon and artillery'},dust:{n:'Dust storm',s:'Gunships struggle and nobody shoots far'}};
 D.skyFor=(terr,q,m)=>{/* m: month of the year, or undefined */const cold=m===undefined?.4:.5+.5*Math.cos(m/12*6.283),W={clear:5,rain:{plains:1.4,farm:1.4,forest:1.6,hills:1.2,marsh:1.8,mount:.5}[terr]||0,snow:({tundra:3,mount:2.2,hills:1,forest:.7,plains:.5,farm:.5}[terr]||0)*cold*1.6,fog:{marsh:1.4,hills:.9,forest:.7,plains:.4,farm:.4}[terr]||0,night:1.5,dust:terr==='desert'?2.4:0};return q.weighted(Object.keys(W),k=>W[k])};
@@ -102,7 +111,54 @@ class Battle{
   buyUp(u,i){const o=this.upg(u)[i];if(!o||o.lock||this.supply[u.s]<o.c)return false;this.supply[u.s]-=o.c;this.spent[u.s]+=o.c;u.up[i]++;const k=u.hp/u.mx;D.UPG[u.t][i][u.up[i]-1][3](u);u.hp=Math.max(u.hp,u.mx*k);this.emit('up',{x:u.x,y:u.y});return true}
   move(u,x,y){x=C(x,14,W-14);y=C(y,14,H-12);if(u.k!=='air'&&!this.ok(x,y)){let b=null,m=1e9;for(let i=0;i<GX*GY;i++){const v=this.g[i];if(v===3||v===7)continue;const cx=(i%GX)*G+10,cy=Math.floor(i/GX)*G+10,d=hyp(cx-x,cy-y);if(d<m){m=d;b=[cx,cy]}}[x,y]=b}u.px=x;u.py=y;u.way=u.k==='air'?[[x,y]]:this.find(u.x,u.y,x,y,u.k);u.mode='move';u.hold=0}
   order(s,m){this.stance[s]=m;for(const u of this.units)if(u.s===s&&u.hp>0&&u.mode!=='truck'&&u.mode!=='gone'){if(m==='def'){u.mode='hold';u.px=u.x;u.py=u.y;u.way=null}else if(m==='adv'){u.mode='adv';u.way=null}else{u.mode='ret';u.way=null}}}
-  ability(k,x,y,s=0){if(s===0){if(this.cd[k]>0)return false;this.cd[k]=D.ABIL[k].cd*(this.units.some(u=>u.s===0&&u.cdr&&u.hp>0)?.75:1)*(this.gift?this.gift.cd:1)}if(k==='strike'){for(let i=-3;i<=3;i++)this.proj.push({x:x+i*24-200,y:y-420,tx:x+i*22+this.r.r(-6,6),ty:y+i*8+this.r.r(-6,6),t:.55+(i+3)*.09,T:.55+(i+3)*.09,dm:105*(s===0&&this.gift?this.gift.bomb:1),spl:42,s,vs:[1,1.1,.9,0],bomb:1});this.emit('jet',{x,y,s})}else if(k==='smoke'){this.zones.push({k:'smoke',x,y,r:D.ABIL.smoke.r,t:9,s});this.emit('smoke',{x,y})}else{this.buff[s]=9;for(const u of this.units)if(u.s===s&&u.hp>0&&u.t!=='trk')u.hp=Math.min(u.mx,u.hp+u.mx*.14);this.emit('rally',{s})}return true}
+  targets(k,x,y,s=0){
+    const a=D.ARSENAL[k];if(!a?.miss)return [];
+    const dist=u=>hyp(u.x-x,u.y-y);
+    const list=this.units.filter(u=>u.s!==s&&u.hp>0&&u.y>=0&&u.y<=H&&!(u.ls<0)&&u.ar>0&&
+      (k==='pulse'||(k==='sky')===(u.ar===3))&&dist(u)<=a.r);
+    return list.sort((a,b)=>dist(a)-dist(b)).slice(0,k==='lance'?1:k==='sky'?3:list.length);
+  }
+  ability(k,x,y,s=0){
+    const a=D.ABIL[k],strike=D.ARSENAL[k],slot=strike?'strike':k;
+    if(this.phase!=='fight'||!a||!Number.isFinite(x+y)||x<0||x>W||y<0||y>H)return false;
+    if(s===0&&this.cd[slot]>0)return false;
+    const targets=this.targets(k,x,y,s);
+    if(a.miss&&!targets.length)return false;
+    if(s===0){
+      this.cd[slot]=a.cd*(this.units.some(u=>u.s===0&&u.cdr&&u.hp>0)?.75:1)*(this.gift?this.gift.cd:1);
+      if(strike)this.strikeTimer=this.cd[slot];
+    }
+    if(strike){
+      const count=this.stats[s].weapons??={};count[k]=(count[k]||0)+1;
+    }
+    if(k==='strike'){
+      for(let i=-3;i<=3;i++)this.proj.push({x:x+i*24-200,y:y-420,tx:x+i*22+this.r.r(-6,6),ty:y+i*8+this.r.r(-6,6),t:.55+(i+3)*.09,T:.55+(i+3)*.09,dm:105*(s===0&&this.gift?this.gift.bomb:1),spl:42,s,vs:[1,1.1,.9,0],bomb:1});
+      this.emit('jet',{x,y,s});
+    }else if(k==='smoke'){
+      this.zones.push({k,x,y,r:a.r,t:9,s});this.emit(k,{x,y});
+    }else if(k==='rally'){
+      this.buff[s]=9;
+      for(const u of this.units)if(u.s===s&&u.hp>0&&u.t!=='trk')u.hp=Math.min(u.mx,u.hp+u.mx*.14);
+      this.emit(k,{s});
+    }else if(k==='pulse'){
+      for(const u of targets)u.offline=this.t+6;
+      this.emit(k,{x,y,r:a.r,count:targets.length});
+    }else{
+      const rocket=(tx,ty,i,dm,spl,vs,g)=>{
+        const T=.55+i*.12;
+        this.proj.push({x:C(x+(i%2?1:-1)*(85+i*11),0,W),y:s?-20:H+20,
+          tx,ty,t:T,T,dm,spl,s,vs,bomb:1,weapon:k,g});
+      };
+      if(k==='salvo'){
+        for(let i=0;i<9;i++){
+          const d=i?56:0,theta=i*Math.PI*.75;
+          rocket(x+d*Math.cos(theta),y+d*Math.sin(theta),i,72,39,[1.25,1,.5,0]);
+        }
+      }else targets.forEach((u,i)=>rocket(u.x,u.y,i,k==='sky'?205:325,18,k==='sky'?[0,0,0,1]:[.15,.82,1.25,0],u));
+      this.emit('launch',{x,y,r:a.r,weapon:k});
+    }
+    return true;
+  }
   /* ---- pathing on the grid ---- */
   wt(v,k){return v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2][v]:[1,1.15,1.2,0,1.05,.85,1.5][v]}
   field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>24)this.flow={};return this.flow[key]=d}
@@ -129,14 +185,14 @@ M.step=function(dt){
   if(this.wv&&this.ty!=='fort')this.rush=this.wi>=this.wv.length-1&&!this.q.length&&U.filter(u=>u.s===1&&u.hp>0).length<7;
   /* auras */
   if(this.tk%6===0){for(const u of U){u.fb=0;u.wd=0;u.mk=0}
-    for(const a of U){if(a.hp<=0)continue;if(a.feed)for(const u of U)if(u.s===a.s&&u!==a&&u.hp>0&&(!a.soft||u.ar===0)&&hyp(u.x-a.x,u.y-a.y)<a.feed){u.fb=Math.max(u.fb,a.t==='sup'?(a.up[0]?.42:.25):.2);if(a.t==='sup'&&u.ar&&u.ar<3&&u.hp<u.mx)u.hp=Math.min(u.mx,u.hp+1.3*(a.up[1]?2:1))}
+    for(const a of U){if(a.hp<=0||a.offline>this.t)continue;if(a.feed)for(const u of U)if(u.s===a.s&&u!==a&&u.hp>0&&(!a.soft||u.ar===0)&&hyp(u.x-a.x,u.y-a.y)<a.feed){u.fb=Math.max(u.fb,a.t==='sup'?(a.up[0]?.42:.25):.2);if(a.t==='sup'&&u.ar&&u.ar<3&&u.hp<u.mx)u.hp=Math.min(u.mx,u.hp+1.3*(a.up[1]?2:1))}
       if(a.ward)for(const u of U)if(u.s===a.s&&u!==a&&hyp(u.x-a.x,u.y-a.y)<a.ward)u.wd=Math.max(u.wd,a.wv||.2);
       if(a.heal)for(const u of U)if(u.s===a.s&&u.ar===0&&u.hp>0&&u.hp<u.mx&&hyp(u.x-a.x,u.y-a.y)<a.heal){u.hp=Math.min(u.mx,u.hp+1.7*(a.up[0]?1.6:1));if(this.tk%30===0)this.emit('heal',{x:u.x,y:u.y})}
       if(a.spot)for(const u of U)if(u.s!==a.s&&u.hp>0&&hyp(u.x-a.x,u.y-a.y)<a.spot)u.mk=Math.max(u.mk,a.up[0]>1?.35:.12)}}
   for(const u of U)if(u.hp>0)this.unit_(u,dt);
   /* keep bodies apart */
   for(let i=0;i<U.length;i++){const a=U[i];if(a.hp<=0||a.t==='trk')continue;for(let j=i+1;j<U.length;j++){const b=U[j];if(b.hp<=0||(a.k==='air')!==(b.k==='air'))continue;const dx=b.x-a.x,dy=b.y-a.y,m=(a.r+b.r)*.78;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=hyp(dx,dy)||.1;if(d>=m)continue;const p=(m-d)*.5*(a.s===b.s?.35:.16),ax=dx/d*p,ay=dy/d*p;const ma=a.mode==='hold'?.15:1,mb=b.mode==='hold'?.15:1;if(a.k==='air'||this.ok(a.x-ax*ma,a.y-ay*ma)){a.x-=ax*ma;a.y-=ay*ma}if(b.k==='air'||this.ok(b.x+ax*mb,b.y+ay*mb)){b.x+=ax*mb;b.y+=ay*mb}}}
-  for(const p of this.proj){p.t-=dt;if(p.t<=0)this.land(p)}this.proj=this.proj.filter(p=>p.t>0);
+  for(const p of this.proj){if(p.weapon&&p.g?.hp>0){p.tx=p.g.x;p.ty=p.g.y}p.t-=dt;if(p.t<=0)this.land(p)}this.proj=this.proj.filter(p=>p.t>0);
   this.units=U.filter(u=>u.hp>0||u.dead<.01);for(const u of this.units)if(u.hp<=0)u.dead=1;
   if(this.c.me!==0||this.c.auto0)this.brain(0,dt);this.brain(1,dt);this.rules(dt);
 };
@@ -144,6 +200,7 @@ M.spd=function(u){const K=this.sky;if(u.k==='air')return u.sp*(K==='rain'?.8:K==
 M.go=function(u,x,y,dt){const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const v=this.spd(u)*dt;u.a=turn(u.a,Math.atan2(dy,dx),dt*(u.k==='foot'?9:4.5));const k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;if(u.k==='air'||this.ok(nx,ny)||!this.ok(u.x,u.y)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y))u.x=nx;else if(this.ok(u.x,ny))u.y=ny;u.wk+=v;u.mv=this.t;return d<=v+1};
 const turn=(a,b,m)=>{let d=(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;return a+C(d,-m,m)};D.turn=turn;
 M.unit_=function(u,dt){
+  if(u.offline>this.t)return;
   if(u.t==='trk')return this.truck(u,dt);
   u.cd-=dt;u.think=(u.think||0)-dt;if(u.regen&&this.t-u.hit>3)u.hp=Math.min(u.mx,u.hp+u.regen*dt);
   if(u.think<=0||(u.tg&&u.tg.hp<=0)){u.think=.28+this.r.f()*.12;u.tg=this.pick(u)}
@@ -181,7 +238,7 @@ M.fire=function(u,g,d){const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb|
   else{const hit=!r.chance(miss);this.emit('shot',{x:u.x,y:u.y,tx:g.x+(hit?0:r.r(-16,16)),ty:g.y+(hit?0:r.r(-16,16)),t:u.t,s:u.s,a:u.ta,r:u.r});if(hit){const q=u.dm*u.vs[g.ar];this.hurt(g,q,u.s,u);if(u.slow)g.slw=this.t+1;if(u.spl)for(const v of this.units)if(v!==g&&v.s!==u.s&&v.hp>0&&v.ar<3&&hyp(v.x-g.x,v.y-g.y)<u.spl)this.hurt(v,q*.6,u.s,u)}}};
 M.land=function(p){if(D.screen(this,p))return;this.emit('boom',{x:p.tx,y:p.ty,r:p.spl,big:p.bomb||p.arc});if(p.burn){this.fires.push({x:p.tx,y:p.ty,r:p.spl*.8,t:4.5,s:p.s})}
   if(p.g&&p.g.hp>0&&hyp(p.g.x-p.tx,p.g.y-p.ty)<26)this.hurt(p.g,p.dm*p.vs[p.g.ar],p.s,p.u);
-  for(const v of this.units){if(v===p.g||v.s===p.s||v.hp<=0)continue;const d=hyp(v.x-p.tx,v.y-p.ty);if(d<p.spl+v.r*.4)this.hurt(v,p.dm*p.vs[v.ar]*(p.g?.55:C(1.15-d/p.spl*.6,.4,1)),p.s,p.u)}};
+  for(const v of this.units){if(v===p.g||v.s===p.s||v.hp<=0||(p.weapon&&!p.vs[v.ar]))continue;const d=hyp(v.x-p.tx,v.y-p.ty);if(d<p.spl+v.r*.4)this.hurt(v,p.dm*p.vs[v.ar]*(p.g?.55:C(1.15-d/p.spl*.6,.4,1)),p.s,p.u)}};
 M.hurt=function(v,d,s,u){if(v.hp<=0)return;const z=v.k==='air'?0:this.cell(v.x,v.y);let k=1;if(v.k!=='air'){if(z===1)k*=v.ar===0?.7:.92;else if(z===4)k*=v.ar===0?.62:.85;else if(z===2)k*=.86;if(v.mode==='hold'&&v.hold>4)k*=v.dig||.88;if(this.core&&this.core.fort&&v.s===0&&hyp(v.x-260,v.y-600)<92)k*=.78}k*=1-(v.wd||0);k*=1+(v.mk||0);for(const q of this.zones)if(q.k==='smoke'&&q.s===v.s&&hyp(q.x-v.x,q.y-v.y)<q.r)k*=.6;
   this.stats[v.s].saved+=Math.max(0,d*(1-k/(1+(v.mk||0))));
   this.stats[s].recon+=d*k*(v.mk||0)/(1+(v.mk||0));

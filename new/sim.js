@@ -3,7 +3,7 @@
 (function(D){'use strict';
 const C=D.clamp;
 class Sim{
-  constructor(S,G){this.S=S;this.G=G||D.genGeo(S.seed,S.shape);this.r=new D.Rng(S.rng);this.ev=[];this.cache={}}
+  constructor(S,G){this.S=S;this.G=G||D.genGeo(S.seed,S.shape,S.extension);this.r=new D.Rng(S.rng);this.ev=[];this.cache={}}
   /* ---- small lookups ---- */
   n(i){return this.S.N[i]}
   L(n,k){return n.laws[k].e}
@@ -63,7 +63,7 @@ D.Sim=Sim;
 D.newGame=function(cfg){
   const G=D.genGeo(cfg.seed,cfg.shape),r=new D.Rng('world:'+cfg.seed),sb=cfg.sb||{};
   const S={v:1,seed:String(cfg.seed),shape:G.shape,mode:cfg.mode||'lead',y0:2030,day:0,mo:0,uid:1,R:[],N:[],O:[],P:{},wars:[],armies:[],fights:[],news:[],hist:[],dec:[],px:{f:1,n:1,m:1,g:1},flow:[],clim:{heat:0,mood:0},council:{log:[],next:120},me:null,set:{aggr:sb.aggr??1,dis:sb.dis??1,rich:sb.rich??1,term:sb.term??4}};
-  const K=G.land.length;
+  const K=G.land.length,count=cfg.classicMap?6:8;
   /* ground: fertility, people, deposits */
   const fert={plains:1,farm:1.55,forest:.6,hills:.6,mount:.18,desert:.14,tundra:.22,marsh:.7},hab={plains:1.1,farm:1.35,forest:.8,hills:.8,mount:.32,desert:.34,tundra:.36,marsh:.6};
   G.land.forEach((c,i)=>{S.R.push({id:i,owner:-1,ctrl:-1,core:-1,pop:(hab[c.terr]+(c.coast?.3:0)+(c.river?.35:0))*r.r(.6,1.45),farm:fert[c.terr]*r.r(.7,1.3)*(c.river?1.2:1),mine:(c.terr==='mount'?1.6:c.terr==='hills'?1:.12)*r.r(.5,1.4),nrg:.25*r.r(.4,1.2)+(c.river?.35:0)+(c.terr==='desert'?.3:0),fac:0,inf:0,fort:0,dev:0,unr:0,wx:1,res:null,nm:'',sg:null})});
@@ -75,10 +75,11 @@ D.newGame=function(cfg){
   dep('rare',Math.round(3*ab),c=>c.terr!=='farm',x=>x.mine+=1.5);
   dep('grain',Math.round(4*ab),c=>c.terr==='farm'||c.terr==='plains',x=>x.farm+=1.3);
   dep('port',4,c=>c.coast,x=>x.pop*=1.35);
-  /* six capitals, then uneven growth */
-  const ok=G.land.filter(c=>hab[c.terr]>=.8),cap=[r.pick(ok)];
-  while(cap.length<6){let b=null,m=-1;for(const c of ok){const d=Math.min(...cap.map(k=>D.dist(k.x,k.y,c.x,c.y)))*r.r(.82,1.05);if(d>m){m=d;b=c}}cap.push(b)}
-  const wt=r.shuffle([1.55,1.28,1.05,.95,.82,.66]).map(w=>w*r.r(.92,1.08)),own=cap.map(c=>[c.r]);cap.forEach((c,i)=>S.R[c.r].owner=i);
+  /* Spaced capitals, then uneven growth */
+  const fertile=G.land.filter(c=>hab[c.terr]>=.8);
+  const ok=fertile.length>=count?fertile:G.land,cap=[r.pick(ok)];
+  while(cap.length<count){let b=null,m=-1;for(const c of ok){const d=Math.min(...cap.map(k=>D.dist(k.x,k.y,c.x,c.y)))*r.r(.82,1.05);if(d>m){m=d;b=c}}cap.push(b)}
+  const wt=r.shuffle([1.55,1.28,1.05,.95,.82,.66,1.12,.89].slice(0,count)).map(w=>w*r.r(.92,1.08)),own=cap.map(c=>[c.r]);cap.forEach((c,i)=>S.R[c.r].owner=i);
   for(let g=0;g<K*3;g++){
     const ord=own.map((o,i)=>[o.length/wt[i],i]).sort((a,b)=>a[0]-b[0]);let did=false;
     for(const[,i]of ord){let b=-1,m=-1e9;for(const k of own[i])for(const e of G.adj[k]){if(S.R[e.r].owner>=0)continue;const c=G.land[e.r],near=G.adj[e.r].filter(z=>S.R[z.r].owner===i).length;const v=near*1.5-D.dist(c.x,c.y,cap[i].x,cap[i].y)*.012-(c.terr==='mount'?.7:0)-(e.riv?.6:0)-(e.sea?3:0)+r.f()*.7;if(v>m){m=v;b=e.r}}
@@ -87,12 +88,12 @@ D.newGame=function(cfg){
   }
   for(const x of S.R)if(x.owner<0){const c=G.land[x.id];let b=0,m=1e9;cap.forEach((k,i)=>{const d=D.dist(k.x,k.y,c.x,c.y);if(d<m){m=d;b=i}});x.owner=b;own[b].push(x.id)}
   /* nations */
-  const nm=r.shuffle(D.NATIONS).slice(0,6),cul=r.shuffle(D.CITY).slice(0,6),cols=r.shuffle(D.NCOL).slice(0,6),cur=r.shuffle(D.CUR),used=new Set();
-  let gov=r.shuffle(['parl','pres','mon','parl',r.chance(.5)?'pres':'one',r.pick(['one','junta'])]);
+  const nm=r.shuffle(D.NATIONS).slice(0,count),cul=r.shuffle(D.CITY).slice(0,count),cols=r.shuffle(D.NCOL).slice(0,count),cur=r.shuffle(D.CUR),used=new Set();
+  let gov=r.shuffle(['parl','pres','mon','parl',r.chance(.5)?'pres':'one',r.pick(['one','junta']),'pres','parl'].slice(0,count));
   if(sb.gov)gov=gov.map((g,i)=>sb.gov[i]||g);
   const city=s=>{for(let k=0;k<60;k++){const z=r.pick(s[0])+r.pick(s[1]);if(!used.has(z)){used.add(z);return z}}return'Newtown '+used.size};
   const person=()=>r.pick(D.FIRST)+' '+r.pick(D.LAST);
-  for(let i=0;i<6;i++){
+  for(let i=0;i<count;i++){
     const demo=D.GOV[gov[i]].demo,rich=C(r.gauss(1,.34),.5,1.75)*(sb.rich||1);
     const N={i,name:nm[i][0],adj:nm[i][1],long:D.GOV[gov[i]].f.replace('%',nm[i][0]),col:cols[i][0],col2:cols[i][1],cur:cur[i],gov:gov[i],alive:true,founded:r.i(1640,1965),cap:cap[i].r,rich,flag:D.mkFlag(r,cols[i]),
       leader:null,goal:null,laws:{},blocs:{},parties:[],pm:0,co:[],coh:70,term:(sb.term||4)*360,nextEl:0,chamber:0,tid:0,
@@ -128,6 +129,63 @@ D.newGame=function(cfg){
     if(D.GOV[n.gov].demo){n.nextEl=r.i(26,36)*30}sim.newAgenda();sim.firstDay()}
   S.news=[];sim.mark();
   sim.save();return sim;
+};
+/* Six-nation saves can opt into a wider map. Keep every old region, lane,
+   army and treaty ID. Only the additional cells need to be stored. */
+D.expandWorld=function(source){
+  if(source.S.N.length!==6||source.S.extension)return null;
+  const S=JSON.parse(JSON.stringify(source.save())),r=new D.Rng('extend:'+S.seed);
+  const template=D.newGame({seed:'frontier:'+S.seed,shape:S.shape,me:-1,sb:S.set});
+  const newcomers=template.S.N.slice(6),names=new Set(S.R.map(x=>x.nm));
+  const water=source.G.cells.filter(c=>!c.edge&&!c.land),used=new Set();
+  const distance=(a,b)=>D.dist(a.x,a.y,b.x,b.y);
+  const unused=(pool,test)=>r.pick(pool.filter(item=>!S.N.some(n=>test(n,item))));
+  const groups=S.extension=[];
+  for(const n of newcomers){
+    const own=template.own(n.i).sort((a,b)=>(b.id===n.cap)-(a.id===n.cap));
+    // Prefer a compact group with space around the capital. Keep the old
+    // map intact even on fragmented archipelagos with narrow channels.
+    const available=water.filter(c=>!used.has(c.id));
+    const prior=source.G.land.concat([...used].map(id=>source.G.cells[id]));
+    const gap=c=>Math.min(...prior.map(p=>distance(c,p)));
+    const root=available.sort((a,b)=>gap(b)-gap(a))[0];
+    if(!root||available.length<own.length)return null;
+    const group=[];groups.push(group);
+    for(const x of own){
+      const score=c=>distance(c,root)+(group.length&&!c.nb.some(i=>group.some(t=>t[0]===i))?2000:0);
+      const cell=available.filter(c=>!used.has(c.id)).sort((a,b)=>score(a)-score(b))[0];
+      used.add(cell.id);
+      const terrain=template.G.land[x.id];
+      group.push([cell.id,terrain.terr,terrain.el]);
+      let nm=x.nm;while(names.has(nm))nm='New '+nm;names.add(nm);
+      S.R.push({...x,id:S.R.length,core:n.i,nm});
+    }
+    n.cap=S.R.length-group.length;
+    [n.name,n.adj]=unused(D.NATIONS,(z,a)=>z.name===a[0]||z.adj===a[1]);
+    n.long=D.GOV[n.gov].f.replace('%',n.name);
+    const colors=unused(D.NCOL,(z,a)=>z.col===a[0]);
+    [n.col,n.col2]=colors;n.flag=D.mkFlag(r,colors);
+    n.cur=unused(D.CUR,(z,c)=>z.cur===c);
+    n.mem=[];n.past=[n.name+' joined the International Council in '+(S.y0+Math.floor(S.day/360))+'.'];
+    n.since+=S.day;n.leader.d=S.day;if(n.nextEl)n.nextEl+=S.day;
+    n.ac=0;n.intel={};n.ec.X=n.ec.I=n.ec.bal=0;
+    S.O.push([]);S.flow.push([]);
+    for(const b of S.N){
+      S.P[b.i+'_'+n.i]={t:8,tr:0,al:0,na:0,tu:0,sa:0,cr:null};
+      S.O[b.i][n.i]=S.O[n.i][b.i]=0;
+      S.flow[b.i][n.i]=S.flow[n.i][b.i]=0;
+      b.intel[n.i]=n.intel[b.i]=22;
+    }
+    S.O[n.i][n.i]=100;S.flow[n.i][n.i]=0;S.N.push(n);
+    for(const frame of S.bk||[])frame[1]+=String(n.i).repeat(group.length);
+  }
+  const sim=new Sim(S);
+  sim.genArmies(r,newcomers);
+  for(const n of newcomers)sim.pickGoal(n,r);
+  const [a,b]=newcomers;
+  sim.news('treaty',[a.i,b.i],a.name+' and '+b.name+' Join the International Council',
+    'Both nations have opened their borders to trade and diplomatic missions.',{i:2,r:a.cap});
+  sim.mark();sim.drain();return sim;
 };
 D.mkFlag=function(r,col){const alt=['#f4efe2','#14201f','#f2c14e','#c8473f','#2f5d9b','#2e7d5b','#7a3b8f','#e8843c','#9fc4d6'];const a=col[0],b=r.pick(['#f4efe2','#f4efe2','#14201f','#f2c14e']);let c=r.pick(alt.filter(x=>x!==b&&x!==a));return{t:r.pick(['h3','v3','h2','cross','salt','chev','cant','disc','bend','quart','bars','edge']),a,b,c,e:r.pick(['star','sun','ring','tower','leaf','wave','gear','dia','three','none']),f:r.chance(.5)?1:0}};
 Sim.prototype.pop=function(i){let s=0;for(const r of this.S.R)if(r.ctrl===i)s+=r.pop;return Math.max(.2,s)};

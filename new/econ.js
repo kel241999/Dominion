@@ -19,9 +19,9 @@ M.market=function(dry){
   for(const c of CK){
     const sur=N.map(n=>Math.max(0,n.ec.prod[c]-n.ec.need[c])),def=N.map(n=>Math.max(0,n.ec.need[c]-n.ec.prod[c])),s0=sur.slice(),got=N.map(()=>0),sold=N.map(()=>0),used=N.map(()=>N.map(()=>0));
     for(let it=0;it<3;it++){const claim=N.map(()=>N.map(()=>0)),tot=N.map(()=>0);
-      for(let i=0;i<6;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=this.access(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<6;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
-      for(let i=0;i<6;i++)for(let j=0;j<6;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v;def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
-      for(let j=0;j<6;j++)sur[j]=s0[j]-sold[j]}
+      for(let i=0;i<S.N.length;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=this.access(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<S.N.length;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
+      for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v;def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
+      for(let j=0;j<S.N.length;j++)sur[j]=s0[j]-sold[j]}
     let P=0,Q=0;
     N.forEach((n,i)=>{const e=n.ec;e.imp[c]=got[i];e.exv[c]=sold[i];P+=e.prod[c];Q+=e.need[c];let have=e.prod[c]-sold[i]+got[i],need=e.need[c];
       if(e.st[c]!==undefined){const mon=need/12||1e-6;if(have<need){const t=Math.min(e.st[c]*mon,(need-have)/12);e.st[c]-=t/mon;have+=t*12}else e.st[c]=Math.min(c==='f'?5:3,e.st[c]+(have-need)/12/mon*.5)}
@@ -29,7 +29,7 @@ M.market=function(dry){
     S.px[c]+=(C(Math.pow(Q/Math.max(1e-6,P),2.1),.6,2.7)-S.px[c])*.18;
   }
   /* everyday two-way trade between open economies */
-  for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){if(!N[i].alive||!N[j].alive)continue;const a=Math.min(this.access(i,j),this.access(j,i)),v=.034*Math.sqrt(Math.max(0,N[i].ec.gdp)*Math.max(0,N[j].ec.gdp))*a*a;F[i][j]+=v;F[j][i]+=v}
+  for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){if(!N[i].alive||!N[j].alive)continue;const a=Math.min(this.access(i,j),this.access(j,i)),v=.034*Math.sqrt(Math.max(0,N[i].ec.gdp)*Math.max(0,N[j].ec.gdp))*a*a;F[i][j]+=v;F[j][i]+=v}
   S.flow=F;
 };
 /* ---- the state's books for one month. L gives a law's level, so the same sums price a law before it passes ---- */
@@ -52,7 +52,7 @@ M.econ=function(n,init){
   const S=this.S,e=n.ec,L=k=>n.laws[k].e,i=n.i,pop=this.pop(i),K=this.cap_(i),w=C(e.gdp/pop/21,.3,3),war=this.atWar(i);
   const tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
   for(const k of D.LAWK){const l=n.laws[k];if(l.e!==l.l)l.e=Math.abs(l.l-l.e)<.02?l.l:l.e+C(l.l-l.e,-1/D.LAWS[k].delay,1/D.LAWS[k].delay)}
-  let X=0,I=0;for(let j=0;j<6;j++){I+=S.flow[i]?S.flow[i][j]:0;X+=S.flow[j]?S.flow[j][i]:0}
+  let X=0,I=0;for(let j=0;j<S.N.length;j++){I+=S.flow[i]?S.flow[i][j]:0;X+=S.flow[j]?S.flow[j][i]:0}
   e.X=X;e.I=I;e.bal=X-I;
   const troops=D.sum(S.armies.filter(a=>a.n===i).flatMap(a=>a.u.map(u=>D.UNIT[u.t].man)))/1000;
   const lab=Math.max(.1,pop*.5*(1-.007*L('draft'))-troops*3);
@@ -124,6 +124,7 @@ M.build=function(n){
       else if(p.k==='mine')r.mine+=.45;else if(p.k==='fort'){r.fort=C(r.fort+1,0,4);for(const e of this.G.adj[r.id]){const o=this.S.R[e.r].owner;if(o!==n.i){this.P(n.i,o).t=C(this.P(n.i,o).t+3,0,100)}}}
       else if(p.k==='school'){n.edu=Math.min(4.5,n.edu+.16);this.mod(n,'edu',.35,96,'new universities')}else if(p.k==='homes'){n.hou=Math.min(4.4,n.hou+.3);this.mod(n,'hou',.3,72,'housing blocks')}
       else if(p.k==='lab')n.tech.lab++;else if(p.k==='arms')n.mil.plants++;else if(p.k==='clean'){n.pol=Math.max(.1,n.pol-.3);this.mod(n,'pol',-.22,72,'cleanup program')}
+      n.completed=(n.completed||0)+1;
       if(this.isMe(n.i))this.emit('built',{k:p.k,r:p.r})}}
   n.queue=n.queue.filter(p=>!p.dead);
 };

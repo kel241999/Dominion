@@ -58,3 +58,10 @@ node test/immersion.js
 ```
 
 The engine modules are systems.js, programs.js, forum.js and era.js. Visuals and screens are in orbit.js, motion.js, programview.js, forumview.js and eraview.js. The render test exercises the bundled code with lightweight DOM stubs. Check touch input, scrolling, audio and frame pacing on a real phone before release.
+
+## DOMINION 2030 · Eight nations
+
+- New modern campaigns, sandbox and God mode start with eight nations. In a six-nation save, choose **Menu → Expand world to 8 nations** to add two nations on new land. The confirmation explains how to export a copy first. Earlier regions, active wars, armies and promises keep their IDs and progress. Age of Crowns still uses its original six houses.
+- **Government** tracks five distinct promises each new term. Ten new types cover housing, health care, public safety, pollution, food, stability, approval, construction, procurement and cash reserves. Each new promise carries a smaller share of the term's political rewards and penalties. Current three-promise terms finish under their original rules.
+- **Arsenal** opens during a battle you command. It pauses combat while you choose between Airstrike, Rocket barrage, Lance missile, EMP pulse and Skyguard. Tap to fire or drag to aim. Strikes share a cooldown. Smoke and Rally have separate timers. Invalid targets do not consume the strike. Automated commanders retain their previous strike selection.
+- Rebuild with `python3 build.py`. Run `node test/expansion.js` to check countries, save expansion, term goals, targeting and recharge. An optional path argument accepts a local unpacked six-nation save for compatibility testing.

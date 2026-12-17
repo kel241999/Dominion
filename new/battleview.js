@@ -60,7 +60,10 @@ class BattleView{
   hint(t,q){this.ht=t;this.hu=this.t+(q?4.500:3);this.hn=0}
   /* ---- events from the engine become light and noise ---- */
   events(){const A=D.audio;for(const e of this.b.drain()){const F=(k,T,o)=>this.fx.push(Object.assign({},e,o,{k,t:0,T}));
-    switch(e.k){case'screen':F('screen',.32);A.play('up');break;case'shot':F('tr',.09);F('fl',.07);A.play('shot');break;case'cannon':F('fl',.12,{big:1});A.play('heavy');break;case'boomout':F('fl',.16,{big:1});F('puff',.8,{x:e.x+Math.cos(e.a)*26,y:e.y+Math.sin(e.a)*26});A.play('arty');break;
+    switch(e.k){
+      case'launch':F('ring',.55,{c:D.ARSENAL[e.weapon].color});A.play('jet');break;
+      case'pulse':F('ring',.72,{c:D.ARSENAL.pulse.color});F('txt',1.2,{x2:'EMP × '+e.count,c:'#bbfaff'});A.play('up');break;
+      case'screen':F('screen',.32);A.play('up');break;case'shot':F('tr',.09);F('fl',.07);A.play('shot');break;case'cannon':F('fl',.12,{big:1});A.play('heavy');break;case'boomout':F('fl',.16,{big:1});F('puff',.8,{x:e.x+Math.cos(e.a)*26,y:e.y+Math.sin(e.a)*26});A.play('arty');break;
       case'boom':
         if(e.big)for(const [x,y,w,h] of this.b.houses)if(Math.hypot(e.x-x,e.y-y)<e.r){
           this.gg.fillStyle='#1d2227a1';this.gg.fillRect(x-w/2,y-h/2,w,h);F('wreck',3,{x,y,r:9,a:.4})
@@ -95,13 +98,25 @@ class BattleView{
     const S=this.sel&&this.sel.hp>0?this.sel:null;if(S)this.circles(S);
     if(this.drag&&this.drag.u&&this.drag.on){const u=this.drag.u;g.setLineDash([7,6]);g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.moveTo(u.x,u.y);g.lineTo(this.drag.x,this.drag.y);g.stroke();g.setLineDash([]);g.beginPath();g.arc(this.drag.x,this.drag.y,u.r+4,0,TAU);g.stroke()}
     for(const u of b.units)if(u.hp>0&&u.k!=='air')this.unit(u);
-    for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);D.trail(g,p,x,y);if(p.arc||p.bomb){const z=Math.sin(Math.PI*q)*(p.bomb?0:1);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x+z*16,y+z*20,4,3,0,0,TAU);g.fill();g.fillStyle='#2b2622';g.beginPath();g.arc(x,y,3.500+z*3.500,0,TAU);g.fill();g.fillStyle='#ffb45e';g.beginPath();g.arc(x,y,1.500+z*1.500,0,TAU);g.fill()}else{const a=Math.atan2(p.ty-p.y,p.tx-p.x);g.strokeStyle='#ffe6b0';g.lineWidth=3;g.beginPath();g.moveTo(x-Math.cos(a)*13,y-Math.sin(a)*13);g.lineTo(x,y);g.stroke()}}
+    for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);D.trail(g,p,x,y);if(p.weapon){
+      g.save();g.translate(x,y);g.rotate(Math.atan2(p.ty-p.y,p.tx-p.x));
+      g.fillStyle=D.ARSENAL[p.weapon].color;g.beginPath();g.moveTo(10,0);g.lineTo(-8,4);g.lineTo(-5,0);g.lineTo(-8,-4);g.closePath();g.fill();
+      g.fillStyle='#fff';g.fillRect(-6,-1,9,2);g.restore();
+    }else if(p.arc||p.bomb){const z=Math.sin(Math.PI*q)*(p.bomb?0:1);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x+z*16,y+z*20,4,3,0,0,TAU);g.fill();g.fillStyle='#2b2622';g.beginPath();g.arc(x,y,3.500+z*3.500,0,TAU);g.fill();g.fillStyle='#ffb45e';g.beginPath();g.arc(x,y,1.500+z*1.500,0,TAU);g.fill()}else{const a=Math.atan2(p.ty-p.y,p.tx-p.x);g.strokeStyle='#ffe6b0';g.lineWidth=3;g.beginPath();g.moveTo(x-Math.cos(a)*13,y-Math.sin(a)*13);g.lineTo(x,y);g.stroke()}}
     this.fxDraw(g);
     for(const u of b.units)if(u.hp>0&&u.k==='air')this.unit(u);
     for(const z of b.zones){for(let i=0;i<16;i++){const a=i*2.399,R=z.r*Math.sqrt((i+.5)/16),q=Math.sin(t*.8+i)*5;g.fillStyle=`rgba(226,230,228,${.3*Math.min(1,z.t/2)})`;g.beginPath();g.arc(z.x+Math.cos(a)*R+q,z.y+Math.sin(a)*R,24,0,TAU);g.fill()}}
     for(const w of b.warn){const q=w.t/w.T;g.strokeStyle='#ff5a3c';g.lineWidth=3;g.beginPath();g.arc(w.x,w.y,50+q*26,0,TAU);g.stroke();g.fillStyle='rgba(255,90,60,.18)';g.beginPath();g.arc(w.x,w.y,50,0,TAU);g.fill();g.beginPath();g.moveTo(w.x-60,w.y);g.lineTo(w.x-36,w.y);g.moveTo(w.x+36,w.y);g.lineTo(w.x+60,w.y);g.moveTo(w.x,w.y-60);g.lineTo(w.x,w.y-36);g.moveTo(w.x,w.y+36);g.lineTo(w.x,w.y+60);g.stroke()}
     if(this.arm&&this.hov){const[x,y]=this.hov,e=b.canPlace(this.arm,x,y);g.globalAlpha=.85;this.circles({x,y,rg:T[this.arm].rg,mn:T[this.arm].mn,feed:T[this.arm].feed,heal:T[this.arm].heal,ward:T[this.arm].ward,spot:T[this.arm].spot,s:0},e?'#ff6a4a':'#ffffff');this.ghostU(this.arm,x,y);g.globalAlpha=1}
-    if(this.abil&&this.abil!=='rally'&&this.hov){const[x,y]=this.hov;g.strokeStyle='#ffe3a0';g.lineWidth=3;g.beginPath();g.arc(x,y,D.ABIL[this.abil].r,0,TAU);g.stroke()}
+    if(this.abil&&this.abil!=='rally'&&this.hov){
+      const [x,y]=this.hov,a=D.ABIL[this.abil],targets=b.targets(this.abil,x,y);
+      const tint=a.miss&&!targets.length?'#ff8170':a.color||'#ffe3a0';
+      g.save();g.strokeStyle=tint;g.fillStyle=D.rgba(tint,.13);g.lineWidth=3;
+      g.beginPath();g.arc(x,y,a.r,0,TAU);g.fill();g.stroke();
+      g.beginPath();g.moveTo(x-10,y);g.lineTo(x+10,y);g.moveTo(x,y-10);g.lineTo(x,y+10);g.stroke();
+      for(const u of targets){g.beginPath();g.arc(u.x,u.y,u.r+7,0,TAU);g.stroke()}
+      g.restore();
+    }
     this.weather(g);g.restore();
     /* bars and words stay upright */
     g.setTransform(d,0,0,d,0,0);for(const u of b.units){if(u.hp<=0||u.ls<0)continue;const[X,Y]=this.P(u.x,u.y),w=u.r*1.700*s,y=Y-(u.r+9)*s;if(u.hp<u.mx-.500||u.t==='jug'){const q=C(u.hp/u.mx,0,1);g.fillStyle='rgba(6,20,23,.75)';g.fillRect(X-w/2-1,y-1,w+2,5);g.fillStyle=u.s===0?(q<.35?'#ffc36b':'#8ff0b5'):'#ff7a5a';g.fillRect(X-w/2,y,w*q,3)}
@@ -128,6 +143,11 @@ class BattleView{
     if(D.hasTurret(u.t)){g.rotate(u.ta);if(fl<.14)g.translate(-(u.t==='art'?6:3.500)*(1-fl/.14),0);g.drawImage(D.sprite(u.t,c[0],c[1],'2'),-z/2,-z/2,z,z)}
     if(air&&!u.modules.includes("veil")){g.rotate(this.still?0:t*26);const r=D.sprite('rotor','#000000','#000000');g.drawImage(r,-z/2,-z/2,z,z)}g.restore();
     D.motion(this,u,mv);
+    if(u.offline>this.b.t){
+      g.save();g.translate(u.x,u.y);g.strokeStyle='#78eaff';g.lineWidth=3;
+      g.beginPath();g.arc(0,0,u.r+5,-Math.PI/2,(u.offline-this.b.t)/6*TAU-Math.PI/2);g.stroke();
+      g.restore();
+    }
     if(!this.still&&this.b.t-u.hit<.07){g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.arc(u.x,u.y,u.r*.8,0,TAU);g.fill()}}
   fxDraw(g){for(const f of this.fx){const q=f.t/f.T;switch(f.k){
     case'tr':{const a=Math.atan2(f.ty-f.y,f.tx-f.x),x=f.x+Math.cos(a)*f.r,y=f.y+Math.sin(a)*f.r;g.strokeStyle=f.s===0?`rgba(255,240,190,${1-q})`:`rgba(255,190,150,${1-q})`;g.lineWidth=1.800;g.beginPath();g.moveTo(D.lerp(x,f.tx,q*.7),D.lerp(y,f.ty,q*.7));g.lineTo(D.lerp(x,f.tx,Math.min(1,q*.7+.4)),D.lerp(y,f.ty,Math.min(1,q*.7+.4)));g.stroke();break}
@@ -149,7 +169,13 @@ class BattleView{
     t+=`<div class="bcards">${L.map(k=>{const n=ro[k]?ro[k].n:0,c=b.cost(k),res=!n;return`<button class="uc${this.arm===k?' on':''}${sup<c||!c?' off':''}${res?' res':''}" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${D.unitURI(k,this.col[0][0],this.col[0][1])}" alt="" draggable="false"><b>${c||'0'}</b><span>${D.UNIT[k].n}</span><em>${n||(b.resv[0]?'R'+b.resv[0]:0)}</em></button>`}).join('')}</div>`;
     if(t!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0;this.h2=t;E('.btray').innerHTML=t;const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st}
     const c=b.phase==='deploy'?`<button class="go" data-b="start">${b.ty==='conq'?'Attack':'Start battle'}</button>`:`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
-    const a=b.phase==='fight'?Object.keys(D.ABIL).map(k=>{const A=D.ABIL[k],q=b.cd[k];return`<button class="ab${this.abil===k?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${A.n}" style="--p:${(q/A.cd*100).toFixed(0)}%">${D.ic(k)}<span>${q>0?Math.ceil(q):A.n}</span></button>`}).join(''):'';if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
+    const a=b.phase==='fight'?['strike','smoke','rally'].map(k=>{
+      const arsenal=k==='strike',armed=arsenal?D.ARSENAL[this.abil]:this.abil===k;
+      const q=b.cd[k],label=arsenal?'Arsenal':D.ABIL[k].n,icon=armed?.icon||k;
+      const timer=arsenal?b.strikeTimer||8:D.ABIL[k].cd;
+      return `<button class="ab${armed?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${armed?'Cancel '+(armed.n||label):label}" style="--p:${(q/timer*100).toFixed(0)}%">${q>0?`<b>${Math.ceil(q)}s</b>`:D.ic(icon)}<span>${armed?'Cancel':label}</span></button>`;
+    }).join(''):'';
+    if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
     const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="bs2">${o.map(x=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${esc(x.n)}</b><span>${x.lock?'Other path is complete':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>Path complete</b></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
   }
   input(){const b=this.b,r=this.root,cv=this.cv,pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},gh=this.E('.ghost');
@@ -157,13 +183,22 @@ class BattleView{
     const tryPlace=(t,x,y)=>{const e=b.deploy(t,x,y);if(typeof e==='string'){this.say(e);D.audio.play('no');return false}this.hn=0;return true};
     r.addEventListener('pointerdown',e=>{D.audio.init();const c=e.target.closest('.uc');if(c&&!this.watch){this.drag={t:c.dataset.u,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,el:c};return}
       if(e.target===cv&&!this.watch){const[X,Y]=pt(e),[x,y]=this.Q(X,Y);try{cv.setPointerCapture(e.pointerId)}catch(z){}
-        if(this.abil){const k=this.abil;this.hov=[x,y];if(b.ability(k,x,y)){this.abil=null;this.hov=null;this.hn=0}return}
+        if(this.abil){this.aim=e.pointerId;this.hov=[x,y];return}
         if(this.arm){this.hov=[x,y];this.plc=1;return}
         const u=own(x,y);this.drag={u,x,y,X,Y,on:false,id:e.pointerId}}});
-    r.addEventListener('pointermove',e=>{const d=this.drag;if(this.plc&&this.arm){const[x,y]=this.Q(...pt(e));this.hov=[x,y];return}if(!d||d.id!==e.pointerId)return;
+    r.addEventListener('pointermove',e=>{if(this.aim===e.pointerId){this.hov=this.Q(...pt(e));return}const d=this.drag;if(this.plc&&this.arm){const[x,y]=this.Q(...pt(e));this.hov=[x,y];return}if(!d||d.id!==e.pointerId)return;
       if(d.t){const dy=e.clientY-d.y0,dx=e.clientX-d.x0;if(!d.on&&(this.land?dx<-14&&Math.abs(dx)>Math.abs(dy):dy<-14&&Math.abs(dy)>Math.abs(dx)*.8)){d.on=true;try{d.el.setPointerCapture(e.pointerId)}catch(z){}this.arm=d.t}if(d.on){const[X,Y]=pt(e);this.hov=this.Q(X,Y-34)}}
       else if(d.u){const[X,Y]=pt(e);if(!d.on&&hyp(X-d.X,Y-d.Y)>12)d.on=true;[d.x,d.y]=this.Q(X,Y)}});
-    const up=e=>{const d=this.drag;this.drag=null;if(this.plc){this.plc=0;if(this.arm&&this.hov&&e.type==='pointerup'){const k=this.arm;if(tryPlace(k,...this.hov)&&(b.supply[0]<b.cost(k)||!b.cost(k))){this.arm=null}}this.hov=null;return}
+    const up=e=>{
+      if(this.aim===e.pointerId){
+        const k=this.abil,[x,y]=this.Q(...pt(e));this.aim=this.hov=null;
+        if(k&&e.type==='pointerup'&&!this.pause&&b.phase==='fight'){
+          if(b.ability(k,x,y)){this.abil=null;this.ht='';this.hn=0}
+          else{this.hint(x<0||x>W||y<0||y>H?'Aim inside the field':D.ABIL[k].miss||'Still recharging');D.audio.play('no')}
+        }
+        return;
+      }
+      const d=this.drag;this.drag=null;if(this.plc){this.plc=0;if(this.arm&&this.hov&&e.type==='pointerup'){const k=this.arm;if(tryPlace(k,...this.hov)&&(b.supply[0]<b.cost(k)||!b.cost(k))){this.arm=null}}this.hov=null;return}
       if(!d||d.id!==e.pointerId)return;if(d.t){if(d.on){const k=d.t,h=this.hov;this.arm=null;this.hov=null;if(e.type==='pointerup'&&h&&h[1]>-20&&h[1]<H+20)tryPlace(k,h[0],h[1])}else if(e.type==='pointerup'){if(!b.cost(d.t)){this.say('None left');D.audio.play('no')}else{this.arm=this.arm===d.t?null:d.t;this.sel=null;this.abil=null;D.audio.play('tap');if(this.arm)this.hint(`${D.UNIT[d.t].n}: ${D.UNIT[d.t].s.charAt(0).toLowerCase()+D.UNIT[d.t].s.slice(1)}`)}this.hn=0}return}
       if(d.u&&d.on){if(b.phase==='deploy'){const z=b.canPlace(d.u.t,d.x,d.y);const same=z==='Too close to another unit'&&b.units.filter(o=>o!==d.u&&o.hp>0&&hyp(o.x-d.x,o.y-d.y)<(d.u.r+o.r)*.82).length===0;if(z&&!same)this.say(z);else{d.u.x=d.u.px=d.x;d.u.y=d.u.py=d.y;D.audio.play('drop')}}else{b.move(d.u,d.x,d.y);D.audio.play('tap');this.fx.push({k:'ring',t:0,T:.4,x:d.x,y:d.y,r:24,c:'#ffffff'})}}
       else if(e.type==='pointerup'){const n=d.u&&this.sel!==d.u?d.u:null;this.sel=n;if(n)D.audio.play('open');this.hn=0}};
@@ -175,10 +210,38 @@ class BattleView{
       else if(q.b==='skip'){this.E('.bpause').hidden=true;this.pause=true;if(b.phase==='deploy')b.start();b.c.auto0=1;let n=0;while(b.phase==='fight'&&n++<30*420)b.step(1/30);b.drain();if(b.phase!=='end')b.finish(0,'The fighting died down');this.finish()}
       else if(q.b==='desel'){this.sel=null;this.hn=0}
       else if(q.o){b.order(0,q.o);D.audio.play('horn');this.say({adv:'Advance',def:'Hold your ground',ret:'Fall back'}[q.o]);this.hn=0}
-      else if(q.p){const a=q.p;if(b.cd[a]>0){D.audio.play('no');return}if(a==='rally'){b.ability('rally',0,0);this.hn=0}else{this.abil=this.abil===a?null:a;this.arm=null;this.hn=0;if(this.abil)this.hint(D.ABIL[a].s);D.audio.play('tap')}}
+      else if(q.b==='weapon'){
+        if(!D.ARSENAL[q.k]||b.cd.strike>0||b.phase!=='fight')return;
+        this.abil=q.k;this.pause=false;this.E('.bpause').hidden=true;this.hn=0;
+        this.hint(D.ABIL[q.k].n+' · Tap or drag to aim',1);D.audio.play('tap');
+      }
+      else if(q.p){
+        const a=q.p;
+        if(a==='strike'){
+          if(D.ARSENAL[this.abil]){this.abil=this.hov=null;this.ht='';this.hn=0}
+          else this.arsenal();
+          return;
+        }
+        if(b.cd[a]>0){D.audio.play('no');return}
+        if(a==='rally'){b.ability('rally',0,0);this.hn=0}
+        else{this.abil=this.abil===a?null:a;this.arm=this.sel=this.hov=null;this.hn=0;
+          this.hint(this.abil?D.ABIL[a].s:'');D.audio.play('tap')}
+      }
       else if(q.g&&this.sel){if(!b.buyUp(this.sel,+q.g)){D.audio.play('no')}this.hn=0}})}
+  arsenal(){
+    const b=this.b;if(this.watch||b.phase!=='fight')return;
+    this.pause=true;this.arm=this.abil=this.sel=this.hov=this.drag=null;
+    const p=this.E('.bpause'),wait=Math.ceil(b.cd.strike);
+    p.innerHTML=`<section class="bp arsenal" role="dialog" aria-label="Battle arsenal">
+      <header><h3>Arsenal</h3><span>${wait?'Ready in '+wait+'s':'Ready'}</span><button class="rb" data-b="resume" aria-label="Close arsenal">${D.ic('x')}</button></header>
+      <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All five share one cooldown.</p>
+      ${Object.entries(D.ARSENAL).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
+        ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}</span><strong>${a.cd}s</strong></button>`).join('')}
+      <button class="btn" data-b="resume">Resume battle</button></section>`;
+    p.hidden=false;D.audio.play('open');
+  }
   gifts(){const b=this.b,p=this.E('.bpause');this.arm=null;this.abil=null;this.drag=null;p.hidden=false;p.innerHTML=`<div class="bp gf"><h3>Wave ${b.wi+1} is beaten</h3><p>Choose one gift before the next one comes.</p>${b.offer.map(k=>{const g=D.GIFT[k];return`<button class="gft" data-b="gift" data-k="${k}">${D.ic(g[2])}<span><b>${g[0]}</b>${g[1]}</span></button>`}).join('')}</div>`}
-  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field, to place a unit. Drag a unit to move it. Tap it to upgrade.'}</p><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
+  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field, to place a unit. Drag a unit to move it. Tap it to upgrade. After the fight starts, open Arsenal to choose a strike.'}</p><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
 }
 const jet=g=>{g.beginPath();g.moveTo(30,0);g.lineTo(6,-5);g.lineTo(-8,-24);g.lineTo(-15,-24);g.lineTo(-9,-5);g.lineTo(-22,-4);g.lineTo(-29,-12);g.lineTo(-32,-12);g.lineTo(-28,0);g.lineTo(-32,12);g.lineTo(-29,12);g.lineTo(-22,4);g.lineTo(-9,5);g.lineTo(-15,24);g.lineTo(-8,24);g.lineTo(6,5);g.closePath();g.fill()};
 D.BattleView=BattleView;

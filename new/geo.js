@@ -29,7 +29,7 @@ function clipCell(i,pts,box){
   }
   return{P,L};
 }
-D.genGeo=function(seed,shapeIn){
+D.genGeo=function(seed,shapeIn,extension){
   const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn>=0?shapeIn:q0;/* always draw the number, so a reloaded world grows back exactly the same */
   /* sites */
   const sp=90,cols=Math.round(W/sp),rows=Math.round(H/sp);let pts=[];
@@ -108,11 +108,36 @@ D.genGeo=function(seed,shapeIn){
   for(const[d,a,b]of far){if(ex>=4||lanes.length>=9)break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
   const adj=land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r,sea:false,riv:edges[ek.get(Math.min(c.id,n)+'_'+Math.max(c.id,n))].riv>0})));
   lanes.forEach((l,i)=>{adj[l.a].push({r:l.b,sea:true,lane:i});adj[l.b].push({r:l.a,sea:true,lane:i})});
+  const originalLanes=lanes.length;
+  if(extension){
+    // New territory is appended in save order. Old routes and straits keep
+    // their indices, and every disconnected island gets a sea crossing.
+    const first=land.length;
+    for(const group of extension)for(const [id,terr,el] of group){
+      const c=cells[id];
+      if(!c||c.land||c.edge||!Object.hasOwn(D.TERR,terr))throw Error('Invalid expansion');
+      Object.assign(c,{land:true,r:land.length,terr,el,sd:1,temp:.55,wet:.5});
+      land.push(c);adj.push([]);
+    }
+    for(const c of land)c.coast=c.nb.some(id=>!cells[id].land);
+    for(const c of land.slice(first)){
+      for(const id of c.nb){
+        const v=cells[id];if(!v.land||v.r>=c.r)continue;
+        adj[c.r].push({r:v.r,sea:false,riv:false});adj[v.r].push({r:c.r,sea:false,riv:false});
+      }
+      if(!adj[c.r].length){
+        const dist=v=>D.dist(c.x,c.y,v.x,v.y);
+        const v=land.slice(0,c.r).filter(z=>z.coast).sort((a,b)=>dist(a)-dist(b))[0];
+        const lane=lanes.length;addLane(c,v);
+        adj[c.r].push({r:v.r,sea:true,lane});adj[v.r].push({r:c.r,sea:true,lane});
+      }
+    }
+  }
   /* scenery marks */
   for(const c of land){const q=new D.Rng(seed+':d'+c.id),n=c.terr==='mount'?6:c.terr==='forest'?11:c.terr==='hills'?5:c.terr==='marsh'?6:c.terr==='desert'?4:c.terr==='tundra'?4:3;c.dec=[];
     for(let i=0;i<n*3&&c.dec.length<n;i++){const a=q.r(0,6.28),d=q.r(16,40),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d*.9;if(!inPoly(c.poly,x,y)||!inPoly(c.poly,x,y+5))continue;if(c.dec.some(o=>D.dist(o.x,o.y,x,y)<10))continue;c.dec.push({x,y,s:q.r(.8,1.25),v:q.i(0,2)})}
     c.dec.sort((a,b)=>a.y-b.y)}
-  return{seed,shape,cells,edges,verts,land,rivers,lanes,adj,ek};
+  return{seed,shape,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek};
 };
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
