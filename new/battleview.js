@@ -14,7 +14,7 @@ class BattleView{
     this.paint();this.hud(true);this.input();root.classList.toggle('watch',this.watch);if(this.watch)b.start();
     this.still=D.display.reduced;if(b.sky!=='clear'&&!this.watch)this.nx=`${D.SKY[b.sky].n}. ${D.SKY[b.sky].s}`;if(this.watch)this.say(`${s[0].name} against ${s[1].name}`);else if(b.c.endless)this.hint('Every third wave you hold, you choose a gift');else this.hint(`${D.BT[b.ty].n}: ${(b.ty==='conq'?'take the sectors in order':D.BT[b.ty].o.charAt(0).toLowerCase()+D.BT[b.ty].o.slice(1))}`);
   }
-  layout(){const d=D.res.q,w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w)return false;if(w!==this.w||h!==this.h||d!==this.d){this.w=w;this.h=h;this.d=d;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const r=this.root.getBoundingClientRect(),t=this.E('.bh').getBoundingClientRect(),f=this.E('.bf').getBoundingClientRect();let x0=0,y0=t.bottom-r.top,x1=w,y1=f.top-r.top;if(this.watch)y1=h;else if(this.land&&f.height>h*.6){x1=f.left-r.left;y1=h}const aw=x1-x0,ah=y1-y0,fw=this.land?H:W,fh=this.land?W:H;this.s=Math.min(aw/fw,ah/fh);this.ox=x0+(aw-fw*this.s)/2;this.oy0=y0+(ah-fh*this.s)/2;this.sft=0}
+  layout(){const d=D.res.q,w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w)return false;if(w!==this.w||h!==this.h||d!==this.d){this.w=w;this.h=h;this.d=d;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const r=this.root.getBoundingClientRect(),t=this.E('.bh').getBoundingClientRect(),f=this.E('.bf').getBoundingClientRect();let x0=0,y0=t.bottom-r.top,x1=w,y1=f.top-r.top;if(this.watch)y1=h;else if(this.land&&f.height>h*.6){x1=f.left-r.left;y1=h}const aw=x1-x0,ah=y1-y0,fw=this.land?H:W,fh=this.land?W:H;this.s=Math.min(aw/fw,ah/fh);this.ox0=this.ox=x0+(aw-fw*this.s)/2;this.oy0=y0+(ah-fh*this.s)/2;this.sft=0}
     /* slide the field up when the upgrade panel would hide the chosen unit */
     const S=this.sel;let w0=0;if(S&&!this.land&&this.bft)w0=Math.max(0,Math.min(150,this.oy0+(S.y+S.r+20)*this.s-this.bft));this.sft+=(w0-this.sft)*.2;if(Math.abs(w0-this.sft)<.5)this.sft=w0;this.oy=this.oy0-this.sft;return true}
   /* field to screen and back */
@@ -80,9 +80,8 @@ class BattleView{
     if(this.watch&&D.display.cinema&&!this.still){
       const target=b.units.find(u=>u.hp>0&&u.tg);
       const x=target?clampCamera(260-target.x):0,y=target?clampCamera(410-target.y):0;
-      this.ox+=(x-(this.camX||0))*.06;
       this.camX=(this.camX||0)*.94+x*.06;this.camY=(this.camY||0)*.94+y*.06;
-      this.oy+=this.camY;
+      this.ox=this.ox0+this.camX;this.oy+=this.camY;
     }
     const sx=this.shk?(Math.random()-.5)*this.shk:0,sy=this.shk?(Math.random()-.5)*this.shk:0,k=d*s;if(this.land)g.setTransform(0,k,-k,0,d*(this.ox+sx)+H*k,d*(this.oy+sy));else g.setTransform(k,0,0,k,d*(this.ox+sx),d*(this.oy+sy));
     g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.drawImage(this.gr,0,0,W,H);g.lineJoin=g.lineCap='round';

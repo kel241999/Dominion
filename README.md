@@ -26,3 +26,35 @@ Make it yours, Last stand, history replay, life's work and hall of leaders, weat
   - Peace: ceasefires hold. After a war, confidence gets a lift, rebuilding is faster, weariness eases, a signed peace starts mending relations, and new land settles in over about six years. Each year at peace adds influence and legacy.
   - Parliament: with a majority, a bill against the ruling party's own beliefs passes about half the time, not almost always.
   - Fixed a crash when an AI ultimatum pointed at a strait.
+
+## Modern Warfare & Immersion · development build
+
+Open the built index.html in a browser. The game still runs as one file. Modern campaigns begin in 2030. Existing campaigns retain their own start year and world. Export a backup from the original menu before switching browser or origin. Use Import when moving a campaign between devices.
+
+- **World → Map views** opens the situation report and nine layers. Zoom in for roads, urban blocks, ports and bases. The satellite layer is generated terrain. Lighting follows a presentation cycle independent of the simulation clock.
+- **Menu** controls graphics quality, reduced effects, the viewing camera and sound effects volume. Preferences are local to the browser.
+- **Quick battle → Equipment trial** offers Combined, Autonomous, Frontier and Classic presets for both sides. Last Stand keeps its original roster. Trials and national equipment attach to ordinary cards. The battle report compares both sides. Automatic resolutions show strategic ratings instead of simulated field statistics.
+- **Military → Research** lets you specialize campuses, then purchase equipment from the treasury. One upgrade can be active per formation type. Previously purchased upgrades can be switched for free. Intelligence and fleet programs stack. These are fictional ratings and visual effects. Nations research and procure independently. The existing strategic odds model has not been recalibrated for all equipment combinations.
+- **Government → Elections** lists candidates and three optional debates in the final five months. Choose a rival and a policy. A winning party's pledges are reviewed after a year. The existing coalition and loss-of-office rules still apply.
+- **Age of Crowns · 1600** is a first seasonal campaign. Rule House Valenne until 1640 or unite the kingdoms. Select provinces on the chart or by name. Pass one decree per season. The Chronicle explains scoring. Siege results play as short illustrations. Colonies contribute overseas income and score. This mode has a separate local save and restart confirmation. It does not use modern slots, cloud sync or file export.
+
+### Build and checks
+
+Run from the repository root. The app itself has no new runtime dependencies.
+
+```sh
+python3 build.py
+node test/programs.js
+node test/forum.js
+node test/era.js
+node test/playtest.js 6
+node test/worlds.js new 10 30
+node test/bat.js new 4
+node test/stand.js 4
+# With @napi-rs/canvas installed, write offscreen images to shots/
+node test/render.js
+# With Playwright and Chromium installed, set CHROME_PATH if needed
+node test/immersion.js
+```
+
+The engine modules are systems.js, programs.js, forum.js and era.js. Visuals and screens are in orbit.js, motion.js, programview.js, forumview.js and eraview.js. The render test exercises the bundled code with lightweight DOM stubs. Check touch input, scrolling, audio and frame pacing on a real phone before release.

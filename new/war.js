@@ -63,10 +63,14 @@ M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s);for(const[u,a]of L){cons
 M.winOdds=function(f){const q=Math.pow(this.sidePow(f,'A')/this.sidePow(f,'B'),1.75);return q/(1+q)};
 M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.abs(p-.5)*2,hp={},xp={};
   for(const s of['A','B'])for(const[u]of this.sideU(f,s)){const w=(s==='A')===win;let l=w?r.r(.05,.16)+cl*.16:r.r(.24,.42)+(1-cl)*.2+cl*.06;if(u.t==='art'||u.t==='sup'||u.t==='med')l*=.7;hp[u.i]=C(u.h-l,0,1);xp[u.i]=w?r.i(9,15):r.i(5,9)}
-  return this.settle(f,{win,hp,xp,auto:1})};
+  const report=[D.TERR[this.G.land[f.r].terr].n+' · fortification '+this.S.R[f.r].fort,
+    'Attacking / defending force rating '+['A','B'].map(side=>this.sidePow(f,side).toFixed(1)).join(' / '),
+    'Attacker win estimate '+Math.round(p*100)+'%',
+    'Ratings include formation mix, experience, equipment, readiness and morale. Terrain and fortifications affect the defense.'];
+  return this.settle(f,{win,hp,xp,auto:1,report})};
 /* every battle, commanded or not, lands here */
 M.settle=function(f,o){
-  const S=this.S,x=S.R[f.r],w=this.war(f.an,f.bn),rep={win:o.win,r:f.r,ty:f.ty,lost:{A:[],B:[]},men:{A:0,B:0},an:f.an,bn:f.bn},val={A:0,B:0};S.fights=S.fights.filter(z=>z!==f);
+  const S=this.S,x=S.R[f.r],w=this.war(f.an,f.bn),rep={report:o.report,win:o.win,r:f.r,ty:f.ty,lost:{A:[],B:[]},men:{A:0,B:0},an:f.an,bn:f.bn},val={A:0,B:0};S.fights=S.fights.filter(z=>z!==f);
   for(const s of['A','B'])for(const[u,a]of this.sideU(f,s)){const h=o.hp[u.i]??u.h,d=Math.max(0,u.h-h);rep.men[s]+=Math.round(U[u.t].man*1000*d*.32);val[s]+=U[u.t].pw*d;u.h=h;const r0=D.rank(u.x);u.x=Math.min(140,u.x+(o.xp[u.i]||0));if(h>.1&&D.rank(u.x)>r0&&this.isMe(a.n))(rep.up=rep.up||[]).push([u.t,D.rank(u.x)]);if(h<=.1)rep.lost[s].push(u.t)}
   for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
   const W=o.win?f.an:f.bn,L=o.win?f.bn:f.an;

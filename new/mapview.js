@@ -18,7 +18,7 @@ class MapView{
   vw(){return this.w-(this.pads.l||0)-(this.pads.r||0)}
   cx(){return((this.pads.l||0)+this.w-(this.pads.r||0))/2}
   fit(now){if(!this.w||!this.bb)return;const[a,b,x,y]=this.bb;this.zf=this.fitZ();this.go((a+x)/2,(b+y)/2,this.zf,now)}
-  go(x,y,z,now){if(now){this.c={x,y,z};this.an=null}else this.an={x0:this.c.x,y0:this.c.y,z0:this.c.z,x,y,z:z||this.c.z,t:0};this.dirty=true}
+  go(x,y,z,now){if(now||D.display.reduced){this.c={x,y,z};this.an=null}else this.an={x0:this.c.x,y0:this.c.y,z0:this.c.z,x,y,z:z||this.c.z,t:0};this.dirty=true}
   focus(r,z,set){const c=this.G.land[r],k=this.zf*(z||2.3);this.go(c.x,c.y,set?k:Math.max(this.c.z,k))}
   nation(i){const R=this.S.R.filter(r=>r.owner===i);if(!R.length)return;let a=1e9,b=1e9,x=-1e9,y=-1e9;for(const r of R){const c=this.G.land[r.id];a=Math.min(a,c.x-50);b=Math.min(b,c.y-50);x=Math.max(x,c.x+50);y=Math.max(y,c.y+50)}this.go((a+x)/2,(b+y)/2,C(Math.min(this.vw()/(x-a),(this.h-this.pads.t-this.pads.b)/(y-b))*.95,this.zf,this.zf*3.2))}
   cy(){return(this.pads.t+this.h-this.pads.b)/2}
@@ -61,7 +61,6 @@ class MapView{
     for(const x of R)if(x.ctrl!==x.owner){g.save();g.clip(this.p2[x.id]);g.strokeStyle=S.N[x.ctrl].col;g.lineWidth=7;const c=G.land[x.id];g.beginPath();for(let q=-140;q<140;q+=17){g.moveTo(c.x+q-80,c.y+80);g.lineTo(c.x+q+80,c.y-80)}g.stroke();g.restore()}
     for(const x of R)if(x.dev>.12){g.fillStyle=`rgba(26,18,14,${C(x.dev*.5,0,.4)})`;g.fill(this.p2[x.id])}
     /* scenery */
-    
     for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}
     /* borders: each nation glows inward */
     const by={},reg=new Path2D();for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=R[e.a].owner,b=R[e.b].owner;if(a===b)appendEdge(reg,e);else{appendEdge(by[a]=by[a]||new Path2D(),e);appendEdge(by[b]=by[b]||new Path2D(),e)}}
@@ -105,7 +104,7 @@ class MapView{
     this.pins=[];const used={};for(const n of S.news){if(S.day-n.d>50)break;if(n.r<0||n.i<2||!PIN[n.t]||used[n.r]||S.fights.some(f=>f.r===n.r))continue;used[n.r]=1;const c=G.land[n.r],a=C((50-(S.day-n.d))/12,0,1),X=this.sx(c.x)+13*cs,Y=this.sy(c.y)-17*cs-3*Math.sin(t*2+n.id);g.globalAlpha=a;g.fillStyle='rgba(8,26,29,.4)';g.beginPath();g.moveTo(X-4,Y+6);g.lineTo(X+4,Y+6);g.lineTo(X,Y+15);g.fill();this.chip(g,X,Y,PIN[n.t],n.i>2?'#f4efe2':'#17393d',n.i>2?'#12292d':'#f4efe2',10);g.globalAlpha=1;this.pins.push({x:X,y:Y,id:n.id})}
     this.sky(g,dt,cs);
     /* clouds */
-    if(!this.puff)this.puff=[0,1,2].map(cloud);g.globalAlpha=C(.62-(k-1)*.2,.1,.5);for(const c of this.cl){c.x+=c.v*dt;if(c.x>1250)c.x=-250;const s=this.puff[c.k],W=230*c.s*z,X=this.sx(c.x),Y=this.sy(c.y);if(X<-W||X>w+W)continue;g.drawImage(s,X-W/2,Y-W*.3,W,W*.6)}g.globalAlpha=1;
+    if(!this.puff)this.puff=[0,1,2].map(cloud);g.globalAlpha=C(.62-(k-1)*.2,.1,.5);for(const c of this.cl){if(!D.display.reduced)c.x+=c.v*dt;if(c.x>1250)c.x=-250;const s=this.puff[c.k],W=230*c.s*z,X=this.sx(c.x),Y=this.sy(c.y);if(X<-W||X>w+W)continue;g.drawImage(s,X-W/2,Y-W*.3,W,W*.6)}g.globalAlpha=1;
   }
   /* ---- a short show on the map when nature, luck or a god strikes ---- */
   show(k,r){const c=this.G&&this.G.land[r];if(!c)return;(this.fl=this.fl||[]).push({k,x:c.x,y:c.y,t:0,T:{star:2.6,rain:2.6,quake:1.5,wind:2.4,sun:2.4,sick:2.6,gold:2.2,spark:1.6}[k]||1.7,s:r*7.3});if(this.fl.length>9)this.fl.shift();if((k==='quake'||k==='star')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const m=this.f.parentNode;setTimeout(()=>{m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake')},k==='star'?620:0)}}
