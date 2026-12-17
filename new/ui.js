@@ -18,7 +18,7 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.sim&&U.live)U.autosave(1)});
   let t0=performance.now();const loop=t=>{const dt=Math.min(.25,(t-t0)/1000);t0=t;try{U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
-  D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());U.demo();U.title()};
+  D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());D.applyDisplay();U.demo();U.title()};
 U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});for(let i=0;i<900;i++){d.step()}d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1};
 /* ---------- the clock ---------- */
 U.held=()=>U.busy||U.tab!=='world'||U.modal||(U.sheet&&!U.sheet.peek)||S().dec.length>0||S().fights.some(f=>f.w)||U.mq.length>0;

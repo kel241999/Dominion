@@ -2,15 +2,15 @@
 /* mapview: the living atlas. A still layer that redraws on change, and a moving layer on top */
 (function(D){'use strict';
 const C=D.clamp,TAU=Math.PI*2;
-const pal={sea0:'#1d5a5c',sea1:'#0e3539',sea2:'#08262b',line:'#8fd0c4',ink:'#f4efe2'};
+const pal={sea0:'#194761',sea1:'#0b293e',sea2:'#051222',line:'#8fd0c4',ink:'#f4efe2'};
 /* sharpness steps down only if the device cannot keep up. A 30fps cap (low power mode) is not "slow" */
 const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0};
-D.pace=dt=>{if(dt>.2)return;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
+D.pace=dt=>{if(D.display.quality!=="Auto"||dt>.2)return;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
 class MapView{
   constructor(base,fx){this.b=base;this.f=fx;this.bg=base.getContext('2d');this.g=fx.getContext('2d');this.c={x:500,y:700,z:.4};this.lens='pol';this.sel=-1;this.arm=0;this.t=0;this.dirty=true;this.routes=[];this.on={};this.pads={t:0,b:0,l:0,r:0};this.ic={};this.input()}
-  set(sim){this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
+  set(sim){this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
     let a=1e9,b=1e9,x=-1e9,y=-1e9;for(const c of G.land){a=Math.min(a,c.x);b=Math.min(b,c.y);x=Math.max(x,c.x);y=Math.max(y,c.y)}this.bb=[a-58,b-62,x+58,y+66];
-    this.ed=G.edges.filter(e=>e.b>=0).map(e=>({a:G.cells[e.a].r,b:G.cells[e.b].r,p:line(e.pts),pts:e.pts})).filter(e=>e.a>=0||e.b>=0);this.coast=new Path2D();for(const e of this.ed)if(e.a<0||e.b<0)this.coast.addPath(e.p);
+    this.ed=G.edges.filter(e=>e.b>=0).map(e=>({a:G.cells[e.a].r,b:G.cells[e.b].r,p:line(e.pts),pts:e.pts})).filter(e=>e.a>=0||e.b>=0);this.coast=new Path2D();for(const e of this.ed)if(e.a<0||e.b<0)appendEdge(this.coast,e);
     this.riv=G.rivers.map(v=>({p:line(v.pts),n:v.n}));const q=new D.Rng('cl'+G.seed);this.cl=[...Array(7)].map(()=>({x:q.r(0,1000),y:q.r(0,1400),s:q.r(.7,1.5),v:q.r(3,7),k:q.i(0,2)}));this.wv=[...Array(46)].map(()=>{let x,y,k=0;do{x=q.r(0,1000);y=q.r(0,1400);k++}while(k<20&&G.land.some(c=>D.dist(c.x,c.y,x,y)<62));return{x,y,o:q.r(0,6)}});
     this.route_();this.fit(true);this.dirty=true}
   size(){const d=RS.q,w=this.f.clientWidth,h=this.f.clientHeight;if(!w||!h)return;if(this.w!==w||this.h!==h||this.d!==d){const was=this.w;this.w=w;this.h=h;this.d=d;for(const c of[this.b,this.f]){c.width=Math.round(w*d);c.height=Math.round(h*d)}this.dirty=true;if(this.bb){const z=this.c.z;this.zf=this.fitZ();if(!was)this.fit(true);else this.c.z=C(z,this.zf*.85,this.zf*6)}}}
@@ -45,7 +45,7 @@ class MapView{
   route_(){const S=this.S,G=this.G,L=[];if(!S.flow.length){this.routes=[];return}for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){if(!S.N[i].alive||!S.N[j].alive)continue;const v=(S.flow[i][j]||0)+(S.flow[j][i]||0);if(v>4)L.push([v,i,j])}L.sort((a,b)=>b[0]-a[0]);
     this.routes=L.slice(0,9).map(([v,i,j])=>{const p=D.route(G,S.N[i].cap,S.N[j].cap,(u,w,e)=>e.sea?.6:1);if(!p)return null;let u=S.N[i].cap;const pts=[[G.land[u].x,G.land[u].y,0]];for(const w of p){const a=G.land[u],b=G.land[w],e=G.adj[u].find(z=>z.r===w);if(e&&e.sea){const l=G.lanes[e.lane];for(let k=1;k<=8;k++){const t=k/8,m=1-t;pts.push([m*m*a.x+2*m*t*l.cx+t*t*b.x,m*m*a.y+2*m*t*l.cy+t*t*b.y,1])}}else pts.push([b.x,b.y,0]);u=w}let s=0;const len=[0];for(let k=1;k<pts.length;k++){s+=D.dist(pts[k][0],pts[k][1],pts[k-1][0],pts[k-1][1]);len.push(s)}return{v,pts,len,L:s,a:i,b:j}}).filter(Boolean)}
   tint(r){const S=this.S,x=S.R[r],n=S.N[x.owner],me=S.me?S.me.n:-1,sim=this.sim,div=v=>v<0?D.mix('#b9b19c','#e2543f',Math.min(1,-v)):D.mix('#b9b19c','#3fa77e',Math.min(1,v));
-    switch(this.lens){case'rel':return me<0?n.col:x.owner===me?'#f4efe2':div(S.O[x.owner][me]/70);case'eco':return D.mix('#3a3f52','#f2c25b',C((n.ec.gdp/sim.pop(n.i)-8)/45*(.7+.06*x.inf),0,1));case'joy':return div((n.hap-50)/22-x.unr*1.6);case'res':return D.mix('#4a5d58','#7d8f86',C(x.fac/4,0,1));case'mil':return D.mix('#44504f','#c9563f',C(sim.est(me<0?x.owner:me,x.owner,sim.pow(x.owner),'pow').mid/70,0,1))}return n.col}
+    switch(this.lens){case'pop':return D.mix('#142440','#ff9c65',C(x.pop/8,0,1));case'infra':return D.mix('#19293d','#3bddd4',C(x.inf/8,0,1));case'rel':return me<0?n.col:x.owner===me?'#f4efe2':div(S.O[x.owner][me]/70);case'eco':return D.mix('#3a3f52','#f2c25b',C((n.ec.gdp/sim.pop(n.i)-8)/45*(.7+.06*x.inf),0,1));case'joy':return div((n.hap-50)/22-x.unr*1.6);case'res':return D.mix('#4a5d58','#7d8f86',C(x.fac/4,0,1));case'mil':return D.mix('#44504f','#c9563f',C(sim.est(me<0?x.owner:me,x.owner,sim.pow(x.owner),'pow').mid/70,0,1))}return n.col}
   /* ================= still layer ================= */
   drawBase(){const g=this.bg,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,k=C(z/.4,.5,6);
     g.setTransform(d,0,0,d,0,0);const gr=g.createRadialGradient(w*.5,h*.42,20,w*.5,h*.5,Math.max(w,h)*.8);gr.addColorStop(0,pal.sea0);gr.addColorStop(.55,pal.sea1);gr.addColorStop(1,pal.sea2);g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -56,21 +56,22 @@ class MapView{
     const R=S.R,TT={desert:['#e9cf95',.2],tundra:['#f2f5f2',.26],mount:['#5f544c',.2],forest:['#2f5a3a',.16],marsh:['#3f7a72',.16],hills:['#8a6f48',.1],farm:['#ecd98e',.1],plains:['#d9d39a',.04]};
     const fill=R.map((x,i)=>{const c=G.land[i],t=TT[c.terr];return D.mix(D.mix(this.tint(i),t[0],this.lens==='pol'?t[1]:.06),c.el>.9?'#ffffff':'#000000',.03+(c.id%5)*.012)}),cold=this.lens==='pol'?.5+.5*Math.cos((S.day%360)/360*TAU):0,snow=G.land.map(c=>C((.1+cold*.44-c.temp+(c.el>.9?.08:0))*2.3,0,.45));if(this.lens==='pol')snow.forEach((s,i)=>{if(s>.01)fill[i]=D.mix(fill[i],'#eef4f5',s)});
     R.forEach((x,i)=>{g.fillStyle=fill[i];g.fill(this.p2[i]);g.strokeStyle=fill[i];g.lineWidth=.8;g.stroke(this.p2[i])});
+    D.orbit(this,g,k);
     /* occupied ground wears the occupier's stripes */
     for(const x of R)if(x.ctrl!==x.owner){g.save();g.clip(this.p2[x.id]);g.strokeStyle=S.N[x.ctrl].col;g.lineWidth=7;const c=G.land[x.id];g.beginPath();for(let q=-140;q<140;q+=17){g.moveTo(c.x+q-80,c.y+80);g.lineTo(c.x+q+80,c.y-80)}g.stroke();g.restore()}
     for(const x of R)if(x.dev>.12){g.fillStyle=`rgba(26,18,14,${C(x.dev*.5,0,.4)})`;g.fill(this.p2[x.id])}
     /* scenery */
-    for(const c of G.land)for(const o of c.dec)glyph(g,c.terr,o,k);
+    
     for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}
     /* borders: each nation glows inward */
-    const by={},reg=new Path2D();for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=R[e.a].owner,b=R[e.b].owner;if(a===b)reg.addPath(e.p);else{(by[a]=by[a]||new Path2D()).addPath(e.p);(by[b]=by[b]||new Path2D()).addPath(e.p)}}
+    const by={},reg=new Path2D();for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=R[e.a].owner,b=R[e.b].owner;if(a===b)appendEdge(reg,e);else{appendEdge(by[a]=by[a]||new Path2D(),e);appendEdge(by[b]=by[b]||new Path2D(),e)}}
     g.strokeStyle='rgba(8,24,26,.2)';g.lineWidth=1.3/Math.sqrt(k)/Math.max(.7,z);g.stroke(reg);
     for(const n of S.N){if(!by[n.i]||!n.alive)continue;g.save();const cp=new Path2D();for(const x of R)if(x.owner===n.i)cp.addPath(this.p2[x.id]);g.clip(cp);g.strokeStyle=D.rgba(n.col2,.42);g.lineWidth=17;g.stroke(by[n.i]);g.strokeStyle=D.rgba(n.col2,.75);g.lineWidth=7;g.stroke(by[n.i]);g.restore();g.strokeStyle='rgba(244,239,226,.85)';g.lineWidth=1.5/Math.max(.55,z);g.stroke(by[n.i])}
     g.strokeStyle='rgba(6,22,25,.75)';g.lineWidth=3.2/Math.max(.6,z);g.stroke(this.coast);g.strokeStyle='rgba(244,239,226,.55)';g.lineWidth=1.1/Math.max(.6,z);g.stroke(this.coast);
     g.setLineDash([5,7]);g.strokeStyle='rgba(244,239,226,.28)';g.lineWidth=1.6;for(const l of G.lanes){const a=G.land[l.a],b=G.land[l.b];g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(l.cx,l.cy,b.x,b.y);g.stroke()}g.setLineDash([]);
     /* towns and names in screen space so they stay legible */
     g.setTransform(d,0,0,d,0,0);const cs=C(.62*Math.pow(k,.62),.55,1.7);
-    const ord=R.slice().sort((a,b)=>G.land[a.id].y-G.land[b.id].y);for(const x of ord){const c=G.land[x.id],X=this.sx(c.x),Y=this.sy(c.y);if(X<-40||Y<-40||X>w+40||Y>h+40)continue;const n=S.N[x.owner],cap=n.cap===x.id;town(g,X,Y,C(Math.round(1+x.pop/2.1),1,5),cs,cap,n.col2,x.id,x.dev);if(x.fort>1&&k>1.4)fort(g,X+15*cs,Y+6*cs,cs)
+    const ord=R.slice().sort((a,b)=>G.land[a.id].y-G.land[b.id].y);for(const x of ord){const c=G.land[x.id],X=this.sx(c.x),Y=this.sy(c.y);if(X<-40||Y<-40||X>w+40||Y>h+40)continue;const n=S.N[x.owner],cap=n.cap===x.id;D.metro(g,X,Y,x,c,k,cap,n.col2,this.lens);
       if(x.res&&(this.lens==='res'||k>1.9))this.chip(g,X+17*cs,Y-9*cs,{oil:'n',gas:'n',uran:'n',ore:'m',rare:'m',grain:'f',port:'trade'}[x.res],this.lens==='res'?'#f4efe2':'rgba(12,32,36,.85)',this.lens==='res'?'#12292d':'#f4efe2',this.lens==='res'?10:7.5)}
     const font=(s,b=600)=>`${b} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;g.textAlign='center';g.textBaseline='middle';
     if(k>1.55)for(const x of R){const c=G.land[x.id],X=this.sx(c.x),Y=this.sy(c.y)+13*cs+5;if(X<-50||Y<-20||X>w+50||Y>h+20)continue;const cap=S.N[x.owner].cap===x.id;if(!cap&&k<2.1&&x.pop<4)continue;g.font=font(cap?14:12.5,cap?700:500);g.lineWidth=3;g.strokeStyle='rgba(8,26,29,.72)';g.strokeText(x.nm,X,Y);g.fillStyle=pal.ink;g.fillText(x.nm,X,Y)}
@@ -83,9 +84,9 @@ class MapView{
     if(this.an){const a=this.an;a.t=Math.min(1,a.t+dt*2.6);const e=1-Math.pow(1-a.t,3);this.c={x:D.lerp(a.x0,a.x,e),y:D.lerp(a.y0,a.y,e),z:Math.exp(D.lerp(Math.log(a.z0),Math.log(a.z),e))};this.dirty=true;if(a.t>=1)this.an=null}
     if(this.vel){this.c.x-=this.vel[0]*dt*1000/this.c.z;this.c.y-=this.vel[1]*dt*1000/this.c.z;this.vel[0]*=Math.pow(.02,dt);this.vel[1]*=Math.pow(.02,dt);this.clampc();this.dirty=true;if(Math.hypot(...this.vel)<.02)this.vel=null}
     if(this.dirty){this.dirty=false;this.drawBase()}
-    const g=this.g,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,t=this.t,k=C(z/.4,.5,6),me=S.me?S.me.n:-1;
-    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);const ox=this.cx()-this.c.x*z,oy=this.cy()-this.c.y*z;g.setTransform(d*z,0,0,d*z,d*ox,d*oy);g.lineCap=g.lineJoin='round';
-    g.strokeStyle='rgba(190,232,222,.28)';g.lineWidth=1.5;for(const v of this.wv){const a=Math.sin(t*.9+v.o);if(a<0)continue;g.globalAlpha=a;const x=v.x+Math.sin(t*.3+v.o)*5;g.beginPath();g.moveTo(x-9,v.y);g.quadraticCurveTo(x-4,v.y-4,x,v.y);g.quadraticCurveTo(x+4,v.y-4,x+9,v.y);g.stroke()}g.globalAlpha=1;
+    const g=this.g,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,t=D.display.reduced?0:this.t,k=C(z/.4,.5,6),me=S.me?S.me.n:-1;
+    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);D.twilight(this,g);const ox=this.cx()-this.c.x*z,oy=this.cy()-this.c.y*z;g.setTransform(d*z,0,0,d*z,d*ox,d*oy);g.lineCap=g.lineJoin='round';
+    g.strokeStyle='rgba(190,232,222,.28)';g.lineWidth=1.5;if(!D.display.reduced)for(const v of this.wv){const a=Math.sin(t*.9+v.o);if(a<0)continue;g.globalAlpha=a;const x=v.x+Math.sin(t*.3+v.o)*5;g.beginPath();g.moveTo(x-9,v.y);g.quadraticCurveTo(x-4,v.y-4,x,v.y);g.quadraticCurveTo(x+4,v.y-4,x+9,v.y);g.stroke()}g.globalAlpha=1;
     /* front lines */
     if(S.wars.length){const p=.55+.45*Math.sin(t*4);for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=S.R[e.a].ctrl,b=S.R[e.b].ctrl;if(a!==b&&this.sim.war(a,b)){g.strokeStyle=`rgba(255,110,74,${.25+.3*p})`;g.lineWidth=11;g.stroke(e.p);g.strokeStyle='#ffd9c4';g.lineWidth=2.4;g.stroke(e.p)}}}
     /* goods on the move */
@@ -132,6 +133,7 @@ class MapView{
     this.tok.reverse()}
 }
 const PIN={nature:'smoke',unrest:'rally',terr:'flag',econ:'econ',coup:'mil',war:'war',peace:'peace',crisis:'clock',inc:'bolt',scandal:'news',treaty:'ally',betray:'ban',sanc:'ban',elect:'vote',battle:'war',lead:'star'};D.PIN=PIN;
+function appendEdge(path,e){e.pts.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y))}
 const poly=P=>{const p=new Path2D();P.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p},line=P=>{const p=new Path2D();P.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));return p};
 function cloud(i){const c=document.createElement('canvas');c.width=230;c.height=138;const g=c.getContext('2d'),r=new D.Rng('cloud'+i);for(let k=0;k<26;k++){const x=115+r.gauss(0,38),y=69+r.gauss(0,15),R=r.r(16,38),q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,230,138)}return c}
 function glyph(g,t,o,k){const s=o.s,x=o.x,y=o.y;
