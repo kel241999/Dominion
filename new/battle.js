@@ -5,6 +5,11 @@ const C=D.clamp,W=520,H=820,G=20,GX=W/G,GY=H/G,hyp=Math.hypot;
 D.BW=W;D.BH=H;D.BG=G;
 /* ar: 0 soft 1 light 2 heavy 3 air. vs: damage against each */
 const T=D.BU={
+ marine:{c:115,hp:225,sp:31,rg:118,dm:8,rt:2.55,ar:0,vs:[1,.86,.44,.3],r:14,k:'swim',ward:55},
+ scout:{c:85,hp:92,sp:76,rg:148,dm:3.5,rt:1.7,ar:3,vs:[1,.65,.2,.4],r:11,k:'air',spot:158,mark:.16},
+ swarm:{c:145,hp:155,sp:72,rg:120,dm:10,rt:2.45,ar:3,vs:[1,1,.68,.25],r:15,k:'air',spl:27},
+ seal:{c:125,hp:195,sp:42,rg:136,dm:8,rt:2.65,ar:0,vs:[1,.85,.36,.4],r:13,k:'swim',spot:128,mark:.18},
+ delta:{c:145,hp:245,sp:37,rg:106,dm:9,rt:3.1,ar:0,vs:[1,.95,.52,.3],r:14,k:'foot',capture:2,close:68},
  inf:{c:60,hp:135,sp:25,rg:112,dm:5.6,rt:2.6,ar:0,vs:[1,.7,.22,.35],r:13,k:'foot'},
  arm:{c:170,hp:540,sp:30,rg:142,dm:54,rt:.55,ar:2,vs:[.75,1.1,1,0],spl:15,r:18,k:'trk',sh:340},
  def:{c:95,hp:430,sp:9,rg:134,dm:6.4,rt:5.4,ar:1,vs:[1,.8,.3,.5],r:17,k:'foot',ward:78},
@@ -16,7 +21,7 @@ const T=D.BU={
  trk:{c:0,hp:420,sp:14,rg:0,dm:0,rt:0,ar:1,vs:[0,0,0,0],r:17,k:'whl'},
  jug:{c:0,hp:3000,sp:12,rg:165,dm:46,rt:.8,ar:2,vs:[1,1.1,1,.15],spl:26,r:34,k:'trk',sh:300}
 };
-/* two upgrade branches per unit, two steps each. Battle only */
+/* two upgrade branches per unit, three steps each. Battle only */
 D.UPG={
  inf:[[['Rocket teams','Hits armor hard',70,u=>{u.vs=[1,1.2,1.15,.8]}],['Tank hunters','More range, double damage to armor',130,u=>{u.vs=[1,1.5,2.3,1];u.rg*=1.15}]],[['Field drills','Fires 35% faster',60,u=>{u.rt*=1.35}],['Dug in','Takes 40% less damage while holding',110,u=>{u.dig=.6}]]],
  arm:[[['Reactive plating','+45% health',110,u=>{u.mx*=1.45;u.hp*=1.45}],['Spearhead','Faster, and hits 50% harder',190,u=>{u.sp*=1.4;u.dm*=1.5}]],[['Long gun','+25% range and damage',120,u=>{u.rg*=1.25;u.dm*=1.25}],['Twin cannon','Fires twice as fast',210,u=>{u.rt*=2}]]],
@@ -27,6 +32,38 @@ D.UPG={
  air:[[['Gun pods','Fires 40% faster',130,u=>{u.rt*=1.4}],['Loiter','+50% health, repairs itself',190,u=>{u.mx*=1.5;u.hp*=1.5;u.regen=7}]],[['Rocket racks','Splash damage, beats armor',140,u=>{u.spl=24;u.vs=[1,1.3,1.5,.9]}],['Bombing run','Hits 70% harder',220,u=>{u.dm*=1.7}]]],
  med:[[['Triage tent','Heals 60% faster',70,u=>{u.hm=1.6}],['Second wind','Fallen infantry get up once',140,u=>{u.rev=1}]],[['Wide rounds','Bigger circle',60,u=>{u.heal*=1.4}],['Steady hands','Infantry nearby fire 20% faster',110,u=>{u.fb=.2;u.feed=u.heal;u.soft=1}]]]
 };
+const endurance=(u,f)=>{u.mx*=f;u.hp*=f};
+D.UPG.marine=[
+ [['Landing party','+30% speed',65,u=>u.sp*=1.3],['Push inland','+25% damage',120,u=>u.dm*=1.25],['Shock troops','Double capture weight',175,u=>u.capture=2]],
+ [['Beach guard','+50% shield radius',65,u=>u.ward*=1.5],['Barricade','+40% health',125,u=>endurance(u,1.4)],['Strongpoint','35% shield and repairs',185,u=>{u.wv=.35;u.regen=6}]]
+];
+D.UPG.scout=[
+ [['Wide lens','+30% scan radius',55,u=>u.spot*=1.3],['Live link','Marks add 29% damage',105,u=>u.mark=.29],['All seeing','Marks add 40%, +20% scan',170,u=>{u.mark=.4;u.spot*=1.2}]],
+ [['Agility','+35% speed',55,u=>u.sp*=1.35],['Hardened','Immune to signal jamming',100,u=>u.secure=1],['Decoy','Shields allies nearby by 25%',175,u=>{u.ward=90;u.wv=.25}]]
+];
+D.UPG.swarm=[
+ [['Cluster','+35% blast radius',90,u=>u.spl*=1.35],['Overload','Hits slow targets for 1s',145,u=>u.slow=1],['Cloudburst','+45% fire rate',205,u=>u.rt*=1.45]],
+ [['Redundancy','+35% health',80,u=>endurance(u,1.35)],['Mesh link','Ignores jamming, +15% reach',150,u=>{u.secure=1;u.rg*=1.15}],['Raptor','Double damage to armor',215,u=>{u.vs=u.vs.slice();u.vs[2]*=2}]]
+];
+D.UPG.seal=[
+ [['Sonar','+40% scan radius',75,u=>u.spot*=1.4],['Designator','Marks add 32% damage',135,u=>u.mark=.32],['Deep watch','+25% range, marks add 42%',190,u=>{u.rg*=1.25;u.mark=.42}]],
+ [['Swimmer','+25% speed',65,u=>u.sp*=1.25],['Ghost tide','Recovers 8 HP/s after 3s safe',120,u=>u.regen=8],['Nightfall','+35% fire rate and health',195,u=>{u.rt*=1.35;endurance(u,1.35)}]]
+];
+D.UPG.delta=[
+ [['Breach','Close bonus reaches 95',85,u=>u.close=95],['Shock team','Hits slow targets for 1s',150,u=>u.slow=1],['Blackout','+40% damage, +15% speed',215,u=>{u.dm*=1.4;u.sp*=1.15}]],
+ [['Escort','Shields nearby allies by 20%',80,u=>u.ward=65],['Holdout','+45% health',140,u=>endurance(u,1.45)],['Sovereign','Triple capture weight, 30% shield',200,u=>{u.capture=3;u.wv=.3}]]
+];
+const finals={
+ inf:[['Standoff','+25% range and damage',165,u=>{u.rg*=1.25;u.dm*=1.25}],['Last line','+45% health, heals when safe',155,u=>{endurance(u,1.45);u.regen=5}]],
+ arm:[['Breakthrough','+35% damage, wider blast',240,u=>{u.dm*=1.35;u.spl*=1.8}],['Railgun','Double shot speed, +20% reach',255,u=>{u.sh*=2;u.rg*=1.2}]],
+ def:[['Skywall','+30% reach and fire rate',205,u=>{u.rg*=1.3;u.rt*=1.3}],['Fortress','35% shield, repairs itself',205,u=>{u.wv=.35;u.regen=10}]],
+ rec:[['Watchtower','+40% scan, +20% reach',155,u=>{u.spot*=1.4;u.rg*=1.2}],['Interceptor','Hits slow, +30% fire rate',165,u=>{u.slow=1;u.rt*=1.3}]],
+ sup:[['Overdrive','Nearby fire rate +60%',195,u=>u.boost=.6],['Workshop','Double repairs, 32% shield',190,u=>{u.repair=(u.repair||1)*2;u.wv=.32}]],
+ art:[['Shockwave','Blast slows for 3s, +20% radius',235,u=>{u.shock=3;u.spl*=1.2}],['Deadeye','Tighter aim, +35% damage',245,u=>{u.scatter=4;u.dm*=1.35}]],
+ air:[['Air ace','+25% range, +30% speed',230,u=>{u.rg*=1.25;u.sp*=1.3}],['Tempest','Double blast, +20% damage',255,u=>{u.spl*=2;u.dm*=1.2}]],
+ med:[['Field hospital','Double healing speed',180,u=>u.care=(u.care||1)*2],['Safe haven','20% shield in healing area',165,u=>u.ward=u.heal]]
+};
+for(const [t,paths] of Object.entries(finals))paths.forEach((x,i)=>D.UPG[t][i].push(x));
 /* One strike slot. A commander trades coverage for specialization, retaining
    separate smoke and rally timers. Targeting never consumes combat RNG. */
 D.ARSENAL={
@@ -41,7 +78,7 @@ D.ABIL={...D.ARSENAL,smoke:{n:'Smoke',s:'Protect nearby units from incoming fire
 /* the sky changes how far you see and how fast you move. Same rules for both sides */
 D.SKY={clear:{n:'Clear',s:''},rain:{n:'Heavy rain',s:'Vehicles bog down, gunships fly slower'},snow:{n:'Snowfall',s:'Men on foot move slower'},fog:{n:'Thick fog',s:'Nobody shoots as far. Recon still finds targets'},night:{n:'Night',s:'Shorter range for all but recon and artillery'},dust:{n:'Dust storm',s:'Gunships struggle and nobody shoots far'}};
 D.skyFor=(terr,q,m)=>{/* m: month of the year, or undefined */const cold=m===undefined?.4:.5+.5*Math.cos(m/12*6.283),W={clear:5,rain:{plains:1.4,farm:1.4,forest:1.6,hills:1.2,marsh:1.8,mount:.5}[terr]||0,snow:({tundra:3,mount:2.2,hills:1,forest:.7,plains:.5,farm:.5}[terr]||0)*cold*1.6,fog:{marsh:1.4,hills:.9,forest:.7,plains:.4,farm:.4}[terr]||0,night:1.5,dust:terr==='desert'?2.4:0};return q.weighted(Object.keys(W),k=>W[k])};
-const SPLIT={inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
+const SPLIT={marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
 /* how heavy the enemy tide is, per battle type. Tuned against test/bat.js */
 const TIDE=D.TIDE={city:.84,fort:1.18,conv:1.25,conq:1.2};
 /* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,000 simulated battles, see test/fit2.py: the odds on the card are the odds on the field */
@@ -53,7 +90,7 @@ class Battle{
     const P=s=>D.sum(c.sides[s].units.map(u=>D.UNIT[u.t].pw*u.h*(1+u.x/190)))*(1+.055*(c.sides[s].tech||0))*(c.sides[s].ready||1)*(.6+.4*(c.sides[s].mor??1));
     this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made exactly as strong as they say */const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,c.p0||this.pw[0],this.pw[1],c.big,c.sides[0].res));if(c.hq)this.hard=c.hq;
     this.supply=[0,0];this.inc=[5,5];this.cd={strike:8,smoke:5,rally:10};this.cd1={strike:28,rally:30};this.warn=[];this.buff=[0,0];
-    this.ros=[0,1].map(s=>c.sides[s].units.map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,s:0,res:0})));
+    this.ros=[0,1].map(s=>c.sides[s].units.map(u=>({i:u.i,command:u.command,t:u.t,x:u.x,h:u.h,s:0,res:0})));
     this.resv=[c.sides[0].res||0,c.sides[1].res||0];
     this.sky=c.sky&&D.SKY[c.sky]?c.sky:'clear';this.map();this['init_'+this.ty]();if(c.endless)this.init_last();D.fieldInit(this);this.scenery();this.flow={};this.ai=[0,1].map(s=>({t:.5+s*.4,n:0}));
     if(c.me!==0)this.autoDeploy(0);
@@ -79,7 +116,7 @@ class Battle{
     for(const[kx,ky,R]of keep)for(let y=0;y<GY;y++)for(let x=0;x<GX;x++)if(hyp(x*G+10-kx,y*G+10-ky)<R&&[1,2,7,6].includes(g[y*GX+x]))g[y*GX+x]=0;this.houses=this.houses.filter(h=>!keep.some(k=>hyp(h[0]-k[0],h[1]-k[1])<k[2]));
     this.deco=[];const q=new D.Rng('dec'+c.seed);for(let y=0;y<GY;y++)for(let x=0;x<GX;x++){const v=g[y*GX+x],cx=x*G+10,cy=y*G+10;if(v===1)for(let k=0;k<2;k++)this.deco.push(['t',cx+q.r(-9,9),cy+q.r(-9,9),q.r(8,13),q.i(0,2)]);else if(v===7)this.deco.push(['r',cx,cy,q.r(8,11),q.i(0,2)]);else if(v===6&&q.chance(.5))this.deco.push(['m',cx,cy,q.r(6,10),0]);else if(v===0&&q.chance(.035))this.deco.push(['b',cx,cy,q.r(4,7),q.i(0,2)])}
   }
-  ok(x,y){const v=this.cell(x,y);return v!==3&&v!==7}
+  ok(x,y,k){const v=this.cell(x,y);return (v!==3||k==='swim')&&v!==7}
   /* ---- objectives ---- */
   init_city(){this.core={x:260,y:762,hp:100,mx:100};this.supply=[470,0];this.wv=this.waves(this.c.big?7:6);this.zone=(x,y)=>y>250&&y<H-14;this.tmax=330;this.stance=['def','adv']}
   init_fort(){this.core={x:260,y:600,hp:100,mx:100,fort:1};this.supply=[520,0];this.left=this.c.len||120;this.wv=this.waves(7);this.zone=(x,y)=>hyp(x-260,y-600)<255&&y<H-14;this.tmax=400;for(const[x,y]of[[200,545],[320,545],[190,640],[330,640]])this.set(x,y,0)}
@@ -89,7 +126,7 @@ class Battle{
   init_field(){this.supply=[640,640];this.mor=[100,100];this.hq=[{x:260,y:782},{x:260,y:38}];for(const h of this.hq)this.set(h.x,h.y,0);this.zone=(x,y)=>y>520&&y<H-10;this.tmax=300;if(this.c.me!==0)this.stance=['adv','adv'];if(this.c.sup1){this.supply[1]*=this.c.sup1;this.inc[1]*=this.c.sup1}}
   fixPosts(){for(const p of this.posts){for(let dx=-20;dx<=20;dx+=20)for(let dy=-20;dy<=20;dy+=20){const z=this.cell(p.x+dx,p.y+dy);if(z===7||(z===3&&!this.river))this.set(p.x+dx,p.y+dy,0)}}}
   /* ---- units ---- */
-  mk(t,s,x,y,u,f=1){const B=T[t],S=this.c.sides[s],q=(1+(u.x||0)/190)*(1+.055*(S.tech||0)),e={id:this.id++,t,s,x,y,px:x,py:y,a:s?Math.PI/2:-Math.PI/2,ta:s?Math.PI/2:-Math.PI/2,mx:B.hp*q*f,hp:B.hp*q*f*(u.h??1),sp:B.sp,rg:B.rg,dm:B.dm*q*f*C(.7+.3*(S.ready||1),.7,1.1),rt:B.rt,vs:B.vs,ar:B.ar,spl:B.spl||0,r:B.r*(f<1?.86:1),cd:this.r.f(),tg:null,mode:'hold',hold:0,up:[0,0],u:u.i??-1,rk:D.rank(u.x||0),x0:u.x||0,dd:0,k:B.k,ward:B.ward,feed:B.feed,spot:B.spot,heal:B.heal,mn:B.mn,arc:B.arc,sh:B.sh,wait:0,go:this.r.r(1,3),f,hit:0,fl:0,wk:this.r.f()*6};e.born=this.t;D.equip(this,e);this.units.push(e);return e}
+  mk(t,s,x,y,u,f=1){const B=T[t],S=this.c.sides[s],q=(1+(u.x||0)/190)*(1+.055*(S.tech||0)),e={id:this.id++,t,s,x,y,px:x,py:y,a:s?Math.PI/2:-Math.PI/2,ta:s?Math.PI/2:-Math.PI/2,mx:B.hp*q*f,hp:B.hp*q*f*(u.h??1),sp:B.sp,rg:B.rg,dm:B.dm*q*f*C(.7+.3*(S.ready||1),.7,1.1),rt:B.rt,vs:B.vs,ar:B.ar,spl:B.spl||0,r:B.r*(f<1?.86:1),cd:this.r.f(),tg:null,mode:'hold',hold:0,up:[0,0],u:u.i??-1,rk:D.rank(u.x||0),x0:u.x||0,dd:0,k:B.k,ward:B.ward,feed:B.feed,spot:B.spot,heal:B.heal,mn:B.mn,arc:B.arc,sh:B.sh,wait:0,go:this.r.r(1,3),f,hit:0,fl:0,wk:this.r.f()*6};e.born=this.t;e.dm*=u.command||1;e.mark=B.mark;e.capture=B.capture;e.close=B.close;D.equip(this,e);this.units.push(e);return e}
   waves(n){/* turn the enemy's real formations into a rising tide */
     const r=this.r,L=this.c.sides[1].units.slice(),out=[],pad=Math.max(0,9-L.length);for(let i=0;i<pad;i++)L.push({i:-1,t:r.chance(.75)?'inf':'rec',x:0,h:.8});
     L.sort((a,b)=>T[a.t].c-T[b.t].c+r.r(-60,60));const w=[...Array(n)].map((_,i)=>.55+i*.2),tot=D.sum(w);let k=0;
@@ -99,18 +136,18 @@ class Battle{
   spawnWave(){this.wi++;const w=this.wv[this.wi];this.q=w.slice();this.qt=0;this.next=this.gapW+w.length*.35;this.emit('wave',{n:this.wi+1,of:this.wv.length,big:w.some(z=>z[0].t==='jug')});if(this.wi>0){this.supply[0]+=30+this.wi*9}}
   spawnOne([u,f]){const r=this.r;let e;const m=TIDE[this.ty]*this.hard*(1+this.wi*.05);
     if(this.ty==='conv'){const s=r.chance(.5)?-14:W+14,y=r.r(120,640);e=this.mk(u.t,1,s,y,u,f*1.5*m);e.mode='hunt'}
-    else{const l=r.i(0,this.lanes.length-1),P=this.lanes[l].pts[0];e=this.mk(u.t,1,P[0],P[1]-10,u,f*1.5*m);e.lane=l;e.ls=0;e.lo=r.r(-17,17);e.mode=u.t==='air'?'hunt':'lane'}
-    e.sw=1;e.sp*=u.t==='def'?2.1:u.t==='air'?1:1.35;e.pay=Math.round(C(T[u.t].c*f*.24,3,60)+(u.t==='jug'?90:0));return e}
+    else{const l=r.i(0,this.lanes.length-1),P=this.lanes[l].pts[0];e=this.mk(u.t,1,P[0],P[1]-10,u,f*1.5*m);e.lane=l;e.ls=0;e.lo=r.r(-17,17);e.mode=e.k==='air'?'hunt':'lane'}
+    e.sw=1;e.sp*=u.t==='def'?2.1:e.k==='air'?1:1.35;e.pay=Math.round(C(T[u.t].c*f*.24,3,60)+(u.t==='jug'?90:0));return e}
   dug(){/* defenders of a conquest map */const r=this.r,L=this.ros[1].filter(u=>!u.s),m=this.hard;const per=[.28,.34,.38];let k=0;
     this.posts.forEach((p,i)=>{const n=Math.max(2,Math.round(Math.max(L.length,7)*per[i]));for(let z=0;z<n;z++){const u=L[k++]||{i:-1,t:r.pick(['inf','inf','def']),x:0,h:.8};if(u.s!==undefined)u.s=1;for(let q=0;q<30;q++){const a=r.r(0,6.28),d=r.r(16,u.t==='art'?95:78),x=C(p.x+Math.cos(a)*d*1.35,24,W-24),y=C(p.y+Math.sin(a)*d*.8,18,H);if(!this.ok(x,y)||this.units.some(o=>hyp(o.x-x,o.y-y)<25))continue;const e=this.mk(u.t,1,x,y,u,.82*m*TIDE.conq);e.sec=i;e.pay=Math.round(T[u.t].c*.3);break}}})}
-  canPlace(t,x,y,s=0){if(s===0&&!this.zone(x,y))return'Outside your zone';if(t!=='air'&&!this.ok(x,y))return this.cell(x,y)===3?'Too deep':'Too rocky';if(this.units.some(o=>o.s===s&&o.hp>0&&hyp(o.x-x,o.y-y)<(T[t].r+o.r)*.82))return'Too close to another unit';return''}
+  canPlace(t,x,y,s=0){if(s===0&&!this.zone(x,y))return'Outside your zone';if(T[t].k!=='air'&&!this.ok(x,y,T[t].k))return this.cell(x,y)===3?'Too deep':'Too rocky';if(this.units.some(o=>o.s===s&&o.hp>0&&hyp(o.x-x,o.y-y)<(T[t].r+o.r)*.82))return'Too close to another unit';return''}
   roster(s=0){const o={};for(const u of this.ros[s]){const z=o[u.t]||(o[u.t]={n:0,best:0});if(!u.s){z.n++;z.best=Math.max(z.best,D.rank(u.x))}}return o}
-  deploy(t,x,y,s=0){const c=T[t].c;let u=this.ros[s].filter(u=>u.t===t&&!u.s).sort((a,b)=>b.x*b.h-a.x*a.h)[0];const res=!u&&this.resv[s]>0;const cost=res?Math.round(c*1.3):c;if(!u&&!res)return'None left';if(this.supply[s]<cost)return'Not enough supply';const e=this.canPlace(t,x,y,s);if(e)return e;
+  deploy(t,x,y,s=0){const c=T[t].c;let u=this.ros[s].filter(u=>u.t===t&&!u.s).sort((a,b)=>b.x*b.h-a.x*a.h)[0];const res=!u&&!D.special.includes(t)&&t!=='marine'&&this.resv[s]>0;const cost=res?Math.round(c*1.3):c;if(!u&&!res)return'None left';if(this.supply[s]<cost)return'Not enough supply';const e=this.canPlace(t,x,y,s);if(e)return e;
     if(res){this.resv[s]--;u={i:'r'+this.id,t,x:this.gift&&s===0?this.gift.vx:0,h:1,s:0,res:1};this.ros[s].push(u)}u.s=1;this.supply[s]-=cost;this.spent[s]+=cost;const z=this.mk(t,s,x,y,u,s===1&&(this.ty==='field'||this.ty==='skir')?C(Math.pow(this.hard,1.25),.6,1.9):1);z.f=1;z.ro=u;z.pay=Math.round(c*.32);if(this.stance[s]==='adv')z.mode='adv';this.emit('drop',{x,y,s,t});return z}
-  cost(t,s=0){const h=this.ros[s].some(u=>u.t===t&&!u.s);return h?T[t].c:this.resv[s]>0?Math.round(T[t].c*1.3):0}
-  upg(u){return D.UPG[u.t]?D.UPG[u.t].map((p,i)=>u.up[i]<2?{i,n:p[u.up[i]][0],s:p[u.up[i]][1],c:p[u.up[i]][2],lock:u.up[1-i]===2&&u.up[i]===1}:null):[]}
-  buyUp(u,i){const o=this.upg(u)[i];if(!o||o.lock||this.supply[u.s]<o.c)return false;this.supply[u.s]-=o.c;this.spent[u.s]+=o.c;u.up[i]++;const k=u.hp/u.mx;D.UPG[u.t][i][u.up[i]-1][3](u);u.hp=Math.max(u.hp,u.mx*k);this.emit('up',{x:u.x,y:u.y});return true}
-  move(u,x,y){x=C(x,14,W-14);y=C(y,14,H-12);if(u.k!=='air'&&!this.ok(x,y)){let b=null,m=1e9;for(let i=0;i<GX*GY;i++){const v=this.g[i];if(v===3||v===7)continue;const cx=(i%GX)*G+10,cy=Math.floor(i/GX)*G+10,d=hyp(cx-x,cy-y);if(d<m){m=d;b=[cx,cy]}}[x,y]=b}u.px=x;u.py=y;u.way=u.k==='air'?[[x,y]]:this.find(u.x,u.y,x,y,u.k);u.mode='move';u.hold=0}
+  cost(t,s=0){const h=this.ros[s].some(u=>u.t===t&&!u.s);return h?T[t].c:!D.special.includes(t)&&t!=='marine'&&this.resv[s]>0?Math.round(T[t].c*1.3):0}
+  upg(u){return D.UPG[u.t]?D.UPG[u.t].map((p,i)=>u.up[i]<p.length?{i,tier:u.up[i]+1,n:p[u.up[i]][0],s:p[u.up[i]][1],c:p[u.up[i]][2],lock:u.up[1-i]>=2&&u.up[i]>=1}:null):[]}
+  buyUp(u,i){if(!u||u.hp<=0||this.phase==='end'||!this.units.includes(u))return false;const o=this.upg(u)[i];if(!o||o.lock||this.supply[u.s]<o.c)return false;this.supply[u.s]-=o.c;this.spent[u.s]+=o.c;u.up[i]++;const k=u.hp/u.mx;D.UPG[u.t][i][u.up[i]-1][3](u);u.hp=Math.max(u.hp,u.mx*k);this.emit('up',{x:u.x,y:u.y});return true}
+  move(u,x,y){x=C(x,14,W-14);y=C(y,14,H-12);if(u.k!=='air'&&!this.ok(x,y,u.k)){let b=null,m=1e9;for(let i=0;i<GX*GY;i++){const v=this.g[i];if(v===3||v===7)continue;const cx=(i%GX)*G+10,cy=Math.floor(i/GX)*G+10,d=hyp(cx-x,cy-y);if(d<m){m=d;b=[cx,cy]}}[x,y]=b}u.px=x;u.py=y;u.way=u.k==='air'?[[x,y]]:this.find(u.x,u.y,x,y,u.k);u.mode='move';u.hold=0}
   order(s,m){this.stance[s]=m;for(const u of this.units)if(u.s===s&&u.hp>0&&u.mode!=='truck'&&u.mode!=='gone'){if(m==='def'){u.mode='hold';u.px=u.x;u.py=u.y;u.way=null}else if(m==='adv'){u.mode='adv';u.way=null}else{u.mode='ret';u.way=null}}}
   targets(k,x,y,s=0){
     const a=D.ARSENAL[k];if(!a?.miss)return [];
@@ -168,7 +205,7 @@ class Battle{
     return true;
   }
   /* ---- pathing on the grid ---- */
-  wt(v,k){return v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2][v]:[1,1.15,1.2,0,1.05,.85,1.5][v]}
+  wt(v,k){return k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2][v]:[1,1.15,1.2,0,1.05,.85,1.5][v]}
   field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>24)this.flow={};return this.flow[key]=d}
   find(ax,ay,bx,by,k){const f=this.field(bx,by,k),P=[];let x=Math.floor(ax/G),y=Math.floor(ay/G);for(let i=0;i<90;i++){let b=f[y*GX+x],nx=x,ny=y;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const vx=x+a,vy=y+c;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=f[vy*GX+vx];if(v<b){b=v;nx=vx;ny=vy}}if(nx===x&&ny===y)break;x=nx;y=ny;P.push([x*G+10,y*G+10])}if(P.length)P[P.length-1]=[bx,by];else P.push([bx,by]);return P.filter((p,i)=>i%2||i===P.length-1)}
   start(){if(this.phase!=='deploy')return;this.phase='fight';this.emit('start');if(this.c.me!==0||this.c.auto0)this.order(0,this.stance[0])}
@@ -186,17 +223,17 @@ M.step=function(dt){
   if(this.phase!=='fight')return;this.t+=dt;this.tk++;if(this.tk%15===0)D.fieldTick(this);const U=this.units;if(this.tk%60===0&&this.t>8&&this.oops)this.oops();
   for(const k in this.cd)if(this.cd[k]>0)this.cd[k]=Math.max(0,this.cd[k]-dt);for(const k in this.cd1)this.cd1[k]-=dt;for(const w of this.warn){w.t-=dt;if(w.t<=0)this.ability(this.c.sides[1].bomber?'bomber':'strike',w.x,w.y,1)}this.warn=this.warn.filter(w=>w.t>0);
   for(let s=0;s<2;s++){this.supply[s]+=this.inc[s]*dt;if(this.buff[s]>0)this.buff[s]-=dt}
-  const rf=this.c.rein;if(rf)for(let s=0;s<2;s++){const q=rf[s];if(q&&!q.in&&this.t>=q.t){q.in=1;this.supply[s]+=s?130:110;if(s===0)for(const u of q.units)this.ros[0].push({i:u.i,t:u.t,x:u.x,h:u.h,s:0,res:0,re:1});else if(this.wv){for(const k of['inf','arm','inf','rec'])this.q.push([{i:-1,t:k,x:4,h:1},.4])}else this.resv[1]+=2;this.emit('relief',{s,nm:q.nm,n:q.units.length})}}
+  const rf=this.c.rein;if(rf)for(let s=0;s<2;s++){const q=rf[s];if(q&&!q.in&&this.t>=q.t){q.in=1;this.supply[s]+=s?130:110;if(s===0)for(const u of q.units)this.ros[0].push({i:u.i,t:u.t,x:u.x,h:u.h,command:u.command,s:0,res:0,re:1});else if(this.wv){for(const k of['inf','arm','inf','rec'])this.q.push([{i:-1,t:k,x:4,h:1},.4])}else this.resv[1]+=2;this.emit('relief',{s,nm:q.nm,n:q.units.length})}}
   this.zones=this.zones.filter(z=>(z.t-=dt)>0);
   for(const f of this.fires){f.t-=dt;f.q=(f.q||0)-dt;if(f.q<=0){f.q=.5;for(const u of U)if(u.s!==f.s&&u.hp>0&&u.ar<3&&hyp(u.x-f.x,u.y-f.y)<f.r)this.hurt(u,7*(u.ar===2?.4:1),f.s,null)}}this.fires=this.fires.filter(f=>f.t>0);
   if(this.wv){if(this.q.length){this.qt-=dt;if(this.qt<=0){this.spawnOne(this.q.shift());this.qt=C(.5-this.wi*.03,.22,.6)}}else if(this.wi<this.wv.length-1||this.ty==='fort'){this.next-=dt;const clear=!U.some(u=>u.s===1&&u.hp>0);if(clear&&this.next>3&&this.ty!=='fort')this.next=3;if(this.next<=0){if(this.wi>=this.wv.length-1){if(this.ty==='fort'){const w=this.wv[this.wv.length-1].filter(z=>z[0].t!=='jug').map(z=>[Object.assign({},z[0],{i:-1}),z[1]]);this.wv.push(w);this.spawnWave()}}else this.spawnWave()}}}
   if(this.wv&&this.ty!=='fort')this.rush=this.wi>=this.wv.length-1&&!this.q.length&&U.filter(u=>u.s===1&&u.hp>0).length<7;
   /* auras */
   if(this.tk%6===0){for(const u of U){u.fb=0;u.wd=0;u.mk=0}
-    for(const a of U){if(a.hp<=0||a.offline>this.t)continue;if(a.feed)for(const u of U)if(u.s===a.s&&u!==a&&u.hp>0&&(!a.soft||u.ar===0)&&hyp(u.x-a.x,u.y-a.y)<a.feed){u.fb=Math.max(u.fb,a.t==='sup'?(a.up[0]?.42:.25):.2);if(a.t==='sup'&&u.ar&&u.ar<3&&u.hp<u.mx)u.hp=Math.min(u.mx,u.hp+1.3*(a.up[1]?2:1))}
+    for(const a of U){if(a.hp<=0||a.offline>this.t)continue;if(a.feed)for(const u of U)if(u.s===a.s&&u!==a&&u.hp>0&&(!a.soft||u.ar===0)&&hyp(u.x-a.x,u.y-a.y)<a.feed){u.fb=Math.max(u.fb,a.boost||(a.t==='sup'?(a.up[0]?.42:.25):.2));if(a.t==='sup'&&u.ar&&u.ar<3&&u.hp<u.mx)u.hp=Math.min(u.mx,u.hp+1.3*(a.repair||1)*(a.up[1]?2:1))}
       if(a.ward)for(const u of U)if(u.s===a.s&&u!==a&&hyp(u.x-a.x,u.y-a.y)<a.ward)u.wd=Math.max(u.wd,a.wv||.2);
-      if(a.heal)for(const u of U)if(u.s===a.s&&u.ar===0&&u.hp>0&&u.hp<u.mx&&hyp(u.x-a.x,u.y-a.y)<a.heal){u.hp=Math.min(u.mx,u.hp+1.7*(a.up[0]?1.6:1));if(this.tk%30===0)this.emit('heal',{x:u.x,y:u.y})}
-      if(a.spot)for(const u of U)if(u.s!==a.s&&u.hp>0&&hyp(u.x-a.x,u.y-a.y)<a.spot)u.mk=Math.max(u.mk,a.up[0]>1?.35:.12)}}
+      if(a.heal)for(const u of U)if(u.s===a.s&&u.ar===0&&u.hp>0&&u.hp<u.mx&&hyp(u.x-a.x,u.y-a.y)<a.heal){u.hp=Math.min(u.mx,u.hp+1.7*(a.care||1)*(a.up[0]?1.6:1));if(this.tk%30===0)this.emit('heal',{x:u.x,y:u.y})}
+      if(a.spot&&!D.jammedDrone(this,a))for(const u of U)if(u.s!==a.s&&u.hp>0&&hyp(u.x-a.x,u.y-a.y)<a.spot)u.mk=Math.max(u.mk,a.mark||.12)}}
   for(const u of U)if(u.hp>0)this.unit_(u,dt);
   /* keep bodies apart */
   for(let i=0;i<U.length;i++){const a=U[i];if(a.hp<=0||a.t==='trk')continue;for(let j=i+1;j<U.length;j++){const b=U[j];if(b.hp<=0||(a.k==='air')!==(b.k==='air'))continue;const dx=b.x-a.x,dy=b.y-a.y,m=(a.r+b.r)*.78;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=hyp(dx,dy)||.1;if(d>=m)continue;const p=(m-d)*.5*(a.s===b.s?.35:.16),ax=dx/d*p,ay=dy/d*p;const ma=a.mode==='hold'?.15:1,mb=b.mode==='hold'?.15:1;if(a.k==='air'||this.ok(a.x-ax*ma,a.y-ay*ma)){a.x-=ax*ma;a.y-=ay*ma}if(b.k==='air'||this.ok(b.x+ax*mb,b.y+ay*mb)){b.x+=ax*mb;b.y+=ay*mb}}}
@@ -205,7 +242,7 @@ M.step=function(dt){
   if(this.c.me!==0||this.c.auto0)this.brain(0,dt);this.brain(1,dt);this.rules(dt);
 };
 M.spd=function(u){const K=this.sky;if(u.k==='air')return u.sp*(K==='rain'?.8:K==='dust'?.62:1);const v=this.cell(u.x,u.y),w=this.wt(v,u.k);return u.sp*(K==='rain'&&u.k!=='foot'?.86:K==='snow'&&u.k==='foot'?.84:1)*(w>50?.5:1/w)*(u.slw>this.t?.5:1)*(this.buff[u.s]>0?1.15:1)};
-M.go=function(u,x,y,dt){const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const v=this.spd(u)*dt;u.a=turn(u.a,Math.atan2(dy,dx),dt*(u.k==='foot'?9:4.5));const k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;if(u.k==='air'||this.ok(nx,ny)||!this.ok(u.x,u.y)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y))u.x=nx;else if(this.ok(u.x,ny))u.y=ny;u.wk+=v;u.mv=this.t;return d<=v+1};
+M.go=function(u,x,y,dt){const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const v=this.spd(u)*dt;u.a=turn(u.a,Math.atan2(dy,dx),dt*(u.k==='foot'?9:4.5));const k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;if(u.k==='air'||this.ok(nx,ny,u.k)||!this.ok(u.x,u.y,u.k)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y,u.k))u.x=nx;else if(this.ok(u.x,ny,u.k))u.y=ny;u.wk+=v;u.mv=this.t;return d<=v+1};
 const turn=(a,b,m)=>{let d=(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;return a+C(d,-m,m)};D.turn=turn;
 M.unit_=function(u,dt){
   if(u.offline>this.t)return;
@@ -237,16 +274,16 @@ M.post=function(u){const P=this.posts;if(u.po===undefined||this.tk%90===u.id%90)
 M.truck=function(u,dt){const L=this.lanes[0];const bl=this.units.find(v=>v.t==='trk'&&v!==u&&v.hp>0&&v.ls>u.ls&&v.ls-u.ls<36);const near=this.units.some(v=>v.s===1&&v.hp>0&&v.k!=='air'&&hyp(v.x-u.x,v.y-u.y)<34);if(!bl)u.ls+=u.sp*dt*(near?.45:1);const p=D.along(L,L.L-u.ls);if(u.ls>0){u.a=turn(u.a,p[2]+Math.PI,dt*6);u.x=p[0];u.y=p[1]}else{u.x=p[0];u.y=H+20}if(u.ls>=L.L-34){this.arr++;this.emit('safe',{x:u.x,y:24});u.hp=0;u.dead=1;u.gone=1;this.supply[0]+=25}};
 M.breach=function(u){const k=this.core,d=u.t==='jug'?34:C(T[u.t].c*u.f*.16+1.5,2,14);k.hp=Math.max(0,k.hp-d);this.emit('breach',{x:u.x,y:u.y,d:Math.round(d)});u.br=1;u.hp=0;u.dead=1;u.gone=1};
 /* ---- shooting ---- */
-M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)*(u.t==='rec'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
+M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)*(u.t==='rec'||u.t==='seal'||u.t==='scout'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   if(u.arc){let s=-1;const L=[];for(const v of this.units)if(v.s!==u.s&&v.hp>0&&v.ar<3&&v.x>0&&v.y>0&&v.y<H){const d=hyp(v.x-u.x,v.y-u.y);if(d<rg&&d>(u.mn||0))L.push(v)}for(let i=0;i<Math.min(9,L.length);i++){const v=L[Math.floor(i*L.length/Math.min(9,L.length))];let n=0;for(const w of L)if(hyp(w.x-v.x,w.y-v.y)<u.spl*1.1)n+=u.vs[w.ar]*(w.t==='jug'?3:1);if(n>s){s=n;b=v}}return b}
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0)continue;const e=u.vs[v.ar];if(!e)continue;if(v.y<-4||v.y>H+4)continue;const d=hyp(v.x-u.x,v.y-u.y);if(d>rg)continue;const z=d-e*46-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0);if(z<m){m=z;b=v}}return b};
 M.fire=function(u,g,d){const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb||0)+(this.buff[u.s]>0?.3:0)))*r.r(.9,1.1);u.fl=this.t;let miss=.1;for(const z of this.zones)if(z.k==='smoke'&&(hyp(z.x-g.x,z.y-g.y)<z.r&&z.s!==u.s))miss=.58;
   const far=u.sh?d/u.sh*(u.arc?2.1:1):0;u.dd+=0;
-  if(u.sh){const sp=u.arc?16:5;this.proj.push({x:u.x,y:u.y,tx:g.x+(g.mv===this.t&&u.arc?Math.cos(g.a)*g.sp*far*.6:0)+r.r(-sp,sp),ty:g.y+(g.mv===this.t&&u.arc?Math.sin(g.a)*g.sp*far*.6:0)+r.r(-sp,sp),t:far,T:far,dm:u.dm,spl:u.spl||10,s:u.s,vs:u.vs,arc:u.arc,u,g:u.arc?null:g,burn:u.burn});this.emit(u.arc?'boomout':'cannon',{x:u.x,y:u.y,a:u.ta,r:u.r})}
-  else{const hit=!r.chance(miss);this.emit('shot',{x:u.x,y:u.y,tx:g.x+(hit?0:r.r(-16,16)),ty:g.y+(hit?0:r.r(-16,16)),t:u.t,s:u.s,a:u.ta,r:u.r});if(hit){const q=u.dm*u.vs[g.ar];this.hurt(g,q,u.s,u);if(u.slow)g.slw=this.t+1;if(u.spl)for(const v of this.units)if(v!==g&&v.s!==u.s&&v.hp>0&&v.ar<3&&hyp(v.x-g.x,v.y-g.y)<u.spl)this.hurt(v,q*.6,u.s,u)}}};
+  if(u.sh){const sp=u.arc?(u.scatter||16):5;this.proj.push({x:u.x,y:u.y,tx:g.x+(g.mv===this.t&&u.arc?Math.cos(g.a)*g.sp*far*.6:0)+r.r(-sp,sp),ty:g.y+(g.mv===this.t&&u.arc?Math.sin(g.a)*g.sp*far*.6:0)+r.r(-sp,sp),t:far,T:far,dm:u.dm,spl:u.spl||10,s:u.s,vs:u.vs,arc:u.arc,u,g:u.arc?null:g,burn:u.burn,shock:u.shock});this.emit(u.arc?'boomout':'cannon',{x:u.x,y:u.y,a:u.ta,r:u.r})}
+  else{const hit=!r.chance(miss);this.emit('shot',{x:u.x,y:u.y,tx:g.x+(hit?0:r.r(-16,16)),ty:g.y+(hit?0:r.r(-16,16)),t:u.t,s:u.s,a:u.ta,r:u.r});if(hit){const q=u.dm*u.vs[g.ar]*(d<=u.close?1.3:1);this.hurt(g,q,u.s,u);if(u.slow)g.slw=Math.max(g.slw||0,this.t+1);if(u.spl)for(const v of this.units)if(v!==g&&v.s!==u.s&&v.hp>0&&v.ar<3&&hyp(v.x-g.x,v.y-g.y)<u.spl)this.hurt(v,q*.6,u.s,u)}}};
 M.land=function(p){if(D.screen(this,p))return;this.emit('boom',{x:p.tx,y:p.ty,r:p.spl,big:p.bomb||p.arc});if(p.burn){this.fires.push({x:p.tx,y:p.ty,r:p.spl*.8,t:4.5,s:p.s})}
   if(p.g&&p.g.hp>0&&hyp(p.g.x-p.tx,p.g.y-p.ty)<26)this.hurt(p.g,p.dm*p.vs[p.g.ar],p.s,p.u);
-  for(const v of this.units){if(v===p.g||v.s===p.s||v.hp<=0||(p.weapon&&!p.vs[v.ar]))continue;const d=hyp(v.x-p.tx,v.y-p.ty);if(d<p.spl+v.r*.4)this.hurt(v,p.dm*p.vs[v.ar]*(p.g?.55:C(1.15-d/p.spl*.6,.4,1)),p.s,p.u)}};
+  for(const v of this.units){if(v===p.g||v.s===p.s||v.hp<=0||(p.weapon&&!p.vs[v.ar]))continue;const d=hyp(v.x-p.tx,v.y-p.ty);if(p.shock&&v.ar<3&&d<p.spl+v.r*.4)v.slw=Math.max(v.slw||0,this.t+p.shock);if(d<p.spl+v.r*.4)this.hurt(v,p.dm*p.vs[v.ar]*(p.g?.55:C(1.15-d/p.spl*.6,.4,1)),p.s,p.u)}};
 M.hurt=function(v,d,s,u){if(v.hp<=0)return;const z=v.k==='air'?0:this.cell(v.x,v.y);let k=1;if(v.k!=='air'){if(z===1)k*=v.ar===0?.7:.92;else if(z===4)k*=v.ar===0?.62:.85;else if(z===2)k*=.86;if(v.mode==='hold'&&v.hold>4)k*=v.dig||.88;if(this.core&&this.core.fort&&v.s===0&&hyp(v.x-260,v.y-600)<92)k*=.78}k*=1-(v.wd||0);k*=1+(v.mk||0);for(const q of this.zones)if(q.k==='smoke'&&q.s===v.s&&hyp(q.x-v.x,q.y-v.y)<q.r)k*=.6;
   this.stats[v.s].saved+=Math.max(0,d*(1-k/(1+(v.mk||0))));
   this.stats[s].recon+=d*k*(v.mk||0)/(1+(v.mk||0));
@@ -255,7 +292,7 @@ M.die=function(v,s,u){v.dead=1;if(v.pay&&s===0&&this.gift)v.pay=Math.round(v.pay
   if(this.mor){const c=T[v.t].c*(v.f||1);this.mor[v.s]=Math.max(0,this.mor[v.s]-c/Math.max(900,D.sum(this.ros[v.s].map(q=>T[q.t].c)))*56)}if(this.tix)this.tix[v.s]=Math.max(0,this.tix[v.s]-4.5)};
 /* ---- winning and losing ---- */
 M.rules=function(dt){const U=this.units,al=s=>U.some(u=>u.s===s&&u.hp>0&&u.t!=='trk');
-  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b++;else a++}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.075,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
+  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b+=u.capture||1;else a+=u.capture||1}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.075,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
   let w=null,why='';
   if(this.ty==='city'){if(this.core.hp<=0){w=1;why='The city fell'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='Every wave was stopped'}}
   if(this.ty==='fort'){this.left-=dt;if(this.core.hp<=0){w=1;why='The fort was overrun'}else if(this.left<=0){w=0;why='Relief has arrived'}}
@@ -277,17 +314,17 @@ const die0=M.die;M.die=function(v,s,u){if(v.s===1&&v.sw&&v.u!==-1){this.dk=this.
 /* ================= the AI commander ================= */
 M.autoDeploy=function(s){const keep=this.ty==='conq'?60:40;for(let k=0;k<14;k++)if(!this.aiPlace(s,keep))break};
 M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have={};for(const u of this.units)if(u.s===s&&u.hp>0)have[u.t]=(have[u.t]||0)+1;let pool=[...new Set(av.map(u=>u.t))];if(!pool.length&&this.resv[s]>0)pool=['inf','def','rec','arm'];if(!pool.length)return false;
-  const def=this.stance[s]==='def',w={inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
+  const def=this.stance[s]==='def',w={inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
-    if(s===1&&!this.ok(x,y))continue;const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
+    if(s===1&&T[t].k!=='air'&&!this.ok(x,y,T[t].k))continue;const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
 M.foeStrike=function(){if(this.cd1.strike>0||!this.ros[1].some(u=>u.t==='air'||u.t==='art'))return;const E=this.units.filter(u=>u.s===0&&u.hp>0&&u.ar<3);let b=null,m=1;for(const e of E){const n=E.filter(z=>hyp(z.x-e.x,z.y-e.y)<52).length;if(n>m){m=n;b=e}}if(b){this.cd1.strike=46;this.warn.push({x:b.x,y:b.y,t:2,T:2})}};
 M.brain=function(s,dt){const a=this.ai[s];a.t-=dt;if(a.t>0)return;a.t=1.1+this.r.f()*.9;a.n++;const r=this.r;
   if(s===1&&this.wv)return;
   if(s===1&&this.ty==='conq'){this.foeStrike();if(a.n%9===0||this.supply[1]>190){const p=this.posts[Math.min(this.sec,2)],k=r.i(2,3);for(let i=0;i<k;i++){const t=r.weighted(['inf','arm','rec'],t=>({inf:3,arm:this.t>60?1.2:.2,rec:1})[t]),c=T[t].c*.6;if(this.supply[1]<c)break;this.supply[1]-=c;const e=this.mk(t,1,C(260+r.r(-190,190),30,W-30),-12,{i:-1,x:0,h:1},.52*this.hard);e.sw=1;e.mode='adv';e.pay=Math.round(T[t].c*.2)}}return}
   if(this.aiPlace(s,0)&&this.supply[s]>160)this.aiPlace(s,0);
-  if(this.supply[s]>130&&r.chance(.6)){const L=this.units.filter(u=>u.s===s&&u.hp>u.mx*.4&&D.UPG[u.t]&&u.ro);if(L.length){const u=r.weighted(L,u=>1+u.dd/300);this.buyUp(u,r.i(0,1))}}
+  if(this.supply[s]>130&&r.chance(.6)){const L=this.units.filter(u=>u.s===s&&u.hp>u.mx*.4&&D.UPG[u.t]&&u.ro);if(L.length){const u=r.weighted(L,u=>1+u.dd/300);const i=r.i(0,1);if(!this.buyUp(u,i))this.buyUp(u,1-i)}}
   if(s===1&&this.ty==='field')this.foeStrike();
   if(s===1&&this.ty==='field'&&this.cd1.rally<=0&&this.units.some(u=>u.s===1&&u.hp>0&&u.hp<u.mx*.5)){this.cd1.rally=55;this.ability('rally',0,0,1)}
   if(s===0){const E=this.units.filter(u=>u.s===1&&u.hp>0&&u.y>20&&u.ar<3);if(this.cd.strike<=0&&E.length>4){let b=null,m=0;for(const e of E){let n=0;for(const z of E)if(hyp(z.x-e.x,z.y-e.y)<55)n+=z.t==='jug'?5:1;if(n>m){m=n;b=e}}if(m>=3)this.ability('strike',b.x,b.y,0)}const A=this.units.filter(u=>u.s===0&&u.hp>0&&u.t!=='trk');if(this.cd.rally<=0&&A.some(u=>u.hp<u.mx*.5)&&E.length>3)this.ability('rally',0,0,0);if(this.cd.smoke<=0&&E.length>5){const u=A.filter(u=>this.t-u.hit<1).sort((a,b)=>a.hp/a.mx-b.hp/b.mx)[0];if(u)this.ability('smoke',u.x,u.y,0)}}
@@ -296,8 +333,8 @@ D.Battle=Battle;
 /* a rested army one road away will march to the guns */
 D.nearBy=function(sim,f,side){const S=sim.S,n=side==='A'?f.an:f.bn,nb=sim.G.adj[f.r].filter(e=>!e.sea).map(e=>e.r);return S.armies.filter(a=>a.n===n&&!a.f&&!a.mv&&a.cd<=4&&a.u.filter(u=>u.h>.4).length>=2&&nb.includes(a.r)&&!f[side].includes(a.id)).sort((a,b)=>b.u.length-a.u.length)[0]||null};
 /* build a battle from a strategic fight */
-D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{bomber:!!n.bomber,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:n.mil.ready*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
+D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:n.mil.ready*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h,command:sim.commandFactor(ar.find(a=>a.u.includes(q)),q.t)})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
-  const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h}))}:null);
+  const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
   return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river&&f.id%2===0,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});

@@ -59,9 +59,14 @@ node test/immersion.js
 
 The engine modules are systems.js, programs.js, forum.js and era.js. Visuals and screens are in orbit.js, motion.js, programview.js, forumview.js and eraview.js. The render test exercises the bundled code with lightweight DOM stubs. Check touch input, scrolling, audio and frame pacing on a real phone before release.
 
-## DOMINION 2030 · Eight nations
+## DOMINION 2030 · Meridian Ocean
 
-- New modern campaigns, sandbox and God mode start with eight nations. In a six-nation save, choose **Menu → Expand world to 8 nations** to add two nations on new land. The confirmation explains how to export a copy first. Earlier regions, active wars, armies and promises keep their IDs and progress. Age of Crowns still uses its original six houses.
+- Modern campaigns start with 14 nations. The Meridian Ocean map adds two shores, island territory and shipping lanes. In an older campaign, **Menu → Expand world** adds two nations at a time up to 14, preserving old territories and treaties. Age of Crowns retains six houses.
+- **Military → Armory** funds campaign refits. Research Arms 1 and 2 for Mk II and III. Battle supply buys separate upgrades. Reach tier III on one path and tier I on the other.
+- **Military → Branches** opens Special Operations, Marines, Navy and Coast Guard. Meet the listed research requirement or reach $500B GDP. Pay the establishment cost and recruit under Forces. Sea branches require coastal territory. Quick battle lets you try every unit.
+- **Military → Officers** shows specialties, rank, service records and post-retirement appointments. **Intel → Field intelligence** shows the risk of false strength estimates. A $250M cross-check lasts until the next quarter.
+- **Government** includes succession, seven-justice constitutional review and one speech per forum every six months. Use Summits to select the speaker, target and proposal. The topic and speaker determine the effects. The optional opening line appears in the transcript.
+- Run `node test/meridian.js` for the new systems.
 - **Government** tracks five distinct promises each new term. Ten new types cover housing, health care, public safety, pollution, food, stability, approval, construction, procurement and cash reserves. Each new promise carries a smaller share of the term's political rewards and penalties. Current three-promise terms finish under their original rules.
 - **Arsenal** opens during a battle you command. It pauses combat while you choose between Airstrike, Rocket barrage, Lance missile, EMP pulse and Skyguard. Tap to fire or drag to aim. Strikes share a cooldown. Smoke and Rally have separate timers. Invalid targets do not consume the strike. Automated commanders retain their previous strike selection.
 - Rebuild with `python3 build.py`. Run `node test/expansion.js` to check countries, save expansion, term goals, targeting and recharge. An optional path argument accepts a local unpacked six-nation save for compatibility testing.

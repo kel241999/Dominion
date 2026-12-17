@@ -57,7 +57,7 @@ U.PN.mil_command=()=>{
  ${!head()?'<p class="say">Only the head of government can issue orders.</p>':''}
  ${card('bomber','Stealth bomber',12,'One flying wing per nation. Open Arsenal in battle for a wide bombing run. Adds 9% strength to simulated battles.')}
  ${card('corvette','Patrol corvette',2,'Adds 12% naval strength. Contest one enemy convoy every 90 days during war.',s.coastal(n.i)?'':'Coast required')}
- ${fleet&&head()?foes.filter(b=>s.coastal(b.i)).map(b=>button('patrol:'+b.i,wait?'Patrol ready in '+wait+' days':'Intercept · '+E(b.name)+' · '+(b.corvette?50:70)+'%',!!wait)).join(''):''}
+ ${fleet&&head()?foes.filter(b=>s.coastal(b.i)).map(b=>button('patrol:'+b.i,wait?'Patrol ready in '+wait+' days':'Intercept · '+E(b.name)+' · '+Math.round(100*D.interceptChance(n,b))+'%',!!wait)).join(''):''}
  ${program}
  <p class="say">${policy}</p>
  ${strategicPanel(s,n,foes)}
@@ -148,5 +148,73 @@ A.release=([i,r,armed])=>{
  const report=Number(s.armed(b))===+armed&&s.nuclearExchange(s.me,b,+r);
  done(report?'Strike recorded':'Conditions changed. Review the warning.');
  if(report)showReport(report,true)
+};
+})(globalThis.D);
+/* Constitutional institutions and international addresses */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,E=U.esc;
+const btn=(act,label,disabled=false)=>`<button class="btn pri" data-a="${act}" ${disabled?'disabled':''}>${label}</button>`;
+const refresh=msg=>{U.events(U.sim.drain());U.hud();U.panel();U.autosave(1);U.toast(msg)};
+const bio=(n,title,p)=>`<div class="row"><div class="face">${D.face(p.nm,n.col,false)}</div><div class="g"><small>${title}</small><b>${E(p.nm)}</b><p>${D.TRAIT[p.k].n} · ${D.voices[p.k][2]} +12 pts</p></div></div>`;
+const overview=U.PN.gov_over;
+U.PN.gov_over=()=>{
+ const s=U.sim,n=s.n(U.vn),e=s.executive(n),v=e?.main;
+ return `<section class="ops"><div class="console">${bio(n,D.GOV[n.gov].head,n.leader)}
+ ${v?bio(n,v.title+' · '+v.age,v)+`<p>“${D.voices[v.k][0]}”</p><small>Annual effect · ${D.officeEffect(v.k)}</small>
+ ${n.gov==='mon'?`<p>Heir · ${E(e.next.nm)} · ${D.TRAIT[e.next.k].n}. The crown passes at 80.</p>`:
+ `<p>First in succession. A vice president takes office if the president dies in defense of the capital.</p>
+ ${U.mine()&&s.S.me.office==='head'&&!e.changed?btn('changeVP','Choose '+E(e.next.nm)+' · '+D.TRAIT[e.next.k].n+' · 10 influence',s.S.me.pc<10):''}`}`:''}
+ <div class="paths">${btn('tab:gov:summits','Summits')+btn('tab:gov:bench','Supreme Court')}</div></div></section>`+overview()
+};
+A.changeVP=()=>{if(U.mine()&&U.sim.replaceVP(U.sim.me))refresh('Vice president appointed')};
+A.challengeLaw=k=>{const s=U.sim;if(!U.mine())return;const v=s.petition(s.me,k);if(v)refresh(v.block?'Law overturned':'Law upheld')};
+U.PN.gov_bench=()=>{
+ const s=U.sim,n=s.n(U.vn);
+ const docket=(n.docket||[]).map(v=>`<details class="console"><summary><b>${D.LAWS[v.k].n} · ${v.block?'Struck down':'Upheld'}</b><br>${v.against}–${7-v.against} to overturn · ${s.date(v.day)}</summary><p>${E(v.leader)} · ${D.LAWS[v.k].lv[v.t]}</p><p>${v.why}</p>${v.votes.map(j=>`<div class="justice">${E(j.nm)}<span>${j.no?'Overturn':'Uphold'}</span></div>`).join('')}</details>`).join('');
+ return `<section class="ops"><div class="signal">SUPREME COURT · SEVEN JUSTICES</div>
+ <p>Four votes can block a ruler, even after a veto override. The bench reviews civil liberties, surveillance, conscription, immigration and emergency powers. Wartime exceptions face review when peace returns.</p>
+ <div class="console">${D.bench(s,n).map(j=>`<div class="justice"><b>${E(j.nm)}</b><span>${['Rights','Centrist','Executive'][j.lean]} · ${Math.ceil(j.months/12)}y</span></div>`).join('')}</div>
+ <h3>Constitutional challenges</h3>
+ ${D.reviewKeys.map(k=>{
+ const t=n.laws[k].l,issue=D.challenge(s,n,{k,t});if(!issue)return '';
+ const wait=n.docket?.some(v=>v.k===k&&v.t===t&&s.S.day-v.day<360);
+ return `<div class="console"><b>${D.LAWS[k].n} · ${D.LAWS[k].lv[t]}</b><p>${issue[1]} If overturned, the standard becomes ${D.LAWS[k].lv[issue[2]]} and the government loses 3 cohesion.</p>${U.mine()?btn('challengeLaw:'+k,wait?'Reviewed this year':'Petition the court',wait):''}</div>`}).join('')||'<p>No current laws qualify for a challenge.</p>'}
+ <h3>Case history</h3>${docket||'<p>No decisions yet.</p>'}</section>`;
+};
+let venue='assembly',target,speaker,topic,opening='',world,cycle;
+const select=(label,key,value,items)=>`<label>${label}<select data-c="${key}">${items.map(([v,t])=>`<option value="${v}" ${value===v?'selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+U.INP.diplomat=v=>{speaker=v;U.panel()};
+U.INP.partnerNation=v=>{target=+v;topic=null;U.panel()};
+U.INP.messageType=v=>{topic=v;U.panel()};
+U.INP.salute=v=>{opening=v};
+A.venue=k=>{venue=k;topic=null;opening='';U.panel()};
+A.deliver=()=>{
+ const s=U.sim;if(!U.mine())return;
+ const ev=s.address(s.me,target,venue,speaker,topic,opening);
+ if(ev){opening='';refresh(ev.result)}
+};
+U.PN.gov_summits=()=>{
+ const s=U.sim,n=s.n(U.vn),others=s.live().filter(z=>z!==n),session=D.session(s);
+ if(world!==s||cycle!==session){world=s;cycle=session;target=null;topic=null;opening='';speaker='leader';venue='assembly'}
+ const list=s.delegates(n);
+ if(!list.some(d=>d.id===speaker))speaker='leader';
+ if(!others.some(z=>z.i===target))target=others.find(z=>s.war(n.i,z.i))?.i??others[0]?.i;
+ const who=list.find(d=>d.id===speaker),topics=s.speechOptions(n,s.n(target),venue,who),item=topics.find(t=>t.id===topic)||topics.find(t=>t.id!=='warn')||topics[0];
+ topic=item?.id;
+ const used=n.spoken?.[venue]===session;
+ const log=(s.S.addresses||[]).map(v=>`<article class="console"><small>${D.venues[v.venue]} · ${s.date(v.d)}</small><b>${E(v.who)} · ${E(s.n(v.a).name)}</b><p>“${E(v.words)}”</p><strong>${E(v.result)}</strong></article>`).join('');
+ return `<section class="ops"><div class="signal">SUMMITS · NEXT SESSION ${s.date((session+1)*180)}</div>
+ <p>One speech at each forum every six months. Your topic determines the proposal. Speaker and relations affect the response.</p>
+ <div class="paths">${Object.entries(D.venues).map(([k,title])=>`<button data-a="venue:${k}" aria-pressed="${k===venue}">${title}<small>${n.spoken?.[k]===session?'Delivered':'Floor open'}</small></button>`).join('')}</div>
+ ${U.mine()&&!used&&item?`<div class="console">
+ ${select('Speaker','diplomat',speaker,list.map(v=>[v.id,v.nm]))}
+ ${select('Address','partnerNation',target,others.map(z=>[z.i,z.name+(s.war(n.i,z.i)?' · At war':s.P(n.i,z.i).al?' · Ally':'')]))}
+ ${select('Topic','messageType',topic,topics.map(x=>[x.id,x.title]))}
+ <label>Opening line · optional<textarea maxlength="180" rows="2" data-i="salute" placeholder="Members of the assembly…">${E(opening)}</textarea></label>
+ <blockquote>“${E(item.words)}”</blockquote><p>${E(item.effect)}</p>
+ ${item.odds!==undefined?`<small>${Math.round(item.odds*100)}% chance of acceptance</small>`:''}
+ ${btn('deliver','Deliver address')}</div>`:used?'<p>Your delegation has spoken at this forum.</p>':!others.length?'<p>No other delegations remain.</p>':''}
+ <h3>From the floor</h3>${log||'<p>No speeches yet.</p>'}</section>`;
 };
 })(globalThis.D);

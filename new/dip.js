@@ -35,8 +35,33 @@ M.pickGoal=function(n,r){r=r||this.r;const cl=this.S.R.filter(x=>x.core===n.i&&x
   const k=r.weighted(o,x=>x[1])[0];n.goal={k,r:k==='reclaim'?r.pick(cl).id:-1}};
 M.goalText=function(n){const g=n.goal;return g.k==='reclaim'?`Win back ${this.S.R[g.r].nm} from ${this.n(this.S.R[g.r].owner).name}`:D.GOAL[g.k]};
 /* ---- fog of war ---- */
+/* A field desk issues the same assessment for 90 days. Its source may be
+   inexperienced, depleted or shaken. Verification is shared with diplomacy. */
+M.fieldReport=function(i,j){
+ const n=this.n(i),period=Math.floor(this.S.day/90),check=n.checked?.[j];
+ if(check?.period===period)return {...check,risk:0,error:1,verified:true};
+ const forces=this.S.armies.filter(a=>a.n===i&&a.u.length);
+ const a=forces[D.hash(this.S.seed+'desk'+i+'/'+j+'/'+period)%forces.length],g=a&&this.officer(a);
+ const readiness=a?C(n.mil.ready*a.mor*D.sum(a.u.map(u=>u.h))/a.u.length,0,1):0;
+ const risk=C(.13+.065*(4-(g?D.grade(g):0))+.33*(1-readiness)+
+   (g?C((g.l-g.w)*.04,0,.18):.14)-.003*this.sure(i,j)-.04*(n.spy||0)-(n.cia?.08:0),.01,.8);
+ const roll=D.hash([this.S.seed,'report',period,i,j].join('/'))/4294967296;
+ const error=roll<risk?(roll<risk/2?.56:1.52):1;
+ return {period,risk,error,source:g?D.grades[D.grade(g)]+' '+g.nm:'Reserve desk'};
+};
+M.checkReport=function(n,j){
+ if(!this.n(j)?.alive||j===n.i||n.ec.tre<.25)return false;
+ const f=this.fieldReport(n.i,j);if(f.verified)return false;
+ n.ec.tre-=.25;
+ (n.checked??={})[j]={period:f.period,source:f.source,corrected:f.error!==1};
+ return true;
+};
 M.sure=function(i,b){return i===b?100:Math.min(100,(this.n(i).intel[b]||0)+(D.hasSystem(this.n(i),"orbit")?12:0))};
-M.est=function(i,b,v,k){const s=this.sure(i,b);if(s>=92)return{lo:v,hi:v,mid:v,ok:1};const e=(1-s/100)*.6,q=D.hash(this.S.seed+k+b+Math.floor(this.S.day/180))/4294967296*2-1,m=v*(1+q*e*.75);return{lo:m*(1-e*.55),hi:m*(1+e*.55),mid:m,ok:0}};
+M.est=function(i,b,v,k){
+ const field=(k==='pow'||String(k).startsWith('bf'))&&i!==b?this.fieldReport(i,b):null;
+ if(field?.verified)return{lo:v,hi:v,mid:v,ok:1};
+ if(field)v*=field.error;
+ const s=this.sure(i,b);if(s>=92&&(!field||field.error===1))return{lo:v,hi:v,mid:v,ok:1};const e=(1-s/100)*.6,q=D.hash(this.S.seed+k+b+Math.floor(this.S.day/180))/4294967296*2-1,m=v*(1+q*e*.75);return{lo:m*(1-e*.55),hi:m*(1+e*.55),mid:m,ok:0}};
 M.threat=function(a,b){return this.est(a,b,this.pow(b),'pow').mid/Math.max(.5,this.pow(a))};
 /* ---- one diplomatic month ---- */
 M.dipMonth=function(){
@@ -131,6 +156,98 @@ M.neutral=function(n,on){const S=this.S;if(on){S.compacts=S.compacts?.filter(p=>
   else{n.neu=0;n.rep=C(n.rep-9,0,100);for(const j of this.neigh(n.i)){const p=this.P(n.i,j);p.t=C(p.t+8,0,100)}this.news('betray',n.i,`${n.name} Gives Up Its Neutrality`,[`The pledge was meant to last five years. Neighbors are asking what ${n.leader.nm} is planning.`],{i:2,r:n.cap})}this.emit('map')};
 M.offer=function(a,k){const S=this.S;if(S.dec.some(d=>d.k==='offer'&&d.a===a)||(S.me.off||{})[a+k]>S.day)return;(S.me.off=S.me.off||{})[a+k]=S.day+720;S.dec.push({k:'offer',a,d:k});this.emit('decision')};
 /* ---- the International Council ---- */
+/* A player gets one address at each forum per half-year. Invitations
+   follow the calendar, including games saved before summits existed. */
+D.venues={assembly:'World Assembly',economic:'G20 Economic Forum'};
+D.session=s=>Math.floor(s.S.day/180);
+M.delegates=function(n){
+ const list=[{id:'leader',nm:D.GOV[n.gov].head+' '+n.leader.nm,grade:0,k:n.leader.k}];
+ const second=this.executive(n)?.main;
+ if(second)list.push({id:'second',nm:second.title+' '+second.nm,grade:0,k:second.k});
+ for(const a of this.S.armies)if(a.n===n.i&&a.u.length&&!a.f){
+   const g=this.officer(a);
+   list.push({id:g.id,nm:D.grades[D.grade(g)]+' '+g.nm,grade:D.grade(g)});
+ }
+ return list;
+};
+M.speechOptions=function(n,b,venue,who){
+ if(!n||!b?.alive||b===n||!Object.hasOwn(D.venues,venue))return [];
+ const a=n.i,j=b.i,p=this.P(a,j),w=this.war(a,j),out=[],leader=who.id==='leader';
+ const add=(id,title,words,effect,odds)=>{
+   const voice=D.voices[who.k];
+   if(voice&&odds!==undefined&&voice[1]===id)odds=Math.min(.99,odds+.12);
+   out.push({id,title,words:(voice?voice[0]:'I speak for those serving under my command.')+' '+words,effect,odds});
+ };
+ const readiness=(leader?.03:.04+.02*who.grade);
+ if(venue==='assembly'){
+  if(p.al)add('ally','Stand by an ally','Our word to '+b.name+' holds. We stand together in this chamber and beyond it.','Ally opinion +10, tension −8');
+  if(!p.al)add('warn','Name a threat','We ask this assembly to watch the actions of '+b.name+'. Our delegation will brief our partners.','Tension +12, opinion −10. Your allies grow wary of them.');
+  if(w&&!w.cf){
+   const front=this.S.fights.find(f=>((f.an===a&&f.bn===j)||(f.bn===a&&f.an===j)));
+   if(front)add('local','Halt the battle at '+this.S.R[front.r].nm,'Let both forces withdraw from the fighting at '+this.S.R[front.r].nm+' today.','Ends this engagement if accepted. The war continues.',C(.47+this.endWish(w,j)*.3+readiness,.12,.94));
+   add('truce','Offer a ceasefire','Let the guns fall silent across every front of '+w.nm+' for six months.','All sides hold their lines if accepted.',C(.32+.5*this.endWish(w,j)+readiness,.08,.95));
+  }
+  if(w&&this.isMe(a)&&[w.A[0],w.B[0]].includes(a)&&[w.A[0],w.B[0]].includes(j))
+   add('peace','Propose peace','We call for an end to '+w.nm+'. Let every delegation recognize the original borders.','Ends the war without concessions if accepted.',C(this.peaceOdds(w,{})+readiness,.03,.98));
+  if(!w&&!p.al&&!this.isNeu(a)&&!this.isNeu(j))add('pact','Propose an alliance','We offer '+b.name+' a mutual defense agreement.','Forms a defense alliance if accepted.',C(this.want(j,a,'ally').p+readiness,.02,.97));
+ }else{
+  if(!w&&!p.tr&&!p.sa)add('trade','Open trade','We invite '+b.name+' to open our markets to one another.','Creates a trade pact if accepted.',C(this.want(j,a,'trade').p+(leader?.09:.02),.02,.98));
+  if(!w&&p.tr)add('growth','Back a trading partner','The prosperity of '+b.name+' means jobs at home. We reaffirm our trading partnership.','Partner opinion +8, tension −6');
+  if(w)add('pressure','Open peace talks','The cost of '+w.nm+' is rising. We ask the forum to bring both sides to the table.','Adds pressure for peace without stopping combat.');
+ }
+ add('cool','Ease tensions','Even when we disagree with '+b.name+', our delegations must keep talking.','Tension −7, opinion +5');
+ return out;
+};
+M.address=function(n,j,venue,speaker,topic,line=''){
+ const S=this.S,b=this.n(j),session=D.session(this);
+ if(!n.alive||n.spoken?.[venue]===session)return false;
+ const who=this.delegates(n).find(v=>v.id===speaker);
+ if(!who)return false;
+ const x=this.speechOptions(n,b,venue,who).find(v=>v.id===topic);
+ if(!x)return false;
+ const a=n.i,p=this.P(a,j),w=this.war(a,j);
+ (n.spoken??={})[venue]=session;
+ const accepted=x.odds===undefined||this.r.chance(x.odds);
+ let result=x.effect;
+ if(!accepted){
+   result=b.name+' declined the proposal.';
+   if(w)w.press=Math.min(.8,(w.press||0)+.03);
+ }else if(topic==='local'){
+   const f=S.fights.find(f=>((f.an===a&&f.bn===j)||(f.bn===a&&f.an===j)));
+   for(const id of [...f.A,...f.B]){
+     const army=this.army(id);if(!army)continue;
+     army.f=0;army.mv=null;army.cd=20;
+     if(S.R[army.r].ctrl!==army.n)this.goHome(army);
+   }
+   S.fights=S.fights.filter(z=>z!==f);S.R[f.r].sg=null;result='Both sides ended the engagement. The war continues.';
+ }else if(topic==='peace'){this.endWar(w,{});result='Peace signed. The war is over.'}
+ else if(topic==='truce'){w.cf=S.day+180;this.holdLines(w);result='Ceasefire accepted through '+this.date(w.cf)+'.'}
+ else if(topic==='pact'||topic==='trade'){this.sign(a,j,topic==='pact'?'ally':'trade');result=b.name+' signed the agreement.'}
+ else if(topic==='pressure')w.press=Math.min(1,(w.press||0)+.22);
+ else{
+   const [op,dt]=({ally:[10,-8],warn:[-10,12],growth:[8,-6],cool:[5,-7]})[topic];
+   this.op(j,a,op);p.t=C(p.t+dt,0,100);this.mem(j,a,'speech',op*.5,x.title,12);
+   if(topic==='warn')for(const i of this.allies(a))if(i!==j)this.op(i,j,-4);
+ }
+ const words=(line.trim()?line.trim().slice(0,180)+' ':'')+x.words;
+ const event={d:S.day,venue,who:who.nm,a,j,title:x.title,words,result};
+ (S.addresses??=[]).unshift(event);S.addresses.length=Math.min(S.addresses.length,32);
+ this.news('treaty',[a,j],D.venues[venue]+' · '+who.nm,[words,result],{r:b.cap,i:this.isMe(a)?2:1});
+ return event;
+};
+M.summits=function(){
+ const live=this.live();if(live.length<2)return;
+ if(this.me)this.emit('toast','Summits open · Government › Summits');
+ for(const [i,venue] of Object.keys(D.venues).entries()){
+   const pool=live.filter(n=>!this.isMe(n.i));
+   if(!pool.length)break;
+   const n=pool[(D.session(this)+i)%pool.length];
+   const b=live.find(b=>b!==n&&this.war(n.i,b.i))||live.find(b=>b!==n&&this.P(n.i,b.i).al)||live.find(b=>b!==n);
+   const delegates=this.delegates(n),who=delegates[(D.session(this)+i)%delegates.length];
+   const option=this.speechOptions(n,b,venue,who).find(v=>['ally','pressure','growth','cool'].includes(v.id));
+   this.address(n,b.i,venue,who.id,option.id);
+ }
+};
 M.council=function(){
   const S=this.S,r=this.r,L=this.live(),c=[];if(L.length<3)return;if(S.council.cur)this.councilEnd();if(S.day%240)return;
   for(const w of S.wars){const a=w.A[0];c.push([1.1+w.days/900,{k:'sanc',on:a,w:w.id}],[.9+w.days/700,{k:'peace',w:w.id,on:a}])}

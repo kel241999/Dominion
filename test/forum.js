@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),D=require('./eng')('new');
 for(const win of [true,false]){
- const s=D.newGame({seed:'a',me:0}),n=s.me,m=s.S.me;
+ const s=D.newGame({seed:'a',me:0,sb:{gov:['pres']}}),n=s.me,m=s.S.me;
  n.camp=1;n.nextEl=150;
  const i=n.parties.find(z=>z.i!==m.party).i;
  assert.deepEqual(s.candidate(n,n.parties[i]),new D.Sim(JSON.parse(JSON.stringify(s.save()))).candidate(n,n.parties[i]));

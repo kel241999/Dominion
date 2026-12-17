@@ -11,7 +11,13 @@ D.CITY=[
  [['Qa','Zah','Ram','Sah','Haz','Tam','Naj','Bas','Sul','Kha','Mar','Is'],['reth','dira','moun','saleh','vira','quen','zarah','bayan','lune','tarim']],
  [['Ama','Oko','Iwa','Ndi','Lua','Keta','Zu','Obe','Tane','Wali','Eso','Baru'],['ruka','bolo','ndara','wezi','kana','shiro','lembe','tonga','mbari','dessa']],
  [['Tian','Hae','Sho','Kyo','Ren','Mi','Lan','Jun','Sen','Wei','Tae','Yun'],['shan','mori','hala','dong','zaki','reon','wan','jima','lin','hoku']],
- [['Cael','Dun','Glen','Bal','Aber','Kil','Inver','Pen','Tre','Loch','Car','Strath'],['morrow','arran','donagh','wyn','kerry','loran','nessa','mara','gowan','rhys']]
+ [['Cael','Dun','Glen','Bal','Aber','Kil','Inver','Pen','Tre','Loch','Car','Strath'],['morrow','arran','donagh','wyn','kerry','loran','nessa','mara','gowan','rhys']],
+ [['Mar','Puerto','Faro','Alba','Luc','Ver','Cal','Monte','Costa','Vila'],['oro','verde','luna','rosa','alto','azul','clara','bela','mesa','vera']],
+ [['Suri','Mala','Ban','Kota','Tara','Aru','Puri','Jaya','Batu','Nusa'],['pura','raya','kota','dara','sari','jati','naga','mana','wangi','baru']],
+ [['Nar','Sar','Tal','Kar','Dur','Sel','Kaz','Tur','Or','Er'],['kent','bay','das','su','tar','mir','kan','zar','lan','bey']],
+ [['Sol','Az','Lys','Ner','Ari','Via','Mari','Dell','Syl','Luc'],['eira','ella','ana','ova','etto','enia','ania','io','ese','ia']],
+ [['Anu','Rai','Kali','Dev','Par','Jay','Ara','Dur','Kam','Raj'],['garh','nagar','giri','puri','abad','ganj','pur','bari','kot','tal']],
+ [['Bel','Or','Ren','Mar','Vin','Roc','Clair','Vau','Ar','Mont'],['eux','elle','court','ais','eau','val','mont','ille','onne','aise']]
 ];
 D.FIRST=['Ansel','Mira','Tovan','Ilse','Rourke','Selene','Davor','Anika','Corin','Yara','Emeric','Lena','Osric','Nadia','Teodor','Vesna','Kael','Imara','Joss','Maren','Silas','Odette','Bram','Talia','Rafe','Zora','Evander','Freya','Idris','Petra','Lucan','Amara','Soren','Dalia','Hollis','Ines','Marek','Noor','Oren','Sabine','Tamsin','Viktor','Wren','Xenia','Yusef','Adela','Cyrus','Elara','Gideon','Hana'];
 D.LAST=['Varrow','Kestrane','Halloway','Dravik','Morant','Oskarri','Vellan','Tremaine','Sorrel','Okonde','Brightwater','Castellane','Dusk','Farrant','Galloran','Hartwyn','Ivanesh','Jarrow','Koval','Lindqvar','Marchetti','Nakamoro','Orlova','Penhallow','Quist','Rathmore','Sandoval','Thackery','Ulvane','Verhaegen','Whitlock','Yarrow','Zelenko','Abara','Belcourt','Caldwin','Denholm','Estrane','Falk','Grieve','Holt','Imani','Korda','Lazarev','Mbeki-Roe','Norwood','Osei','Pryce','Renard','Solberg'].filter(x=>x!=='Mbeki-Roe');
@@ -97,7 +103,15 @@ D.LAWS={
 D.LAWK=Object.keys(D.LAWS);
 /* ---------- military ---------- */
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
+D.special=['seal','delta'];
+D.drones=['scout','swarm'];
+D.formations=[...D.UK,...D.special,...D.drones,'marine'];
 D.UNIT={
+ marine:{n:'Marines',s:'Amphibious infantry with a mobile shield',pw:1.7,money:1.4,man:3,arms:3,mo:4},
+ scout:{n:'Spy drone',s:'Airborne scan marks targets for +16% damage',pw:.95,money:.8,man:1,arms:1,mo:2},
+ swarm:{n:'Drone swarm',s:'Flying area attacks, vulnerable to jamming and flak',pw:1.8,money:1.6,man:1,arms:3,mo:4},
+ seal:{n:'SEAL Team',s:'Crosses rivers and marks enemies for +18% damage',pw:1.85,money:2,man:1,arms:3,mo:5},
+ delta:{n:'Delta Force',s:'Double capture weight and +30% damage at close range',pw:2.05,money:2.4,man:1,arms:4,mo:6},
  inf:{n:'Infantry',s:'Holds ground, strong in cover',pw:1,money:.5,man:6,arms:1,mo:2},
  arm:{n:'Armor',s:'Breaks lines, weak in forest and city',pw:2.6,money:1.7,man:3,arms:4,mo:5},
  def:{n:'Bulwark',s:'Dug-in guns that shield neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
@@ -150,7 +164,7 @@ D.GOAL={
  reclaim:'Win back lost land',wealth:'Become the richest economy',energy:'Secure its own energy',bloc:'Lead a circle of allies',
  arms:'Field the strongest army',green:'Clean up and lead on climate',order:'Keep the country stable',tech:'Win the research race'
 };
-D.NCOL=[['#d9604f','#8c2f2b'],['#e0a53c','#8a5a17'],['#5f86d8','#2b4587'],['#b06ac4','#5f2f74'],['#8fb545','#4c6a1c'],['#e08aa6','#8e3b5b'],['#cfc6ae','#7a6f55'],['#58a7a0','#1f5d5b']];
+D.NCOL=[['#d9604f','#8c2f2b'],['#e0a53c','#8a5a17'],['#5f86d8','#2b4587'],['#b06ac4','#5f2f74'],['#8fb545','#4c6a1c'],['#e08aa6','#8e3b5b'],['#cfc6ae','#7a6f55'],['#58a7a0','#1f5d5b'],['#c9ce54','#70772b'],['#71c6f0','#285a84'],['#ae765b','#592f28'],['#e985b3','#7a255e'],['#8087ca','#333b82'],['#4bc38c','#126249']];
 D.TERR={
  plains:{n:'Plains',c:0,mv:1,df:1},farm:{n:'Farmland',c:0,mv:1,df:1},forest:{n:'Forest',c:1,mv:1.4,df:1.2},hills:{n:'Hills',c:1,mv:1.5,df:1.25},
  mount:{n:'Mountains',c:2,mv:2.2,df:1.5},desert:{n:'Desert',c:0,mv:1.5,df:1},tundra:{n:'Tundra',c:0,mv:1.6,df:1.05},marsh:{n:'Wetlands',c:1,mv:1.8,df:1.15}

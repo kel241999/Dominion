@@ -5,7 +5,7 @@ Object.assign(globalThis,{addEventListener(){},Path2D,window:globalThis,document
 const code=fs.readFileSync('index.html','utf8').split('<script>\n')[1].split('D.ui.boot();')[0];
 vm.runInThisContext(code,{filename:'index.html'});
 D.applyDisplay();
-const sim=D.newGame({seed:'orbital',me:0}),bg=canvas(),fx=canvas(),m=new D.MapView(bg,fx);
+const sim=D.newGame({seed:'orbital',me:0,shape:5}),bg=canvas(),fx=canvas(),m=new D.MapView(bg,fx);
 assert.equal(sim.year(),2030);
 m.size();m.set(sim);
 fs.mkdirSync('shots',{recursive:true});
@@ -19,7 +19,7 @@ D.display.reduced=true;D.display.quality='Low';D.applyDisplay();m.dirty=true;m.f
 console.log('Rendered all lenses');
 D.display.reduced=false;
 for(const [type,kit] of Object.entries(D.trials)){
- const sides=[0,1].map(s=>({kit,units:D.UK.concat(D.UK).map((t,i)=>({i:i+s*30,t,h:1,x:10})),res:3,tech:2,mor:1,ready:1}));
+ const sides=[0,1].map(s=>({kit,units:D.formations.concat(D.UK).map((t,i)=>({i:i+s*30,t,h:1,x:10})),res:3,tech:2,mor:1,ready:1}));
  const b=new D.Battle({type:'field',me:-1,terr:'plains',sky:'clear',seed:'sky'+type,sides});
  b.start();
  const cv=canvas(),v=Object.assign(Object.create(D.BattleView.prototype),{b,cv,g:cv.getContext('2d'),d:1,s:.75,h:760,w:393,ox:1,oy:40,fx:[],t:0,col:[['#67cde3','#123364'],['#f59267','#9a3638']],hint(){},say(){}});
@@ -32,8 +32,11 @@ for(const [type,kit] of Object.entries(D.trials)){
  assert(b.out?.report&&!JSON.stringify(b.out.report).includes('NaN'));
  console.log(type,b.out.why,b.out.report.join(' · '));
 }
-const s=D.newGame({seed:'a',me:0});D.ui.sim=s;D.ui.vn=0;s.me.camp=1;
+const s=D.newGame({seed:'a',me:0,sb:{gov:['pres']}});D.ui.sim=s;D.ui.vn=0;s.me.camp=1;
 assert(D.ui.PN.gov_elect().includes('Join debate'));
+for(const key of ['gov_summits','gov_bench','mil_armory','mil_staff','mil_branches','mil_intel']){
+ const view=D.ui.PN[key]();assert(view&&!/undefined|NaN/.test(view.replace(/data:image[^"]+/g,"")),key);
+}
 assert(D.ui.PN.mil_lab().includes('Advanced programs'));
 D.ui.open=f=>{const html=f().b;assert(!/undefined|NaN/.test(html));};
 D.ui.ACT.studio();D.ui.panel=()=>{};D.ui.hud=()=>{};D.ui.events=()=>{};

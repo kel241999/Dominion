@@ -3,7 +3,7 @@
 'use strict';
 const M=D.Sim.prototype;
 const halls=['Assembly Dome','Union Towers','High Council Hall','Civic Spire',
-  'Palace of Unity','Senate House','National Forum','Crown Terrace'];
+  'Palace of Unity','Senate House','National Forum','Crown Terrace','Beacon Hall','Unity Arch','Star Pavilion','Silver Keep','Harbor Exchange','Sky Court'];
 const faiths=['Temple of Dawn','Star Basilica','Shrine of Rivers','Sanctuary of Light'];
 const losses={
   seat:[[0,0,0],[24,12,12],[48,25,24]],

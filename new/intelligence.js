@@ -21,7 +21,7 @@ M.settle=function(f,o){
 };
 M.capitalDeath=function(n,x){
  const name=n.leader.nm;
- n.parties[n.pm].ld=this.person();this.newLeader(n);this.pickGoal(n);
+ this.succeed(n);this.pickGoal(n);
  this.news('lead',n.i,name+' killed defending '+x.nm,[n.leader.nm+' takes office as the capital falls.'],{i:3,hist:true,r:x.id});
  if(this.isMe(n.i)&&this.S.me.office==='head'){
   this.S.me.killed={name,city:x.nm};this.emit('over',{k:'capital'})
@@ -124,5 +124,26 @@ A.bureau=arg=>{
  else if(['cia','fbi'].includes(k)&&!n[k]&&n.ec.tre>=3){n.ec.tre-=3;n[k]=true}
  else return;
  U.hud();U.panel();U.autosave(1);U.toast(k==='scan'?'Operation launched':k==='sweep'?'Sweep active':k.toUpperCase()+' established')
+};
+})(globalThis.D);
+(function(D){
+const U=D.ui,prev=U.PN.mil_intel;
+U.ACT.checkField=id=>{
+ const s=U.sim;if(U.mine()&&s.checkReport(s.me,+id)){
+   U.hud();U.panel();U.autosave(1);U.toast(s.me.checked[id].corrected?'False report corrected':'Report confirmed')
+ }
+};
+U.PN.mil_intel=()=>{
+ if(!U.mine())return prev();
+ const s=U.sim,n=s.me;
+ const rows=s.live().filter(b=>b!==n).sort((a,b)=>s.P(n.i,b.i).t-s.P(n.i,a.i).t).map(b=>{
+   const f=s.fieldReport(n.i,b.i),q=s.est(n.i,b.i,s.pow(b.i),'pow');
+   return `<div class="console"><b>${U.esc(b.name)} · Strength ${q.ok?Math.round(q.mid):Math.round(q.lo)+'–'+Math.round(q.hi)}</b>
+   <small>${U.esc(f.source)}</small>
+   ${f.verified?`<strong class="ok">${f.corrected?'False report corrected':'Confirmed'} · Verified this quarter</strong>`:
+   `<p>${Math.round(f.risk*100)}% risk of a false report</p><button class="btn" data-a="checkField:${b.i}" ${n.ec.tre<.25?'disabled':''}>Cross-check · $250M</button>`}</div>`;
+ }).join('');
+ return `<section class="ops"><details class="card lab"><summary>Field intelligence · Army reports</summary>
+ <p>Junior officers, poor readiness, losses and low morale can distort foreign strength estimates. Better spies reduce the risk. Cross-checks last until ${s.date((Math.floor(s.S.day/90)+1)*90)}.</p>${rows}</details></section>`+prev();
 };
 })(globalThis.D);

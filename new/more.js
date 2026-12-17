@@ -3,8 +3,8 @@
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype,pct=(n,x)=>n.ec.gdp*x/100,bl=(n,k,v)=>{n.blocs[k].s=C(n.blocs[k].s+v,0,100)};
 /* ---- every change of border is written down, so the years can be played back ---- */
-M.mark=function(){const S=this.S,o=S.R.map(r=>r.owner).join(''),B=S.bk||(S.bk=[]),L=B[B.length-1];if(!L||L[1]!==o)B.push([S.day,o]);if(B.length>500)B.splice(1,1)};
-D.timeline=function(sim){const S=sim.S;if(!S.bk||!S.bk.length)sim.mark();const F=S.bk.map(b=>({d:b[0],o:b[1].split('').map(Number)}));
+M.mark=function(){const S=this.S,o=S.R.map(r=>r.owner.toString(36)).join(''),B=S.bk||(S.bk=[]),L=B[B.length-1];if(!L||L[1]!==o)B.push([S.day,o]);if(B.length>500)B.splice(1,1)};
+D.timeline=function(sim){const S=sim.S;if(!S.bk||!S.bk.length)sim.mark();const F=S.bk.map(b=>({d:b[0],o:b[1].split('').map(x=>parseInt(x,36))}));
   if(F[0].d<=30){/* the wars before your time, read back from the chronicle */const o=F[0].o.slice(),pre=S.hist.filter(h=>h.t==='terr'&&h.d<0&&h.r>=0&&h.n.length===2&&/ takes /.test(h.h)&&o[h.r]===h.n[0]).sort((a,b)=>b.d-a.d);for(const h of pre){F.unshift({d:h.d,o:o.slice()});o[h.r]=h.n[1]}if(pre.length)F.unshift({d:F[0].d-900,o:o.slice()})}
   return F};
 /* ---- a nation that carries your name ---- */
@@ -39,7 +39,7 @@ M.ambP=function(a){return a?C(D.AMB[a.k].p(this,this.me,a),0,1):0};
 M.ambMonth=function(){const me=this.S.me,a=me.amb,n=this.me;if(!a||!n.alive)return;const A=D.AMB[a.k];if(A.ok)a.c=A.ok(this,n)?a.c+1:a.k==='calm'?0:Math.max(0,a.c-2);
   if(this.ambP(a)>=.999){me.amb=null;(me.amd=me.amd||[]).push({k:a.k,d:this.S.day});me.leg+=45;me.pc=C(me.pc+40,0,150);n.stab=C(n.stab+6,0,100);n.pride=C(n.pride+14,-80,80);n.parties[me.party].mom+=.3;this.news('me',n.i,`${n.leader.nm}'s Great Promise Is Kept`,[`It took ${D.mos(Math.max(1,Math.round((this.S.day-a.d)/30)))}, and most people had stopped counting. Today the goal was reached: ${A.n.charAt(0).toLowerCase()+A.n.slice(1)}.`,`Schools in ${this.S.R[n.cap].nm} let the children out early.`],{i:3,r:n.cap,hh:`Life's work completed: ${A.n}`});this.emit('amb',a)}};
 /* ---- the last page: what a whole life in office came to ---- */
-M.epilogue=function(){const S=this.S,me=S.me,n=this.me,st=me.st||{d:0,gdp:n.h.gdp[0]||n.ec.gdp,reg:(S.bk&&S.bk[0]?S.bk[0][1].split('').filter(x=>+x===n.i).length:this.own(n.i).length),hap:n.h.hap[0]||n.hap,rank:0,debt:0},mine=S.hist.filter(h=>h.d>=st.d&&h.n.includes(n.i)&&h.k),kept=S.hist.filter(h=>h.t==='me'&&/^Promise kept/.test(h.h)).length,W={terr:5,war:4,peace:4.500,coup:5,me:3,elect:2,lead:1,treaty:2,econ:2,nature:1.500,crisis:2,betray:3};
+M.epilogue=function(){const S=this.S,me=S.me,n=this.me,st=me.st||{d:0,gdp:n.h.gdp[0]||n.ec.gdp,reg:(S.bk&&S.bk[0]?S.bk[0][1].split('').filter(x=>parseInt(x,36)===n.i).length:this.own(n.i).length),hap:n.h.hap[0]||n.hap,rank:0,debt:0},mine=S.hist.filter(h=>h.d>=st.d&&h.n.includes(n.i)&&h.k),kept=S.hist.filter(h=>h.t==='me'&&/^Promise kept/.test(h.h)).length,W={terr:5,war:4,peace:4.500,coup:5,me:3,elect:2,lead:1,treaty:2,econ:2,nature:1.500,crisis:2,betray:3};
   const big=mine.map((h,i)=>[h,(W[h.t]||.5)+(/Life's work/.test(h.h)?6:0)+(h.t==='me'&&!/Life/.test(h.h)?-2:0)+i/mine.length*.5]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]).sort((a,b)=>a.d-b.d);
   return{nm:n.parties[me.party].ld,nation:n.name,flag:n.flag,col:n.col,y0:this.year(st.d),y1:this.year(),yrs:Math.max(1,Math.round((S.day-st.d)/360)),leg:me.leg,ti:D.legacy(me.leg).n,won:me.won,lost:me.lost,bw:me.bt.w,bl:me.bt.l,kept,amd:(me.amd||[]).map(a=>a.k),reg:[st.reg,this.own(n.i).length],gdp:[st.gdp,n.ec.gdp],hap:[st.hap,n.hap],rank:[st.rank,this.rank().findIndex(q=>q[0]===n.i)+1],big,seed:S.seed}};
 /* ================= fallen nations can rise ================= */

@@ -2,9 +2,85 @@
 /* war: armies on the map, battles between AIs, occupation, exhaustion, peace */
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype,U=D.UNIT;
+/* Commissioned officers have careers independent of squad veterancy. */
+D.grades=['Colonel','Brigadier General','Major General','Lieutenant General','General'];
+D.merit=[0,3,8,16,27];
+D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
+D.specialties=[
+ ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
+ ['Maneuver expert',['arm','rec']],['Infantry officer',['inf','seal','delta','marine']],
+ ['Quartermaster',['sup','med']]
+];
+M.officer=function(a){
+ if(a.officer)return a.officer;
+ const id=a.id+'-'+(a.rotation||0),r=new D.Rng(this.S.seed+'staff'+id);
+ return a.officer={id,nm:r.pick(D.FIRST)+' '+r.pick(D.LAST),age:r.i(42,56),skill:r.i(0,4),months:0,xp:0,w:0,l:0};
+};
+M.commandFactor=function(a,t){
+ if(!a||a.gar)return 1;
+ const g=this.officer(a),n=this.n(a.n);
+ return 1+.02*D.grade(g)+(D.specialties[g.skill][1].includes(t)?.06:0)+(n.defenseMinister?.03:0);
+};
+M.citation=function(a,win){
+ const g=this.officer(a),old=D.grade(g);
+ g[win?'w':'l']++;g.xp+=win?3:1;
+ if(D.grade(g)>old&&this.isMe(a.n))this.news('war',a.n,g.nm+' promoted to '+D.grades[D.grade(g)],a.nm+' now has a '+D.grade(g)*2+'% command bonus.',{r:a.r});
+};
+M.canRetire=function(a){
+ const g=this.officer(a);
+ return !a.f&&!a.mv&&a.u.length&&(g.months>=12||g.w+g.l>=3);
+};
+M.retireOfficer=function(a,disband=false){
+ if(!disband&&!this.canRetire(a))return false;
+ const n=this.n(a.n),g=this.officer(a);
+ if(disband&&!g.w&&!g.l&&g.months<12)return false;
+ g.retired=this.S.day;g.army=a.nm;
+ (n.veterans??=[]).unshift(g);
+ a.rotation=(a.rotation||0)+1;delete a.officer;
+ if(!disband)this.officer(a);
+ this.news('war',a.n,D.grades[D.grade(g)]+' '+g.nm+' retires',a.nm+' · '+g.w+' wins, '+g.l+' losses. The retiring officer is available for civilian office.',{r:a.r});
+ return g;
+};
+M.civilOffice=function(n,id,role){
+ const g=n.veterans?.find(x=>x.id===id),me=this.isMe(n.i)?this.S.me:null;
+ if(!g||g.role)return false;
+ if(role==='minister'){
+   if(me&&me.office!=='head')return false;
+   const old=n.veterans.find(x=>x.id===n.defenseMinister);
+   if(old)delete old.role;
+   n.defenseMinister=id;
+ }else if(role==='nominee'){
+   if(!D.GOV[n.gov].demo||n.nomination===n.tid)return false;
+   const p=n.parties[me?me.party:n.parties.find(q=>q.i!==n.pm)?.i];
+   if(!p)return false;
+   const old=n.veterans.find(x=>x.id===p.veteran);
+   if(old)old.role='former';
+   p.ld=g.nm;p.veteran=g.id;n.nomination=n.tid;g.party=p.i;
+   p.mom+=C((g.w-g.l)*.02,-.1,.15);
+ }else return false;
+ g.role=role;
+ this.news('elect',n.i,g.nm+(role==='minister'?' becomes defense minister':' leads '+n.parties[g.party].nm),D.grades[D.grade(g)]+' (ret.) · '+g.w+' victories and '+g.l+' defeats in command of '+g.army+'.',{r:n.cap});
+ return true;
+};
+M.staffMonth=function(n){
+ if(!this.isMe(n.i)&&this.S.mo%6===0&&n.ec.tre>n.ec.gdp*.018+4){
+   const k=Object.keys(D.branches).find(k=>!this.branchLock(n,k));
+   if(k)this.foundBranch(n,k);
+ }
+ for(const a of this.S.armies){
+  if(a.n!==n.i||!a.u.length)continue;
+  const g=this.officer(a);
+  if(++g.months%12===0){g.age++;g.xp++}
+  if(g.age>=65&&this.canRetire(a))this.retireOfficer(a);
+ }
+ if(!this.isMe(n.i)){
+   const g=n.veterans?.find(v=>!v.role);
+   if(g)this.civilOffice(n,g.id,D.GOV[n.gov].demo&&n.nomination!==n.tid?'nominee':'minister');
+ }
+};
 M.unit=function(t,x=0,h=1){return{i:this.S.uid++,t,x,h}};
 M.uPow=(n,u)=>U[u.t].pw*D.unitBonus(n,u.t)*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
-M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u);return s*(.55+.45*a.mor)*n.mil.ready*(1+.03*Math.min(6,k-1))};
+M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u)*this.commandFactor(a,u.t);return s*(.55+.45*a.mor)*n.mil.ready*(1+.03*Math.min(6,k-1))};
 M.pow=function(i){let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);return s};
 M.army=function(id){return this.S.armies.find(a=>a.id===id)};
 M.newArmy=function(i,r,us){const n=this.n(i);n.ac=(n.ac||0)+1;const a={id:this.S.uid++,n:i,r,u:us||[],nm:`${D.ord(n.ac)} ${this.S.R[r].nm}`,mv:null,mor:1,cd:0,f:0,au:!this.isMe(i)};this.S.armies.push(a);return a};
@@ -12,10 +88,36 @@ const MIX={inf:.34,arm:.13,def:.15,rec:.09,art:.11,sup:.06,air:.06,med:.06};
 M.genArmies=function(r,nations=this.S.N){for(const n of nations){const tot=C(Math.round(Math.sqrt(n.ec.gdp)*.4*(n.mil.bud/2.2)),6,20),us=[];us.push('inf','inf','def','arm','art');while(us.length<tot)us.push(r.weighted(Object.keys(MIX),k=>MIX[k]));
   const k=C(Math.round(tot/5.5),2,4),bd=r.shuffle(this.S.R.filter(x=>x.owner===n.i&&this.G.adj[x.id].some(e=>this.S.R[e.r].owner!==n.i))).sort((a,b)=>b.pop-a.pop),at=[n.cap];for(const x of bd){if(at.length>=k)break;if(!at.includes(x.id))at.push(x.id)}
   const A=at.map(x=>this.newArmy(n.i,x));us.forEach((t,i)=>A[i%A.length].u.push(this.unit(t,r.i(0,18))));A.forEach(a=>a.au=1)}};
-M.recruitOk=function(n,t){const u=U[t],m=this.uCost(n,t);return n.mil.man<u.man?'Not enough recruits':n.mil.arms<u.arms?'Not enough weapons in store':n.ec.tre<m?'Not enough money':n.cap_>this.S.day&&this.cnt(n.i)>=(n.capN||99)?'Council arms limits':''};
+D.branches={
+ special:['Special Operations',1,2,'SEAL Team and Delta Force training'],
+ navy:['Navy',2,4,'+20% fleet strength and +8 points to convoy interception'],
+ marines:['Marine Corps',2,3,'Marine battalions and reduced sea assault penalty (20% to 5%)'],
+ guard:['Coast Guard',1,1.5,'Enemy convoy interception −15 points and half the economic loss']
+};
+M.branchLock=function(n,k){
+ const b=D.branches[k];if(!b||n.branches?.[k])return 'Already established';
+ if(k!=='special'&&!this.coastal(n.i))return 'Coast required';
+ if(n.tech.mil<b[1]&&n.ec.gdp<500)return 'Arms '+b[1]+' or $500B GDP';
+ if(this.isMe(n.i)&&this.may('budget'))return 'Cabinet controls budget';
+ return n.ec.tre<b[2]?'Insufficient funds':'';
+};
+M.foundBranch=function(n,k){
+ if(this.branchLock(n,k))return false;
+ n.ec.tre-=D.branches[k][2];(n.branches??={})[k]=true;
+ return true;
+};
+D.interceptChance=(a,b)=>Math.max(.1,(b.corvette?.5:.7)+(a.branches?.navy?.08:0)-(b.branches?.guard?.15:0));
+M.teamCount=function(n,t){
+  return (n.tq||[]).filter(q=>q.t===t).length+this.S.armies.reduce((v,a)=>v+(a.n===n.i?a.u.filter(u=>u.t===t).length:0),0);
+};
+M.recruitOk=function(n,t){
+  if(t==='marine'&&!n.branches?.marines)return 'Establish Marine Corps in Branches';
+  if(D.special.includes(t)&&!n.branches?.special)return 'Establish Special Operations in Branches';
+  if(D.special.includes(t)&&this.teamCount(n,t)>=2)return 'Two '+U[t].n+' units already active or training';
+  const u=U[t],m=this.uCost(n,t);return n.mil.man<u.man?'Not enough recruits':n.mil.arms<u.arms?'Not enough weapons in store':n.ec.tre<m?'Not enough money':n.cap_>this.S.day&&this.cnt(n.i)>=(n.capN||99)?'Council arms limits':''};
 M.uCost=(n,t)=>U[t].money*(1+.05*n.tech.mil)*1.15;
 M.cnt=function(i){let s=0;for(const a of this.S.armies)if(a.n===i)s+=a.u.length;return s+(this.n(i).tq||[]).length};
-M.recruit=function(n,t,aid){const u=U[t],m=this.uCost(n,t);n.mil.man-=u.man;n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
+M.recruit=function(n,t,aid){if((D.special.includes(t)||t==='marine')&&this.recruitOk(n,t))return false;const u=U[t],m=this.uCost(n,t);n.mil.man-=u.man;n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
 /* ---- moving ---- */
 M.stepDays=function(a,from,e){const x=this.S.R[e.r],c=this.G.land[e.r];return Math.round((12*D.TERR[c.terr].mv/(.72+.06*x.inf)+(e.riv?3:0))*(e.sea?1.7:1)+(e.sea?9:0)+(x.dev>.4?3:0))};
 M.canEnter=function(i,r){const c=this.S.R[r].ctrl;return this.pal(i,c)||(!!this.war(i,c)&&!this.cfire(i,c))};
@@ -38,6 +140,7 @@ M.armiesDay=function(){
   for(const x of S.R)if(x.sg){const h=S.armies.filter(a=>a.r===x.id&&a.u.length&&!this.war(a.n,x.sg.n)&&this.war(a.n,x.ctrl));if(!h.length||this.cfire(x.sg.n,x.ctrl))x.sg=null;else if(!h.some(a=>a.f)&&--x.sg.d<=0)this.capture(x,x.sg.n)}
   for(const f of S.fights.slice())if(!f.w&&S.day>=f.e){if(this.cfire(f.an,f.bn)){const w=this.war(f.an,f.bn);if(w)this.holdLines(w)}else this.auto(f)}
   if(S.day%8===0)for(const n of this.live())if(this.atWar(n.i))this.generals(n);
+  for(const a of S.armies)if(!a.u.length&&!a.f&&a.officer)this.retireOfficer(a,true);
   S.armies=S.armies.filter(a=>a.u.length||a.f);
 };
 M.big=function(x){const R=this.S.R.filter(r=>r.owner===x.owner).sort((a,b)=>b.pop-a.pop);return x.id===this.n(x.owner).cap||R.indexOf(x)<Math.max(1,Math.round(R.length*.25))};
@@ -60,7 +163,7 @@ M.fight=function(a,E,x,g,from){const S=this.S,w=this.war(a.n,E.length?E[0].n:x.c
   for(const b of[...SA,...SB]){b.f=f.id;b.mv=null}this.assignLeaders(f);S.fights.push(f);w.bt=(w.bt||0)+1;
   if(me)this.emit('battle',f);else this.emit('fight',f)};
 M.sideU=function(f,s){const o=[];for(const id of f[s]){const a=this.army(id);if(a)for(const u of a.u)o.push([u,a])}if(s==='B'&&f.g)for(const u of f.g)o.push([u,{n:f.bn,mor:.9,gar:1}]);return o};
-M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s);for(const[u,a]of L){const n=this.n(a.n);p+=this.uPow(n,u)*(.55+.45*a.mor)*n.mil.ready}const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
+M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s);for(const[u,a]of L){const n=this.n(a.n);p+=this.uPow(n,u)*this.commandFactor(a,u.t)*(.55+.45*a.mor)*n.mil.ready}const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=this.n(f.an).branches?.marines?.95:.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
 M.winOdds=function(f){const q=Math.pow(this.sidePow(f,'A')/this.sidePow(f,'B'),1.75);return q/(1+q)};
 M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.abs(p-.5)*2,hp={},xp={};
   for(const s of['A','B'])for(const[u]of this.sideU(f,s)){const w=(s==='A')===win;let l=w?r.r(.05,.16)+cl*.16:r.r(.24,.42)+(1-cl)*.2+cl*.06;if(u.t==='art'||u.t==='sup'||u.t==='med')l*=.7;hp[u.i]=C(u.h-l,0,1);xp[u.i]=w?r.i(9,15):r.i(5,9)}
@@ -73,7 +176,7 @@ M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.ab
 M.settle=function(f,o){
   const S=this.S,x=S.R[f.r],w=this.war(f.an,f.bn),rep={report:o.report,win:o.win,r:f.r,ty:f.ty,lost:{A:[],B:[]},men:{A:0,B:0},an:f.an,bn:f.bn},val={A:0,B:0};S.fights=S.fights.filter(z=>z!==f);
   for(const s of['A','B'])for(const[u,a]of this.sideU(f,s)){const h=o.hp[u.i]??u.h,d=Math.max(0,u.h-h);rep.men[s]+=Math.round(U[u.t].man*1000*d*.32);val[s]+=U[u.t].pw*d;u.h=h;const r0=D.rank(u.x);u.x=Math.min(140,u.x+(o.xp[u.i]||0));if(h>.1&&D.rank(u.x)>r0&&this.isMe(a.n))(rep.up=rep.up||[]).push([u.t,D.rank(u.x)]);if(h<=.1)rep.lost[s].push(u.t)}
-  for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
+  for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;this.citation(a,(s==='A')===o.win);a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
   const W=o.win?f.an:f.bn,L=o.win?f.bn:f.an;
   if(w){for(const s of['A','B']){const i=s==='A'?f.an:f.bn;w.cas[i]=(w.cas[i]||0)+rep.men[s];const n=this.n(i);n.wear=C(n.wear+rep.men[s]/1000/Math.max(4,this.pop(i))*9*(D.GOV[n.gov].demo?1.15:.85),0,100)}
     const sg=w.A.includes(W)?1:-1;w.pt=C((w.pt||0)+sg*(2.5+Math.max(0,(o.win?val.B-val.A:val.A-val.B))*1.1),-45,45)}

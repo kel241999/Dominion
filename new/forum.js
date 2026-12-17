@@ -9,6 +9,11 @@ const backgrounds=[
  ['Veterans advocate','Service association','vet'],['Legal aid director','Civil rights council','new']
 ];
 M.candidate=function(n,p){
+  const vet=n.veterans?.find(g=>g.id===p.veteran&&g.nm===p.ld);
+  if(vet)return {name:vet.nm,job:'Retired '+D.grades[D.grade(vet)],ally:'Veterans council',group:'vet',
+    years:Math.max(1,vet.age-22),reputation:C(50+D.grade(vet)*6+2*vet.w-3*vet.l,10,96),
+    charm:Math.round(55+p.cha*42),skill:50+8*D.grade(vet),style:D.specialties[vet.skill][0],
+    platform:p.pri.slice(0,3).map(([k])=>D.LAWS[k].n+' · '+D.LAWS[k].lv[Math.round(D.lawPref(p.p,k))])};
   const r=new D.Rng([this.S.seed,n.i,p.ld].join('/')), [job,ally,group]=r.pick(backgrounds);
   const base=r.i(37,79),reputation=C(Math.round(base+20*p.mom+10*D.sum(p.pen.map(x=>x.w))),5,98);
   return {name:p.ld,job,ally,group,years:r.i(2,25),reputation,

@@ -38,17 +38,71 @@ D.standBattle=(seed,terr,a,b,A,Bn,o)=>new D.Battle(Object.assign({seed,type:'cit
 const M=D.Sim.prototype,C=D.clamp;
 D.institution=n=>({parl:'Parliament',mon:'Royal Parliament',pres:'Congress & Supreme Court',junta:'Military Council',one:'Party Assembly'})[n.gov];
 D.override=(n,b)=>D.GOV[n.gov].demo&&b.y*3>=n.chamber*2;
-D.unconstitutional=(s,n,b)=>n.gov==='pres'&&((b.k==='lib'&&b.t===0)||(b.k==='emerg'&&b.t>=3&&!s.atWar(n.i)));
+/* Seven staggered seats. Reading the bench never advances simulation RNG.
+   Decisions are stable while a case is pending on the same bench. */
+D.bench=(s,n)=>Array.from({length:7},(_,i)=>{
+ const term=Math.floor(((s.S.mo||0)+i*24)/168),r=new D.Rng(s.S.seed+'/court/'+n.i+'/'+i+'/'+term);
+ const lean=r.i(0,2);
+ return {nm:r.pick(D.FIRST)+' '+r.pick(D.LAST),lean,months:168-(((s.S.mo||0)+i*24)%168)};
+});
+D.challenge=(s,n,b)=>{
+ const war=s.atWar(n.i),k=b.k,t=b.t;
+ if(k==='lib'&&t===0)return [98,'Basic civil liberties must remain protected.',1];
+ if(k==='emerg'&&t>=3&&!war)return [95,'Broad emergency rule requires a state of war.',2];
+ if(k==='emerg'&&t===4)return [53,'Martial law must be proportionate even in wartime.',3];
+ if(k==='surv'&&t>=3)return [t===4?82:42,'Mass surveillance may violate privacy protections.',2];
+ if(k==='draft'&&t===4&&!war)return [78,'Total mobilization needs a wartime justification.',3];
+ if(k==='immig'&&t===0&&!war)return [48,'A blanket closure may deny due process.',1];
+ return null;
+};
+D.verdict=(s,n,b)=>{
+ const issue=D.challenge(s,n,b);
+ if(!issue)return null;
+ const [risk,why,remedy]=issue,bench=D.bench(s,n);
+ const binding=n.gov==='pres'&&(b.k==='lib'||b.k==='emerg'&&!s.atWar(n.i));
+ const votes=bench.map(j=>binding||D.hash(j.nm+n.i+b.k+b.t)%100<risk+(1-j.lean)*21-(D.GOV[n.gov].demo?0:24));
+ const against=votes.filter(Boolean).length;
+ return {k:b.k,t:b.t,why,remedy,against,block:against>=4,votes:bench.map((j,i)=>({nm:j.nm,no:votes[i]}))};
+};
+D.unconstitutional=(s,n,b)=>!!D.verdict(s,n,b)?.block;
+M.rule=function(n,b,standing=false){
+ const v=D.verdict(this,n,b);
+ if(!v)return null;
+ v.day=this.S.day;v.standing=standing;v.leader=n.leader.nm;
+ const docket=n.docket??=[];
+ docket.unshift(v);if(docket.length>16)docket.pop();
+ if(v.block){
+   n.coh=C(n.coh-3,0,100);
+   if(standing)this.setLaw(n,b.k,v.remedy);
+ }
+ if(standing)this.news('law',n.i,n.name+' Supreme Court '+(v.block?'overturns ':'upholds ')+D.LAWS[b.k].lv[b.t],
+   [v.why,v.against+' of seven justices voted to overturn the law. '+(v.block?'The new standard is '+D.LAWS[b.k].lv[v.remedy]+'.':'The law stands.')],{i:this.isMe(n.i)?2:1,r:n.cap});
+ return v;
+};
+D.reviewKeys=['lib','emerg','surv','draft','immig'];
+M.petition=function(n,k){
+ if(!D.reviewKeys.includes(k))return false;
+ const b={k,t:n.laws[k].l};
+ if(!D.challenge(this,n,b)||n.docket?.some(v=>v.k===k&&v.t===b.t&&this.S.day-v.day<360))return false;
+ return this.rule(n,b,true);
+};
+M.courtMonth=function(n){
+ const war=this.atWar(n.i);
+ if(n.courtWar&&!war){
+   for(const k of ['emerg','draft'])if(D.challenge(this,n,{k,t:n.laws[k].l}))this.rule(n,{k,t:n.laws[k].l},true);
+ }
+ n.courtWar=war;
+};
 M.assent=function(n,b,veto){
  if(b.status!=='Pending')return;
  const L=D.LAWS[b.k],over=veto&&D.override(n,b);
  if(veto)n.coh=C(n.coh-4,0,100);
  if(n.laws[b.k].l!==b.f)b.status='Superseded';
  else if(veto&&!over)b.status='Vetoed';
- else if(D.unconstitutional(this,n,b))b.status='Struck down';
+ else if((b.ruling=this.rule(n,b))?.block)b.status='Struck down';
  else {this.setLaw(n,b.k,b.t,b);b.status=over?'Overridden':'Signed'}
  b.ok=['Signed','Overridden'].includes(b.status);
- const reason=b.status==='Struck down'?'The Supreme Court protects basic liberties and bars broad emergency decrees in peacetime.':b.status==='Overridden'?'Two thirds of the chamber backed the bill despite the veto.':'';
+ const reason=b.ruling?b.ruling.against+' of 7 justices voted against the measure. '+b.ruling.why:b.status==='Overridden'?'Two thirds of the chamber backed the bill despite the veto.':'';
  this.news('law',n.i,n.name+' · '+L.n+' · '+b.status,[L.lv[b.f]+' → '+L.lv[b.t]+'. '+(b.ok?'The change takes effect.':'The law is unchanged.')+' '+reason],{i:this.isMe(n.i)?2:1,r:n.cap});
  return b.status
 };
@@ -274,8 +328,8 @@ for(const key of ['sign','breakDeal','neutral','declare','join','formPacts','nuc
 M.skirmish=function(a,b){
  if(!a.corvette||!this.hostile(a,b)||!this.coastal(a.i)||!this.coastal(b.i)||(a.patrolDue||0)>this.S.day)return false;
  a.patrolDue=this.S.day+90;
- const win=this.r.chance(b.corvette?.5:.7),loser=win?b:a;
- loser.ec.shock+=.008;loser.wear=Math.min(100,loser.wear+2);
+ const win=this.r.chance(D.interceptChance(a,b)),loser=win?b:a;
+ loser.ec.shock+=loser.branches?.guard?.004:.008;loser.wear=Math.min(100,loser.wear+2);
  const result=(win?a:b).name+' controls the shipping lane';
  this.news('war',[a.i,b.i],result,[loser.name+' lost a supply convoy. War weariness rose by 2 and trade was disrupted.'],{i:2,r:b.cap});
  return result

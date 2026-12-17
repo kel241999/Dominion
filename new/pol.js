@@ -51,6 +51,64 @@ M.setup=function(n,r){
   else{n.parties.forEach((p,i)=>p.seats=0);const m=Math.round(n.chamber*.88);n.parties[0].seats=m;let l=n.chamber-m;n.parties.slice(1).forEach((p,i,a)=>{const z=i===a.length-1?l:Math.ceil(l/a.length);p.seats=z;l-=z});n.pm=0;n.co=[];n.nextEl=0}
   this.newLeader(n,true);n.since=-r.i(60,900);
 };
+/* Civil office follows the administration. The crown follows the family. */
+D.voices={
+ hawk:['I will not wait for another border town to fall.','pact','Defense alliances'],
+ guardian:['Our promises must survive a change of government.','truce','Ceasefires'],
+ merchant:['Every closed port puts another family out of work.','trade','Trade pacts'],
+ idealist:['Let the next generation inherit a quieter world.','peace','Peace settlements'],
+ planner:['We have counted the cost of every month of delay.','trade','Trade pacts'],
+ gambler:['History rarely gives us a second opening.','local','Local withdrawals'],
+ reformer:['The voters sent us here to break the deadlock.','peace','Peace settlements'],
+ firebrand:['My country has heard enough empty pledges.','pact','Defense alliances']
+};
+M.executive=function(n){
+ const royal=n.gov==='mon',pres=n.gov==='pres';
+ if(!royal&&!pres)return null;
+ const key=royal?'crown':'vp-'+n.tid+'-'+n.leader.nm;
+ if(n.executive?.key===key)return n.executive;
+ const r=new D.Rng(this.S.seed+'/'+n.i+'/'+key);
+ const surname=r.pick(D.LAST);
+ const person=(heir=false)=>({nm:r.pick(D.FIRST)+' '+(royal?surname:r.pick(D.LAST)),
+   title:royal?(r.chance(.5)?'King':'Queen'):'Vice President',k:r.pick(Object.keys(D.voices)),
+   age:heir?r.i(18,32):royal?r.i(52,74):r.i(39,65)});
+ const main=person(),next=person(royal);
+ while(next.nm===main.nm)next.nm=r.pick(D.FIRST)+' '+surname;
+ if(!royal&&next.k===main.k)next.k=Object.keys(D.voices).find(k=>k!==main.k);
+ return n.executive={key,main,next};
+};
+M.replaceVP=function(n){
+ if(n.gov!=='pres'||!this.isMe(n.i)||this.S.me.office!=='head'||this.S.me.pc<10)return false;
+ const e=this.executive(n);if(e.changed)return false;
+ this.S.me.pc-=10;e.changed=true;[e.main,e.next]=[e.next,e.main];
+ this.news('lead',n.i,e.main.nm+' sworn in as vice president',e.next.nm+' leaves the administration.',{r:n.cap});
+ return true;
+};
+M.succeed=function(n){
+ const vp=n.gov==='pres'?this.executive(n).main:null;
+ n.parties[n.pm].ld=vp?vp.nm:this.person();this.newLeader(n);
+ if(vp){
+  const {agg,cau,hon,opn,amb}=D.TRAIT[vp.k];
+  n.leader.k=vp.k;n.leader.t={agg,cau,hon,opn,amb};delete n.executive;
+ }
+};
+M.executiveMonth=function(n){
+ const e=this.executive(n);
+ if(!e||this.S.mo%12)return;
+ const v=e.main;v.age++;e.next.age++;
+ if(n.gov==='mon'&&v.age>=80){
+  e.main=e.next;
+  const r=new D.Rng(this.S.seed+'inherit'+n.i+this.S.mo);
+  e.next={nm:r.pick(D.FIRST)+' '+v.nm.split(' ').at(-1),title:r.chance(.5)?'Queen':'King',age:18,k:r.pick(Object.keys(D.voices))};
+  this.news('lead',n.i,e.main.title+' '+e.main.nm+' takes the throne',v.title+' '+v.nm+' abdicates. The elected government remains in office.',{r:n.cap,i:2});
+  return;
+ }
+ if(v.k==='hawk'||v.k==='firebrand')n.pride=C(n.pride+2,-80,80);
+ else if(v.k==='merchant'||v.k==='planner')n.ec.tre+=n.ec.gdp*.0006;
+ else if(v.k==='reformer'||v.k==='idealist')n.coh=C(n.coh+3,0,100);
+ else n.stab=C(n.stab+2,0,100);
+};
+D.officeEffect=k=>['hawk','firebrand'].includes(k)?'+2 pride':['merchant','planner'].includes(k)?'+0.06% of GDP in treasury':['reformer','idealist'].includes(k)?'+3 cohesion':'+2 stability';
 M.newLeader=function(n,quiet){const p=n.parties[n.pm],r=quiet?this.r0||this.r:this.r,m={mil:['hawk','hawk','firebrand','guardian'],nat:['firebrand','guardian','hawk','gambler'],mark:['merchant','planner','merchant','gambler'],prog:['reformer','idealist','firebrand','planner'],env:['idealist','reformer','planner'],trad:['guardian','planner','firebrand'],civ:['planner','reformer','merchant']}[p.id],k=r.pick(m),T=D.TRAIT[k],t={};for(const q of['agg','cau','hon','opn','amb'])t[q]=C(T[q]+r.gauss(0,.08),.03,.97);
   t.agg=C(t.agg*this.S.set.aggr,0,1);n.leader={nm:p.ld,k,t,d:this.S.day,p:p.i}};
 /* coalition talks: the two biggest parties each try, the better fit wins */
@@ -141,7 +199,7 @@ M.politics=function(n){
     if(n.stab<27&&n.hap<40&&r.chance(.07))this.revolt(n);
     if(L('lib')>2.6){n.ref_=(n.ref_||0)+1;if(n.ref_>22){n.ref_=0;this.toDemo(n,'reform')}}
   }
-  if(r.chance(demo?.0022:.004+Math.max(0,-n.pride)*.0004+((S.day-n.leader.d)>3600?.02:0))&&!this.isMe(n.i)){const o=n.leader.nm;n.parties[n.pm].ld=this.person();this.newLeader(n);this.news('lead',n.i,`${o} Steps Down in ${n.name}`,[`${o} is leaving office for health reasons. ${n.leader.nm}, called ${D.TRAIT[n.leader.k].n.replace('The ','the ')} by colleagues, takes over.`,`Foreign ministries are reading old speeches tonight.`],{i:2,r:n.cap})}
+  if(r.chance(demo?.0022:.004+Math.max(0,-n.pride)*.0004+((S.day-n.leader.d)>3600?.02:0))&&!this.isMe(n.i)){const o=n.leader.nm;this.succeed(n);this.news('lead',n.i,`${o} Steps Down in ${n.name}`,[`${o} is leaving office for health reasons. ${n.leader.nm}, called ${D.TRAIT[n.leader.k].n.replace('The ','the ')} by colleagues, takes over.`,`Foreign ministries are reading old speeches tonight.`],{i:2,r:n.cap})}
 };
 M.coup=function(n){const S=this.S,o=n.leader.nm;n.gov='junta';n.long=D.GOV.junta.f.replace('%',n.name);let p=n.parties.find(p=>p.id==='mil');if(!p){p=this.mkParty(n,'mil',n.parties.length,this.r,()=>this.person());n.parties.push(p);for(const k in n.blocs)n.blocs[k].v.push(.02)}
   n.pm=p.i;n.co=[];n.parties.forEach(q=>q.seats=0);p.seats=n.chamber;n.maj=true;n.nextEl=0;n.camp=0;n.since=S.day;n.tid++;n.laws.emerg.l=3;n.laws.lib.l=0;n.laws.surv.l=3;n.laws.draft.l=Math.max(2,n.laws.draft.l);this.newLeader(n);n.stab=38;n.ec.shock+=.05;

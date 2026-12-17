@@ -16,7 +16,7 @@ system('flock','Autonomous flight','ai',2,8,'air','⁙','Extra power while conne
 system('veil','Stealth flight','aero',2,9,'air','◢','Faster airborne movement, shorter reach',u=>{u.sp*=1.28;u.rg*=.95});
 system('hawk','Attack rotorcraft','aero',1,6,'air','✚','Air control at the expense of ground power',u=>{u.vs=u.vs.slice();u.vs[3]*=1.4;u.vs[0]*=.94});
 system('lift','Transport rotorcraft','auto',2,7,'sup','✜','Mobile resupply, lower durability',u=>{u.sp*=1.32;u.feed*=1.14;u.mx*=.92;u.hp*=.92});
-system('ew','Signal disruption','link',2,7,'sup','≋','Disrupts autonomous formations while deployed, smaller supply area',u=>{u.feed*=.94});
+system('ew','Signal disruption','link',2,7,'sup','≋','Jams drone scans and cuts drone fire rate by 45%. Smaller supply area',u=>{u.feed*=.94});
 system('dome','Air screen','link',1,5,'def','⌒','Occasional strike interception, slower attacks',u=>{u.rt*=.97});
 system('arc','Hypersonic flight','mat',2,10,'art','➤','Faster projectiles with smaller impact area',u=>{u.sh*=1.6;u.spl*=.93});
 system('beam','Energy screen','energy',2,9,'def','✳','Intercepts more often, smaller protection area',u=>{u.ward*=.94});
@@ -31,6 +31,7 @@ D.equip=(b,u)=>{
   const kit=b.c.sides[u.s].kit||[];
   u.modules=kit.filter(id=>catalog[id]?.host===u.t);
   for(const id of u.modules)catalog[id].apply(u);
+  D.applyRefit(u,b.c.sides[u.s].refits?.[u.t]);
 };
 D.fieldInit=b=>{
   b.stats=[0,1].map(s=>{
@@ -54,8 +55,10 @@ D.fieldTick=b=>{
     f.control=ahead;f.jam=jam;
   }
 };
+D.jammedDrone=(b,u)=>D.drones.includes(u.t)&&!u.secure&&!!b.stats[u.s].jam;
 D.fieldRate=(b,u)=>{
   const f=b.stats[u.s];
+  if(D.jammedDrone(b,u))return .55;
   if(!b.c.sides[u.s].kit)return 1;
   return (1+(f.reliable-1)*.12+(f.control&&u.k==='air'?.045:0))*
     (f.jam&&u.modules.some(k=>['wing','rover','flock','eye'].includes(k))?.83:1);

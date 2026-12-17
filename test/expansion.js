@@ -3,15 +3,15 @@ const assert=require('node:assert/strict'),D=require('./eng')('new');
 require('../new/store');
 const reload=s=>D.revive(JSON.stringify(s.save()));
 const days=(s,n)=>{for(let t=0;t<n;t++){s.step();s.drain()}};
-const check=s=>{
+const check=(s,count=14)=>{
   const S=s.S;
-  assert.equal(S.N.length,8);
-  assert.equal(Object.keys(S.P).length,28);
+  assert.equal(S.N.length,count);
+  assert.equal(Object.keys(S.P).length,count*(count-1)/2);
   assert.equal(S.R.length,s.G.land.length);
-  for(const k of ['name','cur','col','cap'])assert.equal(new Set(S.N.map(n=>n[k])).size,8);
+  for(const k of ['name','cur','col','cap'])assert.equal(new Set(S.N.map(n=>n[k])).size,count);
   for(const n of S.N){
-    assert.equal(S.O[n.i].length,8);
-    assert.equal(S.flow[n.i].length,8);
+    assert.equal(S.O[n.i].length,count);
+    assert.equal(S.flow[n.i].length,count);
     assert(Number.isFinite(n.ec.gdp));
     if(n.alive)assert(s.own(n.i).length);
     assert(D.route(s.G,0,n.cap));
@@ -20,7 +20,7 @@ const check=s=>{
 };
 const seen=new Set();
 for(let i=0;i<24;i++){
-  const seed='new'+i,shape=i%5,me=i%8;
+  const seed='new'+i,shape=i%6,me=i%14;
   const s=D.newGame({seed,shape,me,mode:i%2?'lead':'sandbox'}),m=s.S.me;
   check(s);
   assert.equal(s.me.i,me);
@@ -30,13 +30,13 @@ for(let i=0;i<24;i++){
   for(const g of m.goals){assert(s.goalP(g)<1);seen.add(g.k)}
   const z=reload(s);assert.deepEqual(z.S.me.goals,m.goals);
   days(z,30);check(z);
-  for(const id of [6,7])assert(z.S.flow[id].some(v=>v>0));
+  for(const id of [6,7,12,13])assert(z.S.flow[id].some(v=>v>0));
 }
 for(const k of Object.keys(D.goalHints))assert(seen.has(k),k);
 function expand(old){
   const before=JSON.stringify(old.save()),x=D.expandWorld(old);
   assert.equal(JSON.stringify(old.save()),before);
-  check(x);assert.equal(D.expandWorld(x),null);
+  check(x,8);
   const prev=JSON.parse(before);
   assert.deepEqual(x.S.R.slice(0,prev.R.length),prev.R);
   assert.deepEqual(x.S.armies.slice(0,prev.armies.length),prev.armies);
@@ -47,7 +47,7 @@ function expand(old){
   assert.deepEqual(y.G.adj,x.G.adj);
   assert.deepEqual(y.G.lanes,x.G.lanes);
   for(let i=6;i<8;i++)assert(y.S.armies.some(a=>a.n===i&&a.u.length));
-  days(y,390);check(y);
+  days(y,390);check(y,8);
 }
 if(process.argv[2])expand(D.revive(require('fs').readFileSync(process.argv[2],'utf8')));
 for(let i=0;i<5;i++)expand(D.newGame({seed:'old'+i,classicMap:true,me:i===4?-1:i,shape:i}));
@@ -84,4 +84,4 @@ for(const k of ['strike','salvo','pulse','lance','sky']){
     else{assert(tank.hp<tank.mx);assert.equal(air.hp,air.mx)}
   }
 }
-console.log('Eight nations, map expansion and reload, ten new goal types and five strikes passed');
+console.log('Fourteen nations, map expansion and reload, ten new goal types and five strikes passed');

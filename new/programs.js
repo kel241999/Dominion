@@ -65,6 +65,72 @@ M.specialize=function(n){
   if(candidates.length)this.equipSystem(n,candidates.sort((a,b)=>score(b)-score(a))[0].id);
 };
 D.hasSystem=(n,k)=>!!n.program?.kit.includes(k);
-D.seaBonus=n=>1+(n.corvette?.12:0)+(D.hasSystem(n,'fleet')?.07:0)+(D.hasSystem(n,'tide')?.06:0);
-D.unitBonus=(n,t)=>n.program?.kit.some(k=>D.systems[k].host===t)?1.045:1;
+D.seaBonus=n=>1+(n.branches?.navy?.2:0)+(n.corvette?.12:0)+(D.hasSystem(n,'fleet')?.07:0)+(D.hasSystem(n,'tide')?.06:0);
+/* Permanent upgrades belong to a nation, separate from its research kit
+   and from supply spent on a single squad. Each path adds one effect per mark. */
+D.marks=['Base','Mk I','Mk II','Mk III'];
+D.refits={
+ marine:[['Landing kit','hp',10],['Beachhead','ward',25,'rg',12],['Expedition','sp',22,'dm',15]],
+ scout:[['Optics','spot',10],['Horizon','spot',18,'sp',16],['Specter','hp',16,'rg',15]],
+ swarm:[['Rotors','sp',10],['Hornet','rt',14,'dm',12],['Cyclone','spl',20,'hp',14]],
+ art:[['Fire control','sh',20],['Longbow','rg',15,'mn',-30],['Thunderhead','spl',16,'rt',15]],
+ inf:[['Combat vest','hp',10],['Rangers','sp',18,'rg',12],['Line guard','rt',12,'hp',15]],
+ arm:[['Stabilizer','dm',8],['Lancer','rg',12,'sh',30],['Bastion','hp',14,'rt',12]],
+ def:[['Shield grid','ward',12],['Sentinel','rg',14,'rt',12],['Citadel','hp',16,'ward',20]],
+ rec:[['Sensor mast','spot',12],['Pathfinder','sp',20,'spot',22],['Outrider','dm',16,'rg',15]],
+ sup:[['Field depot','feed',12],['Relay','feed',15,'repair',30],['Lifeline','sp',20,'hp',18]],
+ air:[['Flight control','sp',10],['Kestrel','rg',12,'rt',12],['Osprey','hp',16,'dm',12]],
+ med:[['Trauma kit','heal',12],['Sanctuary','heal',15,'care',20],['Rescue','sp',20,'hp',20]],
+ seal:[['Dive gear','sp',10],['Triton','spot',18,'rg',12],['Undertow','hp',14,'rt',12]],
+ delta:[['Assault kit','hp',9],['Vanguard','sp',16,'dm',14],['Overwatch','rg',14,'rt',10]]
+};
+D.refitLabels={sh:'shot speed',rg:'range',mn:'minimum range',spl:'blast radius',rt:'fire rate',hp:'health',sp:'speed',dm:'damage',ward:'shield radius',spot:'scan radius',feed:'supply radius',heal:'healing radius',repair:'repairs',care:'healing'};
+D.applyRefit=(u,plan)=>{
+  const a=D.refits[u.t];
+  if(!a||!plan)return u;
+  u.markLevel=plan.level;
+  const path=a[plan.path];
+  for(let i=1;i<=plan.level;i++){
+    const [k,v]=i===1?a[0].slice(1):path.slice(i===2?1:3);
+    const f=1+v/100;
+    if(k==='hp'){u.hp*=f;u.mx*=f}
+    else u[k]=(u[k]??1)*f;
+  }
+  return u;
+};
+M.refitOffer=function(n,t){
+  if(!Object.hasOwn(D.refits,t))return null;
+  const level=(n.refits?.[t]?.level||0)+1;
+  if(level>3)return null;
+  const cost=Math.max(.1,n.ec.gdp*[0,.0015,.003,.005][level]),months=2*level;
+  const reason=n.refitJob?'Workshop busy':n.tech.mil<level-1?'Requires Arms '+(level-1):n.ec.tre<cost?'Insufficient treasury':'';
+  return {t,level,cost,months,reason};
+};
+M.startRefit=function(n,t,path){
+  const o=this.refitOffer(n,t);
+  if(!o||o.reason||![1,2].includes(path))return false;
+  n.ec.tre-=o.cost;
+  const oq=n.ec.oq??={};oq.rec=(oq.rec||0)+o.cost;
+  n.refitJob={t,level:o.level,path,months:o.months,left:o.months};
+  return true;
+};
+M.switchRefit=function(n,t,path){
+  const plan=n.refits?.[t];
+  if(!plan||plan.level<2||![1,2].includes(path)||n.refitJob?.t===t)return false;
+  plan.path=path;return true;
+};
+M.workshop=function(n){
+  const j=n.refitJob;
+  if(j&&--j.left<=0){
+    (n.refits??={})[j.t]={level:j.level,path:j.path};
+    delete n.refitJob;
+    if(this.isMe(n.i))this.emit('tech',{k:'mil',nm:D.UNIT[j.t].n+' '+D.marks[j.level]+' in service'});
+  }
+  if(this.isMe(n.i)||n.refitJob||this.S.mo%6!==n.i%6||n.ec.tre<n.ec.gdp*.023)return;
+  const have=new Set(this.S.armies.filter(a=>a.n===n.i).flatMap(a=>a.u.map(u=>u.t)));
+  const opts=[...have].filter(t=>{const o=this.refitOffer(n,t);return o&&!o.reason});
+  const hash=D.hash(this.S.seed+'refit'+n.i+this.S.mo);
+  if(opts.length)this.startRefit(n,opts[hash%opts.length],1+(hash%2));
+};
+D.unitBonus=(n,t)=>(n.program?.kit.some(k=>D.systems[k].host===t)?1.045:1)*(1+.045*(n.refits?.[t]?.level||0));
 })(globalThis.D);
