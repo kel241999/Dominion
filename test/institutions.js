@@ -1,0 +1,55 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('./eng')('new');
+const s=D.newGame({seed:'cap',me:2,shape:6}),n=s.me,m=s.S.me,foe=s.n(1);
+s.modernize();
+assert.equal(n.gov,'pres');
+const seats=s.floor(n),x=seats.find(x=>x.party===m.party);
+assert.equal(new Set(seats.map(x=>x.nm)).size,8);
+const b=s.myBill('tax',4),p=n.parties[x.party],old=s.lean(n,b,p);
+assert(s.floorAction(x.id,'back'));
+assert(s.lean(n,b,p)>old);
+assert(!s.floorAction(x.id,'back'));
+assert(s.floorAction(x.id,'run'));
+assert(!s.floorAction(x.id,'run'));
+assert.notEqual(n.leader.nm,x.nm);
+s.formPres(n,p.i,false);
+assert.equal(n.leader.nm,x.nm);
+assert.equal(n.leader.k,x.k);
+console.log('ok • floor leverage, term limit and elected successor');
+const v=D.verdict(s,n,b);
+assert.equal(v.votes.length,7);
+assert.deepEqual(v,D.verdict(s,n,b));
+const bill=s.mkBill(n,'lib',0,p.i,true);
+bill.y=n.chamber;bill.status='Pending';
+assert.equal(s.assent(n,bill,false),'Struck down');
+assert.equal(n.docket[0].against,7);
+console.log('ok • federal review and binding court decision');
+for(const {k} of s.succession(n)){
+ const a=s.holder(n,k),rel=s.P(n.i,1);
+ rel.contactUntil=0;m.pc=100;
+ assert(s.contact(1,'phone',k));assert.equal(rel.exchange.via,a.nm);
+ assert(!s.contact(1,'visit',k));assert.equal(m.pc,95);
+}
+console.log('ok • seven delegates, diplomacy cost and cooldown');
+const a=s.newArmy(n.i,n.cap,['inf','marine','air','battery','patrol','delta'].map(t=>s.unit(t,22)));
+const ids=a.u.map(u=>u.i);
+s.modernize();s.modernize();
+const groups=s.S.armies.filter(z=>z.u.some(u=>ids.includes(u.i)));
+assert.equal(groups.length,6);assert.equal(groups.flatMap(a=>a.u).length,6);
+assert(s.S.armies.every(a=>new Set(a.u.map(u=>D.service(u.t))).size<=1));
+n.branches={marines:true,navy:true,special:true,guard:true};n.ec.tre=100;n.mil.arms=n.mil.man=100;
+s.recruit(n,'mortar',a.id);n.tq.at(-1).left=1;s.warMonth();
+assert(!a.u.some(u=>u.t==='mortar'));
+assert(s.S.armies.some(z=>z.n===n.i&&D.corps(z)==='marines'&&z.u.some(u=>u.t==='mortar')));
+const enemy=s.newArmy(1,foe.cap,[s.unit('inf')]);
+for(const [first,other] of [['army','air'],['marines','navy']]){
+ const [l,r]=[first,other].map(k=>groups.find(z=>D.corps(z)===k));
+ const f={id:777,A:[l.id],B:[enemy.id],r:foe.cap,an:n.i,bn:1,fr:-1,ty:'field'};
+ const base=s.sidePow(f,'A');f.A=[r.id];const second=s.sidePow(f,'A');
+ f.A=[l.id,r.id];const joint=D.joint;D.joint=()=>1;const both=s.sidePow(f,'A');D.joint=joint;assert(Math.abs(s.sidePow(f,'A')-both*1.15)<1e-6);
+ const fight=D.battleFrom(s,f,'A',false);
+ const u=fight.ros[0][0],hit=()=>fight.mk(u.t,0,100,100,u).dm;
+ const boosted=hit();fight.c.sides[0].services.delete(other);assert(Math.abs(boosted/hit()-1.15)<1e-6);
+ f.A=[l.id];assert.equal(s.sidePow(f,'A'),base);
+}
+console.log('ok • migration, service training, joint power and tactical damage reset');

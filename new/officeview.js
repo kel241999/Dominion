@@ -69,3 +69,61 @@ A.lastpage=()=>{U.close(true);A.retired()};
   return base().replace('<!--line-->',(()=>{const z=s.succession(n)[0];return `<div class="row">${face(z.p,n)}<div class="g"><small>Next in line · ${z.title}</small><b>${E(z.p.nm)}</b><p>${s.age(z.p)} · ${trait(z.p.k)}</p></div></div>`})());
 }}
 })(globalThis.D);
+
+(function(D){
+const U=D.ui,A=U.ACT,E=U.esc;
+const btn=(a,l,off)=>`<button class="btn" data-a="${a}" ${off?'disabled':''}>${l}</button>`;
+const person=(n,x,title,info)=>`<div class="rollcall"><div class="face">${D.face(x.nm,n.col,false)}</div><div class="g"><small>${E(title)}</small><b>${E(x.nm)}</b><p>${E(info)}</p></div></div>`;
+U.floorPanel=n=>{
+ const s=U.sim,list=s.floor(n),m=s.S.me;
+ if(!list.length)return '';
+ return `<section class="ops"><h3>${n.gov==='pres'?'Congress':'Parliament'} · Influential members</h3>
+ <p>Each member pulls party votes toward a priority. Secure support for your bills for six months or nominate one member of your party per term. They still have to win the election.</p>
+ ${list.map(x=>{
+  const [k,d]=D.priorities[x.k],p=n.parties[x.party],active=x.back>s.S.day;
+  return `<div class="console">${person(n,x,p.nm+' · '+s.age(x),D.TRAIT[x.k].n+' · Influence '+x.weight+'/14')}
+  <p>${d>0?'Expand':'Reduce'} ${D.LAWS[k].n.toLowerCase()}${p.ld===x.nm?' · Party nominee':''}</p>
+  ${s.isMe(n.i)?btn('floorAct:'+x.id+':back',active?'Backing your bills · '+(x.back-s.S.day)+' days':'Seek support · 6 influence',active||m.pc<6)+(m.party===p.i&&n.nomination!==n.tid?btn('floorAct:'+x.id+':run','Nominate for '+D.GOV[n.gov].head+' · 12',m.pc<12):''):''}</div>`
+ }).join('')}</section>`;
+};
+A.floorAct=([i,k])=>{
+ const s=U.sim;if(!U.mine()||!s.floorAction(+i,k))return;
+ U.events(s.drain());U.panel();U.hud();U.autosave(1);U.toast(k==='run'?'Party nominee selected':'Six months of support secured');
+};
+U.billVoices=(n,b)=>{
+ const s=U.sim,v=D.verdict(s,n,b),L=s.floor(n).filter(x=>s.floorShift(x,b));
+ return `<section class="ops">${v?`<div class="console"><b>Supreme Court · ${v.block?'Likely blocked':'Likely upheld'}</b><p>${v.why}</p><details><summary>${v.against} of 7 lean against · See votes</summary>${v.votes.map(j=>`<p>${E(j.nm)} · ${j.no?'Overturn':'Uphold'}</p>`).join('')}</details></div>`:''}
+ ${L.length?`<div class="console"><b>Members lobbying their party</b>${L.map(x=>`<p>${E(x.nm)} · ${s.floorShift(x,b)>0?'For':'Against'} · ${E(n.parties[x.party].nm)}</p>`).join('')}</div>`:''}</section>`
+};
+let delegate='foreign';
+const advice=(k,p,s,n,b)=>{
+ const war=s.war(n.i,b.i),pair=s.P(n.i,b.i),hot=pair.t>50,ally=pair.al;
+ const line={
+  deputy:ally?'A state visit would show our allies we stand by them.':hot?'A public rebuke could rally voters, but it will cost us trust.':'Call privately before you ask for a commitment.',
+  speaker:war?'The chamber will want to see peace terms.':'Save influence for the next vote if the chamber is divided.',
+  foreign:hot||war?'Open the hotline before this spreads.':s.S.O[b.i][n.i]<0?'They distrust us. Start with a private call.':'Their door is open. A visit could build trust.',
+  finance:pair.sa?'Sanctions are blocking commerce.':pair.tr?'A rebuke could put our trade pact at risk.':'Build trust before asking for a trade pact.',
+  defense:war?'Talking does not stop the fighting. We still need peace terms.':ally?'Keep our defense ties intact.':hot?'We should have a hotline before the next incident.':'We have room to talk without making threats.',
+  justice:pair.na>s.S.day?'Our nonaggression pact is still binding.':'A phone call cannot replace a signed agreement.',
+  school:war?'Our students need peace before we invite a delegation.':'A friendly match could give both countries a reason to meet.'
+ }[k];
+ return line+' '+(D.TRAIT[p.k].agg>.6?'Keep our leverage.':D.TRAIT[p.k].opn>.65?'Leave the door open.':'Get the details in writing.');
+};
+U.contacts=b=>{
+ const s=U.sim,n=s.me,p=s.P(n.i,b.i),wait=(p.contactUntil||0)-s.S.day,m=s.S.me;
+ const list=s.succession(n),z=list.find(x=>x.k===delegate),e=p.exchange;
+ return `<section class="ops"><div class="console">${person(n,z.p,z.title,D.TRAIT[z.p.k].n+' · Skill '+z.p.sk+'/5')}
+ <p>“${advice(z.k,z.p,s,n,b)}”</p>
+ <details><summary>Ask another cabinet member</summary>${list.filter(x=>x!==z).map(x=>btn('consult:'+x.k,E(x.title)+' · '+E(x.p.nm))).join('')}</details>
+ ${e?`<p class="ok">${E(e.text)}</p><small>${s.date(e.day)} · ${E(e.via)}</small>`:''}</div>
+ ${m.office==='head'?`<h3>Leader talks</h3><p>${wait>0?'Next conversation in '+wait+' days.':'Your adviser coordinates the talks. Skill and portfolio affect acceptance.'}</p><div class="bc2">${Object.entries(D.calls).map(([k,[name,c,desc]])=>{
+ const off=wait>0||m.pc<c||k==='visit'&&s.war(n.i,b.i);
+ return `<button data-a="contact:${b.i}:${k}" ${off?'disabled class="off"':''}><b>${name}</b><span>${desc}</span><em>${c} influence</em></button>`
+ }).join('')}</div>`:'<p>Only the head of government can request direct talks.</p>'}</section><h3>Diplomatic actions</h3>`;
+};
+A.consult=k=>{delegate=k;U.reSheet()};
+A.contact=([i,k])=>{
+ const s=U.sim;if(!s.contact(+i,k,delegate))return;
+ U.events(s.drain());U.hud();U.reSheet();U.autosave(1);U.toast(s.P(s.me.i,+i).exchange.text);
+};
+})(globalThis.D);

@@ -53,6 +53,9 @@ function quad(g,x,y,z,c,d){
  box(g,-6,-4,13,8,3,c);box(g,4,-2,5,4,2,'#93ffff');g.restore();
 }
 const DR={
+ mortar(g,c,d){squad(g,c,d,0,false);box(g,-5,-5,10,10,4,d);box(g,0,-3,17,6,2,'#a6bbba')},
+ battery(g,c,d){tracks(g,-18,34,10,6);box(g,-16,-10,30,20,3,d);for(const y of [-7,0,7]){box(g,-12,y-3,30,6,2,c);box(g,14,y-2,6,4,1,'#ffe39b')}},
+ patrol(g,c,d){box(g,-17,-9,34,18,8,'#e8eceb');box(g,-9,-7,13,14,3,c);box(g,5,-8,4,16,1,'#ee6137');box(g,10,-3,10,6,2,d)},
  marine(g,c,d,f){squad(g,c,d,f,false);box(g,10,-6,4,12,1,'#bae6db')},
  seal(g,c,d,f){squad(g,c,d,f,true)},
  delta(g,c,d,f){squad(g,c,d,f,false)},

@@ -107,8 +107,15 @@ D.LAWK=Object.keys(D.LAWS);
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
 D.special=['seal','delta'];
 D.drones=['scout','swarm'];
-D.formations=[...D.UK,...D.special,...D.drones,'marine'];
+D.formations=[...D.UK,...D.special,...D.drones,'marine','mortar','battery','patrol'];
+D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
+D.service=t=>({marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
+D.corps=a=>D.service(a.u[0]?.t);
+D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.UNIT={
+ mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
+ battery:{n:'Naval battery',s:'Mobile naval missile detachment for long-range fire support',pw:2.6,money:2.4,man:2,arms:4,mo:5},
+ patrol:{n:'Shore patrol',s:'Amphibious patrol marks targets for allies',pw:1.15,money:1,man:2,arms:2,mo:3},
  marine:{n:'Marines',s:'Amphibious infantry with a mobile shield',pw:1.7,money:1.4,man:3,arms:3,mo:4},
  scout:{n:'Spy drone',s:'Airborne scan marks targets for +16% damage',pw:.95,money:.8,man:1,arms:1,mo:2},
  swarm:{n:'Drone swarm',s:'Flying area attacks, vulnerable to jamming and flak',pw:1.8,money:1.6,man:1,arms:3,mo:4},

@@ -14,7 +14,7 @@ const chamber=U.PN.gov_chamber;
 U.PN.gov_chamber=()=>{
  const s=U.sim,n=s.n(U.vn);
  return `<h3>${D.institution(n)}</h3><div class="card"><p class="say">${D.GOV[n.gov].demo?'A two-thirds vote ('+Math.ceil(n.chamber*2/3)+' seats) overrides the leader’s veto.':'The leader has final veto power.'} ${n.gov==='pres'?'The court blocks fully restricted liberties and broad emergency powers in peacetime.':''} Unsigned bills take effect after 30 days unless blocked.</p>
- ${head()?n.bills.filter(b=>b.status==='Pending').map(b=>`<b>${D.LAWS[b.k].n} · ${D.LAWS[b.k].lv[b.t]}</b>${U.assentButtons(n,b)}`).join(''):''}</div>`+chamber()
+ ${head()?n.bills.filter(b=>b.status==='Pending').map(b=>`<b>${D.LAWS[b.k].n} · ${D.LAWS[b.k].lv[b.t]}</b>${U.assentButtons(n,b)}`).join(''):''}</div>`+U.floorPanel(n)+chamber()
 };
 const glyph={
  bomber:'M32 3 63 31 44 27 40 32 32 27 24 32 20 27 1 31Z',
@@ -164,7 +164,7 @@ U.PN.gov_over=()=>{
  ${v?(n.gov==='mon'?bio(n,v.title+' · '+v.age,v):'')+`<p>“${D.voices[v.k][0]}”</p><small>${n.gov==='mon'?'The crown':v.nm} · ${D.officeEffect(v.k)} a year</small>
  ${n.gov==='mon'?`<p>Heir · ${E(e.next.nm)} · ${D.TRAIT[e.next.k].n}. The crown passes at 80.</p>`:
  ``}`:''}
- <div class="paths">${btn('tab:gov:cabinet','Cabinet')+btn('tab:gov:summits','Summits')}</div></div></section>`+overview()
+ <div class="paths">${btn('tab:gov:cabinet','Cabinet')+btn('tab:gov:summits','Summits')}</div><div class="paths">${btn('tab:gov:bench','Supreme Court')+btn('tab:gov:chamber',n.gov==='pres'?'Congress':'Lawmakers')}</div></div></section>`+overview()
 };
 A.changeVP=()=>{if(U.mine()&&U.sim.replaceVP(U.sim.me))refresh('Vice president appointed')};
 A.challengeLaw=k=>{const s=U.sim;if(!U.mine())return;const v=s.petition(s.me,k);if(v)refresh(v.block?'Law overturned':'Law upheld')};
@@ -172,8 +172,8 @@ U.PN.gov_bench=()=>{
  const s=U.sim,n=s.n(U.vn);
  const docket=(n.docket||[]).map(v=>`<details class="console"><summary><b>${D.LAWS[v.k].n} · ${v.block?'Struck down':'Upheld'}</b><br>${v.against}–${7-v.against} to overturn · ${s.date(v.day)}</summary><p>${E(v.leader)} · ${D.LAWS[v.k].lv[v.t]}</p><p>${v.why}</p>${v.votes.map(j=>`<div class="justice">${E(j.nm)}<span>${j.no?'Overturn':'Uphold'}</span></div>`).join('')}</details>`).join('');
  return `<section class="ops"><div class="signal">SUPREME COURT · SEVEN JUSTICES</div>
- <p>Four votes can block a ruler, even after a veto override. The bench reviews civil liberties, surveillance, conscription, immigration and emergency powers. Wartime exceptions face review when peace returns.</p>
- <div class="console">${D.bench(s,n).map(j=>`<div class="justice"><b>${E(j.nm)}</b><span>${['Rights','Centrist','Executive'][j.lean]} · ${Math.ceil(j.months/12)}y</span></div>`).join('')}</div>
+ <p>Four votes can block a ruler, even after a veto override. Justices review civil liberties, surveillance, conscription, immigration and emergency powers. In unions of states they also hear challenges to federal economic and social policies. Wartime exceptions face review when peace returns.</p>
+ <div class="console">${D.bench(s,n).map(j=>`<div class="justice"><div><b>${E(j.nm)}</b><p>${j.style[0]} · ${j.style[1]}</p></div><span>${['Rights','Centrist','Executive'][j.lean]} · ${Math.ceil(j.months/12)}y</span></div>`).join('')}</div>
  <h3>Constitutional challenges</h3>
  ${D.reviewKeys.map(k=>{
  const t=n.laws[k].l,issue=D.challenge(s,n,{k,t});if(!issue)return '';

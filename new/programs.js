@@ -70,6 +70,9 @@ D.seaBonus=n=>1+(n.branches?.navy?.2:0)+(n.corvette?.12:0)+(D.hasSystem(n,'fleet
    and from supply spent on a single squad. Each path adds one effect per mark. */
 D.marks=['Base','Mk I','Mk II','Mk III'];
 D.refits={
+ mortar:[['Float kit','hp',10],['Quick tubes','rt',15,'sp',15],['Heavy shell','spl',18,'dm',12]],
+ battery:[['Guidance','sh',15],['Horizon','rg',15,'mn',-20],['Salvo','spl',14,'rt',15]],
+ patrol:[['Hull','hp',10],['Beacon','spot',15,'rg',10],['Interceptor','sp',20,'dm',15]],
  marine:[['Landing kit','hp',10],['Beachhead','ward',25,'rg',12],['Expedition','sp',22,'dm',15]],
  scout:[['Optics','spot',10],['Horizon','spot',18,'sp',16],['Specter','hp',16,'rg',15]],
  swarm:[['Rotors','sp',10],['Hornet','rt',14,'dm',12],['Cyclone','spl',20,'hp',14]],

@@ -109,7 +109,7 @@ M.executiveMonth=function(n){
  else n.stab=C(n.stab+2,0,100);
 };
 D.officeEffect=k=>['hawk','firebrand'].includes(k)?'+2 pride':['merchant','planner'].includes(k)?'+0.06% of GDP in treasury':['reformer','idealist'].includes(k)?'+3 cohesion':'+2 stability';
-M.newLeader=function(n,quiet){const p=n.parties[n.pm],r=quiet?this.r0||this.r:this.r,m={dem:['reformer','idealist','planner','guardian'],rep:['merchant','guardian','hawk','planner'],mil:['hawk','hawk','firebrand','guardian'],nat:['firebrand','guardian','hawk','gambler'],mark:['merchant','planner','merchant','gambler'],prog:['reformer','idealist','firebrand','planner'],env:['idealist','reformer','planner'],trad:['guardian','planner','firebrand'],civ:['planner','reformer','merchant']}[p.id],k=r.pick(m),T=D.TRAIT[k],t={};for(const q of['agg','cau','hon','opn','amb'])t[q]=C(T[q]+r.gauss(0,.08),.03,.97);
+M.newLeader=function(n,quiet){const p=n.parties[n.pm],r=quiet?this.r0||this.r:this.r,m={dem:['reformer','idealist','planner','guardian'],rep:['merchant','guardian','hawk','planner'],mil:['hawk','hawk','firebrand','guardian'],nat:['firebrand','guardian','hawk','gambler'],mark:['merchant','planner','merchant','gambler'],prog:['reformer','idealist','firebrand','planner'],env:['idealist','reformer','planner'],trad:['guardian','planner','firebrand'],civ:['planner','reformer','merchant']}[p.id],k=p.fromFloor?.nm===p.ld?p.fromFloor.k:r.pick(m),T=D.TRAIT[k],t={};for(const q of['agg','cau','hon','opn','amb'])t[q]=C(T[q]+r.gauss(0,.08),.03,.97);
   t.agg=C(t.agg*this.S.set.aggr,0,1);n.leader={nm:p.ld,k,t,d:this.S.day,p:p.i}};
 /* coalition talks: the two biggest parties each try, the better fit wins */
 M.formGov=function(n,quiet){

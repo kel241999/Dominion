@@ -204,3 +204,9 @@ body{font-variant-numeric:tabular-nums}
 .lab .sm{font-weight:400;font-size:14px;line-height:1.35;color:var(--soft)}
 
 .mc>.btn+.btn{margin-top:8px}
+.serviceList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.serviceList button{background:#17324a;border:1px solid #29465c;border-radius:12px;padding:12px 6px;color:var(--ink);font-size:17px}
+.serviceList small{display:block;font:13px system-ui;opacity:.8;margin-top:4px}
+.serviceList [aria-pressed=true]{background:#7de5de;color:#072533}
+.ops .rollcall{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ops .rollcall .g{min-width:125px;flex:1}

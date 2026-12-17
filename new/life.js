@@ -272,6 +272,7 @@ M.christen=function(i,c){
 
 /* a campaign from an earlier version gets everything that has been added since */
 M.modernize=function(){
+  this.divideServices(this.S.armies);
   const S=this.S,m=S.me;
   for(const n of this.live()){
     if(n.gov==='pres'&&/^Federation of /.test(n.long))n.long=D.GOV.pres.f.replace('%',n.name);
@@ -292,5 +293,99 @@ M.delegates=function(n){
   const L=delegates.call(this,n),p=this.holder(n,'foreign');
   L.splice(Math.min(2,L.length),0,{id:'foreign',nm:D.postName(n,'foreign')+' '+p.nm,grade:0,k:p.k});
   return L;
+};
+})(globalThis.D);
+
+/* Floor leaders represent blocs inside the existing seat count. */
+(function(D){
+const M=D.Sim.prototype,C=D.clamp;
+D.priorities={
+ hawk:['draft',1],guardian:['surv',1],idealist:['lib',1],merchant:['corp',-1],
+ planner:['edu',1],reformer:['health',1],firebrand:['immig',-1],gambler:['trade',-1]
+};
+M.floor=function(n){
+ if(!D.GOV[n.gov].demo)return [];
+ const parties=n.parties.filter(p=>p.seats).sort((a,b)=>b.seats-a.seats);
+ if(!parties.length)return [];
+ const tag=n.gov+'/'+n.tid;
+ if(n.floorTag!==tag){
+  const used=new Set([n.leader.nm,...n.parties.map(p=>p.ld),...Object.values(n.line?.posts||{}).map(p=>p.nm)]);
+  n.floorTag=tag;n.benchmates=[];
+  const pool=parties.slice(0,4),counts=pool.map(()=>0);
+  for(let i=0;i<8;i++){
+   const j=pool.map((p,k)=>k).sort((a,b)=>pool[b].seats/(1+counts[b])-pool[a].seats/(1+counts[a]))[0];
+   const x=this.recruitFor(n,'floor'+i,tag,used);
+   counts[j]++;x.party=pool[j].i;x.weight=4+x.sk*2;x.id=i;
+   n.benchmates.push(x);
+  }
+ }
+ return n.benchmates.filter(x=>n.parties[x.party]?.seats);
+};
+M.floorShift=function(x,b){
+ const [key,d]=D.priorities[x.k],match=b.k===key?1:D.LAWS[key].g===D.LAWS[b.k].g?.32:0;
+ return x.weight*.028*(match*d*Math.sign(b.t-b.f)+(x.back>this.S.day&&b.by===x.sponsor?1:0));
+};
+M.floorAction=function(i,job){
+ const n=this.me,m=this.S.me,x=n&&this.floor(n).find(x=>x.id===i);
+ if(!x)return false;
+ const p=n.parties[x.party];
+ if(job==='back'){
+  if(x.back>this.S.day||m.pc<6)return false;
+  x.back=this.S.day+180;x.sponsor=m.party;m.pc-=6;
+ }else if(job==='run'){
+  if(m.party!==x.party||n.nomination===n.tid||m.pc<12)return false;
+  this.floorCandidate(n,x);m.pc-=12;n.nomination=n.tid;
+  this.news('elect',n.i,x.nm+' wins the nomination',p.nm+' chose a lawmaker to run for '+D.GOV[n.gov].head+'.',{r:n.cap});
+ }else return false;
+ return true;
+};
+M.floorCandidate=function(n,x){
+ const p=n.parties[x.party];
+ const vet=n.veterans?.find(g=>g.id===p.veteran);if(vet)vet.role='former';
+ delete p.veteran;p.ld=p.bn=x.nm;p.sex=x.sex;p.born=x.born;p.fromFloor={nm:x.nm,k:x.k};
+};
+const election=M.election;
+M.election=function(n,why){
+ const list=this.floor(n);
+ for(const p of n.parties){
+  if(p.i===n.pm||p.veteran||this.isMe(n.i)&&p.i===this.S.me.party)continue;
+  const x=list.filter(x=>x.party===p.i).sort((a,b)=>b.weight-a.weight)[0];
+  if(x&&D.hash(x.nm+n.tid)%100<55)this.floorCandidate(n,x);
+ }
+ return election.call(this,n,why);
+};
+const lean=M.lean;
+M.lean=function(n,b,p){
+ let z=lean.call(this,n,b,p);
+ if(p.seats)for(const x of this.floor(n))if(x.party===p.i)z+=this.floorShift(x,b);
+ return z;
+};
+
+/* Personal diplomacy, separate from treaty negotiations. */
+D.calls={
+ phone:['Private call',5,'Ease tensions. A wary leader may hang up.'],
+ visit:['State visit',10,'Build trust and national pride in peacetime.'],
+ warn:['Public rebuke',4,'Rally supporters at home at the cost of relations.'],
+ summit:['Crisis hotline',8,'Ask both sides to reduce tensions, even during war.']
+};
+M.contact=function(i,key,post){
+ const n=this.me,b=this.n(i),m=this.S.me,call=D.calls[key];
+ if(!n||!b?.alive||b===n||m.office!=='head'||!call||m.pc<call[1]||!D.POSTS.includes(post))return false;
+ const p=this.P(n.i,i);
+ if((p.contactUntil||0)>this.S.day||key==='visit'&&this.war(n.i,i))return false;
+ const z=this.holder(n,post),t=b.leader.t;
+ const fit={phone:'foreign',visit:'deputy',warn:'defense',summit:'justice'}[key]===post;
+ const odds=C(.34+t.opn*.36-t.agg*.17+this.S.O[i][n.i]/230+z.sk*.055+(fit?.12:0)-(key==='visit'?.13:0),.12,.96);
+ const ok=key==='warn'||this.r.chance(odds);
+ const [op,dt,pr,msg]=!ok?[-3,3,0,'We have nothing to discuss today.']:{
+  phone:[6,-7,0,'Let’s keep this line open.'],visit:[12,-6,4,'I will welcome you in our capital.'],
+  warn:[-14,12,6,'We will remember what you said.'],summit:[3,-16,0,'Our offices will stay in touch through the crisis.']
+ }[key];
+ m.pc-=call[1];p.contactUntil=this.S.day+90;
+ this.op(i,n.i,op);p.t=C(p.t+dt,0,100);n.pride=C(n.pride+pr,-80,80);
+ this.mem(i,n.i,'talk',op/2,call[0]+' with '+n.leader.nm,24);
+ p.exchange={day:this.S.day,text:b.leader.nm+' · “'+msg+'”',via:z.nm};
+ this.news('inc',[n.i,i],call[0]+' · '+n.name+' and '+b.name,[p.exchange.text,'Coordinated by '+z.nm+'.'],{r:b.cap});
+ return true;
 };
 })(globalThis.D);

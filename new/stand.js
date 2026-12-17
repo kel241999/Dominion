@@ -40,13 +40,30 @@ D.institution=n=>({parl:'Parliament',mon:'Royal Parliament',pres:'Congress & Sup
 D.override=(n,b)=>D.GOV[n.gov].demo&&b.y*3>=n.chamber*2;
 /* Seven staggered seats. Reading the bench never advances simulation RNG.
    Decisions are stable while a case is pending on the same bench. */
+D.judges=[
+ ['Civil libertarian','Protects personal freedom',18,'Order'],
+ ['Federalist','Guards state authority',20,'Services'],
+ ['Institutionalist','Defers to Congress',-14,''],
+ ['Skeptic','Questions sweeping powers',12,''],
+ ['Pragmatist','Favors economic flexibility',-18,'Money'],
+ ['Diplomat','Defers on foreign policy',-16,'World'],
+ ['Originalist','Limits federal taxation',19,'Money']
+];
 D.bench=(s,n)=>Array.from({length:7},(_,i)=>{
  const term=Math.floor(((s.S.mo||0)+i*24)/168),r=new D.Rng(s.S.seed+'/court/'+n.i+'/'+i+'/'+term);
  const lean=r.i(0,2);
- return {nm:r.pick(D.FIRST)+' '+r.pick(D.LAST),lean,months:168-(((s.S.mo||0)+i*24)%168)};
+ return {nm:r.pick(D.FIRST)+' '+r.pick(D.LAST),lean,style:D.judges[(D.hash(s.S.seed+'styles'+n.i)+i+term*3)%7],months:168-(((s.S.mo||0)+i*24)%168)};
 });
 D.challenge=(s,n,b)=>{
  const war=s.atWar(n.i),k=b.k,t=b.t;
+ if(n.gov==='pres'){
+  if(['tax','corp'].includes(k)&&t===4)return [46,'The highest federal rate faces a property rights challenge.',3];
+  if(['health','edu','housing','welfare'].includes(k)&&t===4)return [43,'States dispute federal control of public services.',3];
+  if(k==='trade'&&t===4)return [51,'States challenge barriers to commerce.',3];
+  if(k==='fdi'&&t===0)return [47,'A blanket ban may deny investors equal treatment.',1];
+  if(k==='green'&&t===4)return [41,'States dispute federal environmental mandates.',3];
+  if(k==='wage'&&t===4)return [44,'States challenge federal authority over minimum pay.',3];
+ }
  if(k==='lib'&&t===0)return [98,'Basic civil liberties must remain protected.',1];
  if(k==='emerg'&&t>=3&&!war)return [95,'Broad emergency rule requires a state of war.',2];
  if(k==='emerg'&&t===4)return [53,'Martial law must be proportionate even in wartime.',3];
@@ -60,7 +77,7 @@ D.verdict=(s,n,b)=>{
  if(!issue)return null;
  const [risk,why,remedy]=issue,bench=D.bench(s,n);
  const binding=n.gov==='pres'&&(b.k==='lib'||b.k==='emerg'&&!s.atWar(n.i));
- const votes=bench.map(j=>binding||D.hash(j.nm+n.i+b.k+b.t)%100<risk+(1-j.lean)*21-(D.GOV[n.gov].demo?0:24));
+ const votes=bench.map(j=>binding||D.hash(j.nm+n.i+b.k+b.t)%100<risk+(!j.style[3]||j.style[3]===D.LAWS[b.k].g?j.style[2]:0)+(1-j.lean)*21-(D.GOV[n.gov].demo?0:24));
  const against=votes.filter(Boolean).length;
  return {k:b.k,t:b.t,why,remedy,against,block:against>=4,votes:bench.map((j,i)=>({nm:j.nm,no:votes[i]}))};
 };
@@ -79,7 +96,7 @@ M.rule=function(n,b,standing=false){
    [v.why,v.against+' of seven justices voted to overturn the law. '+(v.block?'The new standard is '+D.LAWS[b.k].lv[v.remedy]+'.':'The law stands.')],{i:this.isMe(n.i)?2:1,r:n.cap});
  return v;
 };
-D.reviewKeys=['lib','emerg','surv','draft','immig'];
+D.reviewKeys=D.LAWK;
 M.petition=function(n,k){
  if(!D.reviewKeys.includes(k))return false;
  const b={k,t:n.laws[k].l};

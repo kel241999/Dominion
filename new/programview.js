@@ -60,7 +60,7 @@ U.PN.mil_armory=()=>{
  ${j?`<button class="job" data-a="weapon:${j.t}">${D.UNIT[j.t].n} ${D.marks[j.level]} · ${j.left} mo left<progress max="${j.months}" value="${j.months-j.left}"></progress></button>`:''}
  <div class="blueprint">${icon(n,t)}<div><small>${mark(n,t)}${l>=2?' · '+r[current][0]:''}</small><h2>${D.UNIT[t].n}</h2>${D.UNIT[t].s}</div></div>
  <div class="rating">${row('hp','Health')}${row('rg','Range')}${row(extra,D.refitLabels[extra])}</div>
- <div class="rack">${Object.keys(D.refits).map(k=>`<button data-a="weapon:${k}" aria-pressed="${t===k}">${icon(n,k)}${D.UNIT[k].n}<small>${mark(n,k)}</small></button>`).join('')}</div>
+ <div class="rack">${Object.keys(D.refits).map(k=>`<button data-a="weapon:${k}" aria-pressed="${t===k}">${icon(n,k)}${D.UNIT[k].n}<small>${D.services[D.service(k)]} · ${mark(n,k)}</small></button>`).join('')}</div>
  <p><b>Mk I · ${r[0][0]}</b> &nbsp; ${planText(r[0],1)}</p>
  <div class="paths">${[1,2].map(i=>`<button data-a="routeKit:${i}" aria-pressed="${path===i}"><b>${r[i][0]}</b><span>II &nbsp; ${planText(r[i],1)}</span><span>III &nbsp; ${planText(r[i],3)}</span></button>`).join('')}</div>
  ${can&&l>=2&&path!==current?btn('fitKit','Equip '+a[0]+' · Free',j?.t===t):''}
