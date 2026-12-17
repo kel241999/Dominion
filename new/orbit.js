@@ -32,6 +32,7 @@ function texture(){
   g.setTransform(1,0,0,-1,0,w*2);g.drawImage(c,0,0,w*2,w,0,0,w*2,w);
   return relief=c;
 }
+D.relief=texture;
 const biome={forest:'#194a3c',plains:'#64784b',farm:'#8f9056',hills:'#76694d',desert:'#c69d69',mount:'#8c8381',marsh:'#2a6962',tundra:'#acbabc'};
 D.orbit=function(m,g,k){
   const {S,G,lens}=m,detail=k>1.48||lens==='infra',natural=lens==='sat';

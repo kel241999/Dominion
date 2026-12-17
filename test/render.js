@@ -17,3 +17,18 @@ for(const lens of ['pol','sat','mil','rel','eco','infra','pop','joy','res']){
 }
 D.display.reduced=true;D.display.quality='Low';D.applyDisplay();m.dirty=true;m.frame(.03,0);
 console.log('Rendered all lenses');
+D.display.reduced=false;
+for(const [type,kit] of Object.entries(D.trials)){
+ const sides=[0,1].map(s=>({kit,units:D.UK.concat(D.UK).map((t,i)=>({i:i+s*30,t,h:1,x:10})),res:3,tech:2,mor:1,ready:1}));
+ const b=new D.Battle({type:'field',me:-1,terr:'plains',sky:'clear',seed:'sky'+type,sides});
+ b.start();
+ const cv=canvas(),v=Object.assign(Object.create(D.BattleView.prototype),{b,cv,g:cv.getContext('2d'),d:1,s:.75,h:760,w:393,ox:1,oy:40,fx:[],t:0,col:[['#67cde3','#123364'],['#f59267','#9a3638']],hint(){},say(){}});
+ v.paint();
+ for(let i=0;i<14000&&b.phase==='fight';i++){
+   b.step(1/30);
+   if(i<600){v.events();v.t=b.t;v.fx=v.fx.filter(f=>(f.t+=1/30)<f.T);if(i%90===0)v.draw();if(i===450)output(type,cv)}
+   else b.drain();
+ }
+ assert(b.out?.report&&!JSON.stringify(b.out.report).includes('NaN'));
+ console.log(type,b.out.why,b.out.report.join(' · '));
+}
