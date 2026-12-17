@@ -574,9 +574,74 @@ D.lvl=(arr,e)=>{const i=D.clamp(Math.floor(e),0,arr.length-2);return D.lerp(arr[
 const W0=1000,H0=1400;
 D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean','World of oceans'];
 /* the largest map is drawn on a bigger sheet, so regions keep their size and the extra room is water */
-D.sheet=shape=>shape===6?[1360,1900]:[W0,H0];
+// IDs 0–6 must keep their original geometry, including RNG draw order.
+D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores');
+D.worldShape=seed=>7+D.hash('atlas:'+seed)%7;
+D.sheet=shape=>shape>=6?[1360,1900]:[W0,H0];
 /* oceans: name, where its label would like to sit, and how wide the letters may spread */
 const SEAS=[['Boreal Ocean',.56,.10,.5],['Meridian Ocean',.50,.345,1],['Sunset Ocean',.10,.335,.4],['Tempest Ocean',.92,.39,.4],['Coral Ocean',.52,.668,1],['Austral Ocean',.57,.90,.5]];
+// Generate normalized relief peaks and water corridors from an independent seed.
+function atlas(seed,shape,W,H){
+ const r=new D.Rng('atlas-v1/'+seed),peaks=[];
+ const peak=(x,y,a,b,t=0)=>peaks.push({x:W*(x+r.r(-.028,.028)),y:H*(y+r.r(-.022,.022)),a:a*W*r.r(.85,1.15),b:b*H*r.r(.85,1.15),t:t+r.r(-.25,.25)});
+ const ring=(count,start,arc,ax,ay,size)=>{
+  for(let i=0;i<count;i++){
+   const t=start+arc*i/(count-1);
+   peak(.5+ax*Math.cos(t),.5+ay*Math.sin(t),size,size*.65,t+Math.PI/2);
+  }
+ };
+ let channel=()=>false;
+ switch(shape){
+  case 7:{
+   const tilt=r.r(-.12,.12);
+   for(let i=0;i<6;i++){
+    const y=.105+i*.158;
+    for(const x of [.23,.75])peak(x+tilt*Math.sin(y*6.28),y,.15,.074,r.r(-.8,.8));
+   }
+   channel=(x,y)=>Math.abs(x-.49-tilt*Math.sin(y*6.28))<.055||Math.abs((y-.028)*6.33-Math.round((y-.028)*6.33))<.105;
+   break;
+  }
+  case 8:{
+   const t=r.r(0,6.28);ring(10,t,Math.PI*1.8,.325,.345,.195);
+   channel=(x,y)=>Math.hypot((x-.5)/.214,(y-.5)/.216)<1;
+   break;
+  }
+  case 9:{
+   const tilt=r.r(-.18,.18);
+   for(const y of [.21,.51,.8])for(const x of [.235,.765])peak(x+tilt*(y-.5),y,.225,.168);
+   channel=(x,y)=>Math.abs(x-.5-tilt*(y-.5))<.085;break;
+  }
+  case 10:
+   peak(.5,.48,.39,.4);peak(.53,.54,.27,.32,r.r(-1.5,1.5));
+   for(const x of [.14,.86])peak(x,r.pick([.12,.88]),.092,.063);
+   break;
+  case 11:{
+   const gap=r.r(.4,.6);
+   for(const x of [.25,.55,.76]){peak(x,gap*.48,.235,gap*.42);peak(x,(1+gap)*.5,.21,(1-gap)*.43)}
+   channel=(x,y)=>Math.abs(y-gap)<.078;break;
+  }
+  case 12:{
+   const t=r.r(0,6.28);ring(8,t,Math.PI*1.41,.30,.32,.21);
+   peak(.5+.29*Math.cos(t-.9),.5+.30*Math.sin(t-.9),.105,.072);
+   break;
+  }
+  case 13:{
+   const phase=r.r(0,6.28);
+   for(let i=0;i<5;i++){
+    const a=phase+i*Math.PI*.4;
+    peak(.5+.315*Math.cos(a),.5+.34*Math.sin(a),.224,.123,a);
+   }
+   peak(.5,.5,.125,.098);break;
+  }
+ }
+ const flip=r.chance(.5),turn=r.chance(.5);
+ const warp=(x,y,N)=>{
+  x/=W;y/=H;
+  if(turn)[x,y]=[y,x];if(flip)x=1-x;
+  return [x+.068*N.n2(y*4,x*3),y+.059*N.n2(x*3+7,y*4)];
+ };
+ return {peaks,channel,warp};
+}
 function blobs(shape,r,W,H){
   const j=(x,y,a,b)=>({x:x*W+r.r(-40,40),y:y*H+r.r(-50,50),a:a*W*r.r(.92,1.08),b:b*H*r.r(.92,1.08),t:r.r(-.5,.5)});
   if(shape===5)return[j(.50,.23,.44,.185),j(.48,.78,.43,.18),j(.88,.55,.08,.085)];
@@ -605,7 +670,7 @@ function clipCell(i,pts,box){
   return{P,L};
 }
 D.genGeo=function(seed,shapeIn,extension){
-  const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn>=0?shapeIn:q0,[W,H]=D.sheet(shape);/* always draw the number, so a reloaded world grows back exactly the same */
+  const r=new D.Rng('geo:'+seed),N=D.noise(seed),q0=r.i(0,4),shape=shapeIn===-2?D.worldShape(seed):shapeIn>=0?shapeIn:q0,[W,H]=D.sheet(shape);/* always draw the number, so a reloaded world grows back exactly the same */
   /* sites */
   const sp=shape>=5?71:90,cols=Math.round(W/sp),rows=Math.round(H/sp);let pts=[];
   for(let y=-1;y<=rows;y++)for(let x=-1;x<=cols;x++)pts.push([(x+.5+(y%2?.25:-.25)+r.r(-.36,.36))*W/cols,(y+.5+r.r(-.36,.36))*H/rows]);
@@ -629,12 +694,15 @@ D.genGeo=function(seed,shapeIn,extension){
     e.pts=[A].concat(e.b<0?[B]:sub(A,B,4,.2))});
   for(const c of cells){c.poly=[];for(const{e,rev}of c.ed){const p=rev?edges[e].pts.slice().reverse():edges[e].pts;for(let k=0;k<p.length-1;k++)c.poly.push(p[k])}}
   /* land and height */
-  const bl=blobs(shape,r,W,H),nf=shape===4?.0042:.0032;
+  const world=shape>=7?atlas(seed,shape,W,H):null,bl=world?world.peaks:blobs(shape,r,W,H),nf=shape===4||shape===13?.0042:.0032;
   for(const c of cells){
-    let b=-1;for(const o of bl){const co=Math.cos(o.t),si=Math.sin(o.t),dx=c.x-o.x,dy=c.y-o.y,u=(dx*co+dy*si)/o.a,v=(-dx*si+dy*co)/o.b;b=Math.max(b,1-Math.sqrt(u*u+v*v))}
+    const pos=world&&world.warp(c.x,c.y,N);
+    const X=world?pos[0]*W:c.x,Y=world?pos[1]*H:c.y;
+    let b=-1;for(const o of bl){const co=Math.cos(o.t),si=Math.sin(o.t),dx=X-o.x,dy=Y-o.y,u=(dx*co+dy*si)/o.a,v=(-dx*si+dy*co)/o.b;b=Math.max(b,1-Math.sqrt(u*u+v*v))}
     const ed=Math.min(c.x,W-c.x,c.y,H-c.y);
     c.h0=b+N.fbm(c.x*nf,c.y*nf,4)*1.05-Math.max(0,(70-ed)/70)*1.6;
     c.edge=ed<34;
+    if(world&&world.channel(...pos))c.h0=-10;
     if(shape===5&&Math.abs(c.y-H*.5)<120)c.h0=-10;
     /* open water between the continents: two wide oceans across, three narrower ones down */
     if(shape===6){
@@ -642,7 +710,7 @@ D.genGeo=function(seed,shapeIn,extension){
       if(across(.345,74,3)||across(.668,74,7)||c.y<H*.345&&down(.565,62,11)||c.y>H*.345&&c.y<H*.668&&down(.395,62,17)||c.y>H*.668&&down(.575,62,23))c.h0=-10;
     }
   }
-  const inner=cells.filter(c=>!c.edge),want=shape===6?186:shape===5?132:shape===4?70:shape===0?80:76,cut=inner.map(c=>c.h0).sort((a,b)=>b-a)[Math.min(want,inner.length-1)];
+  const inner=cells.filter(c=>!c.edge),want=shape>=6?186:shape===5?132:shape===4?70:shape===0?80:76,cut=inner.map(c=>c.h0).sort((a,b)=>b-a)[Math.min(want,inner.length-1)];
   for(const c of cells)c.land=!c.edge&&c.h0>cut;
   const comps=()=>{const out=[];for(const c of cells)c.comp=-1;for(const c of cells){if(!c.land||c.comp>=0)continue;const q=[c],g=[];c.comp=out.length;while(q.length){const z=q.pop();g.push(z);for(const n of z.nb){const m=cells[n];if(m.land&&m.comp<0){m.comp=out.length;q.push(m)}}}out.push(g)}return out};
   let isl=0;for(const g of comps())if(g.length<2||(g.length<3&&isl++>2))g.forEach(c=>c.land=false);
@@ -680,7 +748,7 @@ D.genGeo=function(seed,shapeIn,extension){
   cand.sort((x,y)=>x[0]-y[0]);
   for(const[d,a,b]of cand)if(find(a.comp)!==find(b.comp)){par[find(a.comp)]=find(b.comp);addLane(a,b)}
   const near=(a,b)=>lanes.some(l=>[l.a,l.b].some(k=>{const c=land[k];return Math.min(D.dist(c.x,c.y,a.x,a.y),D.dist(c.x,c.y,b.x,b.y))<130}));
-  for(const[d,a,b]of cand){if(lanes.length>=(shape===6?16:9)||d>420)break;if(!near(a,b))addLane(a,b)}
+  for(const[d,a,b]of cand){if(lanes.length>=(shape>=6?16:9)||d>420)break;if(!near(a,b))addLane(a,b)}
   // Connect the two shores of the ocean along independent shipping lanes.
   if(shape===5)for(const x of [W*.18,W*.52,W*.82]){
     const shore=sign=>coast.filter(c=>sign*(c.y-H*.5)>0)
@@ -698,7 +766,7 @@ D.genGeo=function(seed,shapeIn,extension){
   const adj0={land,adj:land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r})).concat(lanes.filter(l=>l.a===c.r||l.b===c.r).map(l=>({r:l.a===c.r?l.b:l.a}))))};
   const far=[];for(let i=0;i<coast.length;i++)for(let j=i+1;j<coast.length;j++){const a=coast[i],b=coast[j],d=D.dist(a.x,a.y,b.x,b.y);if(d>120&&d<430)far.push([d,a,b])}
   far.sort((x,y)=>x[0]-y[0]);let ex=0;
-  for(const[d,a,b]of far){if(ex>=4||lanes.length>=(shape===6?24:9))break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
+  for(const[d,a,b]of far){if(ex>=4||lanes.length>=(shape>=6?24:9))break;if(near(a,b))continue;let ok=0;for(let k=2;k<9;k++){const t=k/10;if(isSea(D.lerp(a.x,b.x,t),D.lerp(a.y,b.y,t)))ok++}if(ok<6)continue;const p=D.route(adj0,a.r,b.r);if(p&&p.length>=6){addLane(a,b);ex++}}
   const adj=land.map(c=>c.nb.filter(n=>cells[n].land).map(n=>({r:cells[n].r,sea:false,riv:edges[ek.get(Math.min(c.id,n)+'_'+Math.max(c.id,n))].riv>0})));
   lanes.forEach((l,i)=>{adj[l.a].push({r:l.b,sea:true,lane:i});adj[l.b].push({r:l.a,sea:true,lane:i})});
   const originalLanes=lanes.length;
@@ -736,6 +804,20 @@ D.genGeo=function(seed,shapeIn,extension){
     for(const c of cells){if(c.land||c.x<60||c.x>W-60||c.y<60||c.y>H-60)continue;const off=D.dist(c.x,c.y,x*W,y*H);if(off>W*.17)continue;const gap=Math.min(170,...land.map(z=>D.dist(z.x,z.y,c.x,c.y)))-off*.16;if(gap>m){m=gap;best=c}}
     return best&&{nm,x:best.x,y:best.y,w};
   }).filter(Boolean);
+  if(world){
+    // Place labels in actual open water. Separate them from land and each other.
+    const water=cells.filter(c=>!c.land&&c.x>110&&c.x<W-110&&c.y>78&&c.y<H-78)
+      .map(c=>({x:c.x,y:c.y,gap:Math.min(...land.map(z=>D.dist(z.x,z.y,c.x,c.y)))}));
+    for(const [nm] of new D.Rng('seas:'+seed).shuffle(SEAS.slice())){
+      let best=null,score=-1;
+      for(const c of water){
+        const sep=Math.min(600,...oceans.map(o=>D.dist(c.x,c.y,o.x,o.y)));
+        const value=Math.min(c.gap,sep*.53)+sep*.055;
+        if(sep>235&&value>score){best=c;score=value}
+      }
+      if(best)oceans.push({nm,x:best.x,y:best.y,w:.5});
+    }
+  }
   return{seed,shape,W,H,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek,oceans};
 };
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
@@ -814,7 +896,7 @@ D.Sim=Sim;
 D.newGame=function(cfg){
   const G=D.genGeo(cfg.seed,cfg.shape),r=new D.Rng('world:'+cfg.seed),sb=cfg.sb||{};
   const S={v:1,seed:String(cfg.seed),shape:G.shape,mode:cfg.mode||'lead',y0:2030,day:0,mo:0,uid:1,R:[],N:[],O:[],P:{},wars:[],armies:[],fights:[],news:[],hist:[],dec:[],px:{f:1,n:1,m:1,g:1},flow:[],clim:{heat:0,mood:0},council:{log:[],next:120},me:null,set:{aggr:sb.aggr??1,dis:sb.dis??1,rich:sb.rich??1,term:sb.term??4}};
-  const K=G.land.length,count=cfg.classicMap?6:cfg.eightNations?8:G.shape===6?20:14;
+  const K=G.land.length,count=cfg.classicMap?6:cfg.eightNations?8:G.shape>=6?20:14;
   /* ground: fertility, people, deposits */
   const fert={plains:1,farm:1.55,forest:.6,hills:.6,mount:.18,desert:.14,tundra:.22,marsh:.7},hab={plains:1.1,farm:1.35,forest:.8,hills:.8,mount:.32,desert:.34,tundra:.36,marsh:.6};
   G.land.forEach((c,i)=>{S.R.push({id:i,owner:-1,ctrl:-1,core:-1,pop:(hab[c.terr]+(c.coast?.3:0)+(c.river?.35:0))*r.r(.6,1.45),farm:fert[c.terr]*r.r(.7,1.3)*(c.river?1.2:1),mine:(c.terr==='mount'?1.6:c.terr==='hills'?1:.12)*r.r(.5,1.4),nrg:.25*r.r(.4,1.2)+(c.river?.35:0)+(c.terr==='desert'?.3:0),fac:0,inf:0,fort:0,dev:0,unr:0,wx:1,res:null,nm:'',sg:null})});
@@ -2471,7 +2553,7 @@ const up0=M.uprising;M.uprising=function(n,r){const o=this.n(r.core);if(r.core!=
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype;
 /* ---- straits: the narrowest sea crossings. Same world, same straits ---- */
-D.straitsOf=function(G,S){if(G._st)return G._st;const suf=['Strait','Narrows','Sound','Passage'];let L=G.lanes.slice(0,G.originalLanes).map((l,i)=>[l,i]).sort((a,b)=>a[0].d-b[0].d);const near=L.filter(z=>z[0].d<270);L=(near.length?near:L.filter(z=>z[0].d<400).slice(0,1)).slice(0,G.shape===6?5:3);
+D.straitsOf=function(G,S){if(G._st)return G._st;const suf=['Strait','Narrows','Sound','Passage'];let L=G.lanes.slice(0,G.originalLanes).map((l,i)=>[l,i]).sort((a,b)=>a[0].d-b[0].d);const near=L.filter(z=>z[0].d<270);L=(near.length?near:L.filter(z=>z[0].d<400).slice(0,1)).slice(0,G.shape>=6?5:3);
   return G._st=L.map(([l,i])=>{const a=G.land[l.a],b=G.land[l.b];return{l:i,a:l.a,b:l.b,x:.25*a.x+.5*l.cx+.25*b.x,y:.25*a.y+.5*l.cy+.25*b.y,nm:`${S.R[l.a].nm} ${suf[D.hash(S.seed+':st'+i)%4]}`}})};
 M.straits=function(){return D.straitsOf(this.G,this.S)};
 M.stOf=function(l){return this.straits().find(q=>q.l===l)};
@@ -5514,7 +5596,7 @@ class MapView{
     default:{const c={calm:'190,246,226',rage:'255,96,70',flag:'255,240,214'}[f.k]||'255,255,255';for(let j=0;j<3;j++){const u=C(q*1.5-j*.22,0,1);if(u>0&&u<1)ring(8+u*70,5*(1-u)+1,`rgba(${c},${1-u})`)}}}g.restore()}
     this.fl=this.fl.filter(f=>f.t<f.T)}
   /* a foreign army at rest is left off the widest view of the largest map */
-  far(k){return this.G.shape===6&&k<.8}
+  far(k){return this.G.shape>=6&&k<.8}
   quiet(a,k){return this.far(k)&&!(S_me(this)===a.n)&&!a.f&&!a.mv&&!this.sim.atWar(a.n)&&a.id!==this.arm}
   apos(a,fr){const G=this.G,c=G.land[a.r];if(a.mv&&a.mv.p.length&&!a.f){const b=G.land[a.mv.p[0]],t=C(1-(a.mv.left-(fr||0))/Math.max(1,a.mv.tot),0,1),e=G.adj[a.r].find(q=>q.r===a.mv.p[0]);if(e&&e.sea){const l=G.lanes[e.lane],m=1-t;return[m*m*c.x+2*m*t*l.cx+t*t*b.x,m*m*c.y+2*m*t*l.cy+t*t*b.y,b.x-c.x,1]}return[D.lerp(c.x,b.x,t),D.lerp(c.y,b.y,t),b.x-c.x,0]}return[c.x,c.y,0,0]}
   armies(g,fr,cs){const S=this.S,at={},t=this.t,me=S.me?S.me.n:-1;this.tok=[];
@@ -6082,7 +6164,7 @@ ${me()?`<small>${U.sim.allies(me().n).length} allies · ${Math.round(my().mil.re
  bcall(){const m=me(),b=U.bl.b;if(m.pc<U.bl.c){U.toast('Not enough influence');A.play('no');return}m.pc-=U.bl.c;U.sim.vote(my(),b);U.events(U.sim.drain());U.mVote({b})},
  decide(i){const d=S().dec[0];U.close(true);U.sim.decide(+i);U.events(U.sim.drain());after();if(d&&d.k==='motion')0},
  bt(k){const{f,s}=U.bf;if(k==='run'&&s==='B'&&f.command?.B)return;if(k==='cmd'){U.close(true);const b=D.battleFrom(U.sim,f,s);U.dive(f.r,()=>U.battle(b,{end:o=>{U.endBattle();U.applyBattle(f,s,o)},quit(){U.endBattle()}}))}else if(k==='auto'){U.close(true);const rep=U.sim.auto(f);U.events(U.sim.drain());U.mq.unshift({k:'bres',rep,s,f})}else{U.close(true);U.sim.withdraw(f,s);U.events(U.sim.drain());U.toast('Your army slipped away');after()}},
- mode(k){U.setup(k)},dice(){U.ngo.seed=seedWord();U.ngo.sel=-1;U.build();A.play('tap')},pick(i){U.ngo.sel=+i;U.map.nation(+i);A.play('tap');U.ngDraw()},ngback(){if(U.ngo.sel>=0&&U.ngo.mode!=='god'){U.ngo.sel=-1;U.map.fit();U.ngDraw()}else U.title()},begin(){U.begin()},sbx([k,v]){U.ngo.sb[k]=+v;A.play('tap');U.build()},gov(i){const G=Object.keys(D.GOV),g=U.ngo.sb.gov||(U.ngo.sb.gov=[]),c=g[i]||S().N[i].gov;g[i]=G[(G.indexOf(c)+1)%G.length];A.play('tap');const s=U.ngo.sel;U.build();U.ngo.sel=s;U.ngDraw()},
+ mode(k){U.setup(k)},dice(){clearTimeout(U.st);lastWorld=U.ngo.seed;U.ngo.seed=seedWord();U.ngo.sel=-1;U.build();A.play('tap')},pick(i){U.ngo.sel=+i;U.map.nation(+i);A.play('tap');U.ngDraw()},ngback(){if(U.ngo.sel>=0&&U.ngo.mode!=='god'){U.ngo.sel=-1;U.map.fit();U.ngDraw()}else U.title()},begin(){U.begin()},sbx([k,v]){U.ngo.sb[k]=+v;A.play('tap');U.build()},gov(i){const G=Object.keys(D.GOV),g=U.ngo.sb.gov||(U.ngo.sb.gov=[]),c=g[i]||S().N[i].gov;g[i]=G[(G.indexOf(c)+1)%G.length];A.play('tap');const s=U.ngo.sel;U.build();U.ngo.sel=s;U.ngDraw()},
  quick(){U.quick()},qt(k){U.qk.ty=k;A.play('tap');U.qDraw()},qg(k){U.qk.terr=k;A.play('tap');U.qDraw()},qd(k){U.qk.d=+k;A.play('tap');U.qDraw()},qu([k,d]){const a=U.qk.a,t=D.sum(Object.values(a));a[k]=C((a[k]||0)+(+d),0,9);if(t+(+d)>16)a[k]--;A.play('tap');U.qDraw()},qr(){const a=U.qk.a={},r=new D.Rng(Date.now());for(let i=0;i<12;i++){const k=r.pick(D.formations);a[k]=(a[k]||0)+1}A.play('tap');U.qDraw()},qgo(){U.qFight()},
  title(){U.autosave(1);U.title()},cont(s){U.load(s)},slots(){U.slots()},save(s){D.store.put(s,U.sim,1).then(()=>{U.toast('Saved');U.reSheet()})},load(s){U.load(s)},drop(s,b){if(b.dataset.ok){D.store.drop(s).then(()=>U.reSheet())}else{b.dataset.ok=1;b.style.color='var(--war)';U.toast('Tap again to delete')}},
  exp(){D.store.export(U.sim).then(r=>{if(r==='saved')U.toast('Save file ready');else if(r!=='declined')U.open(()=>({t:'Copy your save',s:'Keep it in a note. Paste it back with Import.',b:`<textarea rows="8" readonly id="xt">${esc(r.d)}</textarea><button class="btn pri" style="margin-top:10px" data-a="copy">Copy it</button>`}))})},copy(){const t=$('#xt');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>U.toast('Copied'),()=>{try{document.execCommand('copy');U.toast('Copied')}catch(e){U.toast('Press and hold the text to copy it')}})},
@@ -6225,14 +6307,25 @@ U.importText=function(t){if(!t||!t.trim()){U.toast('Nothing to load yet');return
 U.load=function(k){D.store.load(k).then(s=>{if(!s){U.toast('That slot could not be opened');return}U.shut(true);U.play(s,k)}).catch(()=>U.toast('That save could not be read'))};
 /* ---------- title and setup ---------- */
 const WA=['amber','north','salt','iron','quiet','long','red','winter','glass','high','lost','seven','dark','first','broken','silver'],WB=['harbor','crown','river','oath','field','signal','tide','bridge','summit','lantern','border','harvest','anchor','forge','compass','vale'];
-const seedWord=()=>WA[Math.random()*WA.length|0]+'-'+WB[Math.random()*WB.length|0]+'-'+(Math.random()*90+10|0);
+// Auto-roll a different layout from the last preview and existing slots.
+let lastWorld;
+function seedWord(){
+ const saved=Object.values(D.store.meta||{}).map(m=>m.seed).filter(Boolean);
+ const recent=new Set([...saved.slice(-3),lastWorld].filter(Boolean).map(D.worldShape));
+ const word=randomWord();
+ for(let i=0;;i++){
+  const seed=i?word+'-'+i:word;
+  if(!recent.has(D.worldShape(seed))&&!saved.includes(seed)){lastWorld=seed;return seed}
+ }
+}
+const randomWord=()=>WA[Math.random()*WA.length|0]+'-'+WB[Math.random()*WB.length|0]+'-'+(Math.random()*90+10|0);
 const front=v=>document.body.classList.toggle('front',v);
 U.title=function(){U.live=false;front(true);U.close(true);U.shut(true);U.ngo=null;$('#gm').hidden=true;$('#ng').hidden=true;if(!U.sim||U.sim.S.me||U.sim.S.mode==='god'||U.was){U.was=0;U.demo()}const M=D.store.meta,a=Object.entries(M).sort((x,y)=>y[1].at-x[1].at)[0];const t=$('#ti');t.classList.remove('off');t.innerHTML=`<div class="plat"><claude-comment></claude-comment><claude-share></claude-share></div><div class="signal">◉ &nbsp; GLOBAL COMMAND &nbsp; / &nbsp; 2030</div><h1>DOMINION</h1><p class="sub">Every decision becomes history.</p><div class="modes">${a?`<button class="btn pri" data-a="cont:${a[0]}"><img class="fl" src="${D.flagURI(a[1].flag)}" alt="">Continue ${esc(a[1].nm)}, ${a[1].y0+Math.floor(a[1].day/360)}</button>`:''}<button class="btn ${a?'':'pri'}" data-a="mode:lead">${a?'New game: lead a nation':'Lead a nation'}</button><div class="two"><button class="btn" data-a="mode:god">God mode</button><button class="btn" data-a="quick">Quick battle</button></div><div class="two"><button class="btn eraBtn" data-a="crowns">Age of Crowns</button><button class="btn gdBtn" data-a="gameday">Game day</button></div><div class="two"><button class="btn" data-a="mode:sandbox">Sandbox</button><button class="btn" data-a="slots">Saves</button></div></div>`;const h=t.querySelector('h1'),ft=()=>{h.style.fontSize='';const w=t.clientWidth-40,q=h.scrollWidth;if(q>w)h.style.fontSize=Math.floor(parseFloat(getComputedStyle(h).fontSize)*w/q)+'px'};ft();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ft)};
-U.setup=function(mode){U.was=1;U.ngo={mode,seed:seedWord(),sel:-1,sb:{aggr:1,dis:1,rich:1,res:1,rel:0,term:4,shape:6}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.build()};
+U.setup=function(mode){U.was=1;U.ngo={mode,seed:seedWord(),sel:-1,sb:{aggr:1,dis:1,rich:1,res:1,rel:0,term:4,shape:-2}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.build()};
 U.build=function(){const o=U.ngo,b=o.sb;U.live=false;U.sim=D.newGame({seed:o.seed,me:-1,mode:o.mode,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});U.acc=-1e9;const ls=innerWidth>innerHeight;U.map.pads=ls?{t:60,b:10,l:0,r:Math.min(430,innerWidth*.52)}:{t:64,b:o.mode==='sandbox'?300:250,l:0,r:0};U.map.w=0;U.map.size();U.map.set(U.sim);U.map.lens='pol';U.ngDraw()};
 U.ngDraw=function(){const o=U.ngo,s=U.sim,n=o.sel>=0?S().N[o.sel]:null,L=S().N;let b;if(n&&o.mode!=='god'){const rk=(f)=>L.slice().sort((x,y)=>f(y)-f(x)).indexOf(n)+1,g=[],w=[],e=n.ec,cl=S().R.filter(x=>x.core===n.i&&x.owner!==n.i),cm=S().R.filter(x=>x.owner===n.i&&x.core!==n.i);if(rk(x=>x.ec.gdp)<=2)g.push('One of the largest economies');if(e.prod.n>e.need.n*1.05)g.push('Energy to spare');else if(e.sat.n<.97||e.prod.n<e.need.n*.8)w.push('Buys its energy abroad');if(e.prod.f>e.need.f*1.1)g.push('Feeds itself and others');else if(e.prod.f<e.need.f*.85)w.push('Cannot feed itself');if(rk(x=>s.pow(x.i))<=2)g.push('A strong army');if(rk(x=>s.pow(x.i))>=L.length-1)w.push('A small army');if(e.debt/e.gdp>.7)w.push('Deep in debt');{const net=(e.rev-e.exp)*12/e.gdp;if(net<-.006)w.unshift('Spends more than it earns');else if(net>.03)g.push('A healthy budget')}if(cl.length)w.push(`Lost ${cl[0].nm} to ${L[cl[0].owner].name}`);if(cm.length)w.push(`${L[cm[0].core].name} wants ${cm[0].nm} back`);if(s.allies(n.i).length)g.push(`Allied with ${L[s.allies(n.i)[0]].name}`);const sc=rk(x=>x.ec.gdp)+rk(x=>s.pow(x.i))+(w.length>2?2:0);
     b=`<div class="row"><img class="fl" style="width:66px;height:44px;border-radius:7px" src="${D.flagURI(n.flag)}" alt=""><div class="g"><h2 style="font-size:28px">${esc(n.name)}</h2><span style="font-size:14px;color:var(--dim)">${esc(n.long)}. ${sc<=4?'An easier start':sc<=L.length+2?'A fair fight':'A hard road'}</span></div></div><div class="kp" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;gap:8px"><div style="padding:9px 11px"><span>People</span><b style="font-size:21px">${s.pop(n.i).toFixed(0)}M</b></div><div style="padding:9px 11px"><span>Economy</span><b style="font-size:21px">${D.money(e.gdp)}</b></div><div style="padding:9px 11px"><span>Army</span><b style="font-size:21px">${s.pow(n.i).toFixed(0)}</b></div></div><div class="row" style="margin-top:12px"><div class="face s">${D.face(n.leader.nm,n.parties[n.pm].c,n.gov==='junta')}</div><div class="g" style="font-size:15px;line-height:1.35">You govern as ${esc(n.leader.nm)} of ${esc(n.parties[n.pm].nm)}, ${D.IDEO[n.parties[n.pm].id].n.toLowerCase()}.</div></div><button class="btn" style="margin-top:12px" data-a="mine">${ic('edit')}${o.mk?'Change it again':'Make it yours'}</button><div style="display:grid;gap:4px;margin-top:12px;font-size:15px">${g.slice(0,3).map(x=>`<div class="row ok" style="gap:7px">${ic('plus')}${esc(x)}</div>`).join('')}${w.slice(0,3).map(x=>`<div class="row bad" style="gap:7px">${ic('minus')}${esc(x)}</div>`).join('')}</div>${o.mode==='sandbox'?`<button class="btn" style="margin-top:8px" data-a="gov:${n.i}">${D.GOV[n.gov].n}: tap to change</button>`:''}<div class="stick"><button class="btn pri" data-a="begin">Lead ${esc(n.name)}</button></div>`}
-  else{const c=(k,l,v)=>`<div style="margin-top:12px"><span style="font-size:14px;color:var(--dim)">${l}</span><div class="chips" style="margin-top:5px;gap:6px">${v.map(([x,t])=>`<button class="chip ${o.sb[k]===x?'on':''}" style="min-height:38px" data-a="sbx:${k}:${x}">${t}</button>`).join('')}</div></div>`;b=`<div class="row"><div class="g"><h2 style="font-size:23px">${o.mode==='god'?'A world to watch over':'Choose a nation on the map'}</h2><span style="font-size:14px;color:var(--dim)">${D.SHAPES[S().shape]}. ${L.length} nations · Same name, same map.</span></div></div><div class="row" style="margin-top:12px;gap:8px"><input type="text" id="seed" value="${esc(o.seed)}" data-c="seed" aria-label="World name" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="rb" style="width:52px;height:46px;background:var(--up2)" data-a="dice" aria-label="New world">${ic('dice')}</button></div>${o.mode==='god'?'':`<div class="flags worldFlags" style="padding:14px 0 2px">${L.map(n=>`<button data-a="pick:${n.i}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('')}</div>`}${o.mode==='sandbox'?c('shape','Land',[[-1,'Any'],...D.SHAPES.map((x,i)=>[i,x])])+c('res','Resources',[[.4,'Scarce'],[1,'Normal'],[2,'Rich']])+c('rich','Wealth',[[.6,'Poor'],[1,'Normal'],[1.5,'Rich']])+c('rel','Mood between nations',[[-30,'Hostile'],[0,'Mixed'],[30,'Friendly']])+c('aggr','Leaders',[[.6,'Calm'],[1,'Normal'],[1.45,'Fierce']])+c('dis','Disasters',[[0,'Off'],[1,'Normal'],[2.2,'Frequent']])+c('term','Elections every',[[2,'2 years'],[4,'4 years'],[6,'6 years']]):''}${o.mode==='god'?`<div class="stick"><button class="btn pri" data-a="begin">Set it in motion</button></div>`:''}`}
+  else{const c=(k,l,v)=>`<div style="margin-top:12px"><span style="font-size:14px;color:var(--dim)">${l}</span><div class="chips" style="margin-top:5px;gap:6px">${v.map(([x,t])=>`<button class="chip ${o.sb[k]===x?'on':''}" style="min-height:38px" data-a="sbx:${k}:${x}">${t}</button>`).join('')}</div></div>`;b=`<div class="row"><div class="g"><h2 style="font-size:23px">${o.mode==='god'?'A world to watch over':'Choose a nation on the map'}</h2><span style="font-size:14px;color:var(--dim)">${D.SHAPES[S().shape]}. ${L.length} nations · Roll the dice for a new map.</span></div></div><div class="row" style="margin-top:12px;gap:8px"><input type="text" id="seed" value="${esc(o.seed)}" data-c="seed" aria-label="World name" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="rb" style="width:52px;height:46px;background:var(--up2)" data-a="dice" aria-label="New world" title="Roll a new map">${ic('dice')}</button></div>${o.mode==='god'?'':`<div class="flags worldFlags" style="padding:14px 0 2px">${L.map(n=>`<button data-a="pick:${n.i}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('')}</div>`}${o.mode==='sandbox'?c('shape','Land',[[-2,'Random · 20 nations'],[-1,'Random · classic'],...D.SHAPES.map((x,i)=>[i,x])])+c('res','Resources',[[.4,'Scarce'],[1,'Normal'],[2,'Rich']])+c('rich','Wealth',[[.6,'Poor'],[1,'Normal'],[1.5,'Rich']])+c('rel','Mood between nations',[[-30,'Hostile'],[0,'Mixed'],[30,'Friendly']])+c('aggr','Leaders',[[.6,'Calm'],[1,'Normal'],[1.45,'Fierce']])+c('dis','Disasters',[[0,'Off'],[1,'Normal'],[2.2,'Frequent']])+c('term','Elections every',[[2,'2 years'],[4,'4 years'],[6,'6 years']]):''}${o.mode==='god'?`<div class="stick"><button class="btn pri" data-a="begin">Set it in motion</button></div>`:''}`}
   $('#ng').innerHTML=`<div class="ngt"><button class="rb" data-a="ngback" aria-label="Back">${ic('back')}</button><h2>${{lead:'Lead a nation',god:'God mode',sandbox:'Sandbox'}[o.mode]}</h2></div><div class="ngb">${b}</div>`};
 U.begin=function(){const o=U.ngo,b=o.sb,s=D.newGame({seed:o.seed,mode:o.mode,me:o.mode==='god'?-1:o.sel,side:o.side||null,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});if(o.mk&&s.S.me)s.christen(o.sel,o.mk);const f=['1','2','3'].find(k=>!D.store.meta[k]);if(f){U.play(s,f,1);return}U.nw=s;U.open(()=>({t:'All three slots are full',s:'Choose the world this one will replace',b:['1','2','3'].map(k=>{const m=D.store.meta[k];return`<button class="slot" style="width:100%" data-a="beginat:${k}"><img class="fl" src="${D.flagURI(m.flag)}" alt=""><div class="g"><b>Slot ${k}: ${esc(m.nm)}</b><span>${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></div>${ic('next')}</button>`}).join('')}))};
 ACT.beginat=k=>{const s=U.nw;U.nw=null;if(s){U.shut(true);U.play(s,k,1)}};

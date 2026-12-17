@@ -3,7 +3,7 @@
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype;
 /* ---- straits: the narrowest sea crossings. Same world, same straits ---- */
-D.straitsOf=function(G,S){if(G._st)return G._st;const suf=['Strait','Narrows','Sound','Passage'];let L=G.lanes.slice(0,G.originalLanes).map((l,i)=>[l,i]).sort((a,b)=>a[0].d-b[0].d);const near=L.filter(z=>z[0].d<270);L=(near.length?near:L.filter(z=>z[0].d<400).slice(0,1)).slice(0,G.shape===6?5:3);
+D.straitsOf=function(G,S){if(G._st)return G._st;const suf=['Strait','Narrows','Sound','Passage'];let L=G.lanes.slice(0,G.originalLanes).map((l,i)=>[l,i]).sort((a,b)=>a[0].d-b[0].d);const near=L.filter(z=>z[0].d<270);L=(near.length?near:L.filter(z=>z[0].d<400).slice(0,1)).slice(0,G.shape>=6?5:3);
   return G._st=L.map(([l,i])=>{const a=G.land[l.a],b=G.land[l.b];return{l:i,a:l.a,b:l.b,x:.25*a.x+.5*l.cx+.25*b.x,y:.25*a.y+.5*l.cy+.25*b.y,nm:`${S.R[l.a].nm} ${suf[D.hash(S.seed+':st'+i)%4]}`}})};
 M.straits=function(){return D.straitsOf(this.G,this.S)};
 M.stOf=function(l){return this.straits().find(q=>q.l===l)};

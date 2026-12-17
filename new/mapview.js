@@ -143,7 +143,7 @@ class MapView{
     default:{const c={calm:'190,246,226',rage:'255,96,70',flag:'255,240,214'}[f.k]||'255,255,255';for(let j=0;j<3;j++){const u=C(q*1.5-j*.22,0,1);if(u>0&&u<1)ring(8+u*70,5*(1-u)+1,`rgba(${c},${1-u})`)}}}g.restore()}
     this.fl=this.fl.filter(f=>f.t<f.T)}
   /* a foreign army at rest is left off the widest view of the largest map */
-  far(k){return this.G.shape===6&&k<.8}
+  far(k){return this.G.shape>=6&&k<.8}
   quiet(a,k){return this.far(k)&&!(S_me(this)===a.n)&&!a.f&&!a.mv&&!this.sim.atWar(a.n)&&a.id!==this.arm}
   apos(a,fr){const G=this.G,c=G.land[a.r];if(a.mv&&a.mv.p.length&&!a.f){const b=G.land[a.mv.p[0]],t=C(1-(a.mv.left-(fr||0))/Math.max(1,a.mv.tot),0,1),e=G.adj[a.r].find(q=>q.r===a.mv.p[0]);if(e&&e.sea){const l=G.lanes[e.lane],m=1-t;return[m*m*c.x+2*m*t*l.cx+t*t*b.x,m*m*c.y+2*m*t*l.cy+t*t*b.y,b.x-c.x,1]}return[D.lerp(c.x,b.x,t),D.lerp(c.y,b.y,t),b.x-c.x,0]}return[c.x,c.y,0,0]}
   armies(g,fr,cs){const S=this.S,at={},t=this.t,me=S.me?S.me.n:-1;this.tok=[];

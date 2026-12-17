@@ -1,11 +1,26 @@
-/* many worlds, many years, AI only. looks for broken numbers and counts what happens */
-const dir=process.argv[2]||'src',N=+process.argv[3]||24,Y=+process.argv[4]||50;const D=require('./eng')(dir);
-const bad=[];const chk=(S,tag)=>{const walk=(o,p,d)=>{if(d>6)return;for(const k in o){const v=o[k];if(typeof v==='number'){if(!Number.isFinite(v))bad.push(tag+' '+p+'.'+k+'='+v)}else if(v&&typeof v==='object')walk(v,p+'.'+k,d+1)}};walk(S,'S',0)};
-const T={},G=[],A={wars:0,days:0,alive:0,cap:0,elect:0,flip:0,fights:0,coup:0,rev:0,falls:0};let err=0;const t0=Date.now();const gdp=[],un=[],inf=[],debt=[],hap=[],stab=[],tr=[],al=[],wl=[],size=[];
-for(let w=0;w<N;w++){let s;try{s=D.newGame({seed:'w'+w,me:-1});for(let d=0;d<Y*360;d++){s.step();for(const e of s.drain()){T[e.t]=(T[e.t]||0)+1;if(e.t==='news')G[e.x.t]=(G[e.x.t]||0)+1;if(e.t==='war')A.wars++;if(e.t==='election'){A.elect++;if(e.x.flip)A.flip++}if(e.t==='fight')A.fights++}}}catch(e){err++;console.log('ERR w'+w,e.stack.split('\n').slice(0,5).join('\n'));continue}
- chk(s.S,'w'+w);const L=s.live();A.alive+=L.length;for(const n of L){gdp.push(n.ec.gdp/n.h.gdp[0]);un.push(n.ec.un);inf.push(n.ec.inf);debt.push(n.ec.debt/n.ec.gdp);hap.push(n.hap);stab.push(n.stab);size.push(s.regs(n.i).length)}
- for(const k in s.S.P){tr.push(s.S.P[k].tr);al.push(s.S.P[k].al)}for(const h of s.S.hist)if(h.t==='peace'&&/Ends|Surrender/.test(h.h))0}
-const q=(a,p)=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor((a.length-1)*p)]},f=(n,a)=>console.log(n.padEnd(12),[0,.1,.5,.9,1].map(p=>q(a,p).toFixed(2)).join('  '));
-console.log(`${N} worlds x ${Y}y in ${((Date.now()-t0)/1000).toFixed(1)}s, errors ${err}`);console.log('per world: wars',(A.wars/N).toFixed(1),'alive',(A.alive/N).toFixed(2),'elections',(A.elect/N).toFixed(1),'flip rate',(A.flip/A.elect).toFixed(2),'fights',(A.fights/N).toFixed(1));
-console.log('news per world',Object.entries(G).map(([k,v])=>k+' '+(v/N).toFixed(1)).join(', '));console.log('            min p10 med p90 max');f('gdp x start',gdp);f('unemploy',un);f('inflation',inf);f('debt/gdp',debt);f('happy',hap);f('stable',stab);f('regions',size);console.log('trade pacts',(D.sum(tr)/tr.length).toFixed(2),'alliances',(D.sum(al)/al.length).toFixed(2));
-console.log('bad numbers',bad.length,bad.slice(0,8));
+/* New game, preview, campaign and save file must all agree. */
+const assert=require('node:assert/strict'),D=require('./eng')('new');
+require('../new/store');
+const signature=g=>D.hash(JSON.stringify([g.shape,g.land.map(c=>[c.x,c.y,c.terr]),g.adj,g.rivers,g.lanes,g.oceans]));
+const seen=new Set(),styles=new Set(),stats={};
+for(let i=0;i<56;i++){
+ const seed='world-'+i,preview=D.newGame({seed,shape:-2,me:-1}),g=preview.G,s=preview.S;
+ assert.equal(g.shape,D.worldShape(seed));styles.add(g.shape);
+ assert.equal(s.N.length,20);assert.equal(g.oceans.length,6);
+ assert(s.N.every(n=>s.R[n.cap].owner===n.i));
+ assert(s.R.every(x=>s.N[x.owner]));
+ const reached=new Set([0]);for(const r of reached)for(const e of g.adj[r])reached.add(e.r);
+ assert.equal(reached.size,s.R.length);
+ const id=signature(g);assert(!seen.has(id));seen.add(id);
+ const a=stats[g.shape]??=[];a.push([g.land.length,new Set(g.land.map(c=>c.comp)).size,g.lanes.length]);
+ if(a.length===1){
+  const play=D.newGame({seed,shape:-2,me:3});
+  assert.equal(signature(play.G),id);assert.deepEqual(play.S.R.map(x=>x.owner),s.R.map(x=>x.owner));
+  for(let j=0;j<35;j++){play.step();play.drain()}
+  const loaded=D.revive(JSON.stringify(play.save()));loaded.modernize();
+  assert.equal(signature(loaded.G),id);assert.equal(loaded.S.day,35);
+ }
+}
+assert.equal(styles.size,7);
+for(const [style,a] of Object.entries(stats))console.log(D.SHAPES[style],a.length,'worlds, mean regions / landmasses / lanes',a[0].map((_,i)=>Math.round(a.reduce((s,x)=>s+x[i],0)/a.length)));
+console.log('ok •',seen.size,'distinct worlds, connected routes, capitals, preview and save compatibility');
