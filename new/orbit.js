@@ -1,10 +1,10 @@
 /* ==== orbit.js ====  Cached topography and display preferences. */
 (function(D){
 'use strict';
-const pref=D.display={quality:'Auto',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cinema:true,volume:50};
+const pref=D.display={quality:'Auto',terrain:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cinema:true,volume:50};
 try{const o=JSON.parse(localStorage.getItem('dominion.display')||'{}');
   if(['Auto','High','Low'].includes(o.quality))pref.quality=o.quality;
-  for(const k of ['reduced','cinema'])if(typeof o[k]==='boolean')pref[k]=o[k];
+  for(const k of ['reduced','cinema','terrain'])if(typeof o[k]==='boolean')pref[k]=o[k];
   if(Number.isFinite(o.volume))pref.volume=D.clamp(o.volume,0,100);
 }catch{}
 D.applyDisplay=()=>{
@@ -91,7 +91,7 @@ D.twilight=(m,g)=>{
   gr.addColorStop(0,'#04102c87');gr.addColorStop(1,'#04102c00');
   g.fillStyle=gr;g.fillRect(0,0,w,h);
   for(const c of m.G.land){
-    const X=m.sx(c.x),Y=m.sy(c.y);
+    const [X,Y]=m.screen(c.x,c.y);
     if(X>x||X<0||X>w||Y<0||Y>h)continue;
     g.globalAlpha=D.clamp((x-X)/100,0,1);g.fillStyle='#ffdc90';
     for(let i=0;i<Math.min(m.S.R[c.r].pop*2,12);i++)g.fillRect(X+Math.sin(i*4)*i,Y+Math.cos(i*3)*i*.6,1.5,1.5);

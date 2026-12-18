@@ -136,3 +136,12 @@ The current 2030 campaign adds Government → Society and Succession, Economy �
 - The exchange offers company shares, gold, diamonds and Orbit. Household crypto activity affects confidence. A foreign ally with businesses can take contracts from countries without local firms.
 
 Build with `python3 build.py`. Run `node test/horizons.js` and optionally give it the path to an unpacked pre-update save. Additional checks are in `test/meridian.js`, `test/cyber.js`, `test/frontier.js`, `test/landmarks.js`, `test/expansion.js` and `test/forum.js`.
+
+## Phase 1 · 3D atlas · December 18, 2026
+
+The modern World map uses 3D by default. Drag to pan, pinch to zoom, or twist with two fingers to turn. A mouse wheel zooms and Shift-drag or right-drag turns and tilts. Open the compass to rotate in 30° steps, adjust tilt, face north, fit the world or return to 2D. Tap a state and select **View city in 3D** for its landmarks. Map views retains the political, satellite and intelligence layers.
+
+- `new/camera.js` handles projection, inverse coordinates and gestures. `new/cameraview.js` owns the compass and city view.
+- `new/landscape.js` generates solid terrain and cities from existing world data. `new/atlas.js` draws the ocean, regional surface textures, depth-tested geometry and labels. WebGL and the CPU path share the same triangles for picking.
+- `new/mapview.js` projects routes, conflicts and news. `new/orbit.js` persists the display preference separately from the campaign. The existing 2D map remains available.
+- Build with `python3 build.py`. Run `node test/atlas.js` and `node test/horizons.js`. No change to campaign saves, engine randomness or geography.
