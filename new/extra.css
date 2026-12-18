@@ -305,3 +305,7 @@ body{font-variant-numeric:tabular-nums}
 .aiTag{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;background:#2a5d6e;color:#bff3ff;margin-left:4px;vertical-align:2px}
 .talkRow .row{gap:12px;margin-bottom:6px}.talkRow .g small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.talkRow .g small img{width:22px;height:15px;border-radius:2px}
 .talkRow .chips{margin:6px 0}.talkRow .btn{margin-top:8px}
+/* tabs: one compact row you can swipe, the open tab kept in view */
+#pt{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;padding:6px 10px;-webkit-overflow-scrolling:touch}
+#pt::-webkit-scrollbar{display:none}
+#pt button,#pt:has(button:nth-child(6)) button,#pt:has(button:nth-child(8)) button,#pt:has(button:nth-child(9)) button,#pt:has(button:nth-child(11)) button{flex:0 0 auto!important;min-height:34px;padding:0 12px!important;font-size:15px!important;white-space:nowrap;border-radius:17px}

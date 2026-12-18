@@ -12,12 +12,19 @@ const people=k=>(Math.round(k)*1000).toLocaleString('en-US');
 const select=(label,key,value,items)=>`<label>${label}<select data-c="${key}">${items.map(([v,t])=>`<option value="${v}" ${String(value)===String(v)?'selected':''}>${E(t)}</option>`).join('')}</select></label>`;
 Object.assign(U.bookNames,{camps:'Camp operations',campBuild:'Camp construction',counterintel:'Counterintelligence',space:'Space command'});
 D.DK.privateCall=['mail','#3b3f6e'];
+/* keep the open tab in view in the swipeable tab row */
+const panel=U.panel;
+U.panel=function(){
+ const out=panel.apply(this,arguments),row=document.querySelector('#pt'),b=row?.querySelector('button.on');
+ if(row&&b)row.scrollLeft=b.offsetLeft-(row.clientWidth-b.offsetWidth)/2;
+ return out;
+};
 function done(text){
  if(U.modal)U.close(true);
  U.events(U.sim.drain());U.hud();U.panel();if(U.sheet)U.reSheet();U.autosave(1);if(text)U.toast(text);
 }
 function confirm(tag,title,body,act,label,color='#3a2a2c'){
- U.modalOpen(`<div class="mt"><span>${tag}</span><h2>${E(title)}</h2></div><div class="mc ops">${body}</div><div class="mf">${btn('mclose','Cancel')}${btn(act,label,false,'pri')}</div>`,color);
+ U.modalOpen(`<div class="mt"><span>${tag}</span><h2>${E(title)}</h2></div><div class="mc ops accounts">${body}</div><div class="mf">${btn('mclose','Cancel')}${btn(act,label,false,'pri')}</div>`,color);
 }
 function notice(tag,title,text,color='#24415a'){
  U.modalOpen(`<div class="mt"><span>${tag}</span><h2>${E(title)}</h2></div><div class="mc"><p>${E(text)}</p></div><div class="mf">${btn('mclose','Close',false,'pri')}</div>`,color);
@@ -63,9 +70,9 @@ P.gov_security=()=>{
  }
  const others=s.live().filter(b=>b!==n).map(b=>[b,s.knownCamps(n,b)]).filter(([,L])=>L.length);
  const watch=(s.S.rights||[]).slice(0,8).map(r=>`<div class="console"><small>${s.date(r.d)}</small><b>${E(s.n(r.n).name)} · ${D.CAMPS[r.k].n}</b><p>${E(s.S.R[r.r]?.nm||'')}${r.by>=0?' · revealed by '+E(s.n(r.by).name):''}</p></div>`).join('');
- return `<section class="ops"><div class="signal">INTERNAL SECURITY · ${E(n.name)}</div>
+ return `<section class="ops accounts"><div class="signal">INTERNAL SECURITY · ${E(n.name)}</div>
   <div class="console"><b>${pm&&list.length?'Rogue prime minister':g.head}</b><p>${who}</p>
-  ${mine?row('Influence',Math.round(s.S.me.pc)):''}${row('Division',Math.round(s.division(n).v)+' · '+D.divisionWord(s.division(n).v))}</div>
+  ${mine?row('Influence',Math.floor(s.S.me.pc)):''}${row('Division',Math.round(s.division(n).v)+' · '+D.divisionWord(s.division(n).v))}</div>
   <h3>Camps · ${list.length}</h3>${list.map(c=>campCard(s,n,c,mine)).join('')||'<p class="say">No camps are open.</p>'}
   ${order}
   <h3>Human rights watch</h3>
@@ -106,10 +113,10 @@ function leaderRow(s,n,b){
 }
 P.gov_talks=()=>{
  const s=U.sim,n=view();
- if(!U.mine())return `<section class="ops"><div class="signal">PRIVATE TALKS</div><p class="say">Private channels between leaders cannot be seen from outside.</p></section>`;
+ if(!U.mine())return `<section class="ops accounts"><div class="signal">PRIVATE TALKS</div><p class="say">Private channels between leaders cannot be seen from outside.</p></section>`;
  const tier=s.ciTier(n),others=s.live().filter(b=>b!==n).sort((a,b)=>s.bond(n.i,b.i)-s.bond(n.i,a.i)||s.S.O[b.i][n.i]-s.S.O[a.i][n.i]);
  const seen=s.visibleTies(n);
- return `<section class="ops"><div class="signal">PRIVATE TALKS · ${Math.round(s.S.me.pc)} INFLUENCE</div>
+ return `<section class="ops accounts"><div class="signal">PRIVATE TALKS · ${Math.floor(s.S.me.pc)} INFLUENCE</div>
   <p>Call another leader one on one. No aides, no record. The personal bond you build is separate from relations between your countries, but it still moves them: opinions drift, deals come easier and wars get harder to start. Each call costs ${D.talkCost} influence. One call per leader every 60 days. A bond ends when either of you leaves office.</p>
   ${others.map(b=>leaderRow(s,n,b)).join('')}
   <h3>Secret channels abroad</h3>
@@ -132,7 +139,7 @@ function talkSheet(){
  }).join('');
  const log=(t?.log||[]).map(l=>`<div class="accountRow"><span>${s.date(l.d)} · ${E(D.TALKS[l.k]?.n||l.k)}${l.by!==n.i?' · their call':''}</span><b class="${l.ok?'ok':'bad'}">${l.ok?'Agreed':'No deal'}</b></div>`).join('');
  return {t:'Private call',s:E(b.leader.nm)+' · '+E(b.name),pre:`<div class="face">${D.face(b.leader.nm,b.parties[b.pm]?.c||b.col,b.gov==='junta')}</div>`,
-  b:`<section class="ops"><div class="console">${row('Personal bond',Math.round(t?.bond||0))}${row('Their opinion of your country',Math.round(s.S.O[b.i][n.i]))}${row('Leader',D.TRAIT[b.leader.k]?.n||'')}</div>${items}
+  b:`<section class="ops accounts"><div class="console">${row('Personal bond',Math.round(t?.bond||0))}${row('Their opinion of your country',Math.round(s.S.O[b.i][n.i]))}${row('Leader',D.TRAIT[b.leader.k]?.n||'')}</div>${items}
   ${log?`<h3>Earlier calls</h3><div class="console">${log}</div>`:''}</section>`};
 }
 A.talkOpen=i=>{if(U.mine())U.open(talkSheet,{who:+i})};
@@ -150,7 +157,7 @@ P.mil_intel=function(){
  const base=intel();if(!U.mine())return base;
  const s=U.sim,n=s.me,tier=s.ciTier(n),lock=s.ciLock(n),seen=s.visibleTies(n).length,head=s.S.me.office==='head';
  const step=(label,ok)=>row(label,ok?'Ready':'Missing',ok?'ok':'');
- return `<section class="ops"><div class="console"><div class="signal">COUNTERINTELLIGENCE · ${D.CI[tier].toUpperCase()}</div>
+ return `<section class="ops accounts"><div class="console"><div class="signal">COUNTERINTELLIGENCE · ${D.CI[tier].toUpperCase()}</div>
   <p>Top tier uncovers private channels between other leaders and halves the chance foreign services find yours. You are warned when a foreign service learns of your private talks.</p>
   ${step('FBI',n.fbi)}${step('CIA',n.cia)}${step('National AI or Signals level 4',n.nationalAI||(n.tech.sig||0)>=4)}
   ${n.ciDirectorate?row('Directorate','Operational · '+cash(D.ciRun)+'/mo','ok')+row('Secret channels known',seen):btn('ciReview',lock==='Operational'?'Operational':(lock||'Found the directorate · '+cash(D.ciCost)),!!lock||!head,'pri')}
@@ -178,7 +185,7 @@ P.mil_space=()=>{
   const sure=s.sure(n.i,b.i),o=b.space;
   return row(E(b.name),sure>=70?(o?.surv||o?.war?o.surv+' surveillance · '+o.war+' warfare':'None'):'Unknown · intelligence '+Math.round(sure));
  }).join('');
- return `<section class="ops"><div class="signal">SPACE COMMAND · ${E(n.name)}</div>
+ return `<section class="ops accounts"><div class="signal">SPACE COMMAND · ${E(n.name)}</div>
   <div class="console"><b>${status}</b><p>Satellites are built, launched and flown by your National AI. Without it they cannot be launched and those in orbit go dark.</p>
   ${row('Surveillance satellites',sp.surv)}${row('Warfare satellites',sp.war)}
   ${sp.q.map(q=>row(D.SATS[q.k].n,'Launch '+s.date(q.due))).join('')}
