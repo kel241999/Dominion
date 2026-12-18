@@ -4,8 +4,8 @@
 'use strict';
 const black=0x182433,track=0x293545,steel=0x8696a1,white=0xf3f5ed,glass=0x86e7f5,amber=0xffb546;
 const tau=2*Math.PI,clamp=D.clamp;
-const troops=['inf','delta','seal','marine','med','patrol'];
-const mounts=['mortar','battery','arm','jug','art','def','walker','rec'];
+const troops=['inf','delta','seal','marine','med','patrol','rpg'];
+const mounts=['mortar','battery','arm','jug','art','def','walker','rec','ifv'];
 const number=s=>parseInt(s.slice(1),16);
 const models=new Map(),poses=new Map(),icons=new Map();
 const cache=(map,k,v,limit)=>{while(map.size>=limit)map.delete(map.keys().next().value);map.set(k,v);return v};
@@ -36,7 +36,7 @@ function model(t,colors,step=0,kick=0,twin=false){
     box(1,0,z,3.7,3,3,dark,paint);box(1,0,z+3,1.1,3,.4,white,white);
     base.round(7,0,z,[[2.65,0],[2.4,3.5]],paint,8);
   }else if(troops.includes(t)){
-    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
+    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
     const soldier=(x,y,i)=>{
       const stride=step?Math.sin(step*Math.PI/2+i*Math.PI)*1.52:0;
       for(const s of signs){
@@ -50,6 +50,10 @@ function model(t,colors,step=0,kick=0,twin=false){
       base.round(x,y,10.6,[[2.9,0],[2.75,1.85],[1.45,2.75]],helmet,7);
       box(x+2.42,y,11,.47,2,1.1,black,glass);
       if(support){box(x,y,13.4,1.6,.6,.3,white,white);box(x,y,13.4,.6,1.6,.3,white,white)}
+      else if(launcher){
+        box(x+1.5-kick*.4,y+2.2,10.2,9.5,1.5,1.5,0x3c4a3c,0x55664a);
+        box(x+7.2-kick*.4,y+2.2,9.8,2.4,2.3,2.3,0x8c9a6a,0xa8b67a);
+      }
       else{
         box(x+5.1-kick*.45,y+2.35,7.5,4.7,.72,1.3,black,steel);
         box(x+10-kick*.45,y+2.35,7.8,1.1,.4,.72,track,track);
@@ -111,6 +115,16 @@ function model(t,colors,step=0,kick=0,twin=false){
     gun(0,0,10,5,6.5,6,dark,paint,.76);gun(1,0,16,3,4,3,black,paint);
     gun(3.8,0,17,.5,3,.9,glass,glass);
     for(const s of signs){gun(1,8*s,11,4,2,4,track,paint);gun(7-kick,8*s,12,4,1,2,black,steel)}
+  }else if(t==='ifv'){
+    for(const s of signs)for(const a of [-9,-3,3,9])box(a,s*7.6,0,2.6,1.8,5,black,track);
+    box(0,0,2.4,15,7.4,5,dark,paint,.86);
+    box(12,0,4.2,3,6.8,3.4,track,paint,.8);
+    box(-14.5,0,3,1,6,4,track,black);
+    for(const s of signs)box(-4,s*5.8,7.6,7,1.2,.5,track,steel);
+    head.round(1,0,7.4,[[4.2,0],[3.6,2.8]],track,8);
+    gun(1,0,8.2,5.6,4.6,3.2,dark,paint,.8);
+    gun(9-kick,0,9.6,8.4,.7,.9,black,steel);
+    gun(-1,1.6,11.6,1.2,1,.9,black,glass);
   }else if(['sup','rec','trk'].includes(t)){
     const small=t==='rec',w=small?10:14;
     for(const s of signs)for(const a of small?[-6,6]:[-9,-3,9])box(a,s*7,0,2.5,1.75,5,black,track);
@@ -252,7 +266,7 @@ function preview(v,t,x,y){
 function mapUnit(m,g,n,a,p,X,Y,cs,moving){
   const step=moving&&!D.display.reduced?1+Math.floor(m.t*7)%4:0;
   const types=a.u.map(u=>u.t);
-  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','marine','delta','seal','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
+  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','marine','delta','seal','rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
   let angle=-.54;
   if(moving&&a.mv.p.length){
     const dest=m.G.land[a.mv.p[0]];angle=Math.atan2(dest.y-p[1],dest.x-p[0]);

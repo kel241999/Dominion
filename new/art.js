@@ -65,6 +65,11 @@ const DR={
   box(g,3,-4,4,8,1,'#63ffff');g.fillStyle='#bafffc';g.fillRect(4,-3,2,6);
   for(let i=0;i<3;i++)g.fillRect(-5,-4+i*3,4,1);
  },
+ /* armored carrier: eight wheels, a sloped hull, a rear ramp and a small autocannon turret */
+ ifv(g,c,d){for(const x of[-12,-4,4,12])for(const y of[-9.5,9.5])wheel(g,x,y);box(g,-18,-9,35,18,4,d);g.fillStyle=D.mix(c,d,.2);rr(g,-15,-7,24,14,3);g.fill();g.fillStyle='rgba(0,0,0,.28)';g.fillRect(-18,-5,3,10);g.fillStyle='#20363c';rr(g,11,-5,4,10,1.5);g.fill()},
+ ifv2(g,c,d){g.strokeStyle='#23282c';g.lineWidth=2.6;g.beginPath();g.moveTo(3,0);g.lineTo(20,0);g.stroke();g.fillStyle='#23282c';g.fillRect(18,-1.8,3,3.6);box(g,-6,-5.5,11,11,3,c);g.fillStyle=D.mix(c,'#000000',.35);g.fillRect(-3,-2,4,4)},
+ /* rocket team: three soldiers, two with launch tubes on the shoulder */
+ rpg(g,c,d,f){for(const [i,[x,y,tube]] of [[6,0,1],[-3,-8,1],[-4,8,0]].entries()){const b=Math.sin(f*1.57+i*2)*1.2;man(g,x+b,y,c,d,!tube);if(tube){g.strokeStyle='#3c4a3c';g.lineWidth=3.2;g.lineCap='butt';g.beginPath();g.moveTo(x+b-6,y-1.5);g.lineTo(x+b+10,y-1.5);g.stroke();g.fillStyle='#8c9a6a';g.beginPath();g.moveTo(x+b+10,y-4);g.lineTo(x+b+15,y-1.5);g.lineTo(x+b+10,y+1);g.fill()}}},
  mortar(g,c,d){squad(g,c,d,0,false);box(g,-5,-5,10,10,4,d);box(g,0,-3,17,6,2,'#a6bbba')},
  battery(g,c,d){tracks(g,-18,34,10,6);box(g,-16,-10,30,20,3,d);for(const y of [-7,0,7]){box(g,-12,y-3,30,6,2,c);box(g,14,y-2,6,4,1,'#ffe39b')}},
  patrol(g,c,d){box(g,-17,-9,34,18,8,'#e8eceb');box(g,-9,-7,13,14,3,c);box(g,5,-8,4,16,1,'#ee6137');box(g,10,-3,10,6,2,d)},

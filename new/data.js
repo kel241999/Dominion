@@ -107,13 +107,15 @@ D.LAWK=Object.keys(D.LAWS);
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
 D.special=['seal','delta'];
 D.drones=['scout','swarm'];
-D.formations=[...D.UK,...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
+D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
 D.service=t=>({marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
 D.corps=a=>D.service(a.u[0]?.t);
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={
+ ifv:{n:'Armored carriers',s:'Fast wheeled vehicles. Each drops a rifle squad at first contact, then covers it with an autocannon',pw:1.9,money:1.2,man:4,arms:3,mo:4},
+ rpg:{n:'RPG teams',s:'Shoulder-fired rockets. Bring down gunships, drones and strike jets, and punch through armor',pw:1.35,money:.7,man:4,arms:2,mo:3},
  walker:{n:'Combat robots',s:'Uncrewed walkers count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
  mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
  battery:{n:'Naval battery',s:'Mobile naval missile detachment for long-range fire support',pw:2.6,money:2.4,man:2,arms:4,mo:5},

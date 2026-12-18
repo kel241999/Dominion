@@ -145,6 +145,8 @@ M.listings=function(){
  }
  return board;
 };
+/* a listing survives while its issuer still has that business */
+M.listed=function(b,x,k){return !!b?.alive&&x.sector<b.hz.firms&&keyOf(b,x.sector)===k};
 M.tradeAsset=function(n,k,buy){
  const h=this.horizon(n),item=this.S.board?.[k];
  if(!this.authorizeTreasury(n)||!item?.price||item.closed)return false;
@@ -181,7 +183,7 @@ M.businessMonth=function(){
  const board=this.listings();
  for(const [k,x] of Object.entries(board)){
   const b=this.n(x.issuer),noise=mix(S.seed,k+'/'+S.mo)-.5;
-  x.closed=x.issuer!=null&&(!b?.alive||x.sector>=b.hz.firms||keyOf(b,x.sector)!==k);
+  x.closed=x.issuer!=null&&!this.listed(b,x,k);
   if(x.closed){for(const n of L)delete n.hz.holdings[k];delete board[k];continue}
   const old=x.price;
   const delta=b?(b.bourse?.move||0)+noise*.09:k==='coin'?noise*.5:noise*.075+(S.wars.length?.006:-.002);

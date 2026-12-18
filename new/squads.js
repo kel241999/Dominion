@@ -33,7 +33,7 @@ function plan(b,s,start,end=start){
   for(let i=0;i<=n;i++){
     const p=lerp(a,z,i/n),{x,y}=p;
     if(!inside(p)||!(s===0?b.zone(x,y):b.ty==='conq'?y<640:y<230))return bad('Stay in your deployment zone');
-    if([3,4,6,7].includes(b.cell(x,y))||b.bridges.some(([bx,by,h])=>Math.abs(x-bx)<17&&y>=by-10&&y<by+h))
+    if([3,4,6,7,8].includes(b.cell(x,y))||b.bridges.some(([bx,by,h])=>Math.abs(x-bx)<17&&y>=by-10&&y<by+h))
       return bad('Avoid buildings, water, marsh and rocks');
     if((b.core&&dist(p,b.core)<40)||b.hq?.some(h=>dist(p,h)<38))return bad('Keep the base clear');
     if(b.trenches.some(q=>dist(nearest(p,q),p)<12))overlap++;
@@ -79,6 +79,7 @@ function cover(b,p){
   for(const t of b.trenches)if(t.hp>0&&dist(p,nearest(p,t))<15)return 'Trench';
   const v=b.cell(p.x,p.y);
   if(v===4)return 'Buildings';
+  if(v===8)return 'Rubble';
   if(v===1)return 'Trees';
   if(b.wrecks.some(r=>r.until>b.t&&dist(p,r)<24))return 'Wreck';
   for(const [x,y] of [[16,0],[-16,0],[0,16],[0,-16]])if(b.cell(p.x+x,p.y+y)===7)return 'Rocks';
@@ -87,7 +88,7 @@ function cover(b,p){
 function protection(b,u,k){
   if(!foot(u))return k;
   const c=cover(b,u);
-  return c==='Trench'?Math.min(.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
+  return c==='Trench'?Math.min(b.bust?.82:.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
 }
 function clear(b,a,z,k){
   const n=Math.ceil(dist(a,z)/5);
@@ -95,7 +96,7 @@ function clear(b,a,z,k){
   return true;
 }
 const danger=(b,p)=>b.fires.some(f=>dist(p,f)<f.r+6)||b.warn.some(f=>dist(p,f)<55);
-const weight={Trench:64,Buildings:50,Trees:44,Wreck:41,Rocks:37};
+const weight={Trench:64,Buildings:50,Rubble:46,Trees:44,Wreck:41,Rocks:37};
 function shelter(b,u,r,avoid,evac=false){
   let best=null,score=-Infinity;
   function consider(p){

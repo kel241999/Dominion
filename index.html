@@ -414,6 +414,12 @@ body{font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:560px){.squad-status{bottom:calc(6px + var(--sb));left:calc(50% - 114px);max-width:calc(100% - 240px)}.dig-tools{flex-wrap:wrap;gap:4px}.dig-tools .go{font-size:16px;min-width:68px}.dig-btn{min-width:62px;font-size:15px;gap:2px;padding:0 6px}.dig-btn.undo{min-width:43px;padding:0 5px}}
 .stc.squad-drill{margin-bottom:9px;background:linear-gradient(100deg,#174748,#102f38);border-color:#377f77}
 .stc.squad-drill .ic,.stc.squad-drill em{color:#95f2d4}
+/* listed companies, private talks */
+.listing{padding:10px 0;border-bottom:1px solid #8298ae33}.listing:last-of-type{border-bottom:0}
+.listing .tradeKeys{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.aiTag{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;background:#2a5d6e;color:#bff3ff;margin-left:4px;vertical-align:2px}
+.talkRow .row{gap:12px;margin-bottom:6px}.talkRow .g small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.talkRow .g small img{width:22px;height:15px;border-radius:2px}
+.talkRow .chips{margin:6px 0}.talkRow .btn{margin-top:8px}
 </style>
 </head>
 <body>
@@ -579,13 +585,15 @@ D.LAWK=Object.keys(D.LAWS);
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
 D.special=['seal','delta'];
 D.drones=['scout','swarm'];
-D.formations=[...D.UK,...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
+D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
 D.service=t=>({marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
 D.corps=a=>D.service(a.u[0]?.t);
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={
+ ifv:{n:'Armored carriers',s:'Fast wheeled vehicles. Each drops a rifle squad at first contact, then covers it with an autocannon',pw:1.9,money:1.2,man:4,arms:3,mo:4},
+ rpg:{n:'RPG teams',s:'Shoulder-fired rockets. Bring down gunships, drones and strike jets, and punch through armor',pw:1.35,money:.7,man:4,arms:2,mo:3},
  walker:{n:'Combat robots',s:'Uncrewed walkers count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
  mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
  battery:{n:'Naval battery',s:'Mobile naval missile detachment for long-range fire support',pw:2.6,money:2.4,man:2,arms:4,mo:5},
@@ -1930,7 +1938,7 @@ D.merit=[0,3,8,16,27];
 D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
 D.specialties=[
  ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
- ['Maneuver expert',['arm','rec','walker']],['Infantry officer',['inf','seal','delta','marine']],
+ ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf','seal','delta','marine','rpg']],
  ['Quartermaster',['sup','med']]
 ];
 M.officer=function(a){
@@ -2272,7 +2280,7 @@ M.think=function(n){
 M.milBudget=function(n){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
   let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
 M.recruitAI=function(n){const r=this.r,war=this.atWar(n.i),want=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
-  for(let k=0;k<(war?3:1)&&have+k<want;k++){const mix={walker:n.nationalAI?.13:0,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!this.recruitOk(n,t))this.recruit(n,t)}
+  for(let k=0;k<(war?3:1)&&have+k<want;k++){const mix={walker:n.nationalAI?.13:0,ifv:.05,rpg:.045,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!this.recruitOk(n,t))this.recruit(n,t)}
   if(have>want*1.35&&!war){const a=this.S.armies.filter(a=>a.n===n.i&&!a.f).sort((p,q)=>p.u.length-q.u.length)[0];if(a&&a.u.length){a.u.sort((x,y)=>x.x-y.x);a.u.shift()}}};
 /* where a project does the most good, and why */
 M.best=function(n,k,top=3){const S=this.S,R=S.R.filter(r=>r.ctrl===n.i&&r.owner===n.i&&r.dev<.5),f={inf:r=>[(9-r.inf)*r.pop*.2,`${r.pop.toFixed(1)}M people, roads at ${r.inf.toFixed(0)} of 10`],fac:r=>[r.pop*(.5+.1*r.inf)-r.fac*.5-r.unr*2,`${r.pop.toFixed(1)}M workers nearby`],farm:r=>[r.farm*3,r.res==='grain'?'Grain belt soil':`${D.TERR[this.G.land[r.id].terr].n}, good soil`],nrg:r=>[r.nrg*2+(['oil','gas','uran'].includes(r.res)?2:0)-r.pop*.1,r.res&&['oil','gas','uran'].includes(r.res)?D.RES[r.res]:'Grid connection ready'],mine:r=>[r.mine*2+(['ore','rare'].includes(r.res)?2:0),['ore','rare'].includes(r.res)?D.RES[r.res]:D.TERR[this.G.land[r.id].terr].n],
@@ -2950,6 +2958,8 @@ D.seaBonus=n=>1+(n.branches?.navy?.2:0)+(n.corvette?.12:0)+(D.hasSystem(n,'fleet
    and from supply spent on a single squad. Each path adds one effect per mark. */
 D.marks=['Base','Mk I','Mk II','Mk III'];
 D.refits={
+ ifv:[['Run-flat tires','sp',10],['Slat armor','hp',15,'rt',10],['Smart turret','rt',14,'dm',12]],
+ rpg:[['Tandem warheads','dm',10],['Thermal sights','rg',12,'rt',10],['Fire and forget','dm',14,'hp',12]],
  walker:[['Light frame','sp',10],['Sentinel','hp',15,'rg',12],['Vanguard','rt',16,'dm',14]],
  mortar:[['Float kit','hp',10],['Quick tubes','rt',15,'sp',15],['Heavy shell','spl',18,'dm',12]],
  battery:[['Guidance','sh',15],['Horizon','rg',15,'mn',-20],['Salvo','spl',14,'rt',15]],
@@ -3304,7 +3314,7 @@ function plan(b,s,start,end=start){
   for(let i=0;i<=n;i++){
     const p=lerp(a,z,i/n),{x,y}=p;
     if(!inside(p)||!(s===0?b.zone(x,y):b.ty==='conq'?y<640:y<230))return bad('Stay in your deployment zone');
-    if([3,4,6,7].includes(b.cell(x,y))||b.bridges.some(([bx,by,h])=>Math.abs(x-bx)<17&&y>=by-10&&y<by+h))
+    if([3,4,6,7,8].includes(b.cell(x,y))||b.bridges.some(([bx,by,h])=>Math.abs(x-bx)<17&&y>=by-10&&y<by+h))
       return bad('Avoid buildings, water, marsh and rocks');
     if((b.core&&dist(p,b.core)<40)||b.hq?.some(h=>dist(p,h)<38))return bad('Keep the base clear');
     if(b.trenches.some(q=>dist(nearest(p,q),p)<12))overlap++;
@@ -3350,6 +3360,7 @@ function cover(b,p){
   for(const t of b.trenches)if(t.hp>0&&dist(p,nearest(p,t))<15)return 'Trench';
   const v=b.cell(p.x,p.y);
   if(v===4)return 'Buildings';
+  if(v===8)return 'Rubble';
   if(v===1)return 'Trees';
   if(b.wrecks.some(r=>r.until>b.t&&dist(p,r)<24))return 'Wreck';
   for(const [x,y] of [[16,0],[-16,0],[0,16],[0,-16]])if(b.cell(p.x+x,p.y+y)===7)return 'Rocks';
@@ -3358,7 +3369,7 @@ function cover(b,p){
 function protection(b,u,k){
   if(!foot(u))return k;
   const c=cover(b,u);
-  return c==='Trench'?Math.min(.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
+  return c==='Trench'?Math.min(b.bust?.82:.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
 }
 function clear(b,a,z,k){
   const n=Math.ceil(dist(a,z)/5);
@@ -3366,7 +3377,7 @@ function clear(b,a,z,k){
   return true;
 }
 const danger=(b,p)=>b.fires.some(f=>dist(p,f)<f.r+6)||b.warn.some(f=>dist(p,f)<55);
-const weight={Trench:64,Buildings:50,Trees:44,Wreck:41,Rocks:37};
+const weight={Trench:64,Buildings:50,Rubble:46,Trees:44,Wreck:41,Rocks:37};
 function shelter(b,u,r,avoid,evac=false){
   let best=null,score=-Infinity;
   function consider(p){
@@ -3549,7 +3560,11 @@ const T=D.BU={
  air:{c:210,hp:300,sp:90,rg:128,dm:11,rt:3.5,ar:3,vs:[1,1.1,.75,.9],r:18,k:'air'},
  med:{c:80,hp:160,sp:35,rg:80,dm:3,rt:1.4,ar:0,vs:[1,.5,.1,.1],r:13,k:'foot',heal:108},
  trk:{c:0,hp:420,sp:14,rg:0,dm:0,rt:0,ar:1,vs:[0,0,0,0],r:17,k:'whl'},
- jug:{c:0,hp:3000,sp:12,rg:165,dm:46,rt:.8,ar:2,vs:[1,1.1,1,.15],spl:26,r:34,k:'trk',sh:300}
+ jug:{c:0,hp:3000,sp:12,rg:165,dm:46,rt:.8,ar:2,vs:[1,1.1,1,.15],spl:26,r:34,k:'trk',sh:300},
+ /* armored carrier: drops a rifle squad at first contact, then covers it with an autocannon */
+ ifv:{c:125,hp:340,sp:44,rg:124,dm:8.5,rt:2.4,ar:1,vs:[1,.95,.42,.55],r:16,k:'whl',carry:1},
+ /* shoulder-fired rockets: punch through armor and bring down aircraft */
+ rpg:{c:80,hp:125,sp:25,rg:150,dm:30,rt:.52,ar:0,vs:[.3,1.2,1.3,1.55],r:13,k:'foot',sh:330,spl:8}
 };
 /* two upgrade branches per unit, three steps each. Battle only */
 D.UPG={
@@ -3566,6 +3581,14 @@ const endurance=(u,f)=>{u.mx*=f;u.hp*=f};
 D.UPG.walker=[
  [['Servo drive','+30% speed',80,u=>u.sp*=1.3],['Target tracking','+25% reach',145,u=>u.rg*=1.25],['Overclock','+45% fire rate',220,u=>u.rt*=1.45]],
  [['Insulation','Immune to signal jamming',90,u=>u.secure=1],['Self repair','Recover 8 HP/s when safe',150,u=>u.regen=8],['Anchor','+40% health and triple capture weight',215,u=>{endurance(u,1.4);u.capture=3}]]
+];
+D.UPG.ifv=[
+ [['Run-flat tires','+30% speed',65,u=>u.sp*=1.3],['Slat armor','+40% health',125,u=>endurance(u,1.4)],['Twin autocannon','+40% fire rate',190,u=>u.rt*=1.4]],
+ [['Smoke launchers','Takes 20% less fire',70,u=>u.dig=.8],['Second squad','Drops two squads',140,u=>u.carry=2],['Sky gunner','Triple damage to aircraft',185,u=>{u.vs=u.vs.slice();u.vs[3]*=3}]]
+];
+D.UPG.rpg=[
+ [['Tandem warheads','+35% damage to armor',75,u=>{u.vs=u.vs.slice();u.vs[1]*=1.35;u.vs[2]*=1.35}],['Thermal sights','+20% reach',120,u=>u.rg*=1.2],['Top attack','+40% damage',190,u=>u.dm*=1.4]],
+ [['Rapid reload','+35% fire rate',70,u=>u.rt*=1.35],['Air defense team','+60% damage to aircraft',130,u=>{u.vs=u.vs.slice();u.vs[3]*=1.6}],['Hunter-killer','+45% health, hits slow',185,u=>{endurance(u,1.45);u.slow=1}]]
 ];
 D.UPG.marine=[
  [['Landing party','+30% speed',65,u=>u.sp*=1.3],['Push inland','+25% damage',120,u=>u.dm*=1.25],['Shock troops','Double capture weight',175,u=>u.capture=2]],
@@ -3616,7 +3639,7 @@ T.mortar={...T.art,c:115,hp:145,sp:26,rg:248,mn:48,dm:32,rt:.55,spl:32,k:'swim',
 T.battery={...T.art,c:195,hp:200,sp:16,rg:430,mn:110,dm:88,rt:.24,sh:320};
 T.patrol={...T.seal,c:95,hp:180,sp:46,rg:128,dm:6,spot:155,mark:.12};
 D.UPG.mortar=D.UPG.battery=D.UPG.art;D.UPG.patrol=D.UPG.seal;
-const SPLIT={walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
+const SPLIT={ifv:2,rpg:3,walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
 /* how heavy the enemy tide is, per battle type. Tuned against test/bat.js */
 const TIDE=D.TIDE={city:.84,fort:1.18,conv:1.25,conq:1.2};
 /* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,000 simulated battles, see test/fit2.py: the odds on the card are the odds on the field */
@@ -3630,7 +3653,7 @@ class Battle{
     this.supply=[0,0];this.inc=[5,5];this.cd={strike:8,smoke:5,rally:10};this.cd1={strike:28,rally:30};this.warn=[];this.buff=[0,0];
     this.ros=[0,1].map(s=>c.sides[s].units.map(u=>({i:u.i,command:u.command,garrison:u.garrison,t:u.t,x:u.x,h:u.h,s:0,res:0})));
     this.resv=[c.sides[0].res||0,c.sides[1].res||0];
-    this.sky=c.sky&&D.SKY[c.sky]?c.sky:'clear';this.map();this['init_'+this.ty]();if(c.endless)this.init_last();D.fieldInit(this);this.scenery();D.squads.init(this);this.flow={};this.ai=[0,1].map(s=>({t:.5+s*.4,n:0}));
+    this.sky=c.sky&&D.SKY[c.sky]?c.sky:'clear';this.map();this['init_'+this.ty]();if(c.endless)this.init_last();if(D.urban)D.urban.build(this);D.fieldInit(this);this.scenery();D.squads.init(this);if(D.urban)D.urban.init(this);this.flow={};this.ai=[0,1].map(s=>({t:.5+s*.4,n:0}));
     if(c.me!==0)this.autoDeploy(0);
   }
   emit(k,o){this.ev.push(Object.assign({k},o))}
@@ -3744,7 +3767,7 @@ class Battle{
     return true;
   }
   /* ---- pathing on the grid ---- */
-  wt(v,k){return k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2][v]:[1,1.15,1.2,0,1.05,.85,1.5][v]}
+  wt(v,k){return k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2,99,1.9][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2,99,2.1][v]:[1,1.15,1.2,0,1.05,.85,1.5,99,1.25][v]}
   field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>24)this.flow={};return this.flow[key]=d}
   find(ax,ay,bx,by,k){const f=this.field(bx,by,k),P=[];let x=Math.floor(ax/G),y=Math.floor(ay/G);for(let i=0;i<90;i++){let b=f[y*GX+x],nx=x,ny=y;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const vx=x+a,vy=y+c;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=f[vy*GX+vx];if(v<b){b=v;nx=vx;ny=vy}}if(nx===x&&ny===y)break;x=nx;y=ny;P.push([x*G+10,y*G+10])}if(P.length)P[P.length-1]=[bx,by];else P.push([bx,by]);return P.filter((p,i)=>i%2||i===P.length-1)}
   start(){if(this.phase!=='deploy')return;D.squads.start(this);this.phase='fight';this.emit('start');if(this.c.me!==0||this.c.auto0)this.order(0,this.stance[0]);if(this.c.drill)for(const u of this.units.filter(u=>u.drill))this.hurt(u,u.mx*4,1,null)}
@@ -3821,7 +3844,7 @@ M.post=function(u){const P=this.posts;if(u.po===undefined||this.tk%90===u.id%90)
 M.truck=function(u,dt){const L=this.lanes[0];const bl=this.units.find(v=>v.t==='trk'&&v!==u&&v.hp>0&&v.ls>u.ls&&v.ls-u.ls<36);const near=this.units.some(v=>v.s===1&&v.hp>0&&v.k!=='air'&&hyp(v.x-u.x,v.y-u.y)<34);if(!bl)u.ls+=u.sp*dt*(near?.45:1);const p=D.along(L,L.L-u.ls);if(u.ls>0){u.a=turn(u.a,p[2]+Math.PI,dt*6);u.x=p[0];u.y=p[1]}else{u.x=p[0];u.y=H+20}if(u.ls>=L.L-34){this.arr++;this.emit('safe',{x:u.x,y:24});u.hp=0;u.dead=1;u.gone=1;this.supply[0]+=25}};
 M.breach=function(u){const k=this.core,d=u.t==='jug'?34:C(T[u.t].c*u.f*.16+1.5,2,14);k.hp=Math.max(0,k.hp-d);this.emit('breach',{x:u.x,y:u.y,d:Math.round(d)});u.br=1;u.hp=0;u.dead=1;u.gone=1};
 /* ---- shooting ---- */
-M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)*(u.t==='rec'||u.t==='seal'||u.t==='scout'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
+M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:this.cell(u.x,u.y)===4&&u.ar===0&&u.k!=='air'?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='scout'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   if(u.arc){let s=-1;const L=[];for(const v of this.units)if(v.s!==u.s&&v.hp>0&&v.ar<3&&v.x>0&&v.y>0&&v.y<H){const d=hyp(v.x-u.x,v.y-u.y);if(d<rg&&d>(u.mn||0))L.push(v)}for(let i=0;i<Math.min(9,L.length);i++){const v=L[Math.floor(i*L.length/Math.min(9,L.length))];let n=0;for(const w of L)if(hyp(w.x-v.x,w.y-v.y)<u.spl*1.1)n+=u.vs[w.ar]*(w.t==='jug'?3:1);if(n>s){s=n;b=v}}return b}
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0)continue;const e=u.vs[v.ar];if(!e)continue;if(v.y<-4||v.y>H+4)continue;const d=hyp(v.x-u.x,v.y-u.y);if(d>rg)continue;const z=d-e*46-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0);if(z<m){m=z;b=v}}return b};
 M.fire=function(u,g,d){const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb||0)+(this.buff[u.s]>0?.3:0)))*r.r(.9,1.1);u.fl=this.t;let miss=.1;for(const z of this.zones)if(z.k==='smoke'&&(hyp(z.x-g.x,z.y-g.y)<z.r&&z.s!==u.s))miss=.58;
@@ -3831,7 +3854,7 @@ M.fire=function(u,g,d){const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb|
 M.land=function(p){if(D.screen(this,p))return;D.squads.blast(this,p);this.emit('boom',{x:p.tx,y:p.ty,r:p.spl,big:p.bomb||p.arc});if(p.burn){this.fires.push({x:p.tx,y:p.ty,r:p.spl*.8,t:4.5,s:p.s})}
   if(p.g&&p.g.hp>0&&hyp(p.g.x-p.tx,p.g.y-p.ty)<26)this.hurt(p.g,p.dm*p.vs[p.g.ar],p.s,p.u);
   for(const v of this.units){if(v===p.g||v.s===p.s||v.hp<=0||(p.weapon&&!p.vs[v.ar]))continue;const d=hyp(v.x-p.tx,v.y-p.ty);if(p.shock&&v.ar<3&&d<p.spl+v.r*.4)v.slw=Math.max(v.slw||0,this.t+p.shock);if(d<p.spl+v.r*.4)this.hurt(v,p.dm*p.vs[v.ar]*(p.g?.55:C(1.15-d/p.spl*.6,.4,1)),p.s,p.u)}};
-M.hurt=function(v,d,s,u){if(v.hp<=0)return;const z=v.k==='air'?0:this.cell(v.x,v.y);let k=1;if(v.k!=='air'){if(z===1)k*=v.ar===0?.7:.92;else if(z===4)k*=v.ar===0?.62:.85;else if(z===2)k*=.86;k=D.squads.protection(this,v,k);if(v.mode==='hold'&&v.hold>4)k*=v.dig||.88;if(this.core&&this.core.fort&&v.s===0&&hyp(v.x-260,v.y-600)<92)k*=.78}k*=1-(v.wd||0);k*=1+(v.mk||0);for(const q of this.zones)if(q.k==='smoke'&&q.s===v.s&&hyp(q.x-v.x,q.y-v.y)<q.r)k*=.6;
+M.hurt=function(v,d,s,u){if(v.hp<=0)return;const z=v.k==='air'?0:this.cell(v.x,v.y);let k=1;if(v.k!=='air'){if(z===1)k*=v.ar===0?.7:.92;else if(z===4)k*=v.ar===0?(this.bust?.84:.62):.85;else if(z===8)k*=v.ar===0?(this.bust?.9:.76):.92;else if(z===2)k*=.86;k=D.squads.protection(this,v,k);if(v.mode==='hold'&&v.hold>4)k*=v.dig||.88;if(this.core&&this.core.fort&&v.s===0&&hyp(v.x-260,v.y-600)<92)k*=.78}k*=1-(v.wd||0);k*=1+(v.mk||0);for(const q of this.zones)if(q.k==='smoke'&&q.s===v.s&&hyp(q.x-v.x,q.y-v.y)<q.r)k*=.6;
   this.stats[v.s].saved+=Math.max(0,d*(1-k/(1+(v.mk||0))));
   this.stats[s].recon+=d*k*(v.mk||0)/(1+(v.mk||0));
   d*=k;v.hp-=d;v.hit=this.t;if(u)u.dd+=d;if(v.hp<=0){v.hp=0;if(v.ar===0&&!v.rv&&!v.sw&&this.units.some(m=>m.rev&&m.hp>0&&m.s===v.s&&hyp(m.x-v.x,m.y-v.y)<m.heal)){v.rv=1;v.hp=v.mx*.4;this.emit('say',{x:v.x,y:v.y,x2:'Back up',s:v.s});return}if(!D.squads.fall(this,v,s,u))this.die(v,s,u)}};
@@ -3861,7 +3884,7 @@ const die0=M.die;M.die=function(v,s,u){if(v.s===1&&v.sw&&v.u!==-1){this.dk=this.
 /* ================= the AI commander ================= */
 M.autoDeploy=function(s){const keep=this.ty==='conq'?60:40;for(let k=0;k<14;k++)if(!this.aiPlace(s,keep))break};
 M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have={};for(const u of this.units)if(u.s===s&&u.hp>0)have[u.t]=(have[u.t]||0)+1;let pool=[...new Set(av.map(u=>u.t))];if(!pool.length&&this.resv[s]>0)pool=['inf','def','rec','arm'];if(!pool.length)return false;
-  const def=this.stance[s]==='def',w={walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
+  const def=this.stance[s]==='def',w={ifv:1.5,rpg:1.3,walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
@@ -3880,11 +3903,206 @@ D.Battle=Battle;
 /* a rested army one road away will march to the guns */
 D.nearBy=function(sim,f,side){const S=sim.S,n=side==='A'?f.an:f.bn,nb=sim.G.adj[f.r].filter(e=>!e.sea).map(e=>e.r);return S.armies.filter(a=>a.n===n&&!a.f&&!a.mv&&a.cd<=4&&a.u.filter(u=>u.h>.4).length>=2&&nb.includes(a.r)&&!f[side].includes(a.id)).sort((a,b)=>b.u.length-a.u.length)[0]||null};
 /* build a battle from a strategic fight */
-D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{services:new Set(ar.flatMap(a=>a.u.map(u=>D.service(u.t)))),bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:sim.fieldReady(n)*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h,garrison:!ar.some(a=>a.u.includes(q)),command:sim.commandFactor(ar.find(a=>a.u.includes(q)),q.t)})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
+D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{services:new Set(ar.flatMap(a=>a.u.map(u=>D.service(u.t)))),bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:sim.fieldReady(n)*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h,garrison:!ar.some(a=>a.u.includes(q)),command:sim.commandFactor(ar.find(a=>a.u.includes(q)),q.t)})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6),
+   ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
   return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river&&f.id%2===0,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});
+
+/* ==== urban.js ==== Buildings, carriers, grenades and rockets on the tactical field.
+   Runs on the fixed battle clock and the battle's own random numbers, so 2D,
+   3D and headless runs of the same seed agree. Extra buildings use a separate
+   stream so the rest of a battle draws the same numbers it always did. */
+(function(D){
+'use strict';
+const C=D.clamp,W=520,H=820,G=20,GX=W/G,GY=H/G,hyp=Math.hypot,B=D.Battle.prototype,T=D.BU;
+const foot=u=>u.ar===0&&(u.k==='foot'||u.k==='swim');
+const throwers=['inf','marine','seal','delta'];
+/* ---------------- buildings ---------------- */
+function build(b){
+ if(b.c.endless||b.c.drill)return;
+ const r=new D.Rng('urban:'+b.c.seed),tr=b.c.terr||'plains',thin=['mount','tundra','marsh'].includes(tr)?.6:1,mine=b.urbanCells=[];
+ const town=(cx,cy,n,rad)=>{
+  n=Math.max(1,Math.round(n*thin));
+  for(let i=0;i<n*5&&b.houses.length<90&&n>0;i++){
+   const a=r.r(0,6.28),d=Math.sqrt(r.f())*rad,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d*.8;
+   if(x<20||x>W-20||y<20||y>H-8)continue;
+   const z=b.cell(x,y);if([3,4,5,6,7].includes(z))continue;
+   if(b.houses.some(h=>hyp(h[0]-x,h[1]-y)<27))continue;
+   b.houses.push([x,y,r.i(13,21),r.i(12,19),r.i(0,3),r.r(-.3,.3)]);b.set(x,y,4);mine.push([x,y]);n--;
+  }
+ };
+ if(b.ty==='field'){town(r.r(130,390),r.r(340,480),6,72);town(r.r(60,460),r.r(200,300),2,30);town(r.r(60,460),r.r(560,660),2,30)}
+ else if(b.ty==='skir'){for(const p of b.posts)town(p.x+(r.chance(.5)?-1:1)*r.r(62,92),p.y+r.r(-40,40),2,24)}
+ else if(b.ty==='conq'){if(!b.c.city)for(const p of b.posts.slice(1))town(C(p.x+r.r(-90,90),60,W-60),p.y+r.r(40,80),3,48)}
+ else if(b.ty==='city')town(r.r(130,390),r.r(400,560),4,80);
+ else if(b.ty==='fort')town(260+(r.chance(.5)?-1:1)*r.r(140,200),r.r(560,700),3,40);
+ else if(b.ty==='conv'){const L=b.lanes[0];for(const f of [.3,.62]){const p=D.along(L,L.L*f);town(p[0]+(r.chance(.5)?-1:1)*44,p[1],2,24)}}
+}
+function init(b){
+ b.hmap=new Int16Array(GX*GY).fill(-1);
+ const at=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1);
+ b.houses.forEach((h,i)=>{h[6]=h[7]=Math.round(60+h[2]*h[3]*.32);b.hmap[at(h[0],h[1])]=i});
+ /* a building cleared away for a base leaves open ground, not invisible walls */
+ for(const [x,y] of b.urbanCells||[])if(b.hmap[at(x,y)]<0&&b.cell(x,y)===4)b.set(x,y,0);
+ for(const f of b.stats)Object.assign(f,{grenades:0,rockets:0,downed:0,collapsed:0,dismounts:0});
+}
+const cellOf=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1);
+function houseAt(b,x,y){
+ if(!b.hmap)return -1;
+ const i=b.hmap[cellOf(x,y)];
+ return i>=0&&b.houses[i]?.[6]>0?i:-1;
+}
+function collapse(b,i,s){
+ const h=b.houses[i];if(!h||!(h[6]>0))return;
+ h[6]=0;b.set(h[0],h[1],8);b.flow={};
+ b.stats[s]&&(b.stats[s].collapsed++);
+ b.emit('collapse',{x:h[0],y:h[1],w:h[2],h:h[3],a:h[5],i});
+ for(const u of b.units)if(u.hp>0&&u.k!=='air'&&hyp(u.x-h[0],u.y-h[1])<18)b.hurt(u,u.mx*(foot(u)?.22:.08),s,null);
+}
+function damageHouse(b,i,v,s){
+ const h=b.houses[i];if(!h||!(h[6]>0)||!(v>0))return;
+ if(h[6]-v>0){h[6]-=v;return}
+ collapse(b,i,s);
+}
+/* explosions and heavy shells wear buildings down */
+function hitHouses(b,p){
+ if(!b.hmap||!b.houses.length)return;
+ const reach=p.spl+14,mult=p.bomb?1.3:p.arc?1:p.lob?.6:p.rk?1.2:.5;
+ for(let i=0;i<b.houses.length;i++){
+  const h=b.houses[i];if(!(h[6]>0))continue;
+  const d=hyp(h[0]-p.tx,h[1]-p.ty);if(d>reach)continue;
+  damageHouse(b,i,p.dm*mult*C(1.1-d/reach,.2,1),p.s);
+ }
+}
+/* ---------------- grenades ---------------- */
+function grenade(b,u,dt){
+ u.gcd=(u.gcd??b.r.r(1.5,4.5))-dt;
+ if(u.gcd>0)return;
+ let best=null,m=1e9;
+ for(const v of b.units){
+  if(v.s===u.s||v.hp<=0||v.k==='air'||v.ar>=3||v.ls<0||v.down)continue;
+  const d=hyp(v.x-u.x,v.y-u.y);if(d>74||d<14)continue;
+  const z=d-(b.cell(v.x,v.y)===4||D.squads.cover(b,v)==='Trench'?30:0);
+  if(z<m){m=z;best=v}
+ }
+ if(!best){u.gcd=.6;return}
+ const ai=!!b.c.sides[u.s].ai,sp=ai?4:10,t=.7,q=u.dm/(T[u.t]?.dm||T.inf.dm);
+ b.proj.push({x:u.x,y:u.y,tx:best.x+b.r.r(-sp,sp),ty:best.y+b.r.r(-sp,sp),t,T:t,dm:24*q*(ai?1.2:1),spl:22,s:u.s,vs:[1,.7,.25,0],lob:1,u});
+ u.gcd=(ai?5.6:6.8)+b.r.r(0,2.4);
+ b.stats[u.s].grenades++;
+ b.emit('toss',{x:u.x,y:u.y,s:u.s});
+}
+/* ---------------- carriers ---------------- */
+function dismount(b,u){
+ const near=b.units.some(v=>v.s!==u.s&&v.hp>0&&v.k!=='air'&&!(v.ls<0)&&hyp(v.x-u.x,v.y-u.y)<165);
+ if(!near&&u.hp>u.mx*.45)return;
+ u.dropped=1;
+ const ai=!!b.c.sides[u.s].ai,n=u.carry||1;
+ for(let i=0;i<n;i++){
+  const a=u.a+Math.PI+(i-(n-1)/2)*.9,x=C(u.x+Math.cos(a)*24,14,W-14),y=C(u.y+Math.sin(a)*24,14,H-12);
+  const e=b.mk('inf',u.s,x,y,{i:-1,x:u.x0,h:1},.62*(u.f||1)*(ai?1.1:1));
+  e.dismount=1;e.gren=1;e.pay=Math.round(T.inf.c*.2);e.sw=u.sw;
+  if(u.mode==='lane'){e.mode='lane';e.lane=u.lane;e.ls=Math.max(0,u.ls-18);e.lo=C((u.lo||0)+(i?-14:14),-24,24)}
+  else if(u.mode==='hunt')e.mode='hunt';
+  else if(u.mode==='adv'||b.stance[u.s]==='adv')e.mode='adv';
+  else{e.mode='hold';e.px=x;e.py=y}
+  b.stats[u.s].dismounts++;
+  b.emit('dismount',{x,y,s:u.s});
+ }
+}
+/* ---------------- rockets ---------------- */
+function rocket(b,u,g,d){
+ const r=b.r;
+ u.cd=1/(u.rt*D.fieldRate(b,u)*(1+(u.fb||0)+(b.buff[u.s]>0?.3:0)))*r.r(.9,1.1);u.fl=b.t;
+ const ai=!!b.c.sides[u.s].ai,air=g.k==='air',far=d/u.sh;
+ const lead=g.mv===b.t?far*(air&&!ai?.7:1):0;
+ let tx=g.x+Math.cos(g.a)*g.sp*lead,ty=g.y+Math.sin(g.a)*g.sp*lead,miss=air?(ai?.12:.34):.1;
+ for(const z of b.zones)if(z.k==='smoke'&&z.s!==u.s&&hyp(z.x-g.x,z.y-g.y)<z.r)miss+=.3;
+ if(r.chance(miss)){tx+=r.r(-24,24);ty+=r.r(-24,24)}
+ b.proj.push({x:u.x,y:u.y,tx,ty,t:far,T:far,dm:u.dm,spl:u.spl||8,s:u.s,vs:u.vs,u,g,rk:1,seek:ai?1:0,slow:u.slow});
+ b.stats[u.s].rockets++;
+ b.emit('rpg',{x:u.x,y:u.y,a:u.ta,r:u.r,s:u.s,air});
+}
+/* rocket teams under an air raid shoot at the jets */
+function intercept(b,k,x,y,s,n0){
+ const foe=1-s,ai=!!b.c.sides[foe].ai,heavy=k==='bomber';
+ const teams=b.units.filter(u=>u.s===foe&&u.t==='rpg'&&u.hp>0&&!(u.offline>b.t)&&hyp(u.x-x,u.y-y)<175);
+ if(!teams.length)return 0;
+ const bombs=b.proj.slice(n0).filter(p=>p.bomb&&p.s===s);
+ let downed=0;
+ for(const u of teams.slice(0,3))if(b.r.chance((ai?.3:.18)*(heavy?.5:1)))downed++;
+ if(!downed)return 0;
+ const cut=Math.min(bombs.length,Math.round(bombs.length*(heavy?.6:.45)*downed));
+ const drop=new Set(bombs.slice(bombs.length-cut));
+ b.proj=b.proj.filter(p=>!drop.has(p));
+ b.stats[foe].downed+=heavy?1:Math.min(2,downed);
+ b.emit('downed',{x,y,s,n:heavy?1:Math.min(2,downed),by:foe,heavy});
+ return downed;
+}
+/* ---------------- hooks into the engine ---------------- */
+const equip=D.equip;
+D.equip=(b,u)=>{
+ equip(b,u);
+ const side=b.c.sides[u.s]||{};
+ if(throwers.includes(u.t))u.gren=1;
+ if(T[u.t]?.carry&&u.carry===undefined)u.carry=T[u.t].carry;
+ if(side.ai){
+  if(u.t==='ifv'){u.rt*=1.15;u.vs=u.vs.slice();u.vs[3]*=1.35}
+  if(u.t==='rpg')u.rg*=1.1;
+ }
+ if(side.orbit>0)u.dm*=1+side.orbit;
+};
+const unit_=B.unit_;
+B.unit_=function(u,dt){
+ unit_.call(this,u,dt);
+ if(u.hp<=0||u.offline>this.t||u.assist||u.down||this.phase!=='fight')return;
+ if(u.gren&&u.mode!=='ret')grenade(this,u,dt);
+ if(u.carry&&!u.dropped)dismount(this,u);
+};
+const fire=B.fire;
+B.fire=function(u,g,d){return u.t==='rpg'?rocket(this,u,g,d):fire.call(this,u,g,d)};
+const step=B.step;
+B.step=function(dt){
+ if(this.phase==='fight')for(const p of this.proj)if(p.seek&&p.g?.hp>0){p.tx=p.g.x;p.ty=p.g.y}
+ return step.call(this,dt);
+};
+const land=B.land;
+B.land=function(p){
+ const f=this.stats[1-p.s],before=f?.intercepts;
+ this.bust=!!p.lob;
+ land.call(this,p);
+ this.bust=false;
+ if(f&&f.intercepts!==before)return;
+ if(p.slow&&p.g?.hp>0)p.g.slw=Math.max(p.g.slw||0,this.t+1);
+ hitHouses(this,p);
+};
+const hurt=B.hurt;
+B.hurt=function(v,d,s,u){
+ if(v.hp>0&&!this.bust&&foot(v)){const i=houseAt(this,v.x,v.y);if(i>=0)damageHouse(this,i,d*.3,s)}
+ return hurt.call(this,v,d,s,u);
+};
+const ability=B.ability;
+B.ability=function(k,x,y,s=0){
+ const n0=this.proj.length,ok=ability.call(this,k,x,y,s);
+ if(ok&&(k==='strike'||k==='bomber'))intercept(this,k,x,y,s,n0);
+ return ok;
+};
+const report=D.fieldReport;
+D.fieldReport=b=>{
+ const lines=report(b),f=b.stats[0],e=b.stats[1],pair=k=>(f[k]||0)+' / '+(e[k]||0),any=k=>(f[k]||0)+(e[k]||0);
+ if(any('grenades'))lines.push('Grenades thrown '+pair('grenades'));
+ if(any('rockets'))lines.push('Rockets fired '+pair('rockets')+(any('downed')?' · Jets downed '+pair('downed'):''));
+ if(any('dismounts'))lines.push('Squads dismounted from carriers '+pair('dismounts'));
+ if(any('collapsed'))lines.push('Buildings destroyed '+pair('collapsed'));
+ const s=b.c.sides;
+ if(s[0].ai||s[1].ai)lines.push('AI-assisted weapons · '+(s[0].ai?'Yes':'No')+' / '+(s[1].ai?'Yes':'No'));
+ if(s[0].orbit||s[1].orbit)lines.push('Orbital support · +'+Math.round((s[0].orbit||0)*100)+'% / +'+Math.round((s[1].orbit||0)*100)+'%');
+ return lines;
+};
+D.urban={build,init,houseAt,collapse,damageHouse,hitHouses,foot};
+})(globalThis.D);
 
 /* ==== stand.js ==== */
 /* stand: the last stand. A city defense where the tide never stops, and every third wave you choose a gift */
@@ -6085,6 +6303,8 @@ M.listings=function(){
  }
  return board;
 };
+/* a listing survives while its issuer still has that business */
+M.listed=function(b,x,k){return !!b?.alive&&x.sector<b.hz.firms&&keyOf(b,x.sector)===k};
 M.tradeAsset=function(n,k,buy){
  const h=this.horizon(n),item=this.S.board?.[k];
  if(!this.authorizeTreasury(n)||!item?.price||item.closed)return false;
@@ -6121,7 +6341,7 @@ M.businessMonth=function(){
  const board=this.listings();
  for(const [k,x] of Object.entries(board)){
   const b=this.n(x.issuer),noise=mix(S.seed,k+'/'+S.mo)-.5;
-  x.closed=x.issuer!=null&&(!b?.alive||x.sector>=b.hz.firms||keyOf(b,x.sector)!==k);
+  x.closed=x.issuer!=null&&!this.listed(b,x,k);
   if(x.closed){for(const n of L)delete n.hz.holdings[k];delete board[k];continue}
   const old=x.price;
   const delta=b?(b.bourse?.move||0)+noise*.09:k==='coin'?noise*.5:noise*.075+(S.wars.length?.006:-.002);
@@ -6451,6 +6671,11 @@ const DR={
   box(g,3,-4,4,8,1,'#63ffff');g.fillStyle='#bafffc';g.fillRect(4,-3,2,6);
   for(let i=0;i<3;i++)g.fillRect(-5,-4+i*3,4,1);
  },
+ /* armored carrier: eight wheels, a sloped hull, a rear ramp and a small autocannon turret */
+ ifv(g,c,d){for(const x of[-12,-4,4,12])for(const y of[-9.5,9.5])wheel(g,x,y);box(g,-18,-9,35,18,4,d);g.fillStyle=D.mix(c,d,.2);rr(g,-15,-7,24,14,3);g.fill();g.fillStyle='rgba(0,0,0,.28)';g.fillRect(-18,-5,3,10);g.fillStyle='#20363c';rr(g,11,-5,4,10,1.5);g.fill()},
+ ifv2(g,c,d){g.strokeStyle='#23282c';g.lineWidth=2.6;g.beginPath();g.moveTo(3,0);g.lineTo(20,0);g.stroke();g.fillStyle='#23282c';g.fillRect(18,-1.8,3,3.6);box(g,-6,-5.5,11,11,3,c);g.fillStyle=D.mix(c,'#000000',.35);g.fillRect(-3,-2,4,4)},
+ /* rocket team: three soldiers, two with launch tubes on the shoulder */
+ rpg(g,c,d,f){for(const [i,[x,y,tube]] of [[6,0,1],[-3,-8,1],[-4,8,0]].entries()){const b=Math.sin(f*1.57+i*2)*1.2;man(g,x+b,y,c,d,!tube);if(tube){g.strokeStyle='#3c4a3c';g.lineWidth=3.2;g.lineCap='butt';g.beginPath();g.moveTo(x+b-6,y-1.5);g.lineTo(x+b+10,y-1.5);g.stroke();g.fillStyle='#8c9a6a';g.beginPath();g.moveTo(x+b+10,y-4);g.lineTo(x+b+15,y-1.5);g.lineTo(x+b+10,y+1);g.fill()}}},
  mortar(g,c,d){squad(g,c,d,0,false);box(g,-5,-5,10,10,4,d);box(g,0,-3,17,6,2,'#a6bbba')},
  battery(g,c,d){tracks(g,-18,34,10,6);box(g,-16,-10,30,20,3,d);for(const y of [-7,0,7]){box(g,-12,y-3,30,6,2,c);box(g,14,y-2,6,4,1,'#ffe39b')}},
  patrol(g,c,d){box(g,-17,-9,34,18,8,'#e8eceb');box(g,-9,-7,13,14,3,c);box(g,5,-8,4,16,1,'#ee6137');box(g,10,-3,10,6,2,d)},
@@ -7326,8 +7551,8 @@ D.atlas=function(m){
 'use strict';
 const black=0x182433,track=0x293545,steel=0x8696a1,white=0xf3f5ed,glass=0x86e7f5,amber=0xffb546;
 const tau=2*Math.PI,clamp=D.clamp;
-const troops=['inf','delta','seal','marine','med','patrol'];
-const mounts=['mortar','battery','arm','jug','art','def','walker','rec'];
+const troops=['inf','delta','seal','marine','med','patrol','rpg'];
+const mounts=['mortar','battery','arm','jug','art','def','walker','rec','ifv'];
 const number=s=>parseInt(s.slice(1),16);
 const models=new Map(),poses=new Map(),icons=new Map();
 const cache=(map,k,v,limit)=>{while(map.size>=limit)map.delete(map.keys().next().value);map.set(k,v);return v};
@@ -7358,7 +7583,7 @@ function model(t,colors,step=0,kick=0,twin=false){
     box(1,0,z,3.7,3,3,dark,paint);box(1,0,z+3,1.1,3,.4,white,white);
     base.round(7,0,z,[[2.65,0],[2.4,3.5]],paint,8);
   }else if(troops.includes(t)){
-    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
+    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
     const soldier=(x,y,i)=>{
       const stride=step?Math.sin(step*Math.PI/2+i*Math.PI)*1.52:0;
       for(const s of signs){
@@ -7372,6 +7597,10 @@ function model(t,colors,step=0,kick=0,twin=false){
       base.round(x,y,10.6,[[2.9,0],[2.75,1.85],[1.45,2.75]],helmet,7);
       box(x+2.42,y,11,.47,2,1.1,black,glass);
       if(support){box(x,y,13.4,1.6,.6,.3,white,white);box(x,y,13.4,.6,1.6,.3,white,white)}
+      else if(launcher){
+        box(x+1.5-kick*.4,y+2.2,10.2,9.5,1.5,1.5,0x3c4a3c,0x55664a);
+        box(x+7.2-kick*.4,y+2.2,9.8,2.4,2.3,2.3,0x8c9a6a,0xa8b67a);
+      }
       else{
         box(x+5.1-kick*.45,y+2.35,7.5,4.7,.72,1.3,black,steel);
         box(x+10-kick*.45,y+2.35,7.8,1.1,.4,.72,track,track);
@@ -7433,6 +7662,16 @@ function model(t,colors,step=0,kick=0,twin=false){
     gun(0,0,10,5,6.5,6,dark,paint,.76);gun(1,0,16,3,4,3,black,paint);
     gun(3.8,0,17,.5,3,.9,glass,glass);
     for(const s of signs){gun(1,8*s,11,4,2,4,track,paint);gun(7-kick,8*s,12,4,1,2,black,steel)}
+  }else if(t==='ifv'){
+    for(const s of signs)for(const a of [-9,-3,3,9])box(a,s*7.6,0,2.6,1.8,5,black,track);
+    box(0,0,2.4,15,7.4,5,dark,paint,.86);
+    box(12,0,4.2,3,6.8,3.4,track,paint,.8);
+    box(-14.5,0,3,1,6,4,track,black);
+    for(const s of signs)box(-4,s*5.8,7.6,7,1.2,.5,track,steel);
+    head.round(1,0,7.4,[[4.2,0],[3.6,2.8]],track,8);
+    gun(1,0,8.2,5.6,4.6,3.2,dark,paint,.8);
+    gun(9-kick,0,9.6,8.4,.7,.9,black,steel);
+    gun(-1,1.6,11.6,1.2,1,.9,black,glass);
   }else if(['sup','rec','trk'].includes(t)){
     const small=t==='rec',w=small?10:14;
     for(const s of signs)for(const a of small?[-6,6]:[-9,-3,9])box(a,s*7,0,2.5,1.75,5,black,track);
@@ -7574,7 +7813,7 @@ function preview(v,t,x,y){
 function mapUnit(m,g,n,a,p,X,Y,cs,moving){
   const step=moving&&!D.display.reduced?1+Math.floor(m.t*7)%4:0;
   const types=a.u.map(u=>u.t);
-  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','marine','delta','seal','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
+  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','marine','delta','seal','rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
   let angle=-.54;
   if(moving&&a.mv.p.length){
     const dest=m.G.land[a.mv.p[0]];angle=Math.atan2(dest.y-p[1],dest.x-p[0]);
@@ -7649,8 +7888,8 @@ function glow(g,x,y,r,alpha){
 }
 // Project height along screen vertical in both portrait and landscape.
 function arc(p,q){
-  const loft=p.weapon?75:p.arc?58:p.bomb?0:3;
-  const h=(p.bomb&&!p.weapon?64:9)*(1-q)+4*loft*q*(1-q);
+  const loft=p.weapon?75:p.arc?58:p.lob?24:p.bomb?0:3;
+  const h=(p.bomb&&!p.weapon?64:p.lob?6:9)*(1-q)+4*loft*q*(1-q);
   return [D.lerp(p.x,p.tx,q),D.lerp(p.y,p.ty,q),h];
 }
 function projectile(v,p,q){
@@ -7661,8 +7900,8 @@ function projectile(v,p,q){
   };
   g.save();F.local(v,g,x,y);
   F.shadow(g,h*.37,h*.12,p.weapon?6:3,p.weapon?3:1.9);
-  const color=p.weapon?D.ARSENAL[p.weapon].color:p.u?.modules?.includes('arc')?'#baf7ff':'#ffe7a1';
-  if(!v.still){
+  const color=p.weapon?D.ARSENAL[p.weapon].color:p.rk?'#ffd59a':p.lob?'#c9d6a4':p.u?.modules?.includes('arc')?'#baf7ff':'#ffe7a1';
+  if(!v.still&&!p.lob){
     const count=D.display.quality==='Low'?3:8;
     for(let i=0;i<count;i++){
       const p0=at(q-i*.15/count),p1=at(q-(i+1)*.15/count);
@@ -7671,7 +7910,13 @@ function projectile(v,p,q){
     }
     g.globalAlpha=1;
   }
-  if(p.weapon||p.u?.t==='battery'){
+  if(p.lob){
+    disc(g,0,-z,2.4,'#25301f');disc(g,-.5,-z-.5,1,color);
+  }else if(p.rk){
+    const [a,b]=at(q-.004),theta=Math.atan2(-z-b,-a);
+    F.draw(g,'missile',['#6d7f5a','#3c4a3c'],0,-z,.5,theta,theta,25);
+    if(!v.still)glow(g,-4*Math.cos(theta),-z-4*Math.sin(theta),4,.9);
+  }else if(p.weapon||p.u?.t==='battery'){
     const [a,b]=at(q-.004),theta=Math.atan2(-z-b,-a);
     F.draw(g,'missile',[color,'#526475'],0,-z,.93,theta,theta,25);
     if(!v.still)glow(g,-8*Math.cos(theta),-z-8*Math.sin(theta),7,.94);
@@ -8290,11 +8535,12 @@ class BattleView{
       case'pulse':F('ring',.72,{c:D.ARSENAL.pulse.color});F('txt',1.2,{x2:'EMP × '+e.count,c:'#bbfaff'});A.play('up');break;
       case'screen':F('screen',.32);A.play('up');break;case'shot':F('tr',.09);F('fl',.07);A.play('shot');break;case'cannon':F('fl',.12,{big:1});A.play('heavy');break;case'boomout':F('fl',.16,{big:1});F('puff',.8,{x:e.x+Math.cos(e.a)*26,y:e.y+Math.sin(e.a)*26});A.play('arty');break;
       case'boom':
-        if(e.big)for(const [x,y,w,h] of this.b.houses)if(Math.hypot(e.x-x,e.y-y)<e.r){
-          this.ruins.add(x+'/'+y);this.gg.fillStyle='#1d2227a1';this.gg.fillRect(x-w/2,y-h/2,w,h);F('wreck',3,{x,y,r:9,a:.4})
-        }
         F('boom',e.big?.75:.45);this.scar(e.x,e.y,e.r*(e.big?.8:.9),e.big?.5:.28);if(e.big&&D.display.cinema&&!this.still)this.shk=Math.min(7,this.shk+3);A.play(e.big?'big':'boom');break;
-      case'die':if(e.t==='inf'||e.t==='marine'||D.special.includes(e.t)||e.t==='med')F('puff',.6);else{F('boom',.7,{r:e.r*1.500,big:1});F('wreck',7);this.scar(e.x,e.y,e.r*1.300,.45);A.play('boom')}if(e.pay)F('txt',.9,{x2:'+'+e.pay,c:'#ffe3a0'});A.play('down');break;
+      case'die':if(e.t==='inf'||e.t==='marine'||e.t==='rpg'||D.special.includes(e.t)||e.t==='med')F('puff',.6);else{F('boom',.7,{r:e.r*1.500,big:1});F('wreck',7);this.scar(e.x,e.y,e.r*1.300,.45);A.play('boom')}if(e.pay)F('txt',.9,{x2:'+'+e.pay,c:'#ffe3a0'});A.play('down');break;
+      case'collapse':{this.ruins.add(e.x+'/'+e.y);const g=this.gg;g.save();g.translate(e.x,e.y);g.rotate(e.a||0);g.fillStyle='#1d2227c0';g.fillRect(-e.w/2-2,-e.h/2-2,e.w+4,e.h+4);g.fillStyle='#4a423a';for(let i=0;i<7;i++)g.fillRect(-e.w/2+((i*7)%e.w),-e.h/2+((i*11)%e.h),4,3);g.restore();this.scar(e.x,e.y,22,.5);F('boom',.8,{r:24,big:1});F('wreck',4,{r:10,a:e.a||0});if(D.display.cinema&&!this.still)this.shk=Math.min(8,this.shk+3);A.play('big');break}
+      case'rpg':F('fl',.12,{big:1});F('puff',.5,{x:e.x-Math.cos(e.a)*16,y:e.y-Math.sin(e.a)*16});A.play('heavy');break;
+      case'downed':F('downed',2.4);F('txt',1.6,{x2:e.heavy?'Bomber shot down':(e.n>1?e.n+' jets shot down':'Jet shot down'),c:'#ffd08a'});A.play('big');if(e.by===0&&!this.watch)this.say(e.heavy?'The bomber is down':'Rocket team hit the jet');break;
+      case'dismount':F('ring',.5,{r:22,c:'#d8f0ff'});if(e.s===0&&!this.watch)F('txt',1,{x2:'Dismount',c:'#ffffff'});A.play('drop');break;
       case'drop':F('ring',.4,{r:26,c:'#ffffff'});A.play('drop');break;case'up':F('ring',.6,{r:40,c:'#ffe3a0'});A.play('up');break;case'heal':F('plus',.8);break;case'say':F('txt',1.200,{c:'#ffffff'});break;
       case'sky':this.say(e.t);if(D.SKY[e.n].s)this.hint(`${D.SKY[e.n].n}. ${D.SKY[e.n].s}`,1);break;case'gift':this.gifts();A.play('goal');break;case'got':this.say(e.n);A.play('up');break;case'wave':{const w=`Wave ${e.n}${this.b.c.endless?'':' of '+e.of}`;this.say(e.big?`${w}: something big is coming`:w)}A.play('horn');break;case'breach':F('ring',.6,{r:60,c:'#ff6a4a'});if(!this.still&&D.display.cinema)this.shk=9;A.play('breach');this.E('.bbars').classList.add('hit');setTimeout(()=>this.E('.bbars')?.classList.remove('hit'),260);break;
       case'flag':F('ring',.9,{r:70,c:this.col[e.s][0]});this.say(e.s===0?(this.watch?`${this.b.c.sides[0].name} takes a post`:'Post captured'):(this.watch?`${this.b.c.sides[1].name} takes a post`:'They took a post'));A.play(e.s===0?'goal':'fail');break;case'sector':this.say(`Sector ${e.n} secured. Keep moving`);A.play('goal');break;case'safe':F('txt',1.100,{x2:'Through',c:'#b6f5d0',y:40});A.play('coin');break;
@@ -8326,7 +8572,7 @@ class BattleView{
     const ordered=this.solid?b.units.slice().sort((a,b)=>this.land?a.x-b.x:a.y-b.y):b.units;
     for(const u of ordered)if(u.hp>0&&u.k!=='air')this.unit(u);
     SV.aid(this);
-    for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);if(this.solid&&(p.arc||p.bomb||p.weapon)){D.combatFX.projectile(this,p,q);continue}D.trail(g,p,x,y);if(p.weapon){
+    for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);if(this.solid&&(p.arc||p.bomb||p.weapon||p.lob||p.rk)){D.combatFX.projectile(this,p,q);continue}D.trail(g,p,x,y);if(p.lob){const z=Math.sin(Math.PI*q);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,2.5,1.8,0,0,TAU);g.fill();g.fillStyle='#2f3a2a';g.beginPath();g.arc(x,y-z*14,2.6,0,TAU);g.fill();g.fillStyle='#9fb07a';g.beginPath();g.arc(x-.6,y-z*14-.6,1,0,TAU);g.fill()}else if(p.rk){const a=Math.atan2(p.ty-p.y,p.tx-p.x);g.save();g.translate(x,y);g.rotate(a);g.strokeStyle='rgba(235,232,222,.55)';g.lineWidth=2.4;g.beginPath();g.moveTo(-22,0);g.lineTo(-6,0);g.stroke();g.fillStyle='#3c4a3c';g.fillRect(-6,-1.6,9,3.2);g.fillStyle='#d9c27a';g.beginPath();g.moveTo(3,-2.4);g.lineTo(8,0);g.lineTo(3,2.4);g.fill();g.fillStyle='#ffb45e';g.beginPath();g.arc(-7,0,2.2,0,TAU);g.fill();g.restore()}else if(p.weapon){
       g.save();g.translate(x,y);g.rotate(Math.atan2(p.ty-p.y,p.tx-p.x));
       g.fillStyle=D.ARSENAL[p.weapon].color;g.beginPath();g.moveTo(10,0);g.lineTo(-8,4);g.lineTo(-5,0);g.lineTo(-8,-4);g.closePath();g.fill();
       g.fillStyle='#fff';g.fillRect(-6,-1,9,2);g.restore();
@@ -8363,13 +8609,13 @@ class BattleView{
   circles(u,c='#ffffff'){const g=this.g;g.fillStyle=D.rgba(c,.1);g.strokeStyle=D.rgba(c,.75);g.lineWidth=2;if(u.rg){g.beginPath();g.arc(u.x,u.y,u.rg,0,TAU);g.fill();g.stroke()}if(u.mn){g.strokeStyle='rgba(255,106,74,.6)';g.beginPath();g.arc(u.x,u.y,u.mn,0,TAU);g.stroke()}const a=u.heal||u.feed||u.ward||u.spot;if(a){g.setLineDash([4,6]);g.strokeStyle=u.heal?'#8ff0b5':'#ffe3a0';g.beginPath();g.arc(u.x,u.y,a,0,TAU);g.stroke();g.setLineDash([])}}
   flag(x,y,c){const g=this.g,w=Math.sin(this.t*3+x)*2;/* stand upright when the field lies sideways */g.save();g.translate(x,y);if(this.land)g.rotate(-Math.PI/2);x=0;y=0;g.strokeStyle='#2b2622';g.lineWidth=3;g.beginPath();g.moveTo(x,y+4);g.lineTo(x,y-26);g.stroke();g.fillStyle=c;g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.beginPath();g.moveTo(x,y-26);g.quadraticCurveTo(x+9,y-30+w,x+20,y-25-w);g.lineTo(x+20,y-13-w);g.quadraticCurveTo(x+9,y-18+w,x,y-13);g.closePath();g.fill();g.stroke();g.restore()}
   ghostU(t,x,y){if(this.solid)return D.forces.preview(this,t,x,y);const g=this.g,c=this.col[0],s=D.sprite(t,c[0],c[1]),z=s.z;g.save();g.translate(x,y);g.rotate(-Math.PI/2);g.drawImage(s,-z/2,-z/2,z,z);if(D.hasTurret(t))g.drawImage(D.sprite(t,c[0],c[1],'2'),-z/2,-z/2,z,z);g.restore()}
-  unit(u){const g=this.g,c=this.col[u.s],t=this.t,k=u.f<1?.86:1,mv=this.b.t-(u.mv||-9)<.12,fr=(u.t==='walker'||u.t==='inf'||u.t==='marine'||D.special.includes(u.t))&&mv?1+Math.floor(u.wk/5)%4:0,air=u.k==='air',fl=this.b.t-u.fl;
+  unit(u){const g=this.g,c=this.col[u.s],t=this.t,k=u.f<1?.86:1,mv=this.b.t-(u.mv||-9)<.12,fr=(u.t==='walker'||u.t==='inf'||u.t==='marine'||u.t==='rpg'||D.special.includes(u.t))&&mv?1+Math.floor(u.wk/5)%4:0,air=u.k==='air',fl=this.b.t-u.fl;
     g.fillStyle=air?'rgba(0,0,0,.22)':'rgba(0,0,0,.28)';g.beginPath();g.ellipse(u.x+(air?16:2.500),u.y+(air?24:4),u.r*1.050*k,u.r*.8*k,0,0,TAU);g.fill();
     if(u===this.sel){g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.arc(u.x,u.y,u.r+6+Math.sin(t*5),0,TAU);g.stroke()}
     if(u.mode==='hold'&&u.hold>4&&u.s===0&&u.ar===0&&u.up[1]>1){g.strokeStyle='#c3aa7a';g.lineWidth=5;g.beginPath();g.arc(u.x,u.y,u.r+5,-2.800,-.300);g.stroke()}
     if(this.solid&&SV.carrying(u))return;
     if(this.solid)D.forces.unit(this,u,mv);
-    else{const s=D.sprite(u.t,c[0],c[1],'',fr),z=s.z*k,foot=u.t==='inf'||u.t==='marine'||D.special.includes(u.t);g.save();g.translate(u.x,u.y);g.save();g.rotate(foot&&u.tg?u.ta:u.a);if(!D.hasTurret(u.t)&&fl<.08)g.translate(-1.500,0);g.drawImage(s,-z/2,-z/2,z,z);g.restore();
+    else{const s=D.sprite(u.t,c[0],c[1],'',fr),z=s.z*k,foot=u.t==='inf'||u.t==='marine'||u.t==='rpg'||D.special.includes(u.t);g.save();g.translate(u.x,u.y);g.save();g.rotate(foot&&u.tg?u.ta:u.a);if(!D.hasTurret(u.t)&&fl<.08)g.translate(-1.500,0);g.drawImage(s,-z/2,-z/2,z,z);g.restore();
     if(D.hasTurret(u.t)){g.rotate(u.ta);if(fl<.14)g.translate(-(u.t==='art'?6:3.500)*(1-fl/.14),0);g.drawImage(D.sprite(u.t,c[0],c[1],'2'),-z/2,-z/2,z,z)}
     if(u.t==='air'&&!u.modules.includes("veil")){g.rotate(this.still?0:t*26);const r=D.sprite('rotor','#000000','#000000');g.drawImage(r,-z/2,-z/2,z,z)}g.restore()}
     D.motion(this,u,mv);
@@ -8396,6 +8642,7 @@ class BattleView{
       g.fillStyle='#132332';g.strokeStyle='#9fbdd1';g.lineWidth=1.8;g.beginPath();
       for(const [x,y] of [[37,0],[-24,-65],[-11,-20],[-22,-11],[-14,0],[-22,11],[-11,20],[-24,65]])g.lineTo(x,y);
       g.closePath();g.fill();g.stroke();g.fillStyle='#a8e8ff';g.fillRect(12,-3,8,6);g.restore();break}
+    case'downed':{const x=f.x-120+q*150,y=f.y-180+q*q*190;g.save();g.translate(x,y);g.rotate(.87+q*2.6);g.fillStyle=D.mix(this.col[f.s][1],'#20282b',.4);jet(g);g.restore();for(let i=0;i<6;i++){const k=q-i*.05;if(k<0)continue;const sx=f.x-120+k*150,sy=f.y-180+k*k*190;g.fillStyle=`rgba(${i<2?'255,150,60':'60,56,52'},${(1-q)*.5})`;g.beginPath();g.arc(sx,sy,4+i*2.2,0,TAU);g.fill()}if(q>.9){g.fillStyle=`rgba(255,180,90,${(1-q)*8})`;g.beginPath();g.arc(f.x+30,f.y+10,26,0,TAU);g.fill()}break}
     case'jet':{for(const o of[0,-34]){const x=f.x-300+q*760+o,y=f.y-560+q*900+o*.5;g.save();g.translate(x,y);g.rotate(.87);g.fillStyle='rgba(0,0,0,.2)';g.save();g.translate(26,10);jet(g);g.restore();g.fillStyle=D.mix(this.col[f.s][1],'#20282b',.4);jet(g);g.restore()}break}
     case'rally':for(const u of this.b.units)if(u.s===f.s&&u.hp>0){g.strokeStyle=`rgba(255,227,160,${1-q})`;g.lineWidth=3;g.beginPath();g.arc(u.x,u.y,u.r+q*18,0,TAU);g.stroke()}break}}}
   /* ---- the dashboard around the field ---- */
@@ -8574,7 +8821,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','News']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
-const TABS={gov:[['over','Overview'],['bench','Court'],['cabinet','Cabinet'],['people','People'],['society','Society'],['succession','Succession'],['elect','Elections'],['sports','Sports'],['chamber','Chamber'],['laws','Laws'],['summits','Summits']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade']],mil:[['force','Forces'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['wars','Wars'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
+const TABS={gov:[['over','Overview'],['bench','Court'],['cabinet','Cabinet'],['people','People'],['society','Society'],['succession','Succession'],['elect','Elections'],['sports','Sports'],['chamber','Chamber'],['laws','Laws'],['summits','Summits'],['talks','Private talks'],['security','Security']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade']],mil:[['force','Forces'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space'],['wars','Wars'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
 U.panel=function(top){if(U.tab==='world')return;const t=U.tab,s=U.sub[t];if(me())U.vn=me().n;else if(!N()||!N().alive)U.vn=U.sim.live()[0].i;$('#pf').hidden=!!me()||t==='news';if(!me())$('#pf').innerHTML=U.sim.live().map(n=>`<button data-a="vn:${n.i}" class="${n.i===U.vn?'on':''}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('');
   $('#pt').innerHTML=TABS[t].map(([k,l])=>`<button data-a="sub:${k}" class="${k===s?'on':''}">${l}</button>`).join('');const b=$('#pb'),y=b.scrollTop;b.innerHTML=PN[t+'_'+s]();b.scrollTop=top?0:y;U.mounted(t+'_'+s)};
@@ -8843,7 +9090,7 @@ U.quit=function(){D.store.drop(U.slot||'auto');U.title()};
 U.debrief=o=>o?.report?`<div class="console"><div class="signal">FIELD REPORT</div>${o.report.map(v=>'<small>'+esc(v)+'</small>').join('')}</div>`:'';
 ACT.trial=k=>{U.qk.trial=k;U.qDraw()};
 D.trials={combined:['suit','mbt','eye','hawk','dome'],autonomous:['mech','rover','flock','wing','ew'],frontier:['arc','beam','veil','lift','net'],classic:[]};
-U.quick=function(){U.was=1;U.ngo={mode:'quick'};U.qk=U.qk||{ty:'city',terr:'plains',d:1,a:{inf:2,seal:1,delta:1,scout:1,swarm:1,arm:1,def:1,rec:1,art:1,sup:1,air:1,med:1}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.qDraw()};
+U.quick=function(){U.was=1;U.ngo={mode:'quick'};U.qk=U.qk||{ty:'city',terr:'plains',d:1,a:{inf:2,ifv:1,rpg:1,seal:1,delta:1,scout:1,swarm:1,arm:1,def:1,rec:1,art:1,sup:1,air:1,med:1}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.qDraw()};
 ACT.rescuedrill=()=>{
   const b=D.squads.drill();
   U.battle(b,{leave:'Leave drill',quit(){U.endBattle()},end(o){
@@ -8853,7 +9100,7 @@ ACT.rescuedrill=()=>{
 };
 ACT.repeatdrill=()=>{U.close(true);ACT.rescuedrill()};
 U.qDraw=function(){const q=U.qk,t=D.sum(Object.values(q.a)),y=$('.ngb')?.scrollTop||0,c=D.NCOL[2];$('#ng').innerHTML=`<div class="ngt" style="background:linear-gradient(#0b2225,transparent)"><button class="rb" data-a="title" aria-label="Back">${ic('back')}</button><h2>Quick battle</h2></div><div class="ngb" style="max-height:calc(100% - 68px - var(--st))"><button class="stc squad-drill" data-a="rescuedrill">${ic('health')}<span><b>Rescue drill</b>Try trenches, stretchers and rope rescues.</span><em>Play</em></button><button class="stc${q.ty==='last'?' on':''}" data-a="qt:last">${ic('def')}<span><b>Last stand</b>The waves never stop. How long can the city hold?</span><em>${U.best?`Best<b>${U.best.w}</b>`:'New'}</em></button><div class="bc2" style="margin-top:10px">${Object.entries(D.BT).map(([k,b])=>`<button data-a="qt:${k}" style="padding:11px;${q.ty===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${b.n}</b><span>${b.o}</span></button>`).join('')}</div>${q.ty==='last'?'':`<div class="console" style="margin-top:12px"><div class="signal">EQUIPMENT TRIAL</div><div class="chips">${Object.keys(D.trials).map(k=>`<button class="chip ${(q.trial||'combined')===k?'on':''}" data-a="trial:${k}">${cap(k)}</button>`).join('')}</div><small>${D.trials[q.trial||'combined'].map(k=>D.systems[k].name).join(' · ')||'Original formations'}</small></div>`}<h3 style="margin:18px 0 8px;font-size:19px">Ground</h3><div class="chips">${Object.entries(D.TERR).map(([k,b])=>`<button class="chip ${q.terr===k?'on':''}" data-a="qg:${k}">${b.n}</button>`).join('')}</div>${q.ty==='last'?`<p style="margin:16px 0 6px;color:var(--soft);font-size:15px">Everyone starts with the same thirteen formations and four reserves, so records can be compared. Every third wave you hold, you choose one of three gifts.</p><div class="stick"><button class="btn pri" data-a="stand">To the walls</button></div></div>`:`<h3 style="margin:18px 0 8px;font-size:19px">Enemy</h3><div class="chips">${[[.7,'Weaker'],[1,'Even'],[1.35,'Stronger'],[1.8,'Overwhelming']].map(([k,l])=>`<button class="chip ${q.d===k?'on':''}" data-a="qd:${k}">${l}</button>`).join('')}</div><div class="row" style="margin:18px 0 4px"><h3 class="g" style="font-size:19px">Your army, ${t} of 16</h3><button class="chip" data-a="qr">${ic('dice')}Surprise me</button></div><div class="card">${D.formations.map(k=>`<div class="li" style="min-height:58px"><img src="${D.unitURI(k,c[0],c[1])}" width="46" height="46" alt=""><div class="g"><b>${D.UNIT[k].n}</b><span>${D.UNIT[k].s}</span></div><div class="step"><button data-a="qu:${k}:-1" aria-label="Fewer">${ic('minus')}</button><b>${q.a[k]||0}</b><button data-a="qu:${k}:1" aria-label="More">${ic('plus')}</button></div></div>`).join('')}</div><div class="stick"><button class="btn pri" data-a="qgo" ${t?'':'disabled'}>To the field</button></div></div>`}`;$('.ngb').scrollTop=y};
-U.qFight=function(){const q=U.qk,r=new D.Rng('q'+Date.now()),mk=a=>{let i=0;return Object.entries(a).flatMap(([t,n])=>Array(n).fill(0).map(()=>({i:'q'+(i++),t,x:12,h:1})))},us=mk(q.a),n=Math.max(4,Math.round(us.length*q.d)),th=[];for(let i=0;i<n;i++)th.push({i:'e'+i,t:r.weighted(D.formations,k=>({inf:.34,arm:.15,def:.13,rec:.09,art:.11,sup:.05,air:.08,med:.05,seal:.04,delta:.04,scout:.05,swarm:.06,marine:.04,mortar:.035,battery:.035,patrol:.02,walker:.055})[k]),x:8,h:1});const[a,b]=r.shuffle(D.NCOL),N=r.shuffle(D.NATIONS);const B=new D.Battle({seed:'q'+Date.now(),type:q.ty,terr:q.terr,me:0,city:r.chance(.5),big:r.chance(.4),hard:1,odds:{.7:.86,1:.6,1.35:.36,1.8:.15}[q.d]||.6,p0:us.length*1.86,...(q.ty==='field'?{hq:{.7:1,1:1.3,1.35:1.5,1.8:1.6}[q.d]||1.3,sup1:q.d>1.5?1.1:1}:{}),sky:D.skyFor(q.terr,r),sides:[{kit:D.trials[q.trial||"combined"],name:N[0][0],col:a[0],col2:a[1],tech:1,ready:1,mor:1,units:us,res:3},{kit:D.trials[q.trial||"combined"],name:N[1][0],col:b[0],col2:b[1],tech:1,ready:1,mor:1,units:th,res:3}]});
+U.qFight=function(){const q=U.qk,r=new D.Rng('q'+Date.now()),mk=a=>{let i=0;return Object.entries(a).flatMap(([t,n])=>Array(n).fill(0).map(()=>({i:'q'+(i++),t,x:12,h:1})))},us=mk(q.a),n=Math.max(4,Math.round(us.length*q.d)),th=[];for(let i=0;i<n;i++)th.push({i:'e'+i,t:r.weighted(D.formations,k=>({inf:.34,arm:.15,def:.13,rec:.09,art:.11,sup:.05,air:.08,med:.05,seal:.04,delta:.04,scout:.05,swarm:.06,marine:.04,mortar:.035,battery:.035,patrol:.02,walker:.055,ifv:.045,rpg:.04})[k]),x:8,h:1});const[a,b]=r.shuffle(D.NCOL),N=r.shuffle(D.NATIONS);const B=new D.Battle({seed:'q'+Date.now(),type:q.ty,terr:q.terr,me:0,city:r.chance(.5),big:r.chance(.4),hard:1,odds:{.7:.86,1:.6,1.35:.36,1.8:.15}[q.d]||.6,p0:us.length*1.86,...(q.ty==='field'?{hq:{.7:1,1:1.3,1.35:1.5,1.8:1.6}[q.d]||1.3,sup1:q.d>1.5?1.1:1}:{}),sky:D.skyFor(q.terr,r),sides:[{kit:D.trials[q.trial||"combined"],name:N[0][0],col:a[0],col2:a[1],tech:1,ready:1,mor:1,units:us,res:3},{kit:D.trials[q.trial||"combined"],name:N[1][0],col:b[0],col2:b[1],tech:1,ready:1,mor:1,units:th,res:3}]});
   U.battle(B,{leave:'Give up',quit(){U.endBattle()},end(o){U.endBattle();U.modalOpen(`<div class="mt">${ic(o.w===0?'flag':'skull','big')}<span>${D.BT[q.ty].n}</span><h2>${o.w===0?'Victory':'Defeat'}</h2></div><div class="mc"><p style="color:var(--ink)">${esc(o.why)}. </p>${U.debrief(o)}<p>${o.kills[0]} enemy squads stopped in ${Math.floor(o.t/60)}:${String(Math.floor(o.t%60)).padStart(2,'0')}. You lost ${o.lost.filter(x=>x[0]===0).length} of ${us.length} formations.</p></div><div class="mf"><button class="btn pri" data-a="qagain">Fight again</button><button class="btn" data-a="mclose">Change the setup</button></div>`,o.w===0?'#2c6150':'#5a2f28')}})};
 ACT.watchon=()=>{S().me=null;S().dec.length=0;U.mq=[];for(const f of S().fights)f.w=0;U.close();U.vn=0;U.hud();U.map.dirty=true;U.autosave()};
 ACT.qagain=()=>{U.close(true);U.qFight()};
@@ -9715,6 +9962,970 @@ U.PN.mil_intel=()=>{
 };
 })(globalThis.D);
 
+/* ==== camps.js ==== Concentration camps and work camps.
+   Only a dictatorship, or a prime minister ruling by decree, can open one.
+   Every camp buys order or output today and charges for it later: at home,
+   abroad and in the history books. A camp stays secret until someone finds it. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,C=D.clamp;
+D.CAMPS={
+ work:{n:'Work camp',plural:'work camps',build:1,run:.05,max:4,per:9,
+  s:'Forced labor on roads, mines and factories. Output rises and the jobless vanish from the figures. Happiness falls and the world turns away if it finds out.',
+  on:['Productivity +0.05% a month','Unemployment −0.1 pts a month','+1 metal every 2 months','Stability +1'],
+  off:['Happiness −1.2','Corruption rises','Opposition silenced']},
+ conc:{n:'Concentration camp',plural:'concentration camps',build:1.5,run:.08,max:3,per:6,
+  s:'Mass detention of opponents and minorities without trial. Protest and coup plots collapse. If it is found, allies leave, sanctions follow and the regime is remembered for it.',
+  on:['Stability +2.2','Unrest −10% a month','Opposition crushed'],
+  off:['Happiness −2.4','People flee abroad','Exposure brings sanctions and a Council vote']}
+};
+const pm=n=>D.GOV[n.gov].demo&&n.gov!=='pres';
+/* who may give the order, and why not */
+M.campRule=function(n){
+ if(!n?.alive)return 'No government';
+ if(n.civ)return 'Not during a civil war';
+ if(!D.GOV[n.gov].demo)return '';
+ if(n.gov==='pres')return 'Only a dictatorship or a prime minister ruling by decree can do this';
+ if(this.L(n,'emerg')<3)return 'Needs emergency powers at Broad decrees or higher to rule by decree';
+ return '';
+};
+/* A prime minister who keeps camps open by decree has gone rogue. */
+M.rogue=function(n){return pm(n)&&!!n.camps?.length};
+M.camps=function(n){return n.camps??=[]};
+M.campSites=function(n){
+ const used=new Set(this.camps(n).map(c=>c.r));
+ return this.own(n.i).filter(x=>x.ctrl===n.i&&!used.has(x.id)&&!(x.fallout>this.S.day)).sort((a,b)=>(a.id===n.cap)-(b.id===n.cap)||b.pop-a.pop);
+};
+M.campLock=function(n,k,r){
+ const z=D.CAMPS[k];if(!z)return 'Unknown order';
+ const rule=this.campRule(n);if(rule)return rule;
+ if(this.camps(n).filter(c=>c.k===k).length>=z.max)return 'At most '+z.max+' '+z.plural;
+ if(r!==undefined){const x=this.S.R[r];if(!x||x.owner!==n.i||x.ctrl!==n.i)return 'Choose a state you control';if(this.camps(n).some(c=>c.r===r))return 'This state already has a camp'}
+ else if(!this.campSites(n).length)return 'No state available';
+ if(n.ec.tre<z.build)return 'Needs $'+D.money(z.build)+' in cash';
+ if(this.isMe(n.i)&&this.S.me.office!=='head')return 'Only the head of government can give this order';
+ return '';
+};
+M.held=function(c){return Math.round(c.held||0)};
+M.openCamp=function(n,k,r){
+ if(r===undefined)r=this.campSites(n)[0]?.id;
+ if(this.campLock(n,k,r))return false;
+ const z=D.CAMPS[k],x=this.S.R[r],S=this.S;
+ D.payOnce(n,'campBuild',z.build);
+ const c={id:(S.uid++),k,r,d:S.day,held:x.pop*z.per*.3,exposed:0,seen:{}};
+ this.camps(n).push(c);
+ if(pm(n)){
+  /* ruling by decree: courts, coalition partners and the party all push back */
+  n.coh=C(n.coh-15,0,100);n.ero=(n.ero||0)+4;
+  this.parPen(n,-.3,'camps by decree',24);
+  c.court=S.day+90;
+  if(this.isMe(n.i))this.news('law',n.i,'Decree establishes a '+z.n.toLowerCase(),[x.nm+' · The decree bypassed parliament. Lawyers have filed a challenge in the high court.'],{i:2,r:r,hist:false});
+ }
+ if(this.isMe(n.i))this.emit('toast',z.n+' opened in '+x.nm);
+ return c;
+};
+M.closeCamp=function(n,id,why){
+ const list=this.camps(n),c=list.find(c=>c.id===id);if(!c)return false;
+ n.camps=list.filter(z=>z!==c);
+ const x=this.S.R[c.r];
+ if(why!=='liberated'){
+  n.stab=C(n.stab-(c.k==='conc'?4:2),0,100);this.mod(n,'hap',c.k==='conc'?2:1,6,'camp closed');
+  if(c.exposed){n.rep=C(n.rep+3,0,100);for(const b of this.live())if(b!==n&&D.GOV[b.gov].demo)this.op(b.i,n.i,4)}
+ }
+ if(this.isMe(n.i)&&why!=='liberated')this.emit('toast',D.CAMPS[c.k].n+' in '+(x?.nm||'the state')+' closed');
+ return true;
+};
+/* what a camp costs every month, shown on the Budget */
+const books=M.books;
+M.books=function(n,L){
+ const o=books.call(this,n,L),list=n.camps;
+ if(list?.length)o.xb.camps=D.sum(list.map(c=>D.CAMPS[c.k].run));
+ return o;
+};
+/* how divided the country is grows with every camp */
+const division=M.division;
+M.division=function(n){
+ const o=division.call(this,n),list=n.camps;
+ if(!list?.length)return o;
+ const w=list.filter(c=>c.k==='work').length,k=list.length-w,v=Math.min(26,4*w+9*k);
+ o.why.push(['Camps and detentions',v]);o.why.sort((a,b)=>b[1]-a[1]);o.v=C(o.v+v,0,100);
+ return o;
+};
+/* The world learns. The reaction depends on what was found and by whom. */
+M.exposeCamp=function(n,c,how,by=-1){
+ if(!c||c.exposed)return false;
+ const S=this.S,z=D.CAMPS[c.k],x=S.R[c.r],conc=c.k==='conc',finder=by>=0?this.n(by):null;
+ c.exposed=S.day;c.by=by;c.how=how;
+ for(const b of this.live())if(b!==n){
+  const demo=D.GOV[b.gov].demo,hit=conc?(demo?-26:-9):(demo?-14:-5);
+  this.op(b.i,n.i,hit);this.mem(b.i,n.i,'camps',hit*.5,'the '+n.adj+' '+z.plural,200);
+  const p=this.P(b.i,n.i);
+  if(demo&&!this.war(b.i,n.i)&&!p.sa&&!this.isMe(b.i)&&this.r.chance(conc?.42:.16))this.sanction(b.i,n.i,1);
+  if(demo&&p.al&&conc&&!this.isMe(b.i)&&this.r.chance(.3)){
+   p.al=0;this.mem(n.i,b.i,'deal',-8,b.name+' left our alliance over the camps',90);
+   this.news('treaty',[b.i,n.i],b.name+' ends its alliance with '+n.name,['"We will not defend camps," '+b.leader.nm+' said.'],{i:2,r:n.cap});
+  }
+ }
+ n.rep=C(n.rep-(conc?20:9),0,100);
+ this.scarred(n,conc?16:8,'The camps');
+ (S.rights??=[]).unshift({d:S.day,n:n.i,k:c.k,r:c.r,by,how});S.rights.length=Math.min(S.rights.length,24);
+ S.condemn=n.i;
+ const source={leak:'Survivors and smuggled photographs reached the press.',sat:(finder?finder.name:'A foreign government')+' released satellite images of the site.',spy:(finder?finder.name:'A foreign intelligence service')+' published what its agents found.',liberated:(finder?finder.name:'Foreign')+' troops opened the gates.',fall:'The new government opened the gates.'}[how]||'The site is now public.';
+ this.news('scandal',[n.i].concat(finder?[finder.i]:[]),(conc?'Concentration camp':'Forced labor camp')+' exposed in '+n.name,[x.nm+' · '+source+' About '+(this.held(c)*1000).toLocaleString('en-US')+' people were held there.',conc?'Democracies are recalling ambassadors. A Council vote on human rights is expected.':'Trading partners are reviewing contracts. Rights groups are calling for sanctions.'],{i:3,r:c.r});
+ if(this.isMe(n.i)){
+  const m=S.me;m.pc=Math.max(0,m.pc-(pm(n)?14:6));
+  if(pm(n))this.parPen(n,-.6,'the camp scandal',30);
+  n.stab=C(n.stab-(conc?5:3),0,100);
+ }
+ return true;
+};
+/* intelligence services that find a camp decide whether to publish */
+M.campSeen=function(a,n,how){
+ const list=n.camps;if(!list?.length||a===n)return 0;
+ let found=0;
+ for(const c of list){
+  if(c.exposed||c.seen[a.i])continue;
+  c.seen[a.i]=this.S.day;found++;
+  const rival=this.S.O[a.i][n.i]<15&&!this.P(a.i,n.i).al;
+  if(!this.isMe(a.i)&&rival&&this.r.chance(D.GOV[a.gov].demo?.55:.25))this.exposeCamp(n,c,how,a.i);
+ }
+ if(found&&this.isMe(a.i))this.emit('toast',n.name+' · '+found+' hidden camp'+(found>1?'s':'')+' found');
+ return found;
+};
+/* the files record camps once a mission or a satellite has seen them */
+M.knownCamps=function(a,n){return (n.camps||[]).filter(c=>c.exposed||c.seen?.[a.i]||a===n)};
+const survey=M.survey;
+M.survey=function(a,b){
+ const r=survey.call(this,a,b);
+ if(b?.camps?.length){
+  this.campSeen(a,b,'spy');
+  const f=a.files?.[b.i];if(f)f.camps=this.knownCamps(a,b).length;
+ }
+ return r;
+};
+/* Courts can strike a decree down while the country still has free courts. */
+M.campCourt=function(n,c){
+ const S=this.S;
+ if(!c.court||S.day<c.court)return;
+ delete c.court;
+ if(!pm(n))return;
+ const free=this.L(n,'lib')>=1,odds=free?C(.62-n.corr*.4,.25,.8):.12;
+ if(!this.r.chance(odds)){if(this.isMe(n.i))this.emit('toast','The high court upheld the decree');return}
+ this.closeCamp(n,c.id,'court');n.stab=C(n.stab-4,0,100);
+ if(this.isMe(n.i))this.S.me.pc=Math.max(0,this.S.me.pc-8);
+ this.parPen(n,-.25,'a decree struck down',12);
+ this.news('law',n.i,'High court strikes down camp decree',['Judges ruled that '+n.leader.nm+' had no power to detain people without trial. The '+D.CAMPS[c.k].n.toLowerCase()+' in '+S.R[c.r].nm+' must close.'],{i:2,r:c.r});
+};
+M.campMonth=function(){
+ const S=this.S;
+ for(const n of this.live()){
+  const list=n.camps;
+  if(!this.isMe(n.i))this.campAI(n);
+  if(!list?.length)continue;
+  /* a lawful government closes what a decree opened */
+  if(this.campRule(n)&&D.GOV[n.gov].demo){
+   for(const c of list.slice())this.closeCamp(n,c.id,'law');
+   if(this.isMe(n.i))this.emit('toast','Without decree powers the camps had to close');
+   continue;
+  }
+  for(const c of list.slice()){
+   const x=S.R[c.r],z=D.CAMPS[c.k];
+   if(!x||x.owner!==n.i||x.ctrl!==n.i){this.closeCamp(n,c.id,'lost');continue}
+   c.held=Math.min(x.pop*z.per,(c.held||0)+x.pop*z.per*.08);
+   this.campCourt(n,c);
+  }
+  const L=n.camps,w=L.filter(c=>c.k==='work').length,k=L.length-w;
+  if(!L.length)continue;
+  if(w){
+   n.ec.tfp*=1+.0005*w;n.ec.un=Math.max(0,n.ec.un-.1*w);
+   if(n.hz&&S.mo%2===0)n.hz.stock.metal=Math.min(24,n.hz.stock.metal+w);
+  }
+  if(k)for(const x of this.own(n.i))x.unr*=1-.1*Math.min(1,k);
+  /* two-month modifiers: this runs after the month's politics, so each lands in the next one */
+  this.mod(n,'stab',w*1+k*2.2,2,'fear of the camps');
+  this.mod(n,'hap',-(w*1.2+k*2.4),2,'the camps');
+  this.mod(n,'corr',.03*(w+k),2,'the camps');
+  for(const p of n.parties)if(p.i!==n.pm)p.mom-=.02*w+.06*k;
+  if(k){
+   const safe=this.live().filter(b=>b!==n&&D.GOV[b.gov].demo&&!this.atWar(b.i)&&b.hz?.asylum!==false);
+   if(safe.length){
+    const b=safe[(S.mo+n.i)%safe.length];
+    this.resettle(n,b,this.pop(n.i)*.0004*k,true);
+   }
+  }
+  /* secrets leak: survivors, guards, refugees and a free press */
+  for(const c of L){
+   if(c.exposed){
+    if(S.mo%3===0)for(const b of this.live())if(b!==n&&D.GOV[b.gov].demo)this.op(b.i,n.i,c.k==='conc'?-2:-1);
+    continue;
+   }
+   const p=(c.k==='work'?.012:.009)+.006*Math.max(0,this.L(n,'lib')-1)+(n.hz?.fled>.01?.008:0)+(S.day-c.d>720?.006:0);
+   if(this.r.chance(p))this.exposeCamp(n,c,'leak');
+  }
+ }
+};
+/* Hard-line regimes reach for camps when order slips. Rare by design. */
+M.campAI=function(n){
+ const S=this.S,list=this.camps(n),t=n.leader.t;
+ if(S.day<540||this.campRule(n))return;
+ if(list.some(c=>c.exposed)&&n.stab>55&&this.r.chance(.08)){this.closeCamp(n,list.find(c=>c.exposed).id,'ai');return}
+ const strain=(55-n.stab)/40+(this.division(n).v-40)/60+(n.hz?.cartel||0)/140+(t.agg-.5)-(t.hon-.5)*1.2-(n.rep-50)/120;
+ if(strain<.35||list.length>=3||n.ec.tre<3)return;
+ if(!this.r.chance(C(strain*.035,0,.05)*(D.GOV[n.gov].demo?.6:1)))return;
+ const k=n.stab<38&&t.hon<.5&&!list.some(c=>c.k==='conc')?'conc':'work';
+ if(!this.campLock(n,k))this.openCamp(n,k);
+};
+/* Liberation: armies, revolutions and new governments open the gates. */
+const capture=M.capture;
+M.capture=function(x,i){
+ const owner=x.owner>=0?this.n(x.owner):null,c=owner?.camps?.find(c=>c.r===x.id);
+ const out=capture.apply(this,arguments);
+ if(c&&x.ctrl!==owner.i&&owner.camps.includes(c)){
+  this.exposeCamp(owner,c,'liberated',i);this.closeCamp(owner,c.id,'liberated');
+ }
+ return out;
+};
+const cede=M.cede;
+M.cede=function(x,to,from){
+ const n=this.n(from),c=n?.camps?.find(c=>c.r===x.id);
+ const out=cede.apply(this,arguments);
+ if(c){this.exposeCamp(n,c,'liberated',to);this.closeCamp(n,c.id,'liberated')}
+ return out;
+};
+const toDemo=M.toDemo;
+M.toDemo=function(n,how,why){
+ const list=(n.camps||[]).slice(),leader=n.leader?.nm;
+ const out=toDemo.apply(this,arguments);
+ if(list.length){
+  for(const c of list){this.exposeCamp(n,c,'fall');this.closeCamp(n,c.id,'liberated')}
+  this.news('scandal',n.i,'Tribunal for '+leader,['The new government of '+n.name+' will put the former leadership on trial for the camps. '+list.length+' site'+(list.length>1?'s are':' is')+' being turned into memorials.'],{i:2,r:n.cap});
+ }
+ return out;
+};
+/* The Council takes up exposed camps before anything else. */
+const council=M.council;
+M.council=function(){
+ const S=this.S,target=S.condemn!=null?this.n(S.condemn):null;
+ if(target?.alive&&S.day%240===0&&this.live().length>=3&&target.camps?.some(c=>c.exposed)){
+  if(S.council.cur)this.councilEnd();
+  delete S.condemn;
+  const pick={k:'rights',on:target.i};
+  const vs=this.live().map(n=>[n,this.cVote(n,pick)]).sort((a,b)=>b[1]-a[1]).filter(x=>!this.isMe(x[0].i)&&x[0].i!==pick.on);
+  if(vs.length&&vs[0][1]>=.05){
+   pick.by=vs[0][0].i;pick.end=S.day+(S.me?45:1);pick.lob={};pick.me=null;S.council.cur=pick;
+   if(S.me)this.emit('council',pick);else this.councilEnd();
+   return;
+  }
+ }
+ return council.apply(this,arguments);
+};
+const month=M.month;
+M.month=function(){month.call(this);this.campMonth()};
+})(globalThis.D);
+
+/* ==== backchannel.js ==== Private talks between world leaders.
+   A one-on-one call builds a personal bond that is separate from the official
+   relationship between the two nations. The bond still moves both nations:
+   opinions drift, deals come easier, wars get harder to start. Nobody else
+   knows unless a top-tier counterintelligence service uncovers it. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,C=D.clamp;
+const key=(a,b)=>Math.min(a,b)+'_'+Math.max(a,b);
+D.CI=['None','Basic','Advanced','Top tier'];
+D.ciCost=6;D.ciRun=.2;D.talkCost=3;
+D.TALKS={
+ rapport:{n:'Build personal trust',need:-100,s:'An off-the-record conversation, leader to leader. Raises your personal bond.'},
+ peace:{n:'Secret peace feelers',need:-100,war:1,s:'Float terms quietly. Raises the pressure for peace in the war between you.'},
+ nap:{n:'No-strike understanding',need:20,s:'Neither of you starts a crisis or a war against the other while you both lead. Breaking it ends the relationship.'},
+ trade:{n:'Quiet commerce',need:15,s:'Unannounced trade help for a year. Both economies gain a little productivity.'},
+ intel:{n:'Share intelligence',need:30,s:'Pool what your services know for a year. Your picture of every other nation improves.'},
+ vote:{n:'Ask for a Council vote',need:25,s:'For a year their delegation votes the way you vote in the International Council.'},
+ against:{n:'Coordinate against a rival',need:35,third:1,s:'For a year they cool toward a nation you name and back measures against it.'}
+};
+/* ---------------- counterintelligence ---------------- */
+M.ciTier=function(n){
+ if(!n?.fbi)return 0;
+ if(n.ciDirectorate&&n.cia)return 3;
+ return n.cia||n.sweep>this.S.day?2:1;
+};
+M.ciLock=function(n){
+ if(n.ciDirectorate)return 'Operational';
+ if(!n.fbi)return 'Establish the FBI first';
+ if(!n.cia)return 'Establish the CIA first';
+ if(!n.nationalAI&&(n.tech?.sig||0)<4)return 'Needs National AI or Signals research level 4';
+ if(n.ec.tre<D.ciCost)return 'Needs $'+D.ciCost+'B in cash';
+ if(this.isMe(n.i)&&this.S.me.office!=='head')return 'Only the head of government can authorize this';
+ return '';
+};
+M.foundCI=function(n){
+ if(this.ciLock(n))return false;
+ D.payOnce(n,'intelOps',D.ciCost);n.ciDirectorate=true;return true;
+};
+const books=M.books;
+M.books=function(n,L){
+ const o=books.call(this,n,L);
+ if(n.ciDirectorate)o.xb.counterintel=D.ciRun;
+ return o;
+};
+/* ---------------- ties ---------------- */
+M.ties=function(){return this.S.ties??={}};
+M.tie=function(a,b,make){
+ if(a===b)return null;
+ const T=this.ties(),k=key(a,b),A=this.n(Math.min(a,b)),B=this.n(Math.max(a,b));
+ if(!A||!B)return null;
+ let t=T[k];
+ /* the bond is personal: it ends when either leader leaves office */
+ if(t&&(!A.alive||!B.alive||t.la!==A.leader?.nm||t.lb!==B.leader?.nm)){delete T[k];t=null}
+ if(!t&&make&&A.alive&&B.alive)t=T[k]={a:A.i,b:B.i,la:A.leader.nm,lb:B.leader.nm,bond:0,talks:0,d:this.S.day,last:-9999,next:0,deals:{},known:[],log:[]};
+ return t||null;
+};
+M.bond=function(a,b){return this.tie(a,b)?.bond||0};
+const until=v=>v&&typeof v==='object'?v.until:v||0;
+M.deal=function(a,b,k){const t=this.tie(a,b),v=t?.deals[k];return v&&until(v)>this.S.day?v:null};
+M.activeDeals=function(t){return Object.keys(t.deals).filter(k=>until(t.deals[k])>this.S.day)};
+M.knowsTie=function(n,t){return !!t&&(n.i===t.a||n.i===t.b||t.exposed||t.known.includes(n.i))};
+/* who can see a channel between two other leaders */
+M.visibleTies=function(n){
+ return Object.values(this.ties()).map(t=>this.tie(t.a,t.b)).filter(t=>t&&this.knowsTie(n,t)&&n.i!==t.a&&n.i!==t.b);
+};
+M.talkOdds=function(a,b,k,x){
+ const A=this.n(a),B=this.n(b),S=this.S,bond=this.bond(a,b),tr=B.leader.t,o=S.O[b][a],p=this.P(a,b);
+ const ideo=D.pdist(A._cab||this.cabinet(A),B._cab||this.cabinet(B));
+ let v=.5+bond/140+o/260+(tr.opn-.5)*.35+(tr.hon-.5)*.15-p.t/260-ideo*.25;
+ if(k==='rapport')v+=.25;
+ if(k==='peace'){const w=this.war(a,b);v+=w?this.endWish(w,b)*.45-.12:-1}
+ if(k==='against'){v+=-S.O[b][x]/160-(this.P(b,x).al?.6:0)+(this.war(b,x)?.3:0)}
+ if(k==='trade'&&p.sa)v-=1;
+ if(this.war(a,b)&&k!=='peace'&&k!=='rapport')v-=1;
+ return C(v,.03,.95);
+};
+M.talkLock=function(n,b,k,x){
+ const T=D.TALKS[k],S=this.S;
+ if(!T)return 'Unknown topic';
+ if(!b?.alive||b===n||!n?.alive)return 'No such leader';
+ if(this.isMe(n.i)){
+  if(S.me.office!=='head')return 'Only the head of government holds private talks';
+  if(S.me.pc<D.talkCost)return 'Needs '+D.talkCost+' influence';
+ }
+ const t=this.tie(n.i,b.i),bond=t?.bond||0,w=this.war(n.i,b.i);
+ if(t?.next>S.day)return 'Next call '+this.date(t.next);
+ if(k==='peace'&&!w)return 'Only during a war between you';
+ if(k!=='peace'&&k!=='rapport'&&w)return 'Not while at war';
+ if(bond<T.need)return 'Needs a bond of '+T.need;
+ if(k==='against'){const c=this.n(x);if(!c?.alive||c===n||c===b)return 'Choose a rival'}
+ if(k==='vote'&&!this.isMe(n.i))return 'Only for your government';
+ if(t&&k!=='rapport'&&k!=='peace'&&this.deal(n.i,b.i,k))return 'Already agreed';
+ return '';
+};
+M.privateTalk=function(n,b,k,x){
+ const lock=this.talkLock(n,b,k,x);
+ if(lock)return {ok:false,why:lock};
+ const S=this.S,t=this.tie(n.i,b.i,true),odds=this.talkOdds(n.i,b.i,k,x),ok=this.r.chance(odds),them=b.leader.nm;
+ if(this.isMe(n.i))S.me.pc-=D.talkCost;
+ t.talks++;t.last=S.day;t.next=S.day+60;
+ let text='';
+ if(ok){
+  t.bond=C(t.bond+(k==='rapport'?7+b.leader.t.opn*9:4),-100,100);
+  const year=S.day+360;
+  if(k==='rapport')text=them+' talked for an hour. Your personal bond is now '+Math.round(t.bond)+'.';
+  else if(k==='peace'){
+   const w=this.war(n.i,b.i);w.press=Math.min(1,(w.press||0)+.2);
+   text=them+' is open to ending '+w.nm+'. Pressure for peace rises on both sides.';
+  }else if(k==='nap'){t.deals.nap=S.day+720;text=them+' agreed. Neither of you will move first while you both lead.'}
+  else if(k==='trade'){t.deals.trade=year;text=them+' will quietly smooth customs and contracts for a year.'}
+  else if(k==='intel'){t.deals.intel=year;text=them+' will share intelligence with your services for a year.'}
+  else if(k==='vote'){t.deals.vote={by:n.i,until:year};text=them+' will tell their delegation to vote with yours for a year.'}
+  else if(k==='against'){t.deals.against={by:n.i,id:x,until:year};text=them+' will turn against '+this.n(x).name+' for a year.'}
+ }else{
+  t.bond=C(t.bond-4,-100,100);
+  text=them+' listened and promised nothing.';
+  if(b.leader.t.hon<.4&&t.bond<0&&this.r.chance(.2)){this.leakTie(t,b.i,them+' leaked the call');text+=' Then the call leaked.'}
+ }
+ t.log.unshift({d:S.day,by:n.i,k,x,ok});t.log.length=Math.min(t.log.length,8);
+ return {ok,text,odds};
+};
+/* A secret that comes out embarrasses both leaders and angers anyone it was aimed at. */
+M.leakTie=function(t,by,how){
+ if(!t||t.exposed)return false;
+ const S=this.S,A=this.n(t.a),B=this.n(t.b),deals=this.activeDeals(t);
+ t.exposed=S.day;
+ for(const n of [A,B]){
+  n.rep=C(n.rep-3,0,100);n.stab=C(n.stab-2,0,100);
+  if(D.GOV[n.gov].demo)this.parPen(n,-.2,'secret talks',12);
+  if(this.isMe(n.i))S.me.pc=Math.max(0,S.me.pc-6);
+ }
+ const ag=t.deals.against;
+ if(ag&&until(ag)>S.day){
+  const c=this.n(ag.id);
+  if(c?.alive)for(const n of [A,B]){this.op(c.i,n.i,-15);const p=this.P(c.i,n.i);if(!this.war(c.i,n.i))p.t=C(p.t+10,0,100)}
+ }
+ t.bond=C(t.bond-10,-100,100);
+ const what=deals.length?D.list(deals.map(k=>D.TALKS[k].n.toLowerCase())):'a private friendship';
+ this.news('scandal',[A.i,B.i],'Secret channel between '+A.leader.nm+' and '+B.leader.nm,[(how||'The story leaked.')+' Records show '+what+' kept from both parliaments and the public.','Both offices say the talks were routine.'],{i:2,r:A.cap});
+ return true;
+};
+/* ---------------- what the bond does ---------------- */
+const opT=M.opT;
+M.opT=function(a,b){
+ const v=opT.call(this,a,b),t=this.S.ties&&this.tie(a,b);
+ return t?C(v+t.bond*.25+(this.deal(a,b,'nap')?6:0),-100,100):v;
+};
+const casus=M.casus;
+M.casus=function(a,b){
+ const out=casus.call(this,a,b),t=this.S.ties&&this.tie(a,b);
+ if(t){out.v-=Math.max(0,t.bond)/100*.5-Math.max(0,-t.bond)/100*.35;if(this.deal(a,b,'nap'))out.v-=1.5}
+ return out;
+};
+const want=M.want;
+M.want=function(b,a,k){
+ const w=want.call(this,b,a,k),t=this.S.ties&&this.tie(a,b);
+ if(t&&Math.abs(t.bond)>3){
+  const v=t.bond/110;
+  w.R.push([v,v>0?'Private rapport between leaders':'Private feud between leaders']);
+  w.R.sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]));
+  w.v+=v;w.p=C(1/(1+Math.exp(-w.v*5.5)),.02,.98);
+ }
+ return w;
+};
+const cVote=M.cVote;
+M.cVote=function(n,q){
+ let v=cVote.call(this,n,q);
+ const S=this.S;if(!S.ties)return v;
+ if(S.me&&q===S.council.cur&&q.me!=null&&!this.isMe(n.i)){
+  const d=this.deal(n.i,S.me.n,'vote');
+  if(d&&d.by===S.me.n)return q.me*1.2;
+ }
+ if(q.on>=0)for(const t of Object.values(S.ties)){
+  const ag=t.deals.against;
+  if(!ag||until(ag)<=S.day||ag.id!==q.on||(t.a!==n.i&&t.b!==n.i)||ag.by===n.i)continue;
+  if(['sanc','arms','rights'].includes(q.k))v+=.45;else if(q.k==='relief')v-=.45;
+ }
+ return v;
+};
+const declare=M.declare;
+M.declare=function(a,b,why,goal){
+ const t=this.S.ties&&this.tie(a,b),nap=t&&this.deal(a,b,'nap');
+ const out=declare.apply(this,arguments);
+ if(nap&&this.war(a,b)){
+  t.deals={};t.bond=-70;
+  this.mem(b,a,'betray',-20,this.n(a).leader.nm+' broke a private promise',150);
+  if(this.r.chance(.5))this.leakTie(t,b,this.n(b).leader.nm+' released the record of their private promise');
+ }
+ return out;
+};
+/* ---------------- the month ---------------- */
+M.tieMonth=function(){
+ const S=this.S,T=this.ties(),L=this.live();
+ for(const k of Object.keys(T)){
+  const t=this.tie(T[k].a,T[k].b);if(!t)continue;
+  const A=this.n(t.a),B=this.n(t.b);
+  t.bond=C(t.bond*.985+((S.O[t.a][t.b]+S.O[t.b][t.a])/2-t.bond)*.004,-100,100);
+  if(this.deal(t.a,t.b,'trade')){A.ec.tfp*=1.0004;B.ec.tfp*=1.0004}
+  if(this.deal(t.a,t.b,'intel'))for(const c of L)if(c!==A&&c!==B){
+   A.intel[c.i]=Math.max(A.intel[c.i]||0,(B.intel[c.i]||0)*.92);
+   B.intel[c.i]=Math.max(B.intel[c.i]||0,(A.intel[c.i]||0)*.92);
+  }
+  const ag=t.deals.against;
+  if(ag&&until(ag)>S.day){
+   const who=ag.by===t.a?B:A,c=this.n(ag.id);
+   if(c?.alive&&c!==who){this.op(who.i,c.i,-3);if(!this.war(who.i,c.i)){const p=this.P(who.i,c.i);p.t=C(p.t+1.5,0,100)}}
+  }
+  for(const d of Object.keys(t.deals))if(until(t.deals[d])<=S.day)delete t.deals[d];
+  /* top-tier counterintelligence uncovers channels that matter */
+  if(t.exposed||!(this.activeDeals(t).length||Math.abs(t.bond)>40))continue;
+  for(const c of L){
+   if(c===A||c===B||t.known.includes(c.i)||this.ciTier(c)<3||!this.r.chance(this.ciTier(A)>=3||this.ciTier(B)>=3?.025:.05))continue;
+   t.known.push(c.i);
+   if(this.isMe(c.i))this.emit('toast','Counterintelligence · secret channel between '+A.name+' and '+B.name);
+   const me=S.me?.n;
+   if((t.a===me||t.b===me)&&!this.isMe(c.i)&&S.me)this.emit('toast',c.name+' may know about your private talks');
+   const hostile=Math.min(S.O[c.i][t.a],S.O[c.i][t.b])<-10;
+   if(!this.isMe(c.i)&&hostile&&this.r.chance(.3)){this.leakTie(t,c.i,c.name+' published intercepted records.');break}
+  }
+  if(!t.exposed&&this.r.chance(.003+(A.corr+B.corr)*.004))this.leakTie(t,-1,'An aide talked to reporters.');
+ }
+ this.aiTalks();
+ this.aiCalls();
+ for(const n of L)if(!this.isMe(n.i)&&!n.ciDirectorate&&n.fbi&&n.cia&&n.ec.tre>14&&(n.nationalAI||n.tech.sig>=4)&&this.r.chance(.05))this.foundCI(n);
+};
+/* Leaders who like each other, or share an enemy, talk behind closed doors. */
+M.aiTalks=function(){
+ const S=this.S,L=this.live().filter(n=>!this.isMe(n.i));
+ if(L.length<2)return;
+ const q=new D.Rng(S.seed+'/talks/'+S.mo);
+ for(let i=0;i<2;i++){
+  const a=q.pick(L),b=q.weighted(L.filter(z=>z!==a),z=>Math.max(.05,1+S.O[a.i][z.i]/40+(this.war(a.i,z.i)?.8:0)+a.leader.t.opn));
+  if(!b)continue;
+  const t=this.tie(a.i,b.i),bond=t?.bond||0,w=this.war(a.i,b.i);
+  let k='rapport',x;
+  if(w)k=q.chance(.6)?'peace':'rapport';
+  else if(bond>=35&&q.chance(.4)){
+   const foe=this.live().filter(c=>c!==a&&c!==b&&S.O[a.i][c.i]<-25).sort((u,v)=>S.O[a.i][u.i]-S.O[a.i][v.i])[0];
+   if(foe){k='against';x=foe.i}
+  }
+  if(k==='rapport'&&!w&&bond>=20)k=q.pick(['nap','trade','intel','rapport']);
+  if(!this.talkLock(a,b,k,x))this.privateTalk(a,b,k,x);
+ }
+};
+/* Foreign leaders sometimes ring you directly. */
+M.aiCalls=function(){
+ const S=this.S,m=S.me,n=this.me;
+ if(!m||!n||m.office!=='head'||S.dec.some(d=>d.k==='privateCall')||(m.callNext||0)>S.day||S.dec.length>2)return;
+ const pool=this.live().filter(b=>b!==n&&!(this.tie(n.i,b.i)?.next>S.day)).map(b=>{
+  const w=this.war(n.i,b.i),bond=this.bond(n.i,b.i),o=S.O[b.i][n.i];
+  const topic=w?(this.endWish(w,b.i)>.45?'peace':null):bond>=30&&!this.deal(n.i,b.i,'intel')?'intel':bond>=18&&!this.deal(n.i,b.i,'nap')?'nap':o>20&&!this.deal(n.i,b.i,'trade')?'trade':o>5?'rapport':null;
+  return {b,topic,v:(o+40)/80+bond/50+(w?1:0)};
+ }).filter(z=>z.topic);
+ if(!pool.length||!this.r.chance(.22))return;
+ const z=this.r.weighted(pool,z=>Math.max(.05,z.v));
+ m.callNext=S.day+150;
+ S.dec.push({k:'privateCall',a:z.b.i,topic:z.topic});this.emit('decision');
+};
+const month=M.month;
+M.month=function(){month.call(this);this.tieMonth()};
+/* the call itself, as a decision on the desk */
+D.DEC.privateCall={
+ t:(s,n,d)=>s.n(d.a).leader.nm+' asks for a private call',
+ x:(s,n,d)=>{
+  const b=s.n(d.a);
+  const ask={rapport:'No aides, no notes. '+b.leader.nm+' wants to get to know you.',peace:b.leader.nm+' wants to talk about ending the war, off the record.',nap:b.leader.nm+' proposes a private understanding: neither of you will strike first while you both lead.',trade:b.leader.nm+' offers to quietly smooth trade between your countries for a year.',intel:b.leader.nm+' offers to pool intelligence with your services for a year.'}[d.topic];
+  return ask+' Nobody outside the call will know unless a foreign counterintelligence service finds out. Personal bond today: '+Math.round(s.bond(n.i,b.i))+'.';
+ },
+ o:[
+  ['Take the call','Agree, and the bond grows',(s,n,d)=>{
+   const b=s.n(d.a),t=s.tie(n.i,b.i,true),S=s.S;if(!b?.alive||!t)return;
+   t.bond=C(t.bond+10,-100,100);t.talks++;t.last=S.day;t.next=S.day+60;
+   if(d.topic==='peace'){const w=s.war(n.i,b.i);if(w)w.press=Math.min(1,(w.press||0)+.25)}
+   else if(d.topic==='nap')t.deals.nap=S.day+720;
+   else if(d.topic==='trade'||d.topic==='intel')t.deals[d.topic]=S.day+360;
+   t.log.unshift({d:S.day,by:b.i,k:d.topic,ok:true});t.log.length=Math.min(t.log.length,8);
+   s.emit('toast','Private call with '+b.leader.nm+' · bond '+Math.round(t.bond));
+  }],
+  ['Listen, promise nothing','A smaller bond, no commitment',(s,n,d)=>{const t=s.tie(n.i,d.a,true);if(t){t.bond=C(t.bond+3,-100,100);t.next=s.S.day+60}}],
+  ['Decline the call','They take it personally',(s,n,d)=>{const t=s.tie(n.i,d.a,true);if(t)t.bond=C(t.bond-6,-100,100)}]
+ ]
+};
+})(globalThis.D);
+
+/* ==== orbital.js ==== Satellites. Only a nation with an operational National AI
+   can build, launch and run them. Surveillance satellites watch every other
+   nation. Warfare satellites support armies, most of all far from home. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,C=D.clamp;
+D.SATS={
+ surv:{n:'Surveillance satellite',cost:6,chips:2,metal:0,days:180,run:.12,max:4,
+  s:'Watches every other nation. Sharper estimates of armies, fewer false field reports, hidden camps found, and a free intelligence survey of a rival every quarter.'},
+ war:{n:'Warfare satellite',cost:14,chips:3,metal:2,days:270,run:.25,max:3,
+  s:'Targeting, navigation and strike support for your forces. Worth more the farther a battle is from your capital. A rival constellation blunts it.'}
+};
+M.space=function(n){return n.space??={surv:0,war:0,q:[]}};
+/* satellites need the national AI to fly them */
+M.sats=function(n,k){return n?.nationalAI&&n.space?n.space[k]||0:0};
+M.satLock=function(n,k){
+ const z=D.SATS[k];if(!z)return 'Unknown satellite';
+ if(!n?.alive)return 'No government';
+ if(!n.nationalAI)return n.hz?.offline?'National AI is offline':n.aiDue?'National AI is still training':'Requires an operational National AI';
+ const s=this.space(n);
+ if(s[k]+s.q.filter(q=>q.k===k).length>=z.max)return 'Constellation full · '+z.max;
+ if(s.q.length>=2)return 'Two launches already scheduled';
+ if((n.hz?.stock.chips||0)<z.chips)return 'Needs '+z.chips+' chips';
+ if(z.metal&&(n.hz?.stock.metal||0)<z.metal)return 'Needs '+z.metal+' metal';
+ if(n.ec.tre<z.cost)return 'Needs $'+z.cost+'B in cash';
+ if(this.isMe(n.i)&&this.S.me.office!=='head')return 'Only the head of government can order a launch';
+ return '';
+};
+M.launchSat=function(n,k){
+ if(this.satLock(n,k))return false;
+ const z=D.SATS[k],s=this.space(n),S=this.S;
+ D.payOnce(n,'space',z.cost);n.hz.stock.chips-=z.chips;if(z.metal)n.hz.stock.metal-=z.metal;
+ const after=s.q.length?Math.max(...s.q.map(q=>q.due)):S.day;
+ s.q.push({k,due:Math.max(S.day,after)+z.days});
+ return true;
+};
+const books=M.books;
+M.books=function(n,L){
+ const o=books.call(this,n,L),s=n.space;
+ if(s&&(s.surv||s.war))o.xb.space=s.surv*D.SATS.surv.run+s.war*D.SATS.war.run;
+ return o;
+};
+/* 0 at home, 1 on the far side of the world */
+M.farness=function(n,r){
+ const G=this.G,a=G.land[n.cap],b=G.land[r];if(!a||!b)return 0;
+ const c=this.cache;
+ if(c.spanDay!==this.S.day){
+  let m=1;const caps=this.live().map(x=>G.land[x.cap]).filter(Boolean);
+  for(const p of caps)for(const q of caps)m=Math.max(m,D.dist(p.x,p.y,q.x,q.y));
+  c.span=m;c.spanDay=this.S.day;
+ }
+ return C((D.dist(a.x,a.y,b.x,b.y)/c.span-.15)/.55,0,1);
+};
+M.orbitBonus=function(n,r){
+ const w=this.sats(n,'war');if(!w||r==null||r<0)return 0;
+ return (.04+.035*Math.min(3,w))*(.35+.65*this.farness(n,r));
+};
+/* a rival constellation over the same battle cancels half of yours */
+M.orbitNet=function(n,foe,r){
+ if(!n)return 0;
+ return Math.max(0,this.orbitBonus(n,r)-(foe?.5*this.orbitBonus(foe,r):0));
+};
+const sidePow=M.sidePow;
+M.sidePow=function(f,s){
+ const p=sidePow.call(this,f,s);
+ const n=this.n(s==='A'?f.an:f.bn),foe=this.n(s==='A'?f.bn:f.an);
+ const b=n?.space?this.orbitNet(n,foe,f.r):0;
+ return b?p*(1+b):p;
+};
+const sure=M.sure;
+M.sure=function(i,b){
+ const v=sure.call(this,i,b);
+ return i===b?v:Math.min(100,v+5*Math.min(3,this.sats(this.n(i),'surv')));
+};
+const fieldReport=M.fieldReport;
+M.fieldReport=function(i,j){
+ const f=fieldReport.call(this,i,j),k=this.sats(this.n(i),'surv');
+ if(!k||f.verified)return f;
+ const risk=f.risk*(1-.18*Math.min(3,k));
+ const roll=D.hash([this.S.seed,'report',f.period,i,j].join('/'))/4294967296;
+ return {...f,risk,error:roll<risk?(roll<risk/2?.56:1.52):1,source:f.source+' · satellite checked'};
+};
+const dipMonth=M.dipMonth;
+M.dipMonth=function(){
+ dipMonth.call(this);
+ for(const a of this.live()){
+  const k=this.sats(a,'surv');if(!k)continue;
+  for(const b of this.live())if(b!==a){
+   const v=a.intel[b.i]||0,goal=Math.min(98,v+7*Math.min(3,k));
+   a.intel[b.i]=v+(goal-v)*.25;
+  }
+ }
+};
+M.spaceMonth=function(){
+ const S=this.S;
+ for(const n of this.live()){
+  const s=n.space;
+  if(s?.q.length){
+   const done=s.q.filter(q=>q.due<=S.day);
+   s.q=s.q.filter(q=>q.due>S.day);
+   for(const q of done){
+    s[q.k]++;
+    if(this.isMe(n.i))this.news('tech',n.i,D.SATS[q.k].n+' reaches orbit',[n.name+' now flies '+s.surv+' surveillance and '+s.war+' warfare satellites.'],{i:2});
+   }
+  }
+  if(!this.isMe(n.i))this.spaceAI(n);
+  const k=this.sats(n,'surv');
+  if(!k)continue;
+  /* the cameras find what is hidden on the ground */
+  for(const b of this.live())if(b!==n&&b.camps?.some(c=>!c.exposed&&!c.seen?.[n.i])&&this.r.chance(Math.min(.6,.18*k)))this.campSeen(n,b,'sat');
+  if(k>=2&&S.mo%3===0){
+   const b=this.live().filter(b=>b!==n).sort((x,y)=>this.P(n.i,y.i).t-this.P(n.i,x.i).t||x.i-y.i).find(b=>!(n.files?.[b.i]?.day>S.day-170));
+   if(b)this.survey(n,b);
+  }
+ }
+};
+M.spaceAI=function(n){
+ if(!n.nationalAI||n.ec.tre<25||!this.r.chance(.08))return;
+ const s=this.space(n),k=s.surv<2?'surv':(this.atWar(n.i)||n.leader.t.agg>.55)&&s.war<2?'war':s.surv<3?'surv':null;
+ if(k&&!this.satLock(n,k))this.launchSat(n,k);
+};
+const month=M.month;
+M.month=function(){month.call(this);this.spaceMonth()};
+})(globalThis.D);
+
+/* ==== bourse.js ==== Big companies trade on their home stock market. A country
+   with a data center or a national AI also lists an AI company. Allies that
+   share the same currency list each other's companies too. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,C=D.clamp;
+const brands=['Cortex','Lattice','Synapse','Axiom','Vector','Meridian','Helix','Quanta'];
+const aiKey=n=>'a'+n.i+'_'+(n.rebel?.d||0);
+const mix=(s,k)=>D.hash(s+'|'+k)/4294967296-.5;
+/* a nation has an AI company once its data center is running */
+M.aiFirm=function(n){return !!n?.alive&&!!(n.nationalAI||n.compute||n.hz?.offline)};
+M.aiFirmName=function(n){return n.name+' '+brands[D.hash(this.S.seed+'/brand/'+n.i)%brands.length]+' AI'};
+const listings=M.listings;
+M.listings=function(){
+ const board=listings.call(this);
+ for(const n of this.live())if(this.aiFirm(n))board[aiKey(n)]??={name:this.aiFirmName(n),price:120,issuer:n.i,sector:'ai',ai:true};
+ return board;
+};
+const listed=M.listed;
+M.listed=function(b,x,k){return x.ai?this.aiFirm(b)&&aiKey(b)===k:listed.call(this,b,x,k)};
+/* where a company trades: home, plus allies in the same currency union */
+M.venues=function(k){
+ const x=this.S.board?.[k];
+ if(!x||x.issuer==null)return [];
+ const a=this.n(x.issuer);if(!a?.alive)return [];
+ const out=[a.i],z=this.zoneOf(a.i);
+ if(z)for(const i of z.ids){
+  if(i===a.i)continue;
+  const b=this.n(i),p=this.P(a.i,i);
+  if(b?.alive&&p.al&&!p.sa&&!this.war(a.i,i))out.push(i);
+ }
+ return out;
+};
+M.exchangeListings=function(n){
+ const board=this.S.board||{},home=[],cross=[];
+ for(const k of Object.keys(board)){
+  const x=board[k];if(x.issuer==null)continue;
+  if(x.issuer===n.i)home.push(k);else if(this.venues(k).includes(n.i))cross.push(k);
+ }
+ const order=(a,b)=>(board[b].ai?1:0)-(board[a].ai?1:0)||board[b].price-board[a].price;
+ return {home:home.sort(order),cross:cross.sort(order)};
+};
+M.listingLock=function(n,k,buy){
+ const x=this.S.board?.[k];
+ if(!x)return 'Delisted';
+ if(!this.authorizeTreasury(n))return 'Only the head of government can trade';
+ if(buy){
+  const b=this.n(x.issuer);
+  if(b&&b!==n&&(this.war(n.i,b.i)||this.P(n.i,b.i).sa))return 'War or sanctions block purchases';
+  if(n.ec.tre<.1)return 'Needs $100M';
+ }else if(!n.hz?.holdings[k])return 'No shares held';
+ return '';
+};
+M.tradeListing=function(n,k,buy){
+ if(this.listingLock(n,k,buy))return false;
+ return this.tradeAsset(n,k,buy);
+};
+/* AI companies ride the national program. Cross-listed companies reach
+   more investors. Both apply after the regular monthly move. */
+const businessMonth=M.businessMonth;
+M.businessMonth=function(){
+ businessMonth.call(this);
+ const S=this.S,board=S.board||{};
+ for(const [k,x] of Object.entries(board)){
+  if(x.issuer==null)continue;
+  const b=this.n(x.issuer);if(!b?.alive)continue;
+  let extra=.003*(this.venues(k).length-1);
+  if(x.ai)extra+=(b.nationalAI?.012:-.012)+(b.hz?.offline?-.05:0)+(this.cyberActive?.(b,'labs')?-.03:0)+mix(S.seed,k+'/ai/'+S.mo)*.06;
+  if(!extra)continue;
+  const old=x.price/(1+(x.change||0));
+  x.price=C(x.price*(1+extra),.1,1e6);x.change=x.price/old-1;
+ }
+};
+/* A market moves with the companies listed on it. */
+const close=M.closeExchanges;
+M.closeExchanges=function(){
+ const S=this.S,board=S.board||{},pull={};
+ for(const n of this.live()){
+  const {home,cross}=this.exchangeListings(n),w=home.length+cross.length*.5;
+  if(!w)continue;
+  pull[n.i]=(D.sum(home.map(k=>board[k].change||0))+.5*D.sum(cross.map(k=>board[k].change||0)))/w*.3;
+ }
+ close.call(this);
+ for(const n of this.live()){
+  const v=pull[n.i],x=n.bourse;
+  if(!x||!v||Math.abs(v)<1e-6)continue;
+  const old=x.price/(1+x.move);
+  x.price=C(x.price*(1+C(v,-.08,.08)),1,1e8);x.move=x.price/old-1;x.h[x.h.length-1]=x.price;
+  x.why=[...x.why,['Listed companies',C(v,-.08,.08)]].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+ }
+};
+})(globalThis.D);
+
+/* ==== statecraftview.js ==== Government › Security (camps), Government › Private talks,
+   Military › Space (satellites) and the counterintelligence card in Military › Intel. */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,P=U.PN,E=U.esc,C=D.clamp;
+const btn=(act,label,lock=false,style='')=>`<button class="btn ${style}" data-a="${act}" ${lock?'disabled':''}>${label}</button>`;
+const row=(a,b,c='')=>`<div class="accountRow"><span>${a}</span><b class="${c}">${b}</b></div>`;
+const meter=(v,c='#75dbcb')=>`<div class="hzMeter"><i style="width:${C(v,0,100)}%;background:${c}"></i></div>`;
+const view=()=>U.sim.n(U.vn);
+const cash=v=>'$'+D.money(v);
+const people=k=>(Math.round(k)*1000).toLocaleString('en-US');
+const select=(label,key,value,items)=>`<label>${label}<select data-c="${key}">${items.map(([v,t])=>`<option value="${v}" ${String(value)===String(v)?'selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+Object.assign(U.bookNames,{camps:'Camp operations',campBuild:'Camp construction',counterintel:'Counterintelligence',space:'Space command'});
+D.DK.privateCall=['mail','#3b3f6e'];
+function done(text){
+ if(U.modal)U.close(true);
+ U.events(U.sim.drain());U.hud();U.panel();if(U.sheet)U.reSheet();U.autosave(1);if(text)U.toast(text);
+}
+function confirm(tag,title,body,act,label,color='#3a2a2c'){
+ U.modalOpen(`<div class="mt"><span>${tag}</span><h2>${E(title)}</h2></div><div class="mc ops">${body}</div><div class="mf">${btn('mclose','Cancel')}${btn(act,label,false,'pri')}</div>`,color);
+}
+function notice(tag,title,text,color='#24415a'){
+ U.modalOpen(`<div class="mt"><span>${tag}</span><h2>${E(title)}</h2></div><div class="mc"><p>${E(text)}</p></div><div class="mf">${btn('mclose','Close',false,'pri')}</div>`,color);
+}
+
+/* ================= Government › Security ================= */
+let campKind='work',campSite=null;
+U.INP.campSite=v=>{campSite=+v;U.panel()};
+A.campKind=k=>{if(D.CAMPS[k]){campKind=k;U.panel()}};
+function leakOdds(s,n,k){
+ return Math.round(100*((k==='work'?.012:.009)+.006*Math.max(0,s.L(n,'lib')-1)+(n.hz?.fled>.01?.008:0)));
+}
+function campCard(s,n,c,mine){
+ const z=D.CAMPS[c.k],x=s.S.R[c.r],seen=Object.keys(c.seen||{}).length,ci=mine?s.ciTier(n):0;
+ const status=c.exposed?`<strong class="bad">Exposed · ${s.date(c.exposed)}</strong>`:
+  seen&&ci>=2?`<strong class="bad">Secret · ${seen} foreign service${seen>1?'s have':' has'} seen it</strong>`:'<small>Secret</small>';
+ return `<div class="console"><b>${z.n} · ${E(x?.nm||'')}</b>${status}
+  ${row('Held',people(s.held(c)))}${row('Opened',s.date(c.d))}${row('Running cost',cash(z.run)+'/mo')}
+  ${c.court?`<p class="say">The high court rules on the decree by ${s.date(c.court)}.</p>`:''}
+  ${mine?btn('campClose:'+c.id,'Close the camp',s.S.me.office!=='head'):''}</div>`;
+}
+P.gov_security=()=>{
+ const s=U.sim,n=view(),mine=U.mine(),list=s.camps(n),rule=s.campRule(n),g=D.GOV[n.gov],head=mine&&s.S.me.office==='head';
+ const pm=g.demo&&n.gov!=='pres';
+ const who=!g.demo?`As ${g.head} of a ${g.n.toLowerCase()} you can order camps without a vote.`:
+  n.gov==='pres'?'The states, the courts and the constitution stop any president from opening camps. Only dictatorships and prime ministers ruling by decree can.':
+  rule?'A prime minister can only open camps by ruling by decree: raise Emergency powers to Broad decrees or Martial law under Laws first.':
+  'You are ruling by decree. Each camp costs coalition support and party standing, brings the day elections are cancelled closer, and can be struck down by the high court within 90 days unless civil liberties are Restricted.';
+ let order='';
+ if(mine&&!rule){
+  const sites=s.campSites(n);
+  if(!sites.some(x=>x.id===campSite))campSite=sites[0]?.id??null;
+  const z=D.CAMPS[campKind],lock=s.campLock(n,campKind,campSite??undefined);
+  order=`<h3>Give the order</h3><div class="console">
+   <div class="chips">${Object.entries(D.CAMPS).map(([k,v])=>`<button class="chip ${k===campKind?'on':''}" data-a="campKind:${k}">${v.n}</button>`).join('')}</div>
+   <p>${z.s}</p>
+   <div class="perks">${z.on.map(x=>row(x,'','ok')).join('')}${z.off.map(x=>row(x,'','bad')).join('')}</div>
+   ${sites.length?select('State','campSite',campSite,sites.map(x=>[x.id,x.nm+(x.id===n.cap?' · capital':'')+' · '+x.pop.toFixed(1)+'M people'])):''}
+   ${row('Construction',cash(z.build))}${row('Running cost',cash(z.run)+' a month')}
+   ${row('Chance it leaks each month','about '+leakOdds(s,n,campKind)+'%')}
+   <small>Foreign spies and satellites can also find it. If the world finds out, democracies cut ties, sanctions follow and the Council votes on human rights.</small>
+   ${btn('campReview',lock||'Review the order · '+cash(z.build),!!lock||!head,'pri')}</div>`;
+ }
+ const others=s.live().filter(b=>b!==n).map(b=>[b,s.knownCamps(n,b)]).filter(([,L])=>L.length);
+ const watch=(s.S.rights||[]).slice(0,8).map(r=>`<div class="console"><small>${s.date(r.d)}</small><b>${E(s.n(r.n).name)} · ${D.CAMPS[r.k].n}</b><p>${E(s.S.R[r.r]?.nm||'')}${r.by>=0?' · revealed by '+E(s.n(r.by).name):''}</p></div>`).join('');
+ return `<section class="ops"><div class="signal">INTERNAL SECURITY · ${E(n.name)}</div>
+  <div class="console"><b>${pm&&list.length?'Rogue prime minister':g.head}</b><p>${who}</p>
+  ${mine?row('Influence',Math.round(s.S.me.pc)):''}${row('Division',Math.round(s.division(n).v)+' · '+D.divisionWord(s.division(n).v))}</div>
+  <h3>Camps · ${list.length}</h3>${list.map(c=>campCard(s,n,c,mine)).join('')||'<p class="say">No camps are open.</p>'}
+  ${order}
+  <h3>Human rights watch</h3>
+  ${others.length?`<div class="console">${others.map(([b,L])=>row(E(b.name),L.length+' camp'+(L.length>1?'s':'')+(L.some(c=>!c.exposed)?' · known to your services':''),'bad')).join('')}</div>`:'<p class="say">Your services know of no camps abroad. CIA missions and surveillance satellites can find hidden ones.</p>'}
+  ${watch}</section>`;
+};
+A.campReview=()=>{
+ const s=U.sim,n=s.me;if(!U.mine())return;
+ const z=D.CAMPS[campKind],lock=s.campLock(n,campKind,campSite??undefined);
+ if(lock){U.toast(lock);return}
+ const x=s.S.R[campSite],pm=D.GOV[n.gov].demo;
+ confirm(pm?'Rule by decree':'Order of the '+D.GOV[n.gov].head,'Open a '+z.n.toLowerCase()+' in '+x.nm+'?',
+  `<p>${z.s}</p>${row('Construction',cash(z.build))}${row('Running cost',cash(z.run)+' a month')}${row('Held at first','about '+people(x.pop*z.per*.3))}
+  ${pm?'<p class="bad">Coalition cohesion −15. Your party takes a hit. The high court reviews the decree within 90 days.</p>':''}
+  <small>History remembers this. Survivors, spies and satellites can expose it at any time.</small>`,
+  'campOpen','Give the order');
+};
+A.campOpen=()=>{const s=U.sim;if(U.mine()&&s.openCamp(s.me,campKind,campSite))done(D.CAMPS[campKind].n+' opened')};
+A.campClose=id=>{
+ const s=U.sim,n=s.me,c=n&&s.camps(n).find(c=>c.id===+id);if(!U.mine()||!c)return;
+ confirm('Internal security','Close the '+D.CAMPS[c.k].n.toLowerCase()+'?',`<p>About ${people(s.held(c))} people go free. Stability falls for a while${c.exposed?'. Democracies soften a little toward you':''}.</p>`,'campShut:'+id,'Close it','#24415a');
+};
+A.campShut=id=>{const s=U.sim;if(U.mine()&&s.closeCamp(s.me,+id))done('Camp closed')};
+
+/* ================= Government › Private talks ================= */
+const bondColor=v=>v>=30?'#75dbcb':v>=0?'#b9d98a':v>-30?'#ffc978':'#ff9a78';
+const dealLabel=(s,t,k)=>{const v=t.deals[k];if(k==='against')return 'Against '+(s.n(v.id)?.name||'a rival');return D.TALKS[k].n};
+function leaderRow(s,n,b){
+ const t=s.tie(n.i,b.i),bond=Math.round(t?.bond||0),deals=t?s.activeDeals(t):[],w=s.war(n.i,b.i);
+ const lock=s.talkLock(n,b,'rapport');
+ return `<div class="console talkRow"><div class="row"><div class="face s">${D.face(b.leader.nm,b.parties[b.pm]?.c||b.col,b.gov==='junta')}</div>
+  <div class="g"><b>${E(b.leader.nm)}</b><small>${E(D.GOV[b.gov].head)} · ${U.fl(b)} ${E(b.name)}${w?' · at war':s.P(n.i,b.i).al?' · ally':''}</small></div></div>
+  ${row('Personal bond',(bond>0?'+':'')+bond)}${meter(50+bond/2,bondColor(bond))}
+  ${row('Their opinion of your country',Math.round(s.S.O[b.i][n.i]))}
+  ${deals.length?`<div class="chips">${deals.map(k=>`<span class="chip on">${E(dealLabel(s,t,k))}</span>`).join('')}</div>`:''}
+  ${t?.exposed?'<small class="bad">This channel was exposed '+s.date(t.exposed)+'</small>':t?.known.length?'<small>Known to '+t.known.map(i=>E(s.n(i)?.name||'')).join(', ')+'</small>':''}
+  ${btn('talkOpen:'+b.i,lock&&lock.startsWith('Next')?lock:'Private call',!!lock&&lock.startsWith('Next'))}</div>`;
+}
+P.gov_talks=()=>{
+ const s=U.sim,n=view();
+ if(!U.mine())return `<section class="ops"><div class="signal">PRIVATE TALKS</div><p class="say">Private channels between leaders cannot be seen from outside.</p></section>`;
+ const tier=s.ciTier(n),others=s.live().filter(b=>b!==n).sort((a,b)=>s.bond(n.i,b.i)-s.bond(n.i,a.i)||s.S.O[b.i][n.i]-s.S.O[a.i][n.i]);
+ const seen=s.visibleTies(n);
+ return `<section class="ops"><div class="signal">PRIVATE TALKS · ${Math.round(s.S.me.pc)} INFLUENCE</div>
+  <p>Call another leader one on one. No aides, no record. The personal bond you build is separate from relations between your countries, but it still moves them: opinions drift, deals come easier and wars get harder to start. Each call costs ${D.talkCost} influence. One call per leader every 60 days. A bond ends when either of you leaves office.</p>
+  ${others.map(b=>leaderRow(s,n,b)).join('')}
+  <h3>Secret channels abroad</h3>
+  ${tier>=3?(seen.length?seen.map(t=>{const a=s.n(t.a),b=s.n(t.b),d=s.activeDeals(t);return `<div class="console"><b>${E(a.leader.nm)} · ${E(b.leader.nm)}</b><small>${E(a.name)} and ${E(b.name)}</small>${row('Bond',(t.bond>0?'+':'')+Math.round(t.bond))}${d.length?'<p>'+d.map(k=>E(dealLabel(s,t,k))).join(' · ')+'</p>':''}</div>`}).join(''):'<p class="say">Your counterintelligence has not uncovered any channel yet. It checks every month.</p>')
+  :`<div class="console"><b>Counterintelligence · ${D.CI[tier]}</b><p>Only a top-tier counterintelligence service can see private channels between other leaders.</p>${btn('tab:mil:intel','Military › Intel')}</div>`}
+ </section>`;
+};
+function talkSheet(){
+ const s=U.sim,n=s.me,b=s.n(U.sheet.who);
+ if(!n||!b?.alive||!U.mine())return null;
+ const t=s.tie(n.i,b.i),rivals=s.live().filter(c=>c!==n&&c!==b).sort((x,y)=>s.S.O[b.i][x.i]-s.S.O[b.i][y.i]);
+ if(!rivals.some(c=>c.i===U.sheet.rival))U.sheet.rival=rivals[0]?.i;
+ const items=Object.entries(D.TALKS).map(([k,z])=>{
+  const x=k==='against'?U.sheet.rival:undefined,lock=s.talkLock(n,b,k,x),odds=Math.round(100*s.talkOdds(n.i,b.i,k,x));
+  if(z.war&&!s.war(n.i,b.i))return '';
+  return `<div class="console"><b>${z.n}</b><p>${z.s}</p>
+   ${k==='against'&&rivals.length?select('Rival','talkRival',U.sheet.rival,rivals.map(c=>[c.i,c.name+' · their view '+Math.round(s.S.O[b.i][c.i])])):''}
+   ${lock?`<small>${E(lock)}</small>`:`<small>${odds}% likely to agree</small>`}
+   ${btn('talkGo:'+k,'Call · '+D.talkCost+' influence',!!lock,k==='rapport'?'pri':'')}</div>`;
+ }).join('');
+ const log=(t?.log||[]).map(l=>`<div class="accountRow"><span>${s.date(l.d)} · ${E(D.TALKS[l.k]?.n||l.k)}${l.by!==n.i?' · their call':''}</span><b class="${l.ok?'ok':'bad'}">${l.ok?'Agreed':'No deal'}</b></div>`).join('');
+ return {t:'Private call',s:E(b.leader.nm)+' · '+E(b.name),pre:`<div class="face">${D.face(b.leader.nm,b.parties[b.pm]?.c||b.col,b.gov==='junta')}</div>`,
+  b:`<section class="ops"><div class="console">${row('Personal bond',Math.round(t?.bond||0))}${row('Their opinion of your country',Math.round(s.S.O[b.i][n.i]))}${row('Leader',D.TRAIT[b.leader.k]?.n||'')}</div>${items}
+  ${log?`<h3>Earlier calls</h3><div class="console">${log}</div>`:''}</section>`};
+}
+A.talkOpen=i=>{if(U.mine())U.open(talkSheet,{who:+i})};
+U.INP.talkRival=v=>{if(U.sheet){U.sheet.rival=+v;U.reSheet()}};
+A.talkGo=k=>{
+ const s=U.sim,n=s.me,b=s.n(U.sheet?.who);if(!U.mine()||!b)return;
+ const r=s.privateTalk(n,b,k,k==='against'?U.sheet.rival:undefined);
+ done();
+ if(r.why)U.toast(r.why);else notice('Private call · '+b.name,r.ok?'Agreed':'No deal',r.text,r.ok?'#24515a':'#4a3a2c');
+};
+
+/* ================= Military › Intel · counterintelligence ================= */
+const intel=P.mil_intel;
+P.mil_intel=function(){
+ const base=intel();if(!U.mine())return base;
+ const s=U.sim,n=s.me,tier=s.ciTier(n),lock=s.ciLock(n),seen=s.visibleTies(n).length,head=s.S.me.office==='head';
+ const step=(label,ok)=>row(label,ok?'Ready':'Missing',ok?'ok':'');
+ return `<section class="ops"><div class="console"><div class="signal">COUNTERINTELLIGENCE · ${D.CI[tier].toUpperCase()}</div>
+  <p>Top tier uncovers private channels between other leaders and halves the chance foreign services find yours. You are warned when a foreign service learns of your private talks.</p>
+  ${step('FBI',n.fbi)}${step('CIA',n.cia)}${step('National AI or Signals level 4',n.nationalAI||(n.tech.sig||0)>=4)}
+  ${n.ciDirectorate?row('Directorate','Operational · '+cash(D.ciRun)+'/mo','ok')+row('Secret channels known',seen):btn('ciReview',lock==='Operational'?'Operational':(lock||'Found the directorate · '+cash(D.ciCost)),!!lock||!head,'pri')}
+  ${btn('tab:gov:talks','Government › Private talks')}</div></section>`+base;
+};
+A.ciReview=()=>{
+ const s=U.sim,n=s.me;if(!U.mine()||s.ciLock(n))return;
+ confirm('Counterintelligence','Found the directorate?',`${row('Cost',cash(D.ciCost))}${row('Running cost',cash(D.ciRun)+' a month')}<p>Watches foreign leaders' private channels and protects your own.</p>`,'ciFound','Found it','#1f3a4e');
+};
+A.ciFound=()=>{const s=U.sim;if(U.mine()&&s.foundCI(s.me))done('Counterintelligence directorate operational')};
+
+/* ================= Military › Space ================= */
+P.mil_space=()=>{
+ const s=U.sim,n=view(),mine=U.mine(),sp=n.space||{surv:0,war:0,q:[]},online=!!n.nationalAI,head=mine&&s.S.me.office==='head';
+ const status=online?'National AI operational':n.hz?.offline?'National AI offline · satellites grounded':n.aiDue?'National AI training':'No National AI';
+ const base=(.04+.035*Math.min(3,sp.war));
+ const fronts=s.S.fights.filter(f=>f.an===n.i||f.bn===n.i).slice(0,6).map(f=>{const foe=s.n(f.an===n.i?f.bn:f.an);return row(E(s.S.R[f.r].nm)+' · vs '+E(foe.name),'+'+Math.round(100*s.orbitNet(n,foe,f.r))+'%')}).join('');
+ const card=k=>{
+  const z=D.SATS[k],lock=s.satLock(n,k);
+  return `<div class="console"><b>${z.n} · ${sp[k]} / ${z.max}</b><p>${z.s}</p>
+   ${row('Launch',cash(z.cost)+' · '+z.chips+' chips'+(z.metal?' · '+z.metal+' metal':''))}${row('Build and launch',Math.round(z.days/30)+' months')}${row('Running cost',cash(z.run)+' a month each')}
+   ${mine?btn('satReview:'+k,lock||'Review launch',!!lock||!head,'pri'):''}</div>`;
+ };
+ const known=s.live().filter(b=>b!==n).map(b=>{
+  const sure=s.sure(n.i,b.i),o=b.space;
+  return row(E(b.name),sure>=70?(o?.surv||o?.war?o.surv+' surveillance · '+o.war+' warfare':'None'):'Unknown · intelligence '+Math.round(sure));
+ }).join('');
+ return `<section class="ops"><div class="signal">SPACE COMMAND · ${E(n.name)}</div>
+  <div class="console"><b>${status}</b><p>Satellites are built, launched and flown by your National AI. Without it they cannot be launched and those in orbit go dark.</p>
+  ${row('Surveillance satellites',sp.surv)}${row('Warfare satellites',sp.war)}
+  ${sp.q.map(q=>row(D.SATS[q.k].n,'Launch '+s.date(q.due))).join('')}
+  ${!online&&mine?btn('tab:mil:command','National AI · Military › Command'):''}</div>
+  ${sp.surv?`<div class="console"><b>Watching the world</b>${row('Estimate certainty','+'+5*Math.min(3,sp.surv)+' points')}${row('False field reports','−'+Math.round(18*Math.min(3,sp.surv))+'%')}${row('Free survey each quarter',sp.surv>=2?'Yes':'Needs 2')}${row('Hidden camps','Searched every month')}</div>`:''}
+  ${sp.war?`<div class="console"><b>Orbital support</b>${row('Near your capital','+'+Math.round(base*35)+'%')}${row('Halfway across the world','+'+Math.round(base*67)+'%')}${row('Far side of the world','+'+Math.round(base*100)+'%')}
+   <small>Applies to battle strength and to every unit you command in the field. A rival constellation over the same battle cancels half.</small>${fronts?'<h3>Current fronts</h3>'+fronts:''}</div>`:''}
+  ${card('surv')}${card('war')}
+  <h3>Foreign constellations</h3><div class="console">${known}</div></section>`;
+};
+A.satReview=k=>{
+ const s=U.sim,n=s.me,z=D.SATS[k];if(!U.mine()||!z)return;
+ const lock=s.satLock(n,k);if(lock){U.toast(lock);return}
+ const sp=s.space(n),after=sp.q.length?Math.max(...sp.q.map(q=>q.due)):s.S.day;
+ confirm('Space command','Launch a '+z.n.toLowerCase()+'?',`${row('Cost',cash(z.cost))}${row('Chips',z.chips)}${z.metal?row('Metal',z.metal):''}${row('In orbit',s.date(Math.max(s.S.day,after)+z.days))}${row('Cash after',cash(n.ec.tre-z.cost))}<p>${z.s}</p>`,'satGo:'+k,'Launch','#1f3a4e');
+};
+A.satGo=k=>{const s=U.sim;if(U.mine()&&s.launchSat(s.me,k))done(D.SATS[k].n+' scheduled')};
+})(globalThis.D);
+
 /* Shared silhouettes for city markers and the national inventory. */
 (function(D){
 'use strict';
@@ -10481,6 +11692,24 @@ function chart(history,mini=false){
  <polyline fill="none" stroke="${ink}" stroke-width="${mini?1.7:2.4}" stroke-linejoin="round" points="${points}"/>
  <circle cx="${w-3}" cy="${y(a.at(-1))}" r="3" fill="${ink}"/></svg>`;
 }
+/* Companies on the selected exchange: its own, then allies' that share its currency. */
+function companies(s,n,b){
+ const {home,cross}=s.exchangeListings(b),board=s.S.board||{};
+ const coin=s.coinName(b);
+ if(!home.length&&!cross.length)return `<h3>Listed companies</h3><div class="card bookBlock"><small>No large companies list here yet. Each $160B of GDP supports one more. A data center adds an AI company.</small></div>`;
+ const line=(k,cross)=>{
+  const x=board[k],c=x.change||0,qty=n.hz?.holdings[k]||0,v=qty*x.price,issuer=s.n(x.issuer),buy=s.listingLock(n,k,true);
+  const where=cross?'Cross-listed from '+E(issuer.name)+' · shared '+E(coin):s.venues(k).length>1?'Also trades in '+s.venues(k).filter(i=>i!==b.i).map(i=>E(s.n(i).name)).join(', '):'Home listing';
+  return `<div class="listing"><div class="accountRow"><span><b>${E(x.name)}</b>${x.ai?' <em class="aiTag">AI</em>':''}<br><small>${where}</small></span><b>${x.price.toFixed(2)}</b></div>
+  ${row('1 mo',pc(c),tone(c))}${v?row('Treasury holds',money(v)):''}
+  ${s.authorizeTreasury(n)?`<div class="tradeKeys">${button('listBuy:'+k,'Buy<span>$100M</span>',!!buy)}${qty?button('listSell:'+k,'Sell all<span>'+money(v)+'</span>'):''}</div>${buy&&buy!=='Needs $100M'?`<small>${buy}</small>`:''}`:''}</div>`;
+ };
+ return `<h3>Listed companies · ${home.length+cross.length}</h3><div class="card bookBlock">
+ ${home.map(k=>line(k,false)).join('')}${cross.map(k=>line(k,true)).join('')}
+ <small>Big companies list on their home market. Allies that share the ${E(coin)} list each other's companies too. Their moves feed the index.</small></div>`;
+}
+A.listBuy=k=>{const s=U.sim,x=s.S.board?.[k];if(x&&s.tradeListing(current(),k,true))finish('Bought $100M of '+x.name)};
+A.listSell=k=>{const s=U.sim,x=s.S.board?.[k];if(x&&s.tradeListing(current(),k,false))finish('Sold '+x.name)};
 function stocks(s,n){
  const p=s.portfolio(n),e=n.ec,b=s.n(selected)?.alive?s.n(selected):n,x=s.exchangeIndex(b),h=x.h.slice(-period-1);
  const position=p.positions.find(q=>q.b===b),gain=position?position.v-position.basis:0;
@@ -10506,6 +11735,7 @@ function stocks(s,n){
  ${position?`<b>Sell · % of this holding</b><div class="tradeKeys sell">${[-25,-50,-100].map(order).join('')}</div>`:''}`:'<small>Only the head of government can trade.</small>'}
  <small>Prices settle monthly. Dividends start after a full month of ownership. Shares lose all value if the nation falls.</small>
  </div>
+ ${companies(s,n,b)}
  <h3>Treasury portfolio</h3><div class="card bookBlock">
  ${row('Market value',money(p.value))}${row('Cost of open positions',money(p.cost))}
  ${row('Unrealized gain / loss',sign(nav),tone(nav))}${row('Realized gain / loss',sign(p.realized),tone(p.realized))}

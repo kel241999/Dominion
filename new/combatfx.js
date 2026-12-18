@@ -14,8 +14,8 @@ function glow(g,x,y,r,alpha){
 }
 // Project height along screen vertical in both portrait and landscape.
 function arc(p,q){
-  const loft=p.weapon?75:p.arc?58:p.bomb?0:3;
-  const h=(p.bomb&&!p.weapon?64:9)*(1-q)+4*loft*q*(1-q);
+  const loft=p.weapon?75:p.arc?58:p.lob?24:p.bomb?0:3;
+  const h=(p.bomb&&!p.weapon?64:p.lob?6:9)*(1-q)+4*loft*q*(1-q);
   return [D.lerp(p.x,p.tx,q),D.lerp(p.y,p.ty,q),h];
 }
 function projectile(v,p,q){
@@ -26,8 +26,8 @@ function projectile(v,p,q){
   };
   g.save();F.local(v,g,x,y);
   F.shadow(g,h*.37,h*.12,p.weapon?6:3,p.weapon?3:1.9);
-  const color=p.weapon?D.ARSENAL[p.weapon].color:p.u?.modules?.includes('arc')?'#baf7ff':'#ffe7a1';
-  if(!v.still){
+  const color=p.weapon?D.ARSENAL[p.weapon].color:p.rk?'#ffd59a':p.lob?'#c9d6a4':p.u?.modules?.includes('arc')?'#baf7ff':'#ffe7a1';
+  if(!v.still&&!p.lob){
     const count=D.display.quality==='Low'?3:8;
     for(let i=0;i<count;i++){
       const p0=at(q-i*.15/count),p1=at(q-(i+1)*.15/count);
@@ -36,7 +36,13 @@ function projectile(v,p,q){
     }
     g.globalAlpha=1;
   }
-  if(p.weapon||p.u?.t==='battery'){
+  if(p.lob){
+    disc(g,0,-z,2.4,'#25301f');disc(g,-.5,-z-.5,1,color);
+  }else if(p.rk){
+    const [a,b]=at(q-.004),theta=Math.atan2(-z-b,-a);
+    F.draw(g,'missile',['#6d7f5a','#3c4a3c'],0,-z,.5,theta,theta,25);
+    if(!v.still)glow(g,-4*Math.cos(theta),-z-4*Math.sin(theta),4,.9);
+  }else if(p.weapon||p.u?.t==='battery'){
     const [a,b]=at(q-.004),theta=Math.atan2(-z-b,-a);
     F.draw(g,'missile',[color,'#526475'],0,-z,.93,theta,theta,25);
     if(!v.still)glow(g,-8*Math.cos(theta),-z-8*Math.sin(theta),7,.94);

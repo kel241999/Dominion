@@ -299,3 +299,9 @@ body{font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:560px){.squad-status{bottom:calc(6px + var(--sb));left:calc(50% - 114px);max-width:calc(100% - 240px)}.dig-tools{flex-wrap:wrap;gap:4px}.dig-tools .go{font-size:16px;min-width:68px}.dig-btn{min-width:62px;font-size:15px;gap:2px;padding:0 6px}.dig-btn.undo{min-width:43px;padding:0 5px}}
 .stc.squad-drill{margin-bottom:9px;background:linear-gradient(100deg,#174748,#102f38);border-color:#377f77}
 .stc.squad-drill .ic,.stc.squad-drill em{color:#95f2d4}
+/* listed companies, private talks */
+.listing{padding:10px 0;border-bottom:1px solid #8298ae33}.listing:last-of-type{border-bottom:0}
+.listing .tradeKeys{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.aiTag{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;background:#2a5d6e;color:#bff3ff;margin-left:4px;vertical-align:2px}
+.talkRow .row{gap:12px;margin-bottom:6px}.talkRow .g small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.talkRow .g small img{width:22px;height:15px;border-radius:2px}
+.talkRow .chips{margin:6px 0}.talkRow .btn{margin-top:8px}

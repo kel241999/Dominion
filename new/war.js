@@ -8,7 +8,7 @@ D.merit=[0,3,8,16,27];
 D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
 D.specialties=[
  ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
- ['Maneuver expert',['arm','rec','walker']],['Infantry officer',['inf','seal','delta','marine']],
+ ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf','seal','delta','marine','rpg']],
  ['Quartermaster',['sup','med']]
 ];
 M.officer=function(a){

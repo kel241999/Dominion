@@ -129,6 +129,24 @@ function chart(history,mini=false){
  <polyline fill="none" stroke="${ink}" stroke-width="${mini?1.7:2.4}" stroke-linejoin="round" points="${points}"/>
  <circle cx="${w-3}" cy="${y(a.at(-1))}" r="3" fill="${ink}"/></svg>`;
 }
+/* Companies on the selected exchange: its own, then allies' that share its currency. */
+function companies(s,n,b){
+ const {home,cross}=s.exchangeListings(b),board=s.S.board||{};
+ const coin=s.coinName(b);
+ if(!home.length&&!cross.length)return `<h3>Listed companies</h3><div class="card bookBlock"><small>No large companies list here yet. Each $160B of GDP supports one more. A data center adds an AI company.</small></div>`;
+ const line=(k,cross)=>{
+  const x=board[k],c=x.change||0,qty=n.hz?.holdings[k]||0,v=qty*x.price,issuer=s.n(x.issuer),buy=s.listingLock(n,k,true);
+  const where=cross?'Cross-listed from '+E(issuer.name)+' · shared '+E(coin):s.venues(k).length>1?'Also trades in '+s.venues(k).filter(i=>i!==b.i).map(i=>E(s.n(i).name)).join(', '):'Home listing';
+  return `<div class="listing"><div class="accountRow"><span><b>${E(x.name)}</b>${x.ai?' <em class="aiTag">AI</em>':''}<br><small>${where}</small></span><b>${x.price.toFixed(2)}</b></div>
+  ${row('1 mo',pc(c),tone(c))}${v?row('Treasury holds',money(v)):''}
+  ${s.authorizeTreasury(n)?`<div class="tradeKeys">${button('listBuy:'+k,'Buy<span>$100M</span>',!!buy)}${qty?button('listSell:'+k,'Sell all<span>'+money(v)+'</span>'):''}</div>${buy&&buy!=='Needs $100M'?`<small>${buy}</small>`:''}`:''}</div>`;
+ };
+ return `<h3>Listed companies · ${home.length+cross.length}</h3><div class="card bookBlock">
+ ${home.map(k=>line(k,false)).join('')}${cross.map(k=>line(k,true)).join('')}
+ <small>Big companies list on their home market. Allies that share the ${E(coin)} list each other's companies too. Their moves feed the index.</small></div>`;
+}
+A.listBuy=k=>{const s=U.sim,x=s.S.board?.[k];if(x&&s.tradeListing(current(),k,true))finish('Bought $100M of '+x.name)};
+A.listSell=k=>{const s=U.sim,x=s.S.board?.[k];if(x&&s.tradeListing(current(),k,false))finish('Sold '+x.name)};
 function stocks(s,n){
  const p=s.portfolio(n),e=n.ec,b=s.n(selected)?.alive?s.n(selected):n,x=s.exchangeIndex(b),h=x.h.slice(-period-1);
  const position=p.positions.find(q=>q.b===b),gain=position?position.v-position.basis:0;
@@ -154,6 +172,7 @@ function stocks(s,n){
  ${position?`<b>Sell · % of this holding</b><div class="tradeKeys sell">${[-25,-50,-100].map(order).join('')}</div>`:''}`:'<small>Only the head of government can trade.</small>'}
  <small>Prices settle monthly. Dividends start after a full month of ownership. Shares lose all value if the nation falls.</small>
  </div>
+ ${companies(s,n,b)}
  <h3>Treasury portfolio</h3><div class="card bookBlock">
  ${row('Market value',money(p.value))}${row('Cost of open positions',money(p.cost))}
  ${row('Unrealized gain / loss',sign(nav),tone(nav))}${row('Realized gain / loss',sign(p.realized),tone(p.realized))}
