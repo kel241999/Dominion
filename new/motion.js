@@ -48,19 +48,26 @@ D.motion=(v,u,moving)=>{
     const spread=D.display.reduced?1:clamp((t-u.born)*2,0,1);
     for(let i=0;i<flight;i++){
       const q=t*1.6+u.id+tau*i/flight;
-      drone(g,Math.cos(q)*25*spread,Math.sin(q)*19*spread-9,u.ta,c,t);
+      const x=Math.cos(q)*25*spread,y=Math.sin(q)*19*spread-9;
+      if(v.solid){
+        g.save();D.forces.local(v,g,x,y);D.forces.draw(g,'scout',v.col[u.s],0,-5,.68,u.ta+(v.land?Math.PI/2:0),0,v.tilt);g.restore();
+      }else drone(g,x,y,u.ta,c,t);
     }
     if(kit.includes('rover')||kit.includes('mech')||kit.includes('lift')){
       const k=kit.includes('lift')?'air':kit.includes('mech')?'arm':'rec',s=v.col[u.s];
-      g.save();g.translate(-15,12);g.rotate(a);g.drawImage(D.sprite(k,...s),-14,-14,28,28);
+      if(v.solid){
+        g.save();D.forces.local(v,g,-15,12);
+        const angle=a+(v.land?Math.PI/2:0);
+        D.forces.draw(g,k,s,0,0,.67,angle,k==='air'?t*24:angle,v.tilt);g.restore();
+      }else{g.save();g.translate(-15,12);g.rotate(a);g.drawImage(D.sprite(k,...s),-14,-14,28,28);
       if(k==='air'){g.rotate(t*25);g.drawImage(D.sprite('rotor','#000000','#000000'),-17,-17,34,34)}
-      g.restore();
+      g.restore()}
     }
     if(kit.includes('ew')||kit.includes('beam')||kit.includes('dome')){
       const f=t%1;g.strokeStyle='rgba(127,245,255,'+(.7-f*.64)+')';g.lineWidth=1.6;
       g.beginPath();g.arc(0,0,19+f*20,0,tau);g.stroke();
     }
-    if(kit.includes('veil')){
+    if(kit.includes('veil')&&!v.solid){
       g.save();g.rotate(u.ta);g.fillStyle='#13283e';g.beginPath();g.moveTo(28,0);g.lineTo(-14,-20);g.lineTo(-6,0);g.lineTo(-14,20);g.closePath();g.fill();line(g,4,0,16,0,'#64efff',2);g.restore();
     }
     g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';

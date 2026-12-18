@@ -151,7 +151,7 @@ const motions=()=>{const s=U.sim,m=me().n,o=[];for(const w of S().wars)if(!w.A.i
 ACT.motion=i=>{const m=me();if(m.pc<15||S().council.cur){A.play('no');U.toast('Not enough influence');return}const q=motions()[i][0];m.pc-=15;S().council.cur=Object.assign(q,{by:m.n,end:S().day+120-S().day%120,lob:{},me:1});A.play('gavel');after()};
 /* ---------- menu, saves, help ---------- */
 U.graphics=()=>`<div class="console"><div class="signal">DISPLAY & AUDIO</div><div class="row">${['Auto','Low','High'].map(k=>`<button class="btn ${D.display.quality===k?'pri':''}" data-a="display:quality:${k}">${k}</button>`).join('')}</div>
-${[['reduced','Reduced effects'],['cinema','Cinematic camera']].map(([k,n])=>`<button class="btn" data-a="display:${k}">${n} · ${D.display[k]?'On':'Off'}</button>`).join('')}
+${[['reduced','Reduced effects'],['cinema','Cinematic camera'],['combat3d','3D battles']].map(([k,n])=>`<button class="btn" data-a="display:${k}">${n} · ${D.display[k]?'On':'Off'}</button>`).join('')}
 <label>Effects volume <input type="range" min="0" max="100" data-i="volume" value="${D.display.volume}"></label></div>`;
 ACT.display=a=>{const [k,v]=Array.isArray(a)?a:[a];D.display[k]=v||!D.display[k];D.applyDisplay();U.map.dirty=true;U.menu()};
 INP.volume=v=>{D.display.volume=+v;D.applyDisplay()};

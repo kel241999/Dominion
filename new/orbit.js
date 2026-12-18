@@ -1,10 +1,10 @@
 /* ==== orbit.js ====  Cached topography and display preferences. */
 (function(D){
 'use strict';
-const pref=D.display={quality:'Auto',terrain:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cinema:true,volume:50};
+const pref=D.display={quality:'Auto',terrain:true,combat3d:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cinema:true,volume:50};
 try{const o=JSON.parse(localStorage.getItem('dominion.display')||'{}');
   if(['Auto','High','Low'].includes(o.quality))pref.quality=o.quality;
-  for(const k of ['reduced','cinema','terrain'])if(typeof o[k]==='boolean')pref[k]=o[k];
+  for(const k of ['reduced','cinema','terrain','combat3d'])if(typeof o[k]==='boolean')pref[k]=o[k];
   if(Number.isFinite(o.volume))pref.volume=D.clamp(o.volume,0,100);
 }catch{}
 D.applyDisplay=()=>{

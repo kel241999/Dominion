@@ -8,7 +8,7 @@ const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0};
 D.pace=dt=>{if(D.display.quality!=="Auto"||dt>.2)return;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
 class MapView extends D.WorldCamera{
   constructor(base,fx){super();this.b=base;this.f=fx;this.bg=base.getContext('2d');this.g=fx.getContext('2d');this.lens='pol';this.sel=-1;this.arm=0;this.t=0;this.dirty=true;this.routes=[];this.on={};this.ic={};this.input()}
-  set(sim){this.scene=null;this.fl=[];this.tok=[];this.pins=[];this.straitHits=[];this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
+  set(sim){this.scene=null;this.fl=[];this.engagement=null;this.tok=[];this.pins=[];this.straitHits=[];this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
     let a=1e9,b=1e9,x=-1e9,y=-1e9;for(const c of G.land){a=Math.min(a,c.x);b=Math.min(b,c.y);x=Math.max(x,c.x);y=Math.max(y,c.y)}this.bb=[a-58,b-62,x+58,y+66];
     this.ed=G.edges.filter(e=>e.b>=0).map(e=>({a:G.cells[e.a].r,b:G.cells[e.b].r,p:line(e.pts),pts:e.pts})).filter(e=>e.a>=0||e.b>=0);this.coast=new Path2D();for(const e of this.ed)if(e.a<0||e.b<0)appendEdge(this.coast,e);
     this.riv=G.rivers.map(v=>({p:line(v.pts),n:v.n}));const q=new D.Rng('cl'+G.seed);this.cl=[...Array(7)].map(()=>({x:q.r(0,G.W),y:q.r(0,G.H),s:q.r(.7,1.5),v:q.r(3,7),k:q.i(0,2)}));this.wv=[...Array(46)].map(()=>{let x,y,k=0;do{x=q.r(0,G.W);y=q.r(0,G.H);k++}while(k<20&&G.land.some(c=>D.dist(c.x,c.y,x,y)<62));return{x,y,o:q.r(0,6)}});
@@ -113,12 +113,19 @@ class MapView extends D.WorldCamera{
     /* front lines */
     if(S.wars.length){const p=.55+.45*Math.sin(t*4);for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=S.R[e.a].ctrl,b=S.R[e.b].ctrl;if(a!==b&&this.sim.war(a,b)){g.strokeStyle=`rgba(255,110,74,${.25+.3*p})`;g.lineWidth=11;g.stroke(e.p);g.strokeStyle='#ffd9c4';g.lineWidth=2.4;g.stroke(e.p)}}}
     /* goods on the move */
-    for(const r of this.routes){const on=me<0||r.a===me||r.b===me;g.setLineDash([2,6]);g.strokeStyle=on?'rgba(244,239,226,.3)':'rgba(244,239,226,.12)';g.lineWidth=1.5;g.beginPath();r.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);const n=C(Math.round(r.v/18),1,4);for(let i=0;i<n;i++){const bk=i%2,s=((t*17+i*r.L/n)%r.L+r.L)%r.L,q=bk?r.L-s:s;let j=1;while(j<r.len.length-1&&r.len[j]<q)j++;const a=r.pts[j-1],b=r.pts[j],u=(q-r.len[j-1])/Math.max(.1,r.len[j]-r.len[j-1]),x=D.lerp(a[0],b[0],u),y=D.lerp(a[1],b[1],u),an=Math.atan2(b[1]-a[1],b[0]-a[0])+(bk?Math.PI:0);g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=on?1:.6;if(b[2]){g.fillStyle='#f4efe2';g.beginPath();g.moveTo(8,0);g.quadraticCurveTo(3,-4,-6,-3.4);g.lineTo(-6,3.4);g.quadraticCurveTo(3,4,8,0);g.fill();g.fillStyle='#e2654a';g.fillRect(-4,-1.8,5,3.6)}else{g.fillStyle='#0c2226';g.fillRect(-4.4,-2.8,9,5.6);g.fillStyle='#f4efe2';g.fillRect(-3.4,-2,4.6,4);g.fillStyle='#f2c25b';g.fillRect(1.8,-2,2,4)}g.restore()}}
+    for(const r of this.routes){const on=me<0||r.a===me||r.b===me;g.setLineDash([2,6]);g.strokeStyle=on?'rgba(244,239,226,.3)':'rgba(244,239,226,.12)';g.lineWidth=1.5;g.beginPath();r.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);const n=C(Math.round(r.v/18),1,4);for(let i=0;i<n;i++){const bk=i%2,s=((t*17+i*r.L/n)%r.L+r.L)%r.L,q=bk?r.L-s:s;let j=1;while(j<r.len.length-1&&r.len[j]<q)j++;const a=r.pts[j-1],b=r.pts[j],u=(q-r.len[j-1])/Math.max(.1,r.len[j]-r.len[j-1]),x=D.lerp(a[0],b[0],u),y=D.lerp(a[1],b[1],u),an=Math.atan2(b[1]-a[1],b[0]-a[0])+(bk?Math.PI:0);if(b[2]&&D.display.terrain&&z>.56){
+      const [X,Y]=this.screen(x,y,-8);
+      g.save();g.setTransform(d,0,0,d,0,0);
+      D.forces.boat(this,g,X,Y,an+this.yaw*Math.PI/180,t,S.N[bk?r.b:r.a],C(z*.38,.38,1.05));
+      g.restore();continue;
+    }
+    g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=on?1:.6;if(b[2]){g.fillStyle='#f4efe2';g.beginPath();g.moveTo(8,0);g.quadraticCurveTo(3,-4,-6,-3.4);g.lineTo(-6,3.4);g.quadraticCurveTo(3,4,8,0);g.fill();g.fillStyle='#e2654a';g.fillRect(-4,-1.8,5,3.6)}else{g.fillStyle='#0c2226';g.fillRect(-4.4,-2.8,9,5.6);g.fillStyle='#f4efe2';g.fillRect(-3.4,-2,4.6,4);g.fillStyle='#f2c25b';g.fillRect(1.8,-2,2,4)}g.restore()}}
     if(this.sel>=0&&this.sel<this.p2.length){const p=.5+.5*Math.sin(t*3.4);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=(9+p*4)/Math.max(.6,z);g.stroke(this.p2[this.sel]);g.strokeStyle='#fff';g.lineWidth=2.6/Math.max(.5,z);g.stroke(this.p2[this.sel])}
     if(this.reach)for(const r of this.reach){g.fillStyle=`rgba(255,255,255,${.1+.06*Math.sin(t*3)})`;g.fill(this.p2[r])}
     g.setTransform(d,0,0,d,0,0);const cs=C(.8*Math.pow(k,.42),.75,1.35);
     /* sieges and battles */
     for(const x of S.R)if(x.sg){const c=G.land[x.id],[X,Y]=this.screen(c.x,c.y);g.strokeStyle=S.N[x.sg.n].col;g.lineWidth=3;g.beginPath();g.arc(X,Y,17*cs,-Math.PI/2,-Math.PI/2+TAU*C(1-x.sg.d/24,.06,1));g.stroke();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1;g.beginPath();g.arc(X,Y,19.5*cs,0,TAU);g.stroke()}
+    if(D.display.terrain)D.forces.fleets(this,g,t);
     this.armies(g,fr,cs);
     for(const f of S.fights){const c=G.land[f.r],[X,Y]=this.screen(c.x,c.y);for(let i=0;i<5;i++){const q=(t*1.3+i*.37+f.id*.1)%1,a=i*2.4+f.id,R=15*cs;g.fillStyle=`rgba(255,${200-q*120|0},${120-q*90|0},${.9*(1-q)})`;g.beginPath();g.arc(X+Math.cos(a+Math.floor(t*1.3+i*.37)*1.7)*R,Y+Math.sin(a*1.7)*R*.7,(2+q*7)*cs,0,TAU);g.fill()}const p=1+.1*Math.sin(t*6);this.chip(g,X,Y,'war','#e2543f','#fff',12.5*cs*p);g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(X,Y,12.5*cs*p,0,TAU);g.stroke()}
     /* headlines pinned to the place they happened */
@@ -152,13 +159,14 @@ class MapView extends D.WorldCamera{
   armies(g,fr,cs){const S=this.S,at={},t=this.t,me=S.me?S.me.n:-1;this.tok=[];
     const zk=C(this.c.z/.4,.5,6);if(this.far(zk))cs*=.84;
     const L=S.armies.filter(a=>a.u.length&&!this.quiet(a,zk)).sort((a,b)=>(a.n===me?1:0)-(b.n===me?1:0));
-    for(const a of L){const p=this.apos(a,fr),mv=!!(a.mv&&!a.f),key=mv?'m'+a.id:a.r,i=at[key]=(at[key]||0)+1;let [X,Y]=this.screen(p[0],p[1]);if(!mv){X-=(18+(i-1)*19)*cs;Y-=2*cs}if(X<-30||Y<-30||X>this.w+30||Y>this.h+30)continue;if(a.f&&S.fights.some(f=>f.id===a.f)){const f=S.fights.find(f=>f.id===a.f);const c=G.land[f.r],[u,v]=this.screen(c.x,c.y);X=u+(f.A.includes(a.id)?-1:1)*(21+i*4)*cs;Y=v+6*cs}
+    for(const a of L){const p=this.apos(a,fr),mv=!!(a.mv&&!a.f),key=mv?'m'+a.id:a.r,i=at[key]=(at[key]||0)+1;let [X,Y]=this.screen(p[0],p[1]);if(!mv){X-=(D.display.terrain?Math.max(19*cs,17*this.c.z):18*cs)+(i-1)*(D.display.terrain?27:19)*cs;Y-=2*cs}if(X<-30||Y<-30||X>this.w+30||Y>this.h+30)continue;if(a.f&&S.fights.some(f=>f.id===a.f)){const f=S.fights.find(f=>f.id===a.f);const c=G.land[f.r],[u,v]=this.screen(c.x,c.y);X=u+(f.A.includes(a.id)?-1:1)*(21+i*4)*cs;Y=v+6*cs}
       const n=S.N[a.n],own=a.n===me;if(a.id===this.arm||(own&&mv)){const pts=[[X,Y]];if(a.mv)for(const r of a.mv.p){const c=this.G.land[r];pts.push(this.screen(c.x,c.y))}g.setLineDash([6,6]);g.lineDashOffset=-t*18;g.strokeStyle=a.id===this.arm?'#fff':'rgba(255,255,255,.5)';g.lineWidth=2;g.beginPath();pts.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);if(pts.length>1){const q=pts[pts.length-1];g.beginPath();g.arc(q[0],q[1],6,0,TAU);g.stroke()}}
       const R=12.5*cs;g.fillStyle='rgba(4,16,18,.45)';g.beginPath();g.ellipse(X+1.5,Y+R*.75,R*1.05,R*.5,0,0,TAU);g.fill();g.fillStyle=D.mix(n.col2,'#000000',.2);g.beginPath();g.arc(X,Y,R,0,TAU);g.fill();g.strokeStyle=own?'#fff':n.col;g.lineWidth=own?2.2:1.8;g.stroke();
-      const ty=a.u.some(u=>u.t==='arm')?'arm':a.u.some(u=>u.t==='art')?'art':'inf',s=D.sprite(ty,n.col,n.col2),W=s.z*.5*cs*(ty==='inf'?1.35:1);g.save();g.translate(X,Y+(mv?Math.sin(t*9+a.id)*.7:0));if(p[2]<0)g.scale(-1,1);g.drawImage(s,-W/2,-W/2,W,W);if(D.hasTurret(ty))g.drawImage(D.sprite(ty,n.col,n.col2,'2'),-W/2,-W/2,W,W);g.restore();
+      if(D.display.terrain)D.forces.mapUnit(this,g,n,a,p,X,Y,cs,mv);
+      else{const ty=a.u.some(u=>u.t==='arm')?'arm':a.u.some(u=>u.t==='art')?'art':'inf',s=D.sprite(ty,n.col,n.col2),W=s.z*.5*cs*(ty==='inf'?1.35:1);g.save();g.translate(X,Y+(mv?Math.sin(t*9+a.id)*.7:0));if(p[2]<0)g.scale(-1,1);g.drawImage(s,-W/2,-W/2,W,W);if(D.hasTurret(ty))g.drawImage(D.sprite(ty,n.col,n.col2,'2'),-W/2,-W/2,W,W);g.restore()}
       const q=D.sum(a.u.map(u=>u.h))/12,bw=R*1.7;g.fillStyle='rgba(6,20,23,.8)';D.rr(g,X-bw/2-1,Y+R-1,bw+2,5,2.5);g.fill();g.fillStyle=a.mor<.5?'#ff8a62':'#f4efe2';D.rr(g,X-bw/2,Y+R,Math.max(3,bw*C(q,0,1)),3,1.5);g.fill();
       if(a.id===this.arm){g.strokeStyle=`rgba(255,255,255,${.5+.4*Math.sin(t*5)})`;g.lineWidth=2;g.beginPath();g.arc(X,Y,R+5,0,TAU);g.stroke()}
-      this.tok.push({x:X,y:Y,id:a.id})}
+      this.tok.push({x:X,y:Y,id:a.id,radius:D.display.terrain?Math.max(13,14.5*cs):20})}
     this.tok.reverse()}
 }
 const PIN={nature:'smoke',unrest:'rally',terr:'flag',econ:'econ',coup:'mil',war:'war',peace:'peace',crisis:'clock',inc:'bolt',scandal:'news',treaty:'ally',betray:'ban',sanc:'ban',elect:'vote',battle:'war',lead:'star',sport:'ball'};D.PIN=PIN;

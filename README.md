@@ -139,9 +139,24 @@ Build with `python3 build.py`. Run `node test/horizons.js` and optionally give i
 
 ## Phase 1 · 3D atlas · December 18, 2026
 
-The modern World map uses 3D by default. Drag to pan, pinch to zoom, or twist with two fingers to turn. A mouse wheel zooms and Shift-drag or right-drag turns and tilts. Open the compass to rotate in 30° steps, adjust tilt, face north, fit the world or return to 2D. Tap a state and select **View city in 3D** for its landmarks. Map views retains the political, satellite and intelligence layers.
+The modern World map uses 3D by default. Drag to pan, pinch to zoom, or twist with two fingers to turn. A mouse wheel zooms and Shift-drag or right-drag turns and tilts. Open the compass to rotate in 30° steps, adjust tilt, face north, fit the world or return to 2D. Tap a state and select **View city in 3D** for its landmarks. The political, satellite and intelligence layers remain available.
 
 - `new/camera.js` handles projection, inverse coordinates and gestures. `new/cameraview.js` owns the compass and city view.
 - `new/landscape.js` generates solid terrain and cities from existing world data. `new/atlas.js` draws the ocean, regional surface textures, depth-tested geometry and labels. WebGL and the CPU path share the same triangles for picking.
 - `new/mapview.js` projects routes, conflicts and news. `new/orbit.js` persists the display preference separately from the campaign. The existing 2D map remains available.
 - Build with `python3 build.py`. Run `node test/atlas.js` and `node test/horizons.js`. No change to campaign saves, engine randomness or geography.
+
+## Phase 2 · 3D combat · December 18, 2026
+
+Open **Quick battle** to deploy the new models. Use **Pause → 3D battles** to switch styles during a fight. This preference is independent of the world map compass. Low quality uses fewer cached poses and shorter trails. Reduced effects limits camera motion and particles.
+
+- `new/forces3d.js` builds the 19 tactical models, their equipment, strike aircraft, missiles and ships. It renders articulated parts into a shared depth buffer and caches poses for reuse. The unit cards and deployment previews use the same geometry.
+- `new/combatfx.js` draws flight paths, impacts and damage. `new/battleview.js` keeps taps, targeting and health bars aligned with the tilted field in either orientation. `new/motion.js` attaches drones and support vehicles.
+- On the 3D map, zoom in for cargo ships, patrols at closed straits and army transports. A manual blockade challenge shows the outcome of the existing naval calculation when cinematic effects are enabled.
+- Run `node test/forces3d.js` to check geometry, rendering, tap positions, naval scenes and the results of a seeded battle in both styles. Run `node test/atlas.js` for the world view and `node test/meridian.js` for all six battle modes.
+
+## Tracking updates
+
+Start from the latest `dev/modern-immersion` revision. Edit the source modules and rebuild `index.html` with `python3 build.py`. Keep each update in its own commit with its tests and notes. Sync that revision to the branch and deploy the same page to the existing private play link.
+
+The two source patches are incremental. Apply Atlas to revision `457898c`, then Combat to the Atlas result. Run `python3 build.py` after applying a patch to regenerate the standalone page. Each GitHub commit already includes its rebuilt page.
