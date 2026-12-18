@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),D=require('./eng')('new');
 D.display={terrain:true,combat3d:true,quality:'Auto',reduced:false,cinema:true};
 D.res={q:2};
-for(const file of ['art','landscape','atlas','forces3d','combatfx','motion','battleview'])require('../new/'+file);
+for(const file of ['art','landscape','atlas','forces3d','combatfx','motion','squadview','battleview'])require('../new/'+file);
 
 let images=0,last;
 const gradient=()=>({addColorStop(){}});
@@ -20,7 +20,7 @@ function canvas(){
 global.document={createElement:canvas};
 const g=canvas().getContext('2d'),col=D.NCOL.slice(0,2);
 const types=Object.keys(D.BU);
-for(const t of [...types,'jet','bomber','cargo','ship','missile']){
+for(const t of [...types,'jet','bomber','wounded','carry','cargo','ship','missile']){
   const {base,head}=D.forces.model(t,col[0],1,1);
   assert(base.data.length>0,t);
   for(const mesh of [base,head]){

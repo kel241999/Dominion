@@ -1,0 +1,22 @@
+// Run from the project root with node test/squads.js.
+const assert=require('node:assert/strict'),D=require('./eng')('new'),S=D.squads;
+const step=(b,n)=>{for(let i=0;i<n;i++)b.step(1/30)};
+const b=S.drill(),cash=b.supply[0],pt={x:260,y:455};
+assert.equal(S.dig(b,0,pt),'');assert.equal(b.supply[0],cash-30);
+assert(S.dig(b,0,pt));assert(S.dig(b,0,{x:150,y:40}));assert.equal(b.supply[0],cash-30);
+assert(S.undo(b));assert.equal(b.supply[0],cash);
+const u=b.units.at(-1);
+assert.equal(S.cover(b,u),'Trench');assert(S.protection(b,u,1)<.65);
+b.start();assert(!S.undo(b));assert(S.dig(b,0,pt));
+assert.deepEqual(b.casualties.map(c=>c.method),['carry','rope']);
+step(b,280);assert.equal(b.stats[0].rescued,2);assert.equal(b.lostN[0],0);
+assert.equal(b.units.filter(u=>u.aided).length,2);
+assert.equal(b.stats[0].rope,1);assert.equal(b.stats[0].carry,1);
+for(let i=0;i<3;i++)S.blast(b,{bomb:1,tx:415,ty:445,spl:55});
+assert.equal(b.stats[0].losses,1);
+const c=S.drill();c.start();c.order(0,'ret');step(c,405);
+assert.equal(c.casualties.length,0);assert.equal(c.lostN[0],2);
+const d=S.drill();d.start();d.casualties[0].helper.hp*=.4;step(d,300);
+assert.equal(d.stats[0].drag,1);
+d.finish(0,'done');assert(d.out.report.some(s=>s.startsWith('Squads rescued 2')));
+console.log('Trench protection, refund, collapse, stretcher, drag, rope, timeout, reports passed.');

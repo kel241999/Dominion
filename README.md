@@ -160,3 +160,12 @@ Open **Quick battle** to deploy the new models. Use **Pause → 3D battles** to 
 Start from the latest `dev/modern-immersion` revision. Edit the source modules and rebuild `index.html` with `python3 build.py`. Keep each update in its own commit with its tests and notes. Sync that revision to the branch and deploy the same page to the existing private play link.
 
 The two source patches are incremental. Apply Atlas to revision `457898c`, then Combat to the Atlas result. Run `python3 build.py` after applying a patch to regenerate the standalone page. Each GitHub commit already includes its rebuilt page.
+
+## Squad tactics · December 18, 2026
+
+Choose **Quick battle → Rescue drill** for a prepared city defense. Start with the units in place to see two staged injuries. The regular battle engine handles both rescues. Normal battles use actual combat damage.
+
+- Select **Trench** before the battle. Tap for a short section or drag to draw a line. Ends can join. Each section costs 30 supply, up to six per side. Undo refunds the most recent section. Either side can shelter in an intact trench. Heavy blasts can collapse it.
+- Infantry seek nearby shelter and dodge dangerous areas. A mint mark indicates cover. Direct movement and retreat orders take priority. Wreckage offers temporary cover.
+- An eligible nearby medic or teammate can rescue a fallen squad once. A medic team can carry a stretcher or drag a casualty when weakened. Troops can pull from a distance with a rope. The countdown lasts 13 battle seconds. Orders can interrupt the rescue. The field report shows results for each side.
+- Rules live in `new/squads.js`, presentation in `new/squadview.js` and models in `new/forces3d.js`. Run `node test/squads.js`, `node test/forces3d.js` and `node test/meridian.js`. No campaign migration is needed.

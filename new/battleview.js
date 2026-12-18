@@ -1,18 +1,18 @@
 /* ==== battleview.js ==== */
 /* battleview: paints a Battle and turns touches into orders */
 (function(D){'use strict';
-const C=D.clamp,TAU=Math.PI*2,W=520,H=820,hyp=Math.hypot,T=D.BU;
+const SV=D.squadView,C=D.clamp,TAU=Math.PI*2,W=520,H=820,hyp=Math.hypot,T=D.BU;
 const TH={plains:['#97a161','#838f52','#aab373'],farm:['#a3a15c','#8b8c4c','#bdb770'],forest:['#6f8a52','#5a7544','#83a062'],hills:['#998f60','#80784d','#b2a774'],mount:['#8c8474','#736c5e','#a69d8a'],desert:['#d3b277','#bd9a5d','#e6c98f'],tundra:['#bfcac6','#a5b3af','#dbe4e0'],marsh:['#6d8b70','#58755d','#86a487']};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clampCamera=v=>C(v*.08,-12,12);
 class BattleView{
   constructor(host,b,o){const root=this.root=document.createElement('div');root.className='bv';host.textContent='';host.append(root);this.b=b;this.o=o;this.fx=[];this.sp=1;this.pause=false;this.acc=0;this.t=0;this.arm=null;this.abil=null;this.drag=null;this.sel=null;this.shk=0;this.watch=!!o.watch;this.zoom=1;this.ruins=new Set();this.flatten=1;
     const s=b.c.sides;this.col=[[s[0].col,s[0].col2],[s[1].col,s[1].col2]];
-    root.innerHTML=`<canvas class="bc"></canvas><div class="bh"><div class="bh1"><button class="rb" data-b="menu" aria-label="Pause">${D.ic('pause')}</button><div class="bo"><b></b><span></span></div><button class="rb sp" data-b="speed" aria-label="Speed">1x</button></div><div class="bbars"></div></div><div class="bmsg" aria-live="polite"></div><div class="bhint"></div><div class="bf"><div class="bsel" hidden></div><div class="brow"><div class="bcmd"></div><div class="bab"></div></div><div class="btray"></div></div><div class="bpause" hidden></div><div class="ghost" hidden></div>`;
+    root.innerHTML=`<canvas class="bc"></canvas><div class="bh"><div class="bh1"><button class="rb" data-b="menu" aria-label="Pause">${D.ic('pause')}</button><div class="bo"><b></b><span></span></div><button class="rb sp" data-b="speed" aria-label="Speed">1x</button></div><div class="bbars"></div></div><div class="bmsg" aria-live="polite"></div><div class="bhint"></div><div class="squad-status" role="status"></div><div class="bf"><div class="bsel" hidden></div><div class="brow"><div class="bcmd"></div><div class="bab"></div></div><div class="btray"></div></div><div class="bpause" hidden></div><div class="ghost" hidden></div>`;
     this.cv=root.querySelector('.bc');this.g=this.cv.getContext('2d');this.E=k=>root.querySelector(k);
     this.E('.bo b').textContent=b.c.endless?'Last stand':D.BT[b.ty].n;this.E('.bo span').textContent=b.c.endless?(o.best?`Your best is wave ${o.best}`:'How long can the city hold?'):b.ty==='conq'?'Take the sectors in order':D.BT[b.ty].o;
     this.paint();this.hud(true);this.input();root.classList.toggle('watch',this.watch);if(this.watch)b.start();
-    this.still=D.display.reduced;if(b.sky!=='clear'&&!this.watch)this.nx=`${D.SKY[b.sky].n}. ${D.SKY[b.sky].s}`;if(this.watch)this.say(`${s[0].name} against ${s[1].name}`);else if(b.c.endless)this.hint('Every third wave you hold, you choose a gift');else this.hint(`${D.BT[b.ty].n}: ${(b.ty==='conq'?'take the sectors in order':D.BT[b.ty].o.charAt(0).toLowerCase()+D.BT[b.ty].o.slice(1))}`);
+    this.still=D.display.reduced;if(b.c.drill)this.hint('Keep the medic near the left trench and infantry near the right.',true);if(b.sky!=='clear'&&!this.watch)this.nx=`${D.SKY[b.sky].n}. ${D.SKY[b.sky].s}`;if(this.watch)this.say(`${s[0].name} against ${s[1].name}`);else if(b.c.endless)this.hint('Every third wave you hold, you choose a gift');else this.hint(`${D.BT[b.ty].n}: ${(b.ty==='conq'?'take the sectors in order':D.BT[b.ty].o.charAt(0).toLowerCase()+D.BT[b.ty].o.slice(1))}`);
   }
   layout(){
     const d=D.res.q,w=this.cv.clientWidth,h=this.cv.clientHeight;
@@ -105,7 +105,7 @@ class BattleView{
       this.ox=this.ox0+this.camX;this.oy+=this.camY;
     }
     const sx=this.shk?(Math.random()-.5)*this.shk:0,sy=this.shk?(Math.random()-.5)*this.shk:0,k=d*s;if(this.land)g.setTransform(0,k*this.flatten,-k,0,d*(this.ox+sx)+H*k,d*(this.oy+sy));else g.setTransform(k,0,0,k*this.flatten,d*(this.ox+sx),d*(this.oy+sy));
-    g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.drawImage(this.gr,0,0,W,H);if(this.solid)D.combatFX.buildings(this);g.lineJoin=g.lineCap='round';
+    g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.drawImage(this.gr,0,0,W,H);if(this.solid)D.combatFX.buildings(this);SV.ground(this);g.lineJoin=g.lineCap='round';
     /* where units may go */
     const pl=this.arm||(this.drag&&this.drag.t);if((b.phase==='deploy'||pl)&&!this.watch){g.fillStyle='rgba(6,22,25,.42)';g.beginPath();g.rect(0,0,W,H);const z={city:250,conv:70,skir:540,conq:660,field:520}[b.ty];if(b.ty==='fort'){g.arc(260,600,255,0,TAU,true)}else{g.moveTo(0,z);g.lineTo(0,H);g.lineTo(W,H);g.lineTo(W,z);g.closePath()}g.fill('evenodd');g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;g.beginPath();if(b.ty==='fort')g.arc(260,600,255,0,TAU);else{g.moveTo(0,z);g.lineTo(W,z)}g.stroke();g.setLineDash([])}
     if(b.posts)b.posts.forEach((p,i)=>{const c=p.o<0?'#f4efe2':this.col[p.o][0],act=b.ty!=='conq'||i===b.sec;g.globalAlpha=act?1:.45;g.fillStyle=D.rgba(c,.2);g.beginPath();g.arc(p.x,p.y,60,0,TAU);g.fill();g.setLineDash([10,7]);g.lineDashOffset=-t*9;g.strokeStyle=D.rgba(c,.9);g.lineWidth=2.500;g.beginPath();g.arc(p.x,p.y,60,0,TAU);g.stroke();g.setLineDash([]);if(Math.abs(p.v)<1||p.o<0){const pc=(p.v+1)/2;g.lineWidth=5;g.strokeStyle=this.col[0][0];g.beginPath();g.arc(p.x,p.y,66,-Math.PI/2,-Math.PI/2+TAU*pc);g.stroke();g.strokeStyle=this.col[1][0];g.beginPath();g.arc(p.x,p.y,66,-Math.PI/2+TAU*pc,Math.PI*1.500);g.stroke()}this.flag(p.x,p.y,c);g.globalAlpha=1});
@@ -115,8 +115,10 @@ class BattleView{
     for(const f of this.fx)if(f.k==='wreck'){g.globalAlpha=C((f.T-f.t)/2,0,.8);g.fillStyle='#2a2521';g.save();g.translate(f.x,f.y);g.rotate(f.a);D.rr(g,-f.r*.8,-f.r*.5,f.r*1.600,f.r,3);g.fill();g.fillStyle='#4a4038';D.rr(g,-f.r*.5,-f.r*.3,f.r,f.r*.5,2);g.fill();g.restore();g.globalAlpha=1;const q=(t*.8+f.x)%1;g.fillStyle=`rgba(40,36,34,${.4*(1-q)})`;g.beginPath();g.arc(f.x+q*8,f.y-q*24,4+q*9,0,TAU);g.fill()}
     const S=this.sel&&this.sel.hp>0?this.sel:null;if(S)this.circles(S);
     if(this.drag&&this.drag.u&&this.drag.on){const u=this.drag.u;g.setLineDash([7,6]);g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.moveTo(u.x,u.y);g.lineTo(this.drag.x,this.drag.y);g.stroke();g.setLineDash([]);g.beginPath();g.arc(this.drag.x,this.drag.y,u.r+4,0,TAU);g.stroke()}
+    SV.path(this);
     const ordered=this.solid?b.units.slice().sort((a,b)=>this.land?a.x-b.x:a.y-b.y):b.units;
     for(const u of ordered)if(u.hp>0&&u.k!=='air')this.unit(u);
+    SV.aid(this);
     for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);if(this.solid&&(p.arc||p.bomb||p.weapon)){D.combatFX.projectile(this,p,q);continue}D.trail(g,p,x,y);if(p.weapon){
       g.save();g.translate(x,y);g.rotate(Math.atan2(p.ty-p.y,p.tx-p.x));
       g.fillStyle=D.ARSENAL[p.weapon].color;g.beginPath();g.moveTo(10,0);g.lineTo(-8,4);g.lineTo(-5,0);g.lineTo(-8,-4);g.closePath();g.fill();
@@ -158,6 +160,7 @@ class BattleView{
     g.fillStyle=air?'rgba(0,0,0,.22)':'rgba(0,0,0,.28)';g.beginPath();g.ellipse(u.x+(air?16:2.500),u.y+(air?24:4),u.r*1.050*k,u.r*.8*k,0,0,TAU);g.fill();
     if(u===this.sel){g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.arc(u.x,u.y,u.r+6+Math.sin(t*5),0,TAU);g.stroke()}
     if(u.mode==='hold'&&u.hold>4&&u.s===0&&u.ar===0&&u.up[1]>1){g.strokeStyle='#c3aa7a';g.lineWidth=5;g.beginPath();g.arc(u.x,u.y,u.r+5,-2.800,-.300);g.stroke()}
+    if(this.solid&&SV.carrying(u))return;
     if(this.solid)D.forces.unit(this,u,mv);
     else{const s=D.sprite(u.t,c[0],c[1],'',fr),z=s.z*k,foot=u.t==='inf'||u.t==='marine'||D.special.includes(u.t);g.save();g.translate(u.x,u.y);g.save();g.rotate(foot&&u.tg?u.ta:u.a);if(!D.hasTurret(u.t)&&fl<.08)g.translate(-1.500,0);g.drawImage(s,-z/2,-z/2,z,z);g.restore();
     if(D.hasTurret(u.t)){g.rotate(u.ta);if(fl<.14)g.translate(-(u.t==='art'?6:3.500)*(1-fl/.14),0);g.drawImage(D.sprite(u.t,c[0],c[1],'2'),-z/2,-z/2,z,z)}
@@ -192,12 +195,12 @@ class BattleView{
   hud(full){const b=this.b,E=this.E,f=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');const bar=(l,v,c,r)=>`<div class="bb"><span>${l}</span><i><em style="width:${C(v,0,100).toFixed(0)}%;background:${c}"></em></i><b>${r}</b></div>`,me=this.col[0][0],th=this.col[1][0];let h='';
     if(b.ty==='city')h=bar('City',b.core.hp,me,Math.ceil(b.core.hp))+`<div class="bw">${D.ic('war')}${b.c.endless?`Wave ${Math.max(1,b.wi+1)}`:`${Math.max(0,b.wi+1)} / ${b.wv.length}`}</div>`;else if(b.ty==='fort')h=bar('Fort',b.core.hp,me,Math.ceil(b.core.hp))+`<div class="bw">${D.ic('clock')}${f(Math.max(0,b.left))}</div>`;else if(b.ty==='conv')h=`<div class="bw wide">${[...Array(b.trucks)].map((_,i)=>`<u class="${i<b.arr?'y':i>=b.trucks-b.lostT?'n':''}"></u>`).join('')}<span>${b.arr} through, need ${b.need}</span></div>`;else if(b.ty==='skir')h=bar(this.watch?b.c.sides[0].name:'You',b.tix[0],me,Math.ceil(b.tix[0]))+bar(this.watch?b.c.sides[1].name:'Them',b.tix[1],th,Math.ceil(b.tix[1]));else if(b.ty==='conq')h=`<div class="bw wide">${b.posts.map((p,i)=>`<u class="${p.o===0?'y':i===b.sec?'a':''}"></u>`).join('')}<span>Sector ${Math.min(3,b.sec+1)} of 3</span></div><div class="bw">${D.ic('clock')}${f(Math.max(0,b.left))}</div>`;else h=bar(this.watch?b.c.sides[0].name:'Your morale',b.mor[0],me,Math.ceil(b.mor[0]))+bar(this.watch?b.c.sides[1].name:'Their morale',b.mor[1],th,Math.ceil(b.mor[1]));
     if(h!==this.h1){this.h1=h;E('.bbars').innerHTML=h}
-    if(this.watch)return;
-    {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
+    SV.status(this);if(this.watch)return;
+    {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.digging&&this.t>=this.hu?'Drag to dig · Tap Done to return to units':this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
     const sup=Math.floor(b.supply[0]),ro=b.roster(0);let t=`<div class="bsup">${D.ic('m')}<b>${sup}</b></div>`;const L=D.formations.filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
     t+=`<div class="bcards">${L.map(k=>{const n=ro[k]?ro[k].n:0,c=b.cost(k),res=!n;return`<button class="uc${this.arm===k?' on':''}${sup<c||!c?' off':''}${res?' res':''}" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${this.solid?D.forces.icon(k,this.col[0]):D.unitURI(k,this.col[0][0],this.col[0][1])}" alt="" draggable="false"><b>${c||'0'}</b><span>${D.UNIT[k].n}</span><em>${n||(c&&b.resv[0]?'R'+b.resv[0]:0)}</em></button>`}).join('')}</div>`;
     if(t!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0;this.h2=t;E('.btray').innerHTML=t;const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st}
-    const c=b.phase==='deploy'?`<button class="go" data-b="start">${b.ty==='conq'?'Attack':'Start battle'}</button>`:`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
+    const c=b.phase==='deploy'?SV.controls(this):`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
     const a=b.phase==='fight'?['strike','smoke','rally'].map(k=>{
       const arsenal=k==='strike',armed=arsenal?D.ARSENAL[this.abil]:this.abil===k;
       const q=b.cd[k],label=arsenal?'Arsenal':D.ABIL[k].n,icon=armed?.icon||k;
@@ -205,20 +208,21 @@ class BattleView{
       return `<button class="ab${armed?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${armed?'Cancel '+(armed.n||label):label}" style="--p:${(q/timer*100).toFixed(0)}%">${q>0?`<b>${Math.ceil(q)}s</b>`:D.ic(icon)}<span>${armed?'Cancel':label}</span></button>`;
     }).join(''):'';
     if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
-    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div><div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
+    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div><div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
   }
   input(){const b=this.b,r=this.root,cv=this.cv,pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},gh=this.E('.ghost');
     const own=(x,y)=>{let m=null,d=30;for(const u of b.units)if(u.s===0&&u.hp>0&&u.t!=='trk'){const q=hyp(u.x-x,u.y-y)-u.r*.5;if(q<d){d=q;m=u}}return m};
     const tryPlace=(t,x,y)=>{const e=b.deploy(t,x,y);if(typeof e==='string'){this.say(e);D.audio.play('no');return false}this.hn=0;return true};
-    r.addEventListener('pointerdown',e=>{D.audio.init();const c=e.target.closest('.uc');if(c&&!this.watch){this.drag={t:c.dataset.u,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,el:c};return}
+    r.addEventListener('pointerdown',e=>{D.audio.init();if(SV.handle(this,'down',e,pt))return;const c=e.target.closest('.uc');if(c&&!this.watch){if(this.digging)SV.toggle(this,false);this.drag={t:c.dataset.u,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,el:c};return}
       if(e.target===cv&&!this.watch){const[X,Y]=pt(e),[x,y]=this.Q(X,Y);try{cv.setPointerCapture(e.pointerId)}catch(z){}
         if(this.abil){this.aim=e.pointerId;this.hov=[x,y];return}
         if(this.arm){this.hov=[x,y];this.plc=1;return}
         const u=own(x,y);this.drag={u,x,y,X,Y,on:false,id:e.pointerId}}});
-    r.addEventListener('pointermove',e=>{if(this.aim===e.pointerId){this.hov=this.Q(...pt(e));return}const d=this.drag;if(this.plc&&this.arm){const[x,y]=this.Q(...pt(e));this.hov=[x,y];return}if(!d||d.id!==e.pointerId)return;
+    r.addEventListener('pointermove',e=>{if(SV.handle(this,'move',e,pt))return;if(this.aim===e.pointerId){this.hov=this.Q(...pt(e));return}const d=this.drag;if(this.plc&&this.arm){const[x,y]=this.Q(...pt(e));this.hov=[x,y];return}if(!d||d.id!==e.pointerId)return;
       if(d.t){const dy=e.clientY-d.y0,dx=e.clientX-d.x0;if(!d.on&&(this.land?dx<-14&&Math.abs(dx)>Math.abs(dy):dy<-14&&Math.abs(dy)>Math.abs(dx)*.8)){d.on=true;try{d.el.setPointerCapture(e.pointerId)}catch(z){}this.arm=d.t}if(d.on){const[X,Y]=pt(e);this.hov=this.Q(X,Y-34)}}
       else if(d.u){const[X,Y]=pt(e);if(!d.on&&hyp(X-d.X,Y-d.Y)>12)d.on=true;[d.x,d.y]=this.Q(X,Y)}});
     const up=e=>{
+      if(SV.handle(this,'up',e,pt))return;
       if(this.aim===e.pointerId){
         const k=this.abil,[x,y]=this.Q(...pt(e));this.aim=this.hov=null;
         if(k&&e.type==='pointerup'&&!this.pause&&b.phase==='fight'){
@@ -233,12 +237,14 @@ class BattleView{
       else if(e.type==='pointerup'){const n=d.u&&this.sel!==d.u?d.u:null;this.sel=n;if(n)D.audio.play('open');this.hn=0}};
     r.addEventListener('pointerup',up);r.addEventListener('pointercancel',up);
     r.addEventListener('click',e=>{const k=e.target.closest('[data-b],[data-o],[data-p],[data-g]');if(!k)return;const q=k.dataset;D.audio.init();
-      if(q.b==='start'){if(!b.units.some(u=>u.s===0&&u.t!=='trk')){this.say('Place at least one unit first');D.audio.play('no');return}b.start();this.arm=null;this.hn=0}
+      if(q.b==='dig'&&b.phase==='deploy'){SV.toggle(this,!this.digging);D.audio.play('tap')}
+      else if(q.b==='undo'){if(D.squads.undo(b)){D.audio.play('tap');this.hint('Trench removed · 30 supply returned');this.hn=0}}
+      else if(q.b==='start'){if(this.digging)SV.toggle(this,false);if(!b.units.some(u=>u.s===0&&u.t!=='trk')){this.say('Place at least one unit first');D.audio.play('no');return}b.start();this.arm=null;this.hn=0}
       else if(q.b==='combat3d'){
         D.display.combat3d=!D.display.combat3d;D.applyDisplay();this.menu();
       }
       else if(q.b==='speed'){this.sp=this.sp===1?2:this.sp===2?3:1;k.textContent=this.sp+'x';D.audio.play('tap')}
-      else if(q.b==='gift'){this.E('.bpause').hidden=true;b.take(q.k);this.hn=0}else if(q.b==='menu')this.menu();else if(q.b==='resume'){this.pause=false;this.E('.bpause').hidden=true}else if(q.b==='quit'){this.E('.bpause').hidden=true;if(this.done)return;this.done=1;this.o.quit()}
+      else if(q.b==='gift'){this.E('.bpause').hidden=true;b.take(q.k);this.hn=0}else if(q.b==='menu'){if(this.digging)SV.toggle(this,false);this.menu()}else if(q.b==='resume'){this.pause=false;this.E('.bpause').hidden=true}else if(q.b==='quit'){this.E('.bpause').hidden=true;if(this.done)return;this.done=1;this.o.quit()}
       else if(q.b==='skip'){this.E('.bpause').hidden=true;this.pause=true;if(b.phase==='deploy')b.start();b.c.auto0=1;let n=0;while(b.phase==='fight'&&n++<30*420)b.step(1/30);b.drain();if(b.phase!=='end')b.finish(0,'The fighting died down');this.finish()}
       else if(q.b==='desel'){this.sel=null;this.hn=0}
       else if(q.o){b.order(0,q.o);D.audio.play('horn');this.say({adv:'Advance',def:'Hold your ground',ret:'Fall back'}[q.o]);this.hn=0}
@@ -273,7 +279,7 @@ class BattleView{
     p.hidden=false;D.audio.play('open');
   }
   gifts(){const b=this.b,p=this.E('.bpause');this.arm=null;this.abil=null;this.drag=null;p.hidden=false;p.innerHTML=`<div class="bp gf"><h3>Wave ${b.wi+1} is beaten</h3><p>Choose one gift before the next one comes.</p>${b.offer.map(k=>{const g=D.GIFT[k];return`<button class="gft" data-b="gift" data-k="${k}">${D.ic(g[2])}<span><b>${g[0]}</b>${g[1]}</span></button>`}).join('')}</div>`}
-  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field, to place a unit. Drag a unit to move it. Tap it to upgrade. After the fight starts, open Arsenal to choose a strike.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
+  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field. Drag units to move, tap to upgrade. Before battle, draw trenches for 30 supply each. Either side can use them. The mint mark means cover. Medics carry wounded squads and nearby troops can pull them back. New orders interrupt rescues.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
 }
 const jet=g=>{g.beginPath();g.moveTo(30,0);g.lineTo(6,-5);g.lineTo(-8,-24);g.lineTo(-15,-24);g.lineTo(-9,-5);g.lineTo(-22,-4);g.lineTo(-29,-12);g.lineTo(-32,-12);g.lineTo(-28,0);g.lineTo(-32,12);g.lineTo(-29,12);g.lineTo(-22,4);g.lineTo(-9,5);g.lineTo(-15,24);g.lineTo(-8,24);g.lineTo(6,5);g.closePath();g.fill()};
 D.BattleView=BattleView;

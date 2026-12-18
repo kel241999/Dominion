@@ -16,7 +16,26 @@ function model(t,colors,step=0,kick=0,twin=false){
   const paint=number(colors[0]),dark=number(colors[1]),pale=number(D.mix(colors[0],'#ffffff',.38));
   const box=(...args)=>base.box(...args),gun=(...args)=>head.box(...args);
   const signs=[-1,1];
-  if(troops.includes(t)){
+  if(t==='wounded'||t==='carry'){
+    const carry=t==='carry',z=carry?6:1;
+    if(carry){
+      for(const side of signs){
+        box(0,side*4,5,15,.6,1,steel,steel);
+        const x=side*13,m=Math.sin(step*Math.PI/2)*1.4;
+        for(const leg of signs){
+          box(x+m*leg,leg*1.6,0,1,1.1,5,dark,track);
+          box(x,leg*3.4,5,1.3,1,3.4,paint,pale);
+        }
+        box(x,0,4,2.4,3,6,dark,paint);
+        base.round(x,0,10,[[3,0],[2.6,2.5]],white,7);
+        box(x,0,12.5,2,.65,.35,paint,paint);box(x,0,12.5,.65,2,.35,paint,paint);
+      }
+      box(0,0,5,10.5,3.8,1,0xaab498,white);
+    }
+    for(const side of signs)box(-5,side*1.6,z,4,1.2,2,black,track);
+    box(1,0,z,3.7,3,3,dark,paint);box(1,0,z+3,1.1,3,.4,white,white);
+    base.round(7,0,z,[[2.65,0],[2.4,3.5]],paint,8);
+  }else if(troops.includes(t)){
     const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
     const soldier=(x,y,i)=>{
       const stride=step?Math.sin(step*Math.PI/2+i*Math.PI)*1.52:0;
