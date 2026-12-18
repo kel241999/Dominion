@@ -100,7 +100,7 @@ M.intelMonth=function(){
   }
  }
 };
-const month=M.month;M.month=function(){month.call(this);this.intelMonth()};
+const month=M.month;M.month=function(){month.call(this);this.intelMonth();this.cyberMonth()};
 const intel=U.PN.mil_intel;
 U.PN.mil_intel=function(){
  const base=intel();if(!U.mine())return base;

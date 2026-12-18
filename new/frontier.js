@@ -130,6 +130,7 @@ M.closeExchanges=function(){
    ['Confidence',(e.conf-.5)*.038],['Inflation',-C(e.inf-3,0,20)*.0013],
    ['Interest rates',C(4-D.loanRate(e),-12,4)*.0016],
    ['Conflict',this.atWar(n.i)?-.014:0],['National AI',n.nationalAI?.0025:0],
+   ['Cyber disruption',this.cyberActive(n,'market')?-.08:0],
    ['Global markets',global],['Local trading',noise(n.i)*.052],
    ['Debt default',e.defaultSlide?-.21:0],['Market crash',e.crashSlide?-.26:0]
   ];

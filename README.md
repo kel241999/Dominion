@@ -109,3 +109,17 @@ Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1
 - **Budget** separates the monthly trend, settled books and actual cash movements. Principal and stock trades only affect cash. The finance minister's contribution and one-time orders are visible. Review bond amounts, interest and debt before confirming. Manual issues respect lender suspensions and a 210% debt-to-GDP ceiling. Repayments protect the cash floor.
 
 Rebuild with `python3 build.py`. Run `node test/frontier.js` for the new systems. An optional argument accepts an unpacked pre-update campaign for a migration check.
+
+## Cyber operations
+
+Open **Military → Intel → Cyberattacks & defense** as head of government. Establish the CIA for $3B or equip Cyber command under Research. Choose an eligible rival, review cost, success and exposure odds, then confirm. Results arrive in 30 days, or 15 with National AI. The fee appears under Cyber operations in Budget.
+
+- **Exchange shock** costs $1B and subtracts eight percentage points from the next monthly index return.
+- **Research blackout** costs $1.5B and pauses core and specialist research for two monthly cycles.
+- **Command disruption** costs $2B and reduces effective readiness by 15% for 60 days in tactical and automatic battles.
+
+Each launch starts a 120-day cooldown. Only one order can target a nation at once, followed by 120 days of recovery. Alliances, defense compacts, neutrality, ceasefires and peace agreements block orders. A new agreement can cancel an order in progress without refunding its cost. A traced attack raises tension by 18 and costs 15 opinion even if it fails.
+
+Rivals can launch orders at war or at 65+ tension. You can spend $500M on a 180-day shield when warned or from the Defense tab. FBI, security sweeps, Resilient network and National AI also help. Check Reports for the last eight results.
+
+Run `node test/cyber.js` with an optional unpacked campaign save to check compatibility.

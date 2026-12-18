@@ -23,8 +23,8 @@ system('beam','Energy screen','energy',2,9,'def','✳','Intercepts more often, s
 system('fleet','Ocean fleet','energy',1,7,'sea','⚓','Stronger in naval contests only');
 system('tide','Autonomous flotilla','auto',2,8,'sea','⛵','Adds maritime strength, needs a fleet');
 system('orbit','Orbital intelligence','space',2,9,'intel','◉','Improves estimates, no direct combat effect');
-system('net','Cyber command','cyber',1,5,'intel','⌘','Limits rival supply gains, no direct attack');
-system('guard','Resilient network','cyber',2,6,'intel','⬡','Protects against disruption, situational benefit');
+system('net','Cyber command','cyber',1,5,'intel','⌘','Limits rival supply gains. Unlocks cyberattacks and adds 10 points to success odds');
+system('guard','Resilient network','cyber',2,6,'intel','⬡','Resists disruption and reduces cyberattack success by up to 15 points');
 system('plan','Predictive logistics','ai',1,5,'intel','∑','Improves supply income, vulnerable to cyber pressure');
 const has=(b,s,id)=>b.c.sides[s].kit?.includes(id);
 D.equip=(b,u)=>{

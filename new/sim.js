@@ -38,7 +38,7 @@ class Sim{
     const S=this.S;if(S.me?.killed)return;S.day++;
     if(this.armiesDay)this.armiesDay();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
     if(S.day%30===0)this.month();
-    this.nuclearClock();this.aiClock();this.resolveIntel();
+    this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
   }
   month(){
@@ -47,7 +47,7 @@ class Sim{
     this.restoreSites();this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.closeExchanges();this.migrate();
-    for(const n of this.live()){this.politics(n);this.research(n);this.specialize(n);this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
+    for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
     this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
     for(const n of this.live())this.think(n);
     if(S.me)this.meMonth();

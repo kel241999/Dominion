@@ -355,6 +355,12 @@ body{font-variant-numeric:tabular-nums}
 .accounts .seg button[aria-pressed=true]{background:#216070;color:#f0ffff;box-shadow:inset 0 0 0 1px #73dacc}
 .accounts .btn:disabled{opacity:.68}
 @media(max-width:360px){.accounts .accountPair strong{font-size:26px}.accounts .quoteRow{gap:5px;padding:5px}.accounts .accountRow{font-size:14px}}
+
+/* Military / Intel */
+.ops .cyberDesk{border:1px solid #337579;background:linear-gradient(125deg,#123c46,#10233a)}
+.ops .cyberDesk .signal{color:#91ebe3}
+.ops .cyberOdds{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:space-between;font:600 17px/1.2 var(--c);color:#8de7de}
+.ops .cyberOdds span+span{color:#ffce89}
 </style>
 </head>
 <body>
@@ -902,7 +908,7 @@ class Sim{
     const S=this.S;if(S.me?.killed)return;S.day++;
     if(this.armiesDay)this.armiesDay();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
     if(S.day%30===0)this.month();
-    this.nuclearClock();this.aiClock();this.resolveIntel();
+    this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
   }
   month(){
@@ -911,7 +917,7 @@ class Sim{
     this.restoreSites();this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.closeExchanges();this.migrate();
-    for(const n of this.live()){this.politics(n);this.research(n);this.specialize(n);this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
+    for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
     this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
     for(const n of this.live())this.think(n);
     if(S.me)this.meMonth();
@@ -2052,7 +2058,7 @@ M.fight=function(a,E,x,g,from){const S=this.S,w=this.war(a.n,E.length?E[0].n:x.c
   if(me)this.emit('battle',f);else this.emit('fight',f)};
 M.sideU=function(f,s){const o=[];for(const id of f[s]){const a=this.army(id);if(a)for(const u of a.u)o.push([u,a])}if(s==='B'&&f.g)for(const u of f.g)o.push([u,{n:f.bn,mor:.9,gar:1}]);return o};
 D.joint=(types,t)=>types.has(D.partner[D.service(t)])?1.15:1;
-M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s),types=new Set(L.filter(([,a])=>!a.gar).map(([u])=>D.service(u.t)));for(const[u,a]of L){const n=this.n(a.n);p+=(a.gar?1:D.joint(types,u.t))*this.uPow(n,u)*this.commandFactor(a,u.t)*(.55+.45*a.mor)*n.mil.ready}const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=types.has('marines')?.95:.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
+M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s),types=new Set(L.filter(([,a])=>!a.gar).map(([u])=>D.service(u.t)));for(const[u,a]of L){const n=this.n(a.n);p+=(a.gar?1:D.joint(types,u.t))*this.uPow(n,u)*this.commandFactor(a,u.t)*(.55+.45*a.mor)*this.fieldReady(n)}const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=types.has('marines')?.95:.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
 M.winOdds=function(f){const q=Math.pow(this.sidePow(f,'A')/this.sidePow(f,'B'),1.75);return q/(1+q)};
 M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.abs(p-.5)*2,hp={},xp={};
   for(const s of['A','B'])for(const[u]of this.sideU(f,s)){const w=(s==='A')===win;let l=w?r.r(.05,.16)+cl*.16:r.r(.24,.42)+(1-cl)*.2+cl*.06;if(u.t==='art'||u.t==='sup'||u.t==='med')l*=.7;hp[u.i]=C(u.h-l,0,1);xp[u.i]=w?r.i(9,15):r.i(5,9)}
@@ -2735,8 +2741,8 @@ system('beam','Energy screen','energy',2,9,'def','✳','Intercepts more often, s
 system('fleet','Ocean fleet','energy',1,7,'sea','⚓','Stronger in naval contests only');
 system('tide','Autonomous flotilla','auto',2,8,'sea','⛵','Adds maritime strength, needs a fleet');
 system('orbit','Orbital intelligence','space',2,9,'intel','◉','Improves estimates, no direct combat effect');
-system('net','Cyber command','cyber',1,5,'intel','⌘','Limits rival supply gains, no direct attack');
-system('guard','Resilient network','cyber',2,6,'intel','⬡','Protects against disruption, situational benefit');
+system('net','Cyber command','cyber',1,5,'intel','⌘','Limits rival supply gains. Unlocks cyberattacks and adds 10 points to success odds');
+system('guard','Resilient network','cyber',2,6,'intel','⬡','Resists disruption and reduces cyberattack success by up to 15 points');
 system('plan','Predictive logistics','ai',1,5,'intel','∑','Improves supply income, vulnerable to cyber pressure');
 const has=(b,s,id)=>b.c.sides[s].kit?.includes(id);
 D.equip=(b,u)=>{
@@ -3544,7 +3550,7 @@ D.Battle=Battle;
 /* a rested army one road away will march to the guns */
 D.nearBy=function(sim,f,side){const S=sim.S,n=side==='A'?f.an:f.bn,nb=sim.G.adj[f.r].filter(e=>!e.sea).map(e=>e.r);return S.armies.filter(a=>a.n===n&&!a.f&&!a.mv&&a.cd<=4&&a.u.filter(u=>u.h>.4).length>=2&&nb.includes(a.r)&&!f[side].includes(a.id)).sort((a,b)=>b.u.length-a.u.length)[0]||null};
 /* build a battle from a strategic fight */
-D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{services:new Set(ar.flatMap(a=>a.u.map(u=>D.service(u.t)))),bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:n.mil.ready*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h,garrison:!ar.some(a=>a.u.includes(q)),command:sim.commandFactor(ar.find(a=>a.u.includes(q)),q.t)})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
+D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[f.r],A=sim.sideU(f,'A').map(z=>z[0]),B=sim.sideU(f,'B').map(z=>z[0]),nA=sim.n(f.an),nB=sim.n(f.bn),mk=(n,u,id)=>{const ar=f[id].map(i=>sim.army(i)).filter(Boolean);return{services:new Set(ar.flatMap(a=>a.u.map(u=>D.service(u.t)))),bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],logistics:D.clamp(.72+x.inf*.03+n.ec.sat.n*.12,.65,1.1),name:n.name,adj:n.adj,col:n.col,col2:n.col2,flag:n.flag,tech:n.tech.mil,ready:sim.fieldReady(n)*(f.command?.[id]?1.12:1),mor:ar.length?D.sum(ar.map(a=>a.mor))/ar.length:.9,units:u.map(q=>({i:q.i,t:q.t,x:q.x,h:q.h,garrison:!ar.some(a=>a.u.includes(q)),command:sim.commandFactor(ar.find(a=>a.u.includes(q)),q.t)})),res:watch?1:C(Math.floor(Math.min(n.mil.arms/4,n.mil.man/6)),0,6)}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
   return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river&&f.id%2===0,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
@@ -5106,7 +5112,7 @@ M.civilWar=function(n,cause){
   let nm=(r.chance(.72)?compass(A[0]-B[0],A[1]-B[1]):'Free')+' '+n.name;if(used.has(nm))nm='New '+n.name;
   const tone=D.NCOL.find(q=>!S.N.some(z=>z.alive&&z.col===q[0]))||['#e8e2d0','#6b6455'];
   const op=n.parties.filter(p=>p.i!==n.pm).sort((a,b)=>(D.wing(b)*-side)-(D.wing(a)*-side)||b.sup-a.sup).sort((a,b)=>(b.sup*(D.wing(b)*side<0?1:.3))-(a.sup*(D.wing(a)*side<0?1:.3)))[0]||n.parties[n.pm];
-  for(const k of ['floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','compute','aiDue','nationalAI','bourse','equities','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
+  for(const k of ['floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','compute','aiDue','nationalAI','cyber','bourse','equities','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
   Object.assign(d,{i,name:nm,adj:nm,alive:true,col:tone[0],col2:tone[1],flag:D.mkFlag(r,tone),cur:D.CUR.find(x=>!S.N.some(z=>z.alive&&z.cur===x))||n.cur,rebel:{of:n.i,d:S.day},
     gov:D.GOV[n.gov].demo?(r.chance(.4)?'junta':n.gov):'parl',pm:op.i,co:[],maj:true,coh:75,tid:0,since:S.day,ten:S.day,camp:0,elog:[],bills:[],suns:[],mods:[],queue:[],cd:{},dis:0,ero:0,ref_:0,neu:0,
     past:[`Broke away from ${n.name} in ${this.year()}.`],mem:[],wear:6,pride:26,stab:54,hap:C(n.hap+9,0,70),appr:58,founded:this.year(),intel:{...n.intel,[n.i]:82},completed:0,ac:0});
@@ -5422,6 +5428,7 @@ M.closeExchanges=function(){
    ['Confidence',(e.conf-.5)*.038],['Inflation',-C(e.inf-3,0,20)*.0013],
    ['Interest rates',C(4-D.loanRate(e),-12,4)*.0016],
    ['Conflict',this.atWar(n.i)?-.014:0],['National AI',n.nationalAI?.0025:0],
+   ['Cyber disruption',this.cyberActive(n,'market')?-.08:0],
    ['Global markets',global],['Local trading',noise(n.i)*.052],
    ['Debt default',e.defaultSlide?-.21:0],['Market crash',e.crashSlide?-.26:0]
   ];
@@ -5432,6 +5439,152 @@ M.closeExchanges=function(){
   x.why=drivers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
   x.yield=e.ban>S.day?0:C(.024+.022*(e.conf-.5)-(this.atWar(n.i)?.012:0),.004,.04);
   for(const lot of Object.values(n.equities?.lots||{}))lot.eligible=lot.qty;
+ }
+};
+})(globalThis.D);
+
+/* Cyber operations are timed orders between simulated nations.
+   Only the attacker stores the order. Public reports require attribution. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,C=D.clamp;
+const ops=D.cyberOps={
+ market:{name:'Exchange shock',cost:1,penalty:0,effect:'Subtract 8 percentage points from the next monthly stock return. All holders share the loss.'},
+ labs:{name:'Research blackout',cost:1.5,penalty:5,effect:'Pause core and specialist research for two monthly cycles. Existing progress stays intact.'},
+ army:{name:'Command disruption',cost:2,penalty:10,effect:'Cut effective readiness by 15% in new battles and automatic combat for 60 days.'}
+};
+const state=n=>n.cyber??={};
+const enabled=n=>n.cia||D.hasSystem(n,'net');
+const shielded=(s,n)=>n.cyber?.shield>s.S.day;
+const eligible=(s,n)=>n?.alive&&s.n(n.i)===n;
+const origin=n=>n.rebel?.d||0;
+const duration=n=>n.nationalAI?15:30;
+M.cyberActive=function(n,k){
+ const hit=n.cyber?.hit;
+ return hit?.k===k&&hit.until>=this.S.day;
+};
+M.fieldReady=function(n){return n.mil.ready*(this.cyberActive(n,'army')?.85:1)};
+M.cyberIncoming=function(n){
+ return this.S.N.find(a=>a.alive&&a.cyber?.order?.id===n.i&&a.cyber.order.origin===origin(n))?.cyber.order;
+};
+function protectedByTreaty(s,a,b){
+ const p=s.P(a.i,b.i),day=s.S.day;
+ if(p.al||s.partners(a.i).includes(b.i))return 'Allied nation';
+ if(s.war(a.i,b.i)?.cf>day||p.tu>day||p.na>day)return 'Ceasefire or nonaggression pact';
+ if(s.isNeu(a.i)||s.isNeu(b.i))return 'Neutrality in force';
+ return '';
+}
+M.cyberTargetLock=function(a,b){
+ if(!eligible(this,a)||!eligible(this,b)||a===b)return 'Invalid target';
+ const peace=protectedByTreaty(this,a,b);
+ if(peace)return peace;
+ if(this.cyberIncoming(b))return 'Already targeted';
+ if(b.cyber?.safe>this.S.day)return 'Recovering until '+this.date(b.cyber.safe);
+ return '';
+};
+function lock(s,a,b,k){
+ if(!Object.hasOwn(ops,k))return 'Unknown order';
+ const why=s.cyberTargetLock(a,b);
+ if(why)return why;
+ if(s.isMe(a.i)&&!s.authorizeTreasury(a))return 'Head of government required';
+ if(!enabled(a))return 'Establish the CIA or equip Cyber command';
+ if(a.cyber?.order)return 'Operation in progress';
+ if(a.cyber?.next>s.S.day)return 'Next launch on '+s.date(a.cyber.next);
+ if(!(a.ec.tre>=ops[k].cost))return 'Insufficient cash';
+ return '';
+}
+// Separate rolls allow an attack to be both successful and publicly exposed.
+M.cyberOdds=function(a,b,k){
+ const defense=(b.fbi?10:0)+(b.sweep>this.S.day?12:0)+(D.hasSystem(b,'guard')?15:0)
+  +(shielded(this,b)?30:0)+(b.nationalAI?5:0);
+ const skill=Math.min(12,3*(a.spy||0))+Math.round((a.intel?.[b.i]||0)/10)+(D.hasSystem(a,'net')?10:0);
+ return {success:C(60+skill-ops[k].penalty-defense,5,95),
+  trace:C(30+ops[k].penalty+Math.round(defense*.6)-Math.round(skill*.5),8,90)};
+};
+M.cyberQuote=function(a,b,k){
+ const why=lock(this,a,b,k);
+ if(why)return {why};
+ return {...this.cyberOdds(a,b,k),due:this.S.day+duration(a),cost:ops[k].cost};
+};
+const canShield=(s,n)=>eligible(s,n)&&(!s.isMe(n.i)||s.authorizeTreasury(n))&&!shielded(s,n)&&n.ec.tre>=.5;
+function shield(s,n){
+ if(!canShield(s,n))return false;
+ D.payOnce(n,'cyberOps',.5);state(n).shield=s.S.day+180;return true;
+}
+M.cyberShield=function(n){return this.authorizeTreasury(n)&&shield(this,n)};
+D.DEC.cyberAlert={
+ t:()=> 'Cyberattack detected',
+ x:(s,n,d)=>'An unknown rival has targeted us. '+ops[d.kind].name+' is due '+s.date(d.due)+'. If successful, the attack will '+ops[d.kind].effect.replace(/^./,c=>c.toLowerCase()),
+ o:[
+  ['Raise the shield · $500M','Cut their success chance by up to 30 points and improve attribution for 180 days.',
+   (s,n,d)=>{if(n.i===d.id)s.cyberShield(n)},(s,n,d)=>n.i===d.id&&canShield(s,n)],
+  ['Rely on current defenses','Keep your cash and let existing safeguards handle the attack.',()=>{}]
+ ]
+};
+function launch(s,a,b,k){
+ const q=s.cyberQuote(a,b,k);if(q.why)return false;
+ D.payOnce(a,'cyberOps',q.cost);
+ const c=state(a);
+ c.order={id:b.i,k,due:q.due,origin:origin(b)};
+ c.next=s.S.day+120;
+ if(s.isMe(b.i)){
+  if(s.authorizeTreasury(b)&&!shielded(s,b)){
+   s.S.dec.push({k:'cyberAlert',id:b.i,kind:k,due:q.due});s.emit('decision');
+  }else s.emit('toast','Cyberattack incoming · '+ops[k].name+' · '+s.date(q.due));
+ }else if(b.ec.tre>8&&canShield(s,b)&&s.r.chance(.15+.25*b.leader.t.cau))shield(s,b);
+ return true;
+}
+M.launchCyber=function(a,b,k){return this.authorizeTreasury(a)&&launch(this,a,b,k)};
+function log(s,n,title,info){
+ if(!s.isMe(n.i))return;
+ const list=state(n).log??=[];
+ list.unshift({day:s.S.day,title,info});list.length=Math.min(8,list.length);
+ s.emit('toast',title+' · '+info);
+}
+function resolve(s,a,b,k){
+ const day=s.S.day,q=s.cyberOdds(a,b,k),z=ops[k],c=state(b);
+ const hit=s.r.chance(q.success/100),traced=s.r.chance(q.trace/100);
+ // A nation only faces one order at a time and gets four months to recover.
+ c.safe=day+120;
+ if(hit)c.hit={k,until:k==='market'?day+30-day%30:day+60};
+ const result=hit?'Succeeded':'Blocked';
+ if(traced){
+  const p=s.P(a.i,b.i);
+  p.t=C(p.t+18,0,100);s.op(b.i,a.i,-15);s.mem(b.i,a.i,'spy',-12,a.name+' launched a cyberattack',36);
+  s.news('inc',[b.i,a.i],b.name+' traces cyberattack to '+a.name,
+   [z.name+' · '+result+'.','Diplomatic relations deteriorate.'],{i:2});
+ }
+ const timing=hit?' · '+(k==='market'?'Close ':'Until ')+s.date(c.hit.until):'';
+ log(s,a,z.name+' · '+b.name,result+(traced?' · Exposed':' · Untraced')+timing);
+ log(s,b,z.name+' · '+(hit?'Hit':'Blocked'),(traced?a.name:'Source unknown')+timing);
+}
+M.cyberDay=function(){
+ const day=this.S.day;
+ for(const a of this.S.N){
+  const c=a.cyber;if(!c)continue;
+  if(!a.alive){delete a.cyber;continue}
+  // Monthly processing precedes this clock, including on the last affected day.
+  if(c.hit&&day>=c.hit.until)delete c.hit;
+  const o=c.order;if(!o)continue;
+  const b=this.n(o.id);
+  if(!b?.alive||origin(b)!==o.origin||protectedByTreaty(this,a,b)){
+   delete c.order;log(this,a,ops[o.k].name+' · Aborted','Target unavailable or protected. Funds spent.');
+   if(b?.alive&&origin(b)===o.origin)log(this,b,'Incoming attack canceled','Diplomatic protection');
+  }else if(day>=o.due){
+   delete c.order;resolve(this,a,b,o.k);
+  }
+ }
+};
+M.cyberMonth=function(){
+ const day=this.S.day;
+ if(day<180||day%90||!this.S.set.aggr)return;
+ const nations=this.live();
+ for(const a of nations){
+  if(this.isMe(a.i)||!enabled(a)||a.ec.tre<8||a.cyber?.order||a.cyber?.next>day)continue;
+  const targets=nations.filter(b=>b!==a&&(this.war(a.i,b.i)||this.P(a.i,b.i).t>=65)&&!this.cyberTargetLock(a,b));
+  if(!targets.length||!this.r.chance(C(.14*this.S.set.aggr,0,.6)))continue;
+  const b=this.r.weighted(targets,b=>this.war(a.i,b.i)?4:1);
+  launch(this,a,b,this.war(a.i,b.i)&&this.r.chance(.6)?'army':this.r.pick(['labs','market']));
  }
 };
 })(globalThis.D);
@@ -6310,7 +6463,7 @@ PN.gov_elect=function(){const n=N(),s=U.sim,m=U.mine()?me():null;if(!D.GOV[n.gov
 const blocks=()=>{const n=N();return`<h3>What people care about</h3><div class="card">${Object.entries(n.iss).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="li" style="min-height:42px"><div class="g"><b>${cap(D.ISSUE[k])}</b>${bar(v*100,'','margin-top:6px')}</div></div>`).join('')}</div>`};
 PN.econ_over=function(){const n=N(),e=n.ec,s=U.sim,dr=e.debt/e.gdp*100;return`<div class="kp">${kp('Economy',D.money(e.gdp),`<span class="${tone(e.grow,1,-.5)}">${sg(e.grow)}%</span> in a year`,n.h.gdp,'#79d9a8')}${kp('Unemployment',e.un.toFixed(1)+'%',e.un>8?'high':e.un<4?'very low':'normal',n.h.un,'#ff9a7a')}${kp('Price rises',e.inf.toFixed(1)+'%','a year',n.h.inf,'#f2c86b')}${kp('State debt',pct(dr),'of the economy',n.h.debt,'#9fc4d6')}</div><h3>Made and needed</h3><p class="say">What you cannot make, you must buy. Shortages raise prices and stop factories.</p><div class="card">${['f','n','m','g'].map(c=>{const a=e.prod[c],b=e.need[c],t=Math.max(a,b,e.imp[c]+a)*1.02;return`<div class="li">${ic(c)}<div class="g"><b>${D.COMM[c]} <span style="display:inline" class="${e.sat[c]<.96?'bad':''}">${e.sat[c]<.96?`short ${pct((1-e.sat[c])*100)}`:a>b*1.03?'surplus':e.imp[c]>b*.03?'relies on imports':'balanced'}</span></b><i class="bar" style="margin-top:7px;position:relative"><em style="width:${a/t*100}%;background:var(--soft)"></em></i><i class="bar" style="margin-top:3px;height:4px"><em style="width:${b/t*100}%;background:${e.sat[c]<.96?'var(--war)':'var(--gold)'}"></em></i></div><div class="r">${sg((S().px[c]-1)*100,0)}%<small>world price</small></div></div>`}).join('')}</div><p style="margin-top:8px;font-size:14px;color:var(--dim)">Thick bar: what ${esc(n.name)} makes. Thin bar: what it needs. Food in storage: ${e.st.f.toFixed(1)} months.</p><h3>Underneath it all</h3><div class="card">${[['Business confidence',e.conf*100],['Education',n.edu/4.5*100],['Health',n.hea/4.5*100],['Housing',n.hou/4.4*100],['Pollution',n.pol/4*100]].map(([l,v])=>`<div class="li" style="min-height:42px"><div class="g"><b>${l}</b>${bar(v,l==='Pollution'&&v>60?'var(--war)':'','margin-top:6px')}</div></div>`).join('')}<div class="li" style="min-height:42px"><div class="g"><b>Interest rate</b><span>Federal Reserve policy plus lender risk · See Banking</span></div><div class="r">${e.rate.toFixed(1)}%</div></div></div>`};
 PN.econ_build=function(){const n=N(),s=U.sim,mi=U.mine();return(n.queue.length?`<h3>Under construction</h3><div class="card">${n.queue.map(q=>`<div class="li" style="min-height:50px"><div class="g"><b>${D.BUILD[q.k].n}${q.r>=0?`, ${S().R[q.r].nm}`:''}</b>${bar((1-q.left/q.tot)*100,'var(--gold)','margin-top:6px')}</div><div class="r">${Math.ceil(q.left)}<small>${Math.ceil(q.left)===1?'month':'months'}</small></div></div>`).join('')}</div>`:'')+U.siteRows(n)+(mi?`<h3>Put money to work</h3><p class="say">${D.money(n.ec.tre)} in the treasury.</p><div class="bc2">${Object.entries(D.BUILD).map(([k,b])=>{const c=s.bcost(n,k),w=s.may('build',k);if(k==='compute'&&n.compute)return `<button data-a="tab:mil:command"><b>AI data center</b><span class="ok">Online</span><small>${n.nationalAI?'National AI operational':n.aiDue?'Program funded':'Ready for program funding'}</small><em>Military / Command</em></button>`;if(k==='reactor'&&n.reactor)return `<button data-a="tab:mil:command"><b>Nuclear reactor</b><span class="ok">Online · Supplying power</span><small>Program and eligibility</small><em>Military → Command</em></button>`;return`<button data-a="bld:${k}" ${(k==='reactor'||k==='compute')&&w?'disabled':''} class="${n.ec.tre<c||w?'off':''}"><b>${b.n}</b><span>${b.s}</span><small>${w?esc(w):b.trade}</small><em>${D.money(c)}, ${b.m} months</em></button>`}).join('')}</div>`:'')};
-const BNM={health:'Healthcare',edu:'Education',housing:'Housing',welfare:'Welfare',surv:'Security services',green:'Environment',admin:'Running the state',roads:'Road upkeep',mil:'Military',draft:'Conscription',debt:'Interest on debt',lab:'Research',sport:'Youth and sports',occup:'Occupation',rec:'Recruiting and refits',bld:'Building projects',o:'One-time orders',aiProgram:'National AI program',aiSite:'AI data center',aiOps:'National AI operations',nuclearProgram:'Nuclear program',intelOps:'Intelligence operations',procurement:'Military procurement'};
+const BNM={health:'Healthcare',edu:'Education',housing:'Housing',welfare:'Welfare',surv:'Security services',green:'Environment',admin:'Running the state',roads:'Road upkeep',mil:'Military',draft:'Conscription',debt:'Interest on debt',lab:'Research',sport:'Youth and sports',occup:'Occupation',rec:'Recruiting and refits',bld:'Building projects',o:'One-time orders',aiProgram:'National AI program',aiSite:'AI data center',aiOps:'National AI operations',nuclearProgram:'Nuclear program',intelOps:'Intelligence operations',cyberOps:'Cyber operations',procurement:'Military procurement'};
 /* what moved the monthly gap over the past year, read from the books the state keeps */
 const gapWhy=n=>{const H=n.ec.bh||[];if(H.length<4)return null;const a=H[Math.max(0,H.length-13)],b=H[H.length-1],net=q=>q.r-D.sum(Object.values(q.x))-q.o,d=[],f=a.g&&b.g?b.g/a.g:1,ch=(p,q)=>(q||0)-(p||0)*f;for(const k of new Set([...Object.keys(a.x),...Object.keys(b.x)]))d.push([BNM[k]||k,ch(a.x[k],b.x[k]),1]);for(const k of new Set([...Object.keys(a.t),...Object.keys(b.t)]))d.push([k,ch(a.t[k],b.t[k]),0]);d.push([BNM.o,ch(a.o,b.o),1]);return{mo:H.length-1-Math.max(0,H.length-13),was:net(a),now:net(b),top:d.map(([k,v,x])=>[k,x?v:-v,v]).filter(z=>z[1]>.005).sort((p,q)=>q[1]-p[1]).slice(0,3)}};
 U.gapWhy=gapWhy;U.bookNames=BNM;
@@ -6672,8 +6825,9 @@ ACT.stand=()=>{const q=U.qk,r=new D.Rng('ls'+Date.now()),[a,b]=r.shuffle(D.NCOL)
 ACT.stag=()=>{U.close(true);ACT.stand()};
 /* ================= joins ================= */
 {const p0=U.play;U.play=function(s,slot,fresh){const m=s.S.me;D.faces=m&&m.fc?{[s.S.N[m.n].parties[m.party].ld]:m.fc}:{};U.follow=false;U.fq=null;U.fz=0;U.lp=0;U.svd=-1;U.sv=0;U.snz={};if(!s.S.bk)s.mark();p0(s,slot,fresh);/* a god never has to press play */if(s.S.mode==='god'){U.spd=2;U.last=2;A.init()}if(!m&&s.S.mode!=='god'&&!fresh)U.follow=false;U.hud()}}
-{const t0=U.title;U.title=function(){t0();D.faces={};const t=$('#ti'),m=t.querySelector('.modes');if(U.hall.length&&m){const w=m.lastElementChild;w.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';w.insertAdjacentHTML('beforeend','<button class="btn" data-a="hall">Hall</button>');for(const b of w.children)b.style.padding='0 6px'}if(U.seen!==undefined&&U.seen!=='6'&&Object.keys(X.meta).length&&m){t.classList.add('tall');m.insertAdjacentHTML('beforebegin','<button class="nw" data-a="whatsnew"><b>New</b>National AI · Combat robots · Stock markets</button>')}else t.classList.remove('tall')}}
-ACT.whatsnew=()=>{U.seen='6';X.keep('seen','6');const q=$('.nw');if(q)q.remove();U.open(()=>({t:'What is new',s:'December 2026',b:`<div class="nwl">${[['spark','National AI','Build an AI data center under Economy, then fund the project in Military / Command. When online, it unlocks combat robots in the Army and boosts education, research and intelligence.'],
+{const t0=U.title;U.title=function(){t0();D.faces={};const t=$('#ti'),m=t.querySelector('.modes');if(U.hall.length&&m){const w=m.lastElementChild;w.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';w.insertAdjacentHTML('beforeend','<button class="btn" data-a="hall">Hall</button>');for(const b of w.children)b.style.padding='0 6px'}if(U.seen!==undefined&&U.seen!=='7'&&Object.keys(X.meta).length&&m){t.classList.add('tall');m.insertAdjacentHTML('beforebegin','<button class="nw" data-a="whatsnew"><b>New</b>Cyberattacks · National AI · Markets</button>')}else t.classList.remove('tall')}}
+ACT.whatsnew=()=>{U.seen='7';X.keep('seen','7');const q=$('.nw');if(q)q.remove();U.open(()=>({t:'What is new',s:'December 2026',b:`<div class="nwl">${[['surv','Cyberattacks','Open Military → Intel to target a rival’s exchange, research or battlefield command. A shield can protect you when a rival strikes back.'],
+['spark','National AI','Build an AI data center under Economy, then fund the project in Military / Command. When online, it unlocks combat robots in the Army and boosts education, research and intelligence.'],
 ['econ','Stock markets','Open Economy / Budget to invest in national indexes. Dividends add income, but market crashes and wars can wipe out gains.'],
 ['coin','Follow the money','Review monthly cash movements and choose a bond size. Confirm the cost of interest before you borrow.'],
 ['world','Twenty nations, six oceans','New campaigns open on a bigger world. Older campaigns keep their map and get everything else below.'],
@@ -7350,7 +7504,7 @@ M.intelMonth=function(){
   }
  }
 };
-const month=M.month;M.month=function(){month.call(this);this.intelMonth()};
+const month=M.month;M.month=function(){month.call(this);this.intelMonth();this.cyberMonth()};
 const intel=U.PN.mil_intel;
 U.PN.mil_intel=function(){
  const base=intel();if(!U.mine())return base;
@@ -8222,6 +8376,127 @@ U.PN.econ_budget=()=>{
  <button data-a="booksPage:stocks" aria-pressed="${view==='stocks'}">Stock markets</button></div>
  ${view==='stocks'?stocks(s,n):budget(s,n)}</section>`;
 };
+})(globalThis.D);
+
+/* Military → Intel. Keep the target and the selected page local to this sheet. */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,E=U.esc,ops=D.cyberOps,old=U.PN.mil_intel;
+const btn=(act,label,lock=false,style='')=>`<button class="btn ${style}" data-a="${act}" ${lock?'disabled':''}>${label}</button>`;
+const cash=x=>'$'+D.money(x);
+const unlocked=n=>n.cia||D.hasSystem(n,'net');
+function status(s,n){
+ const c=n.cyber||{},incoming=s.cyberIncoming(n),d=s.S.day;
+ const lines=[];
+ if(incoming)lines.push(`<strong class="bad">Incoming · ${ops[incoming.k].name} · ${s.date(incoming.due)}</strong>`);
+ if(c.hit)lines.push(`<strong class="bad">${ops[c.hit.k].name} · ${c.hit.k==='market'?'Close':'Until'} ${s.date(c.hit.until)}</strong>`);
+ if(c.shield>d)lines.push(`<small>Shield active · ${c.shield-d} days left</small>`);
+ if(c.order){
+  const o=c.order;
+  lines.push(`<b>${ops[o.k].name} · ${E(s.n(o.id).name)}</b><small>Report due ${s.date(o.due)} · ${o.due-d} days left</small>`);
+ }else if(c.next>d)lines.push(`<small>Next launch · ${s.date(c.next)}</small>`);
+ return lines.join('');
+}
+U.PN.mil_intel=function(){
+ if(!U.mine())return old();
+ const s=U.sim,n=s.me,t=status(s,n),last=n.cyber?.log?.[0];
+ return `<section class="ops"><div class="console cyberDesk">
+  <div class="signal">CYBER OPERATIONS</div>
+  ${t||'<p>Disrupt a rival’s markets, research or army. Protect your own nation with a shield.</p>'}
+  ${last?`<small>${s.date(last.day)} · ${E(last.title)} · ${E(last.info)}</small>`:''}
+  ${btn('cyberOpen','Cyberattacks & defense',false,'pri')}</div></section>`+old();
+};
+// Explain a temporary setback on the screen where the player feels it.
+for(const [panel,k,copy] of [
+ ['mil_lab','labs','Research paused. Progress is preserved.'],
+ ['mil_force','army','New battles use 85% of normal readiness.'],
+ ['econ_budget','market','The next home market return takes an 8-point penalty.']
+]){
+ const draw=U.PN[panel];
+ U.PN[panel]=function(){
+  const s=U.sim,n=s.me,body=draw();
+  if(!U.mine()||!s.cyberActive(n,k))return body;
+  return `<section class="ops"><div class="console"><b>${ops[k].name} · ${s.date(n.cyber.hit.until)}</b><p>${copy}</p>${btn('cyberReports','Cyber reports')}</div></section>`+body;
+ };
+}
+function attack(s,n){
+ const day=s.S.day,c=n.cyber||{},head=s.authorizeTreasury(n);
+ const choices=s.live().filter(b=>b!==n).map(b=>({b,lock:s.cyberTargetLock(n,b),t:s.P(n.i,b.i).t}))
+  .sort((a,b)=>Number(!!a.lock)-Number(!!b.lock)||b.t-a.t);
+ const target=choices.find(v=>v.b.i===U.sheet.rival)||choices[0];
+ const time=n.nationalAI?'15 days with National AI':'30 days';
+ let body='';
+ if(!unlocked(n))body+=`<div class="console"><b>Foreign intelligence required</b>
+  <p>Establish the CIA here or equip Cyber command in Military research. Defense is available immediately.</p>
+  ${btn('cyberCIA','Establish CIA · $3B',!head||n.ec.tre<3)}</div>`;
+ if(c.order||c.next>day)return body+'<p>One launch every 120 days. Check Reports for the outcome.</p>';
+ if(!target)return body+'<p>No other nations remain.</p>';
+ const b=target.b;
+ body+=`<div class="console"><label>Target nation<select data-c="cyberTarget">${choices.map(v=>
+  `<option value="${v.b.i}" ${v===target?'selected':''}>${E(v.b.name)} · ${v.lock||'Tension '+Math.round(v.t)}</option>`).join('')}</select></label>
+  ${target.lock?`<p>${target.lock}</p>`:`<div class="flagrow">${U.fl(b)}<b>${E(b.name)}</b><span>${time}</span></div>
+  <small>Report on ${s.date(day+(n.nationalAI?15:30))} · One launch every 120 days</small>`}</div>`;
+ if(target.lock)return body;
+ body+=`<p>Defenses can change the odds before the report arrives. Exposure costs 15 opinion and adds 18 tension, even on a failed attempt.</p>`;
+ for(const [k,z] of Object.entries(ops)){
+  const q=s.cyberQuote(n,b,k);
+  body+=`<div class="console"><b>${z.name}</b><p>${z.effect}</p>
+   ${q.why?'':`<div class="cyberOdds"><span>${q.success}% success</span><span>${q.trace}% exposure</span></div>`}
+   ${btn('cyberReview:'+b.i+':'+k,(q.why==='Insufficient cash'?'Need ':'Review · ')+cash(z.cost),!!q.why)}</div>`;
+ }
+ return body;
+}
+function defend(s,n){
+ const d=s.S.day,c=n.cyber||{},on=c.shield>d;
+ return `${c.hit?`<div class="console"><b>Recovery underway</b><p>${ops[c.hit.k].effect}</p></div>`:''}
+  <div class="console"><b>National shield</b>
+  <p>For 180 days, lower incoming success by up to 30 points and increase the chance of identifying the attacker by up to 18 points. A shield can stop an incoming order. It cannot reverse a hit.</p>
+  ${btn('cyberShieldReview',on?'Active until '+s.date(c.shield):'Raise shield · $500M',on||n.ec.tre<.5||!s.authorizeTreasury(n),'pri')}
+  ${c.safe>d?`<small>Protected from new attacks until ${s.date(c.safe)}</small>`:''}</div>
+  <div class="console"><b>Standing defenses</b>
+  ${[['FBI',n.fbi,10],['FBI security sweep',n.sweep>d,12],['Resilient network',D.hasSystem(n,'guard'),15],['National AI',n.nationalAI,5]].map(([name,on,v])=>
+   `<div class="justice">${name}<span>${on?'−'+v+' pts':'Inactive'}</span></div>`).join('')}
+  <small>Defense reduces success odds to a minimum of 5%. Establish the FBI and run sweeps in Intel.</small></div>`;
+}
+function reports(s,n){
+ return n.cyber?.log?.map(r=>`<div class="console"><small>${s.date(r.day)}</small><b>${E(r.title)}</b><p>${E(r.info)}</p></div>`).join('')||
+  '<div class="console"><b>No reports yet</b><p>Your last eight outcomes appear here. The source of an incoming attack stays unknown unless your defenses identify it.</p></div>';
+}
+function desk(){
+ if(!U.mine())return;
+ const s=U.sim,n=s.me,t=status(s,n),page=U.sheet.page;
+ return {t:'Cyber operations',s:cash(n.ec.tre)+' available',b:`<section class="ops">
+  <div class="seg">${['Attack','Defense','Reports'].map((k,i)=>`<button class="${page===i?'on':''}" data-a="cyberTab:${i}">${k}</button>`).join('')}</div>
+  ${s.authorizeTreasury(n)?'':'<p>Only the head of government can issue orders.</p>'}
+  ${t?`<div class="console cyberDesk">${t}</div>`:''}
+  ${[attack,defend,reports][page](s,n)}</section>`};
+}
+A.cyberOpen=()=>{if(U.mine())U.open(desk,{page:U.sim.cyberIncoming(U.sim.me)?1:0})};
+A.cyberReports=()=>{if(U.mine())U.open(desk,{page:2})};
+A.cyberTab=v=>{U.sheet.page=+v;U.reSheet(true)};
+U.INP.cyberTarget=v=>{U.sheet.rival=+v;U.reSheet()};
+A.cyberCIA=()=>{A.bureau('cia');U.reSheet(true)};
+function confirm(title,sub,body,act,label){
+ U.modalOpen(`<div class="mt"><span>${sub}</span><h2>${E(title)}</h2></div>
+  <div class="mc ops">${body}</div><div class="mf">${btn('mclose','Cancel')}${btn(act,label,false,'pri')}</div>`,'#124458');
+}
+A.cyberReview=([id,k])=>{
+ const s=U.sim,n=s.me,b=s.n(+id),q=s.cyberQuote(n,b,k);
+ if(q.why){U.toast(q.why);return}
+ confirm(b.name,ops[k].name,`<p>${ops[k].effect}</p><b>${q.success}% success · ${q.trace}% exposure</b>
+  <p>Report due ${s.date(q.due)}. If identified, lose 15 opinion and gain 18 tension.</p>
+  <small>Cash after launch · ${cash(n.ec.tre-q.cost)}. The fee is spent even if a treaty cancels the order.</small>`,
+  'cyberLaunch:'+id+':'+k,'Launch · '+cash(q.cost));
+};
+A.cyberShieldReview=()=>confirm('Raise national shield','Domestic defense',
+ '<p>Spend $500M on protection for 180 days. This applies to incoming orders immediately.</p>','cyberShield','Raise shield');
+function done(ok,msg){
+ U.close(true);U.events(U.sim.drain());U.hud();U.panel();U.reSheet(true);
+ if(ok)U.autosave(1);
+ U.toast(ok?msg:'Order unavailable');
+}
+A.cyberLaunch=([id,k])=>done(U.sim.launchCyber(U.sim.me,U.sim.n(+id),k),'Operation launched');
+A.cyberShield=()=>done(U.sim.cyberShield(U.sim.me),'National shield active');
 })(globalThis.D);
 
 /* ==== resume.js ==== */
