@@ -1,6 +1,6 @@
 """puts the modules back into one page. usage: python3 build.py [outfile]"""
 import re,sys
-ORDER=['core','data','geo','sim','landmarks','econ','pol','dip','war','me','more','action','systems','programs','forum','era','battle','stand','life','folk','sport','coin','civil','art','face','audio','orbit','mapview','motion','battleview','store','ui','ui2','ui3','ui4','programview','forumview','eraview','strategicview','intelligence','landmarkview','officeview','folkview','gameday','sportview','coinview','resume']
+ORDER=['core','data','geo','sim','landmarks','econ','pol','dip','war','me','more','action','systems','programs','forum','era','battle','stand','life','folk','sport','coin','civil','frontier','art','face','audio','orbit','mapview','motion','battleview','store','ui','ui2','ui3','ui4','programview','forumview','eraview','strategicview','intelligence','landmarkview','officeview','folkview','gameday','sportview','coinview','frontierview','resume']
 s=open('orig.html').read()
 i=s.index('<script>\n/* ==== core.js');j=s.index('</script>',i)
 import os

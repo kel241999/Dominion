@@ -28,7 +28,7 @@ M.equipSystem=function(n,id){
   const p=this.program(n);
   if(this.eligible(n,id)||p.kit.includes(id))return false;
   const z=D.systems[id];
-  if(!p.owned.includes(id)){n.ec.tre-=this.price(n,id);p.owned.push(id)}
+  if(!p.owned.includes(id)){D.payOnce(n,'procurement',this.price(n,id));p.owned.push(id)}
   if(D.UK.includes(z.host))p.kit=p.kit.filter(k=>D.systems[k].host!==z.host);
   p.kit.push(id);return true;
 };
@@ -52,7 +52,7 @@ M.specialize=function(n){
     const allies=this.live().filter(a=>a!==n&&this.P(n.i,a.i).al&&a.program?.level[k]>level).length;
     const rate=D.clamp((.36+.21*n.tech.lab+.12*n.edu+.04*n.tech.ind+.06*Math.min(3,allies))*
       Math.pow(Math.max(.01,n.ec.gdp/600),.14),.24,2.5);
-    p.work[k]=(p.work[k]||0)+rate;
+    p.work[k]=(p.work[k]||0)+rate*(n.nationalAI?1.5:1);
     if(p.work[k]>=need){
       p.work[k]=0;p.level[k]=level+1;
       if(!ai)this.emit('tech',{k,nm:D.fields[k]+' '+p.level[k]+' · equipment available'});
@@ -70,6 +70,7 @@ D.seaBonus=n=>1+(n.branches?.navy?.2:0)+(n.corvette?.12:0)+(D.hasSystem(n,'fleet
    and from supply spent on a single squad. Each path adds one effect per mark. */
 D.marks=['Base','Mk I','Mk II','Mk III'];
 D.refits={
+ walker:[['Light frame','sp',10],['Sentinel','hp',15,'rg',12],['Vanguard','rt',16,'dm',14]],
  mortar:[['Float kit','hp',10],['Quick tubes','rt',15,'sp',15],['Heavy shell','spl',18,'dm',12]],
  battery:[['Guidance','sh',15],['Horizon','rg',15,'mn',-20],['Salvo','spl',14,'rt',15]],
  patrol:[['Hull','hp',10],['Beacon','spot',15,'rg',10],['Interceptor','sp',20,'dm',15]],
@@ -106,7 +107,7 @@ M.refitOffer=function(n,t){
   const level=(n.refits?.[t]?.level||0)+1;
   if(level>3)return null;
   const cost=Math.max(.1,n.ec.gdp*[0,.0015,.003,.005][level]),months=2*level;
-  const reason=n.refitJob?'Workshop busy':n.tech.mil<level-1?'Requires Arms '+(level-1):n.ec.tre<cost?'Insufficient treasury':'';
+  const reason=t==='walker'&&!n.nationalAI?'National AI required':n.refitJob?'Workshop busy':n.tech.mil<level-1?'Requires Arms '+(level-1):n.ec.tre<cost?'Insufficient treasury':'';
   return {t,level,cost,months,reason};
 };
 M.startRefit=function(n,t,path){

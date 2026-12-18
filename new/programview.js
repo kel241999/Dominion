@@ -16,7 +16,7 @@ U.PN.mil_lab=function(){
         <span>${z.role}</span>${on?'<b class="ok">In service</b>':own?`<button class="btn" data-a="equip:${z.id}" ${reason?'disabled':''}>${reason||(bought?'Equip':'Acquire and equip')}</button>`:''}</div>`
       }).join('')}</details>`
   }).join('');
-  return `<h3>Advanced programs</h3><p class="say">${D.fields[k]} · ${progress}% · ${p.kit.length} in service</p>
+  return `${own?'<button class="btn" data-a="tab:mil:command">National AI · '+(n.nationalAI?'+50% research':n.aiDue?'View progress':'View requirements')+'</button>':''}<h3>Advanced programs</h3><p class="say">${D.fields[k]} · ${progress}% · ${p.kit.length} in service</p>
     <p class="say">Campuses specialize alongside core research. Allies can accelerate work. Each formation type carries one upgrade. Switching owned upgrades is free. Fleet and intelligence programs stack.</p>
     <div class="signal">TREASURY &nbsp; ${D.money(n.ec.tre)} &nbsp; / &nbsp; INDUSTRY ${n.tech.ind+n.mil.plants}</div>
     ${details}`+old();

@@ -99,3 +99,13 @@ New modern campaigns open on "World of oceans": 20 nations, 186 regions, six con
 - Fixed: "Retire officer" and the nuclear launch shared one action name, so retiring an officer did nothing.
 
 Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1500 mk` for random taps, and the checks above.
+
+## DOMINION 2030 · National AI and stock markets
+
+- In **Economy → Build**, construct an AI data center for $10B over 18 months. Material shortages can slow construction. The head of government can then fund **Military → Command → National AI** for $50B and 30 months. Funding and activation require a top-two economy worth at least $1T. Training can finish while the nation is below the threshold. The program waits for eligibility and remains active once online. Rival nations can develop their own programs. CIA investigations can discover their status.
+- National AI costs 0.12% of GDP per year. Education and its long-run target rise by 30 points, capped at 100. Core and specialist research receive a 50% multiplier, foreign intelligence adjusts twice as fast, and CIA missions take 30 days instead of 60. The existing AI equipment specialty remains separate.
+- **Military → Forces → Army** recruits uncrewed combat robots for five weapons and a base five months of training. They count twice on capture points and are vulnerable to jamming. Army reserves cannot create robots. Try them in **Quick battle** or upgrade them with campaign refits and two tactical upgrade paths.
+- **Economy → Budget → Stock markets** lists every living nation's simulated equity index. Each starts at 1,000. Prices settle monthly using growth, inflation, borrowing rates, confidence, war, AI and market events. Invest 5%, 10% or 25% of treasury cash above the automatic funding floor. Sell 25%, 50% or all of a holding at its current value. Purchases in hostile or sanctioned countries are blocked. Delisting writes off the investment. Dividends begin after a full month of ownership.
+- **Budget** separates the monthly trend, settled books and actual cash movements. Principal and stock trades only affect cash. The finance minister's contribution and one-time orders are visible. Review bond amounts, interest and debt before confirming. Manual issues respect lender suspensions and a 210% debt-to-GDP ceiling. Repayments protect the cash floor.
+
+Rebuild with `python3 build.py`. Run `node test/frontier.js` for the new systems. An optional argument accepts an unpacked pre-update campaign for a migration check.

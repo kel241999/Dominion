@@ -55,7 +55,7 @@ D.fieldTick=b=>{
     f.control=ahead;f.jam=jam;
   }
 };
-D.jammedDrone=(b,u)=>D.drones.includes(u.t)&&!u.secure&&!!b.stats[u.s].jam;
+D.jammedDrone=(b,u)=> (D.drones.includes(u.t)||u.t==='walker')&&!u.secure&&!!b.stats[u.s].jam;
 D.fieldRate=(b,u)=>{
   const f=b.stats[u.s];
   if(D.jammedDrone(b,u))return .55;

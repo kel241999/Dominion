@@ -55,6 +55,7 @@ U.PN.mil_command=()=>{
  const policy='Reactors and programs stay secret. Spies can discover them. Public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Non-allies face 100 tension unless protected by a defense pact of three or more. Armed nations retaliate automatically.';
  return `<div class="signal">TREASURY · ${D.money(n.ec.tre)} &nbsp; GDP · ${D.money(n.ec.gdp)}</div>
  ${!head()?'<p class="say">Only the head of government can issue orders.</p>':''}
+ ${U.aiCard(n)}
  ${card('bomber','Stealth bomber',12,'One flying wing per nation. Open Arsenal in battle for a wide bombing run. Adds 9% strength to simulated battles.')}
  ${card('corvette','Patrol corvette',2,'Adds 12% naval strength. Contest one enemy convoy every 90 days during war.',s.coastal(n.i)?'':'Coast required')}
  ${fleet&&head()?foes.filter(b=>s.coastal(b.i)).map(b=>button('patrol:'+b.i,wait?'Patrol ready in '+wait+' days':'Intercept · '+E(b.name)+' · '+Math.round(100*D.interceptChance(n,b))+'%',!!wait)).join(''):''}

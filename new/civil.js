@@ -53,12 +53,12 @@ M.civilWar=function(n,cause){
   let nm=(r.chance(.72)?compass(A[0]-B[0],A[1]-B[1]):'Free')+' '+n.name;if(used.has(nm))nm='New '+n.name;
   const tone=D.NCOL.find(q=>!S.N.some(z=>z.alive&&z.col===q[0]))||['#e8e2d0','#6b6455'];
   const op=n.parties.filter(p=>p.i!==n.pm).sort((a,b)=>(D.wing(b)*-side)-(D.wing(a)*-side)||b.sup-a.sup).sort((a,b)=>(b.sup*(D.wing(b)*side<0?1:.3))-(a.sup*(D.wing(a)*side<0?1:.3)))[0]||n.parties[n.pm];
-  for(const k of ['floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
+  for(const k of ['floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','compute','aiDue','nationalAI','bourse','equities','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
   Object.assign(d,{i,name:nm,adj:nm,alive:true,col:tone[0],col2:tone[1],flag:D.mkFlag(r,tone),cur:D.CUR.find(x=>!S.N.some(z=>z.alive&&z.cur===x))||n.cur,rebel:{of:n.i,d:S.day},
     gov:D.GOV[n.gov].demo?(r.chance(.4)?'junta':n.gov):'parl',pm:op.i,co:[],maj:true,coh:75,tid:0,since:S.day,ten:S.day,camp:0,elog:[],bills:[],suns:[],mods:[],queue:[],cd:{},dis:0,ero:0,ref_:0,neu:0,
     past:[`Broke away from ${n.name} in ${this.year()}.`],mem:[],wear:6,pride:26,stab:54,hap:C(n.hap+9,0,70),appr:58,founded:this.year(),intel:{...n.intel,[n.i]:82},completed:0,ac:0});
   d.long=D.GOV[d.gov].f.replace('%',nm);d.nextEl=D.GOV[d.gov].demo?S.day+720:0;delete d.fx;
-  if(spare)S.N[i]=d;else S.N.push(d);
+  if(spare){this.delist(i);S.N[i]=d;}else S.N.push(d);
   if(d.gov==='junta'){d.laws.emerg.l=Math.max(2,d.laws.emerg.l)}else d.laws.lib.l=Math.max(2,d.laws.lib.l);
   /* relations with everybody */
   S.O[i]=[];S.flow[i]=[];
@@ -75,6 +75,8 @@ M.civilWar=function(n,cause){
   d.cap=out.slice().sort((a,b)=>b.pop-a.pop)[0].id;S.R[d.cap].fort=Math.max(S.R[d.cap].fort,1.5);delete S.R[d.cap].seat;
   const g=n.ec.gdp,b=n.ec.debt,t=n.ec.tre;
   Object.assign(d.ec,{gdp:g*share,debt:b*share,tre:Math.max(g*share*.02,t*share),pl:(d.ec.pl||total)*share,shock:.07,ban:0,bh:[]});
+  for(const k of ['oq','ob','oa','trades','bonds','lastCash','bor','autoPaid','cabinetCash'])delete d.ec[k];
+  d.ec.openCash=d.ec.tre;
   Object.assign(n.ec,{gdp:g*(1-share),debt:b*(1-share),tre:t*(1-share),pl:(n.ec.pl||total)*(1-share)});n.ec.shock+=.07;
   d.h.gdp=d.h.gdp.map(v=>+(v*share).toFixed(2));n.h.gdp=n.h.gdp.map(v=>+(v*(1-share)).toFixed(2));
   const m=n.mil,m0={man:m.man,arms:m.arms};d.mil={...m,man:m0.man*share,arms:m0.arms*share+4,plants:Math.max(1,Math.round(m.plants*share))};m.man*=1-share;m.arms*=1-share;m.plants=Math.max(1,m.plants-d.mil.plants+1);

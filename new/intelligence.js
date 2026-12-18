@@ -30,13 +30,13 @@ M.scanOdds=function(a,b){
 };
 M.survey=function(a,b){
  const day=this.S.day,files=a.files??={},result=this.reactorState(b)||'No reactor found';
- const report=files[b.i]={day,result,stock:this.stock(b),due:b.nuclearDue||0};
+ const report=files[b.i]={day,result,stock:this.stock(b),due:b.nuclearDue||0,ai:b.nationalAI?'National AI operational':b.aiDue?'AI program funded':b.compute?'AI data center online':this.computeState(b)?'AI data center under construction':'No AI data center'};
  if(this.isMe(a.i))this.emit('toast',b.name+' · '+result+(report.due?' · Program confirmed':''));
  this.nuclearRelations()
 };
 M.mission=function(a,b){
  if(!a.cia||a.mission||a.ec.tre<1||a===b||!b?.alive)return false;
- a.ec.tre--;a.mission={id:b.i,due:this.S.day+60};return true
+ D.payOnce(a,'intelOps',1);a.mission={id:b.i,due:this.S.day+(a.nationalAI?30:60)};return true
 };
 const cases=[
  ['Campaign donors bought access','A donor ledger links private dinners to appointments in your cabinet.'],
@@ -46,33 +46,40 @@ const cases=[
 ];
 D.DEC.inquest={t:(s,n,d)=>cases[d.story][0],x:(s,n,d)=>cases[d.story][1]+' Reporters want an answer before tonight’s broadcast.',o:[
  ['Publish the records','Lose 6 influence. Reduce corruption and take a short polling hit.',(s,n)=>{s.S.me.pc-=6;n.corr=Math.max(0,n.corr-.06);s.parPen(n,-.12,'public inquiry',4);s.news('scandal',n.i,'Cabinet releases records',['An independent inquiry begins.'],{i:2})},s=>s.S.me.pc>=6],
- ['Open an FBI investigation','Pay $1B. Findings arrive in 90 days. A conviction restores support.',(s,n,d)=>{n.ec.tre--;n.inquiry={story:d.story,day:s.S.day+90,open:true}},(s,n)=>n.fbi&&n.ec.tre>=1],
+ ['Open an FBI investigation','Pay $1B. Findings arrive in 90 days. A conviction restores support.',(s,n,d)=>{D.payOnce(n,'intelOps',1);n.inquiry={story:d.story,day:s.S.day+90,open:true}},(s,n)=>n.fbi&&n.ec.tre>=1],
  ['Bury the story','No immediate penalty. A leak in 90 days could cost 15 influence and 8 stability.',(s,n,d)=>{n.inquiry={story:d.story,day:s.S.day+90,open:false};n.corr=C(n.corr+.04,0,1)}]
 ]};
-M.intelMonth=function(){
- const day=this.S.day,m=this.S.me;
- for(const n of this.live()){
+M.resolveIntel=function(){
+ const day=this.S.day;
+ for(const n of this.S.N){
+  if(!n.alive||!n.mission)continue;
   const mine=this.isMe(n.i);
-  if(!mine&&day%180===0&&n.ec.tre>8){
-   const key=!n.cia?'cia':'fbi';if(!n[key]){n[key]=true;n.ec.tre-=3}
-  }
-  if(!mine&&n.cia&&!n.mission&&n.ec.tre>4&&this.r.chance(.22)){
-   const targets=this.live().filter(b=>b!==n);
-   if(targets.length)this.mission(n,this.r.weighted(targets,b=>1+(this.rich(b)?4:0)+this.P(n.i,b.i).t/25))
-  }
   const op=n.mission;
   if(op&&op.due<=day){
    delete n.mission;const b=this.n(op.id);
    if(b?.alive&&this.r.chance(this.scanOdds(n,b))){
     this.survey(n,b);n.latest=b.name+' · Report filed'
    }else{
-    n.latest='No reliable intelligence from '+b.name;
+    n.latest='No reliable intelligence from '+(b?.name||'this nation');
     if(mine)this.emit('toast',n.latest);
-    if(b.alive&&this.r.chance(b.fbi?.75:.32)){
+    if(b?.alive&&this.r.chance(b.fbi?.75:.32)){
      this.op(b.i,n.i,-12);const p=this.P(n.i,b.i);p.t=C(p.t+12,0,100);
      this.news('inc',[b.i,n.i],b.name+' expels '+n.adj+' agents',['Diplomatic tensions rise after a failed intelligence operation.'],{i:2})
     }
    }
+  }
+ }
+};
+M.intelMonth=function(){
+ const day=this.S.day,m=this.S.me;
+ for(const n of this.live()){
+  const mine=this.isMe(n.i);
+  if(!mine&&day%180===0&&n.ec.tre>8){
+   const key=!n.cia?'cia':'fbi';if(!n[key]){n[key]=true;D.payOnce(n,'intelOps',3)}
+  }
+  if(!mine&&n.cia&&!n.mission&&n.ec.tre>4&&this.r.chance(.22)){
+   const targets=this.live().filter(b=>b!==n);
+   if(targets.length)this.mission(n,this.r.weighted(targets,b=>1+(this.rich(b)?4:0)+this.P(n.i,b.i).t/25))
   }
   if(!mine)continue;
   const q=n.inquiry;
@@ -102,23 +109,23 @@ U.PN.mil_intel=function(){
  const card=(k,title,desc)=>'<div class="card command"><b>'+title+'</b><p class="say">'+desc+'</p>'+(n[k]?'<strong class="ok">Operational</strong>':btn(k,'Establish · $3B',n.ec.tre<3))+'</div>';
  return '<div class="signal">CLASSIFIED · '+D.money(n.ec.tre)+' available</div>'+
  (!head?'<p class="say">Only the head of government can authorize operations.</p>':'')+
- card('cia','CIA · Foreign intelligence','Investigate reactors, program deadlines and stockpiles. Higher spy budgets improve the odds. Reports are snapshots.')+
+ card('cia','CIA · Foreign intelligence','Investigate AI, reactors and stockpiles. '+(n.nationalAI?'National AI · 30 days per mission. Intelligence updates twice as fast.':'60 days per mission. National AI cuts this to 30.')+' Higher spy budgets improve the odds.')+
  card('fbi','FBI · Domestic investigations','Reduce foreign detection odds by 16 points and investigate cabinet scandals. A security sweep adds 22 points of protection for 180 days.')+
  (n.fbi?btn('sweep',n.sweep>d?'Protected until '+s.date(n.sweep):'Security sweep · $1B',n.sweep>d||n.ec.tre<1):'')+
  (n.inquiry?'<p class="say">'+(n.inquiry.open?'FBI findings':'Cover-up review')+' · '+s.date(n.inquiry.day)+'</p>':'')+
  '<h3>Foreign dossiers</h3><div class="card command">'+
- (n.mission?'<p class="ok">'+E(s.n(n.mission.id).name)+' · Due '+s.date(n.mission.due)+'</p>':'<p class="say">'+E(n.latest||'One operation at a time · 60 days. Captured agents raise tension.')+'</p>')+
+ (n.mission?'<p class="ok">'+E(s.n(n.mission.id).name)+' · Due '+s.date(n.mission.due)+'</p>':'<p class="say">'+E(n.latest||'One operation at a time. Captured agents raise tension.')+'</p>')+
  s.live().filter(b=>b!==n).map(b=>{
  const q=n.files?.[b.i];
- return '<div style="padding:12px 0;border-bottom:1px solid #8298ae33"><b>'+E(b.name)+'</b><p class="say">'+(b.declared?'Public nuclear threat · ':'')+(q?s.date(q.day)+' · '+q.result+' · '+q.stock+' weapons'+(q.due?' · Program due '+s.date(q.due):''):'No verified report')+'</p>'+(n.cia?btn('scan:'+b.i,'Investigate · $1B · '+Math.round(100*s.scanOdds(n,b))+'%',n.mission||n.ec.tre<1):'')+'</div>'
+ return '<div style="padding:12px 0;border-bottom:1px solid #8298ae33"><b>'+E(b.name)+'</b><p class="say">'+(b.declared?'Public nuclear threat · ':'')+(q?s.date(q.day)+' · '+q.result+' · '+q.stock+' weapons'+(q.due?' · Program due '+s.date(q.due):'')+(q.ai?' · '+E(q.ai):''):'No verified report')+'</p>'+(n.cia?btn('scan:'+b.i,'Investigate · $1B · '+Math.round(100*s.scanOdds(n,b))+'%',n.mission||n.ec.tre<1):'')+'</div>'
  }).join('')+'</div>'+base
 };
 A.bureau=arg=>{
  const [k,id]=Array.isArray(arg)?arg:[arg],s=U.sim,n=s.me;
  if(!U.mine()||s.S.me.office!=='head')return;
  if(k==='scan'){if(!s.mission(n,s.n(+id)))return}
- else if(k==='sweep'&&n.fbi&&!(n.sweep>s.S.day)&&n.ec.tre>=1){n.ec.tre--;n.sweep=s.S.day+180}
- else if(['cia','fbi'].includes(k)&&!n[k]&&n.ec.tre>=3){n.ec.tre-=3;n[k]=true}
+ else if(k==='sweep'&&n.fbi&&!(n.sweep>s.S.day)&&n.ec.tre>=1){D.payOnce(n,'intelOps',1);n.sweep=s.S.day+180}
+ else if(['cia','fbi'].includes(k)&&!n[k]&&n.ec.tre>=3){D.payOnce(n,'intelOps',3);n[k]=true}
  else return;
  U.hud();U.panel();U.autosave(1);U.toast(k==='scan'?'Operation launched':k==='sweep'?'Sweep active':k.toUpperCase()+' established')
 };

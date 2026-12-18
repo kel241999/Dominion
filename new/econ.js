@@ -40,15 +40,21 @@ M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax
   xb.welfare+=e.un*(.02+.035*L('welfare'))/100*G;xb.admin=(3.2+.34*(L('health')+L('edu')+L('housing')+L('welfare'))+D.lvl(D.LAWS.immig.cost,L('immig'))*.8+D.lvl(D.LAWS.fdi.cost,L('fdi'))+D.lvl(D.LAWS.emerg.cost,L('emerg')))/100*G;xb.roads=1.2/100*G;xb.mil=n.mil.bud/100*G;
   /* conscription was priced on the law screen but never charged */
   xb.draft=D.lvl(D.LAWS.draft.cost,L('draft'))/100*G;
-  xb.debt=e.debt*Math.max(.5,e.rate*.62+1)/100/12;xb.lab=n.tech.lab*.12/100*G;
+  xb.debt=D.bondInterest(e);
+  if(n.nationalAI)xb.aiOps=D.aiUpkeep(n);
+  if(n.equities)rb['Stock dividends']=this.portfolio(n).dividend;
+  xb.lab=n.tech.lab*.12/100*G;
   const occ=D.sum(S.R.filter(r=>r.ctrl===i&&r.owner!==i).map(r=>r.pop));if(occ)xb.occup=occ*.05;
   return{rb,xb}};
 /* what one law change does to the monthly books once it has fully landed. Positive is better for the treasury */
 M.lawBooks=function(n,k,t){const now=x=>n.laws[x].e,then=x=>x===k?t:n.laws[x].e,a=this.books(n,now),b=this.books(n,then),sum=o=>D.sum(Object.values(o));return(sum(b.rb)-sum(a.rb))-(sum(b.xb)-sum(a.xb))};
 /* money flowing out each month, everything counted: running costs, recruits and building sites */
-M.flow=function(n){const e=n.ec;return e.rev-e.exp-(e.oa||0)};
+M.flow=function(n){const e=n.ec;const interestChange=D.bondInterest(e)-(e.xb?.debt??D.bondInterest(e));
+  const aiChange=(n.nationalAI?D.aiUpkeep(n):0)-(e.xb?.aiOps||0);
+  const divChange=(n.equities?this.portfolio(n).dividend:0)-(e.rb?.['Stock dividends']||0);
+  return e.rev-e.exp-(e.oa||0)+(e.cabinetCash||0)-interestChange-aiChange+divChange};
 /* how long the cash lasts, and where borrowing takes the debt */
-M.runway=function(n){const e=n.ec,G=e.gdp/12,net=this.flow(n),floor=G*.06;if(net>=0)return{ok:1,net};const d=-net,cash=Math.max(0,e.tre-floor),mo=cash/d,yr=(e.debt+Math.max(0,12-mo)*d)/Math.max(1,e.gdp);const t75=e.debt/e.gdp<.75?Math.max(0,(e.gdp*.75-e.debt)/d+mo):0;return{ok:0,net,mo,yr,t75}};
+M.runway=function(n){const e=n.ec,G=e.gdp/12,net=this.flow(n),floor=D.cashFloor(e);if(net>=0)return{ok:1,net};const d=-net,cash=Math.max(0,e.tre-floor),mo=cash/d,yr=(e.debt+Math.max(0,12-mo)*d)/Math.max(1,e.gdp);const t75=e.debt/e.gdp<.75?Math.max(0,(e.gdp*.75-e.debt)/d+mo):0;return{ok:0,net,mo,yr,t75}};
 M.econ=function(n,init){
   const S=this.S,e=n.ec,L=k=>n.laws[k].e,i=n.i,pop=this.pop(i),K=this.cap_(i),w=C(e.gdp/pop/21,.3,3),war=this.atWar(i);
   const tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
@@ -89,7 +95,8 @@ M.econ=function(n,init){
   e.tfp*=1+.00042+(.00008+.0001*w)*(n.edu-2)-.0026*(tr-.26)*(1.25-.25*w)-.00012*(L('corp')-2)+.00009*n.tech.ind+.00012*(2-L('trade'))-.00045*(n.corr-.3)+.0005*C(1.15-w,-.4,.8)+(L('lib')-2)*.00005;
   e.inv=gi;
   /* stocks that move slowly */
-  n.edu+=(L('edu')+this.mget(n,'edu')-n.edu)*.022;n.hea+=(L('health')-n.hea)*.05;n.hou+=(C(.9+.62*L('housing')+(e.conf-.5)*.8-(L('housing')>1.5&&L('housing')<2.5?.12:0)-Math.max(0,L('immig')-2.4)*.35+this.mget(n,'hou'),0,4.4)-n.hou)*.035;
+  const eduTarget=L('edu')+this.mget(n,'edu');
+  n.edu+=((n.nationalAI?Math.min(4.5,eduTarget+1.35):eduTarget)-n.edu)*.022;n.hea+=(L('health')-n.hea)*.05;n.hou+=(C(.9+.62*L('housing')+(e.conf-.5)*.8-(L('housing')>1.5&&L('housing')<2.5?.12:0)-Math.max(0,L('immig')-2.4)*.35+this.mget(n,'hou'),0,4.4)-n.hou)*.035;
   const fp=D.sum(S.R.filter(r=>r.ctrl===i).map(r=>r.fac))/pop;
   n.pol+=(C((.55+1.9*fp)*(1.36-.2*L('green'))+this.mget(n,'pol'),.1,4)-n.pol)*.03;
   const ua=D.sum(S.R.filter(r=>r.ctrl===i).map(r=>r.unr*r.pop))/pop;
@@ -98,33 +105,41 @@ M.econ=function(n,init){
   /* the books */
   const G=e.gdp/12,bk=this.books(n,L);const rb=bk.rb,xb=bk.xb;
   e.rb=rb;e.xb=xb;e.rev=D.sum(Object.values(rb));e.exp=D.sum(Object.values(xb));
-  if(!init){e.tre+=e.rev-e.exp;e.print=(e.print||0)*.85;
+  if(!init){
+    if(n.equities)n.equities.paid+=rb['Stock dividends'];
+    e.tre+=e.rev-e.exp;e.print=(e.print||0)*.85;
     /* money paid straight from the treasury this month: recruits and building sites */
-    const oq=e.oq||{};e.ob={rec:oq.rec||0,bld:oq.bld||0};e.oq={};e.oa=(e.oa??(e.ob.rec+e.ob.bld))*.6+(e.ob.rec+e.ob.bld)*.4;e.bor=0;
-    const min=G*.06;
+    e.ob=e.oq||{};e.oq={};const orders=D.sum(Object.values(e.ob));
+    // Only regular recruitment and construction belong in the spending trend.
+    const regular=(e.ob.rec||0)+(e.ob.bld||0);
+    e.oa=(e.oa??0)*.6+regular*.4;e.bor=0;e.autoPaid=0;
+    const min=D.cashFloor(e);
     if(e.tre<min){const b=min-e.tre+G*.04;if(e.ban>S.day||dr>2.1){e.print=Math.min(14,(e.print||0)+b/G*9);e.tre+=b;e.bor=-b}else{e.debt+=b;e.tre+=b;e.bor=b}}
     /* a year of the books, kept small, to say what moved */
-    (e.bh=e.bh||[]).push({g:+G.toFixed(3),r:+e.rev.toFixed(3),x:Object.fromEntries(Object.entries(xb).map(([k,v])=>[k,+v.toFixed(3)])),t:Object.fromEntries(Object.entries(rb).map(([k,v])=>[k,+v.toFixed(3)])),o:+(e.ob.rec+e.ob.bld).toFixed(3)});if(e.bh.length>13)e.bh.shift();
+    (e.bh=e.bh||[]).push({g:+G.toFixed(3),r:+e.rev.toFixed(3),x:Object.fromEntries(Object.entries(xb).map(([k,v])=>[k,+v.toFixed(3)])),t:Object.fromEntries(Object.entries(rb).map(([k,v])=>[k,+v.toFixed(3)])),o:+orders.toFixed(3)});if(e.bh.length>13)e.bh.shift();
     /* computer nations pay debt down whenever the treasury runs deep */
-    if(e.tre>G*.9&&e.debt>0&&!this.isMe(i)){const p=Math.min(e.debt,(e.tre-G*.75)*.35);e.tre-=p;e.debt-=p}
+    if(e.tre>G*.9&&e.debt>0&&!this.isMe(i)){const p=Math.min(e.debt,(e.tre-G*.75)*.35);e.tre-=p;e.debt-=p;e.autoPaid=p}
+    e.lastCash=this.cashLedger(n,true);e.cabinetCash=0;e.openCash=e.tre;e.trades=0;e.bonds=0;
     if(dr>1.45&&e.risk>3.4&&this.r.chance(.03+(dr-1.45)*.06)&&!(e.ban>S.day))this.defaults(n);
     if(e.bub>.55&&this.r.chance(.05))this.crash(n)}
-  else e.print=0;
+  else {e.print=0;e.openCash=e.tre}
 };
-M.defaults=function(n){const e=n.ec;e.debt*=.6;e.ban=this.S.day+720;e.shock+=.11;n.stab-=12;n.pride-=25;this.mod(n,'conf',-.12,18,'debt default');
+M.defaults=function(n){const e=n.ec;e.defaultSlide=true;e.debt*=.6;e.ban=this.S.day+720;e.shock+=.11;n.stab-=12;n.pride-=25;this.mod(n,'conf',-.12,18,'debt default');
   for(const b of this.live())if(b!==n){this.op(b.i,n.i,-8);if(this.P(b.i,n.i).tr)b.ec.shock+=.015}
   this.news('econ',n.i,this.r.pick([`${n.name} Defaults on Its Debt`,`${n.adj} Bonds Collapse as Payments Stop`]),[`The ${n.long} has told creditors it cannot pay. Debt had reached ${Math.round(e.debt/.6/e.gdp*100)}% of the economy and interest was eating the budget.`,`Lenders will stay away for about two years. Until then the treasury must print money to cover shortfalls, which feeds inflation. Trade partners are bracing for losses.`],{i:3,r:n.cap})};
-M.crash=function(n){const e=n.ec;e.shock+=.09+.022*this.L(n,'fdi');e.bub=0;this.mod(n,'conf',-.1,10,'market crash');
+M.crash=function(n){const e=n.ec;e.crashSlide=true;e.shock+=.09+.022*this.L(n,'fdi');e.bub=0;this.mod(n,'conf',-.1,10,'market crash');
   const hit=[];for(const b of this.live())if(b!==n){const ex=(this.S.flow[b.i][n.i]+this.S.flow[n.i][b.i])/Math.max(1,b.ec.gdp);if(ex>.02){b.ec.shock+=C(ex*.9,0,.07);hit.push(b.name)}}
   this.news('econ',n.i,this.r.pick([`${n.adj} Markets Crash After Long Boom`,`Bubble Bursts in ${n.name}`]),[`Years of cheap money and easy confidence ended in a single week of selling in ${this.S.R[n.cap].nm}. Firms are freezing hiring.`,hit.length?`The shock is spreading to its main trading partners: ${D.list(hit)}.`:`Weak trade ties mean the damage has mostly stayed at home.`],{i:3,r:n.cap})};
 /* ---- building ---- */
-M.bcost=function(n,k){if(k==="reactor")return D.BUILD[k].c;return D.BUILD[k].c*2.7*Math.pow(Math.max(40,n.ec.gdp)/400,.6)};
+M.bcost=function(n,k){if(k==="reactor"||k==="compute")return D.BUILD[k].c;return D.BUILD[k].c*2.7*Math.pow(Math.max(40,n.ec.gdp)/400,.6)};
 M.reactorState=function(n){return n.reactor?'Reactor online':n.queue.some(q=>q.k==='reactor')?'Under construction':''};
-M.startBuild=function(n,k,r){const c=this.bcost(n,k);if(k==='reactor'&&(this.reactorState(n)||n.ec.tre<c))return false;n.ec.tre-=c;const q=n.ec.oq||(n.ec.oq={});q.bld=(q.bld||0)+c;n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
+M.startBuild=function(n,k,r){const c=this.bcost(n,k);if(k==='reactor'&&(this.reactorState(n)||n.ec.tre<c))return false;
+  if(k==='compute'&&(this.computeState(n)||n.ec.tre<c||!n.alive||this.isMe(n.i)&&this.S.me.office!=='head'))return false;
+  D.payOnce(n,k==='compute'?'aiSite':'bld',c);n.queue.push({k,r:r??-1,left:D.BUILD[k].m,tot:D.BUILD[k].m,c});return c};
 M.build=function(n){
   for(const p of n.queue){const r=p.r>=0?this.S.R[p.r]:null;if(r&&r.ctrl!==n.i){p.dead=1;continue}if(r&&r.dev>.5)continue;p.left-=(n.ec.sat.m<.8&&p.k!=='school'?.6:1);
     if(p.left<=0){p.dead=1;const G=this.L(n,'green');
-      if(p.k==='reactor')n.reactor=true;else if(p.k==='inf')r.inf=C(r.inf+1.1,1,10);else if(p.k==='fac')r.fac+=.55+r.fac*.1;else if(p.k==='farm')r.farm=r.farm*1.16+.12;else if(p.k==='nrg'){r.nrg+=.62;if(G<2.6)this.mod(n,'pol',.12,120,'power plant')}
+      if(p.k==='compute')n.compute=true;else if(p.k==='reactor')n.reactor=true;else if(p.k==='inf')r.inf=C(r.inf+1.1,1,10);else if(p.k==='fac')r.fac+=.55+r.fac*.1;else if(p.k==='farm')r.farm=r.farm*1.16+.12;else if(p.k==='nrg'){r.nrg+=.62;if(G<2.6)this.mod(n,'pol',.12,120,'power plant')}
       else if(p.k==='mine')r.mine+=.45;else if(p.k==='fort'){r.fort=C(r.fort+1,0,4);for(const e of this.G.adj[r.id]){const o=this.S.R[e.r].owner;if(o!==n.i){this.P(n.i,o).t=C(this.P(n.i,o).t+3,0,100)}}}
       else if(p.k==='school'){n.edu=Math.min(4.5,n.edu+.16);this.mod(n,'edu',.35,96,'new universities')}else if(p.k==='homes'){n.hou=Math.min(4.4,n.hou+.3);this.mod(n,'hou',.3,72,'housing blocks')}
       else if(p.k==='lab')n.tech.lab++;else if(p.k==='arms')n.mil.plants++;else if(p.k==='clean'){n.pol=Math.max(.1,n.pol-.3);this.mod(n,'pol',-.22,72,'cleanup program')}
@@ -157,7 +172,7 @@ M.migrate=function(){const S=this.S,L=this.live(),at=L.map(n=>C(n.ec.gdp/this.po
   L.forEach((n,i)=>{const g=out*w[i]/T;n.mig=(n.mig||0)*.9+g;if(!g)return;const R=S.R.filter(r=>r.ctrl===n.i&&r.dev<.3),P=D.sum(R.map(r=>r.pop))||1;for(const r of R)r.pop+=g*r.pop/P;const b=n.blocs.new;if(b)b.w=C(b.w+g/this.pop(n.i)*.7-.00002,.01,.2)})};
 /* ---- research ---- */
 M.techCost=l=>9+l*7;
-M.research=function(n){const t=n.tech,v=(.42+.3*t.lab)*(.45+.28*n.edu)*C(Math.pow(n.ec.gdp/600,.16),.6,1.4)*(.9+.05*this.L(n,'lib'));t.p+=v*.55;const k=t.fo;if(t[k]>=8){t.fo=Object.keys(D.TECH).find(x=>t[x]<8)||k;return}
+M.research=function(n){const t=n.tech,v=(.42+.3*t.lab)*(.45+.28*n.edu)*C(Math.pow(n.ec.gdp/600,.16),.6,1.4)*(.9+.05*this.L(n,'lib'));t.p+=v*.55*(n.nationalAI?1.5:1);const k=t.fo;if(t[k]>=8){t.fo=Object.keys(D.TECH).find(x=>t[x]<8)||k;return}
   if(t.p>=this.techCost(t[k])){t.p=0;const nm=D.TECH[k].t[t[k]];t[k]++;if(k==='soc'){n.hea+=.12;this.mod(n,'hou',.1,60,'better services')}
     if(this.isMe(n.i))this.emit('tech',{k,nm});
     this.news('tech',n.i,`${n.name} Masters ${D.title(nm)}`,[`Researchers in ${n.name} have brought ${nm.toLowerCase()} into everyday use, a step in its ${D.TECH[k].n.toLowerCase()} program.`,{ind:'Expect steadier output from its factories and farms.',soc:'Hospitals and schools should feel it first.',mil:'Rival generals are asking for budgets of their own.',sig:'Its analysts will now see further across borders.'}[k]],{i:1,r:n.cap});

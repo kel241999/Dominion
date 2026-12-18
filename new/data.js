@@ -107,12 +107,14 @@ D.LAWK=Object.keys(D.LAWS);
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
 D.special=['seal','delta'];
 D.drones=['scout','swarm'];
-D.formations=[...D.UK,...D.special,...D.drones,'marine','mortar','battery','patrol'];
+D.formations=[...D.UK,...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
 D.service=t=>({marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
 D.corps=a=>D.service(a.u[0]?.t);
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
+D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={
+ walker:{n:'Combat robots',s:'Uncrewed walkers count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
  mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
  battery:{n:'Naval battery',s:'Mobile naval missile detachment for long-range fire support',pw:2.6,money:2.4,man:2,arms:4,mo:5},
  patrol:{n:'Shore patrol',s:'Amphibious patrol marks targets for allies',pw:1.15,money:1,man:2,arms:2,mo:3},
@@ -149,6 +151,7 @@ D.TECH={
 };
 /* ---------- building ---------- */
 D.BUILD={
+ compute:{n:'AI data center',s:'Classified · Unlocks the national AI program in Command',c:10,m:18,trade:'One per nation · Program funded separately'},
  reactor:{n:'Nuclear reactor',s:'Classified · Supplies power and unlocks the nuclear program',c:10,m:18,trade:'One per nation · Program funded separately'},
  inf:{n:'Roads and rail',s:'Lifts everything in the region, moves armies faster',c:1,m:8,reg:1,trade:'Slow to pay back'},
  fac:{n:'Factories',s:'Jobs, goods and growth',c:1.3,m:10,reg:1,trade:'Eats power and materials, adds pollution'},

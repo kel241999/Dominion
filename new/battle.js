@@ -5,6 +5,7 @@ const C=D.clamp,W=520,H=820,G=20,GX=W/G,GY=H/G,hyp=Math.hypot;
 D.BW=W;D.BH=H;D.BG=G;
 /* ar: 0 soft 1 light 2 heavy 3 air. vs: damage against each */
 const T=D.BU={
+ walker:{c:195,hp:360,sp:40,rg:132,dm:13,rt:2.5,ar:1,vs:[1,1,.78,.32],r:16,k:'trk',capture:2},
  marine:{c:115,hp:225,sp:31,rg:118,dm:8,rt:2.55,ar:0,vs:[1,.86,.44,.3],r:14,k:'swim',ward:55},
  scout:{c:85,hp:92,sp:76,rg:148,dm:3.5,rt:1.7,ar:3,vs:[1,.65,.2,.4],r:11,k:'air',spot:158,mark:.16},
  swarm:{c:145,hp:155,sp:72,rg:120,dm:10,rt:2.45,ar:3,vs:[1,1,.68,.25],r:15,k:'air',spl:27},
@@ -33,6 +34,10 @@ D.UPG={
  med:[[['Triage tent','Heals 60% faster',70,u=>{u.hm=1.6}],['Second wind','Fallen infantry get up once',140,u=>{u.rev=1}]],[['Wide rounds','Bigger circle',60,u=>{u.heal*=1.4}],['Steady hands','Infantry nearby fire 20% faster',110,u=>{u.fb=.2;u.feed=u.heal;u.soft=1}]]]
 };
 const endurance=(u,f)=>{u.mx*=f;u.hp*=f};
+D.UPG.walker=[
+ [['Servo drive','+30% speed',80,u=>u.sp*=1.3],['Target tracking','+25% reach',145,u=>u.rg*=1.25],['Overclock','+45% fire rate',220,u=>u.rt*=1.45]],
+ [['Insulation','Immune to signal jamming',90,u=>u.secure=1],['Self repair','Recover 8 HP/s when safe',150,u=>u.regen=8],['Anchor','+40% health and triple capture weight',215,u=>{endurance(u,1.4);u.capture=3}]]
+];
 D.UPG.marine=[
  [['Landing party','+30% speed',65,u=>u.sp*=1.3],['Push inland','+25% damage',120,u=>u.dm*=1.25],['Shock troops','Double capture weight',175,u=>u.capture=2]],
  [['Beach guard','+50% shield radius',65,u=>u.ward*=1.5],['Barricade','+40% health',125,u=>endurance(u,1.4)],['Strongpoint','35% shield and repairs',185,u=>{u.wv=.35;u.regen=6}]]
@@ -82,7 +87,7 @@ T.mortar={...T.art,c:115,hp:145,sp:26,rg:248,mn:48,dm:32,rt:.55,spl:32,k:'swim',
 T.battery={...T.art,c:195,hp:200,sp:16,rg:430,mn:110,dm:88,rt:.24,sh:320};
 T.patrol={...T.seal,c:95,hp:180,sp:46,rg:128,dm:6,spot:155,mark:.12};
 D.UPG.mortar=D.UPG.battery=D.UPG.art;D.UPG.patrol=D.UPG.seal;
-const SPLIT={mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
+const SPLIT={walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
 /* how heavy the enemy tide is, per battle type. Tuned against test/bat.js */
 const TIDE=D.TIDE={city:.84,fort:1.18,conv:1.25,conq:1.2};
 /* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,000 simulated battles, see test/fit2.py: the odds on the card are the odds on the field */
@@ -147,9 +152,9 @@ class Battle{
     this.posts.forEach((p,i)=>{const n=Math.max(2,Math.round(Math.max(L.length,7)*per[i]));for(let z=0;z<n;z++){const u=L[k++]||{i:-1,t:r.pick(['inf','inf','def']),x:0,h:.8};if(u.s!==undefined)u.s=1;for(let q=0;q<30;q++){const a=r.r(0,6.28),d=r.r(16,u.t==='art'?95:78),x=C(p.x+Math.cos(a)*d*1.35,24,W-24),y=C(p.y+Math.sin(a)*d*.8,18,H);if(!this.ok(x,y)||this.units.some(o=>hyp(o.x-x,o.y-y)<25))continue;const e=this.mk(u.t,1,x,y,u,.82*m*TIDE.conq);e.sec=i;e.pay=Math.round(T[u.t].c*.3);break}}})}
   canPlace(t,x,y,s=0){if(s===0&&!this.zone(x,y))return'Outside your zone';if(T[t].k!=='air'&&!this.ok(x,y,T[t].k))return this.cell(x,y)===3?'Too deep':'Too rocky';if(this.units.some(o=>o.s===s&&o.hp>0&&hyp(o.x-x,o.y-y)<(T[t].r+o.r)*.82))return'Too close to another unit';return''}
   roster(s=0){const o={};for(const u of this.ros[s]){const z=o[u.t]||(o[u.t]={n:0,best:0});if(!u.s){z.n++;z.best=Math.max(z.best,D.rank(u.x))}}return o}
-  deploy(t,x,y,s=0){const c=T[t].c;let u=this.ros[s].filter(u=>u.t===t&&!u.s).sort((a,b)=>b.x*b.h-a.x*a.h)[0];const res=!u&&D.service(t)==='army'&&this.resv[s]>0;const cost=res?Math.round(c*1.3):c;if(!u&&!res)return'None left';if(this.supply[s]<cost)return'Not enough supply';const e=this.canPlace(t,x,y,s);if(e)return e;
+  deploy(t,x,y,s=0){const c=T[t].c;let u=this.ros[s].filter(u=>u.t===t&&!u.s).sort((a,b)=>b.x*b.h-a.x*a.h)[0];const res=!u&&D.reserveUnit(t)&&this.resv[s]>0;const cost=res?Math.round(c*1.3):c;if(!u&&!res)return'None left';if(this.supply[s]<cost)return'Not enough supply';const e=this.canPlace(t,x,y,s);if(e)return e;
     if(res){this.resv[s]--;u={i:'r'+this.id,t,x:this.gift&&s===0?this.gift.vx:0,h:1,s:0,res:1};this.ros[s].push(u)}u.s=1;this.supply[s]-=cost;this.spent[s]+=cost;const z=this.mk(t,s,x,y,u,s===1&&(this.ty==='field'||this.ty==='skir')?C(Math.pow(this.hard,1.25),.6,1.9):1);z.f=1;z.ro=u;z.pay=Math.round(c*.32);if(this.stance[s]==='adv')z.mode='adv';this.emit('drop',{x,y,s,t});return z}
-  cost(t,s=0){const h=this.ros[s].some(u=>u.t===t&&!u.s);return h?T[t].c:D.service(t)==='army'&&this.resv[s]>0?Math.round(T[t].c*1.3):0}
+  cost(t,s=0){const h=this.ros[s].some(u=>u.t===t&&!u.s);return h?T[t].c:D.reserveUnit(t)&&this.resv[s]>0?Math.round(T[t].c*1.3):0}
   upg(u){return D.UPG[u.t]?D.UPG[u.t].map((p,i)=>u.up[i]<p.length?{i,tier:u.up[i]+1,n:p[u.up[i]][0],s:p[u.up[i]][1],c:p[u.up[i]][2],lock:u.up[1-i]>=2&&u.up[i]>=1}:null):[]}
   buyUp(u,i){if(!u||u.hp<=0||this.phase==='end'||!this.units.includes(u))return false;const o=this.upg(u)[i];if(!o||o.lock||this.supply[u.s]<o.c)return false;this.supply[u.s]-=o.c;this.spent[u.s]+=o.c;u.up[i]++;const k=u.hp/u.mx;D.UPG[u.t][i][u.up[i]-1][3](u);u.hp=Math.max(u.hp,u.mx*k);this.emit('up',{x:u.x,y:u.y});return true}
   move(u,x,y){x=C(x,14,W-14);y=C(y,14,H-12);if(u.k!=='air'&&!this.ok(x,y,u.k)){let b=null,m=1e9;for(let i=0;i<GX*GY;i++){const v=this.g[i];if(v===3||v===7)continue;const cx=(i%GX)*G+10,cy=Math.floor(i/GX)*G+10,d=hyp(cx-x,cy-y);if(d<m){m=d;b=[cx,cy]}}[x,y]=b}u.px=x;u.py=y;u.way=u.k==='air'?[[x,y]]:this.find(u.x,u.y,x,y,u.k);u.mode='move';u.hold=0}
@@ -325,7 +330,7 @@ const die0=M.die;M.die=function(v,s,u){if(v.s===1&&v.sw&&v.u!==-1){this.dk=this.
 /* ================= the AI commander ================= */
 M.autoDeploy=function(s){const keep=this.ty==='conq'?60:40;for(let k=0;k<14;k++)if(!this.aiPlace(s,keep))break};
 M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have={};for(const u of this.units)if(u.s===s&&u.hp>0)have[u.t]=(have[u.t]||0)+1;let pool=[...new Set(av.map(u=>u.t))];if(!pool.length&&this.resv[s]>0)pool=['inf','def','rec','arm'];if(!pool.length)return false;
-  const def=this.stance[s]==='def',w={mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
+  const def=this.stance[s]==='def',w={walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}

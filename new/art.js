@@ -53,6 +53,18 @@ function quad(g,x,y,z,c,d){
  box(g,-6,-4,13,8,3,c);box(g,4,-2,5,4,2,'#93ffff');g.restore();
 }
 const DR={
+ walker(g,c,d,f){
+  const step=Math.sin(f*Math.PI/2)*3;
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const x=i*9+i*j*step;
+   g.strokeStyle='#132532';g.lineWidth=6;g.beginPath();g.moveTo(i*4,j*4);g.lineTo(x,j*14);g.stroke();
+   box(g,x-5,j*14-3,10,6,2,d);box(g,x-2,j*12-2,5,4,1,'#97bbc9');
+  }
+  box(g,-10,-9,21,18,5,c);box(g,-7,-6,14,12,3,'#162f41');
+  for(const j of [-1,1])box(g,3,j*7-2,16,4,1,'#92aab4');
+  box(g,3,-4,4,8,1,'#63ffff');g.fillStyle='#bafffc';g.fillRect(4,-3,2,6);
+  for(let i=0;i<3;i++)g.fillRect(-5,-4+i*3,4,1);
+ },
  mortar(g,c,d){squad(g,c,d,0,false);box(g,-5,-5,10,10,4,d);box(g,0,-3,17,6,2,'#a6bbba')},
  battery(g,c,d){tracks(g,-18,34,10,6);box(g,-16,-10,30,20,3,d);for(const y of [-7,0,7]){box(g,-12,y-3,30,6,2,c);box(g,14,y-2,6,4,1,'#ffe39b')}},
  patrol(g,c,d){box(g,-17,-9,34,18,8,'#e8eceb');box(g,-9,-7,13,14,3,c);box(g,5,-8,4,16,1,'#ee6137');box(g,10,-3,10,6,2,d)},

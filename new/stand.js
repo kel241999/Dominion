@@ -169,7 +169,7 @@ D.programDays=900;
 M.acquire=function(n,k){
  const cost={bomber:12,corvette:2,deterrent:50}[k];
  if(!Number.isFinite(cost)||!n.alive||(k==='deterrent'?this.stock(n)>=3:n[k])||n.ec.tre<cost||k==='corvette'&&!this.coastal(n.i)||k==='deterrent'&&(!n.reactor||n.nuclearDue||!this.rich(n)))return false;
- n.ec.tre-=cost;
+ D.payOnce(n,k==='deterrent'?'nuclearProgram':'procurement',cost);
  if(k==='deterrent'){
   n.nuclearDue=this.S.day+D.programDays;
 
@@ -359,6 +359,8 @@ M.month=function(){
  for(const n of this.live()){
   if(this.isMe(n.i))continue;
   if(this.rich(n)){
+   if(!this.computeState(n)&&n.ec.tre>=20&&n.queue.length<5)this.startBuild(n,'compute');
+   if(n.compute&&n.ec.tre>=56&&(n.deterrent||n.nuclearDue||!this.atWar(n.i)))this.fundAI(n);
    if(!this.reactorState(n)&&n.ec.tre>=16&&n.queue.length<5)this.startBuild(n,'reactor');
    if(n.reactor&&n.ec.tre>=56)this.acquire(n,'deterrent');
   }

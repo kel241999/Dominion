@@ -134,7 +134,8 @@ M.cabinetMonth=function(n){
   n.stab=C(n.stab+.07*sk('deputy'),0,100);
   if(n.co.length||!n.maj)n.coh=C(n.coh+.15*sk('speaker'),0,100);
   const f=.06*sk('foreign');if(f)for(const b of this.live())if(b!==n&&!this.war(b.i,n.i))this.op(b.i,n.i,f);
-  n.ec.tre+=n.ec.gdp*.00015*sk('finance');
+  n.ec.cabinetCash=n.ec.gdp*.00015*sk('finance');
+  n.ec.tre+=n.ec.cabinetCash;
   n.mil.arms=Math.max(0,n.mil.arms+.12*sk('defense'));
   n.corr=C(n.corr-.0008*sk('justice'),.02,.95);
   n.edu=C(n.edu+.0018*sk('school'),0,4.5);
@@ -276,6 +277,7 @@ M.modernize=function(){
   const S=this.S,m=S.me;
   for(const n of this.live()){
     if(n.gov==='pres'&&/^Federation of /.test(n.long))n.long=D.GOV.pres.f.replace('%',n.name);
+    n.ec.openCash??=n.ec.tre;this.exchangeIndex(n);
     this.twoParty(n);this.folk(n);this.sports(n);this.line(n);this.vital(n);for(const p of n.parties)this.bio(n,p);
   }
   if(!S.fx&&this.firstZones){this.firstZones();for(const n of this.live()){const f=this.coin(n);f.own=f.own||+this.coinFair(n).toFixed(4)}}
