@@ -22,7 +22,7 @@ U.aiCard=function(n){
  const s=U.sim,online=n.nationalAI,due=n.aiDue,site=n.queue.find(q=>q.k==='compute'),left=due?Math.max(0,due-s.S.day):0;
  if(!U.mine())return '';
  const rank=s.live().sort((a,b)=>b.ec.gdp-a.ec.gdp).indexOf(n)+1;
- const status=online?'Operational':due?(left?'Training':'Ready · Awaiting GDP threshold'):site?'Construction':n.compute?'Ready to fund':'Planning';
+ const status=n.hz.offline?'Suspended · supply shortage':online?'Operational':due?(left?'Training':'Ready · Awaiting GDP threshold'):site?'Construction':n.compute?'Ready to fund':'Planning';
  const lock=s.aiLock(n),head=s.authorizeTreasury(n);
  const phase=due?1-left/D.programDays:site?1-site.left/site.tot:0;
  return `<section class="ops accounts"><div class="card aiCard">
@@ -33,6 +33,7 @@ U.aiCard=function(n){
  ${row('Economy · $1T minimum',money(n.ec.gdp),n.ec.gdp>=1000?'ok':'')}</div>
  ${site||due?`<progress aria-label="Project progress" max="1" value="${phase}"></progress><small>${Math.floor(phase*100)}% ${due?'trained'+(left?' · '+s.date(due):''):'built'}</small>`:''}
  <p>${due?'Activation requires a top-two economy worth at least $1T. Funding is secure if your rank falls.':'The facility and project stay classified unless discovered. The separate AI research track develops equipment.'}</p>`:''}
+ <p>${s.projectGap(n,true)||'Scientific teams and supplies ready'}</p>${button('tab:econ:resources','Manage teams & reserves')}
  <div class="perks">${row('Research and specialization','+50%')+row('CIA mission time','60 to 30 days')+row('Intel updates','2× speed')+row('Education','+30 pts · max 100')+row('Army unlock','Combat robots')}</div>
  <small>${online?'Running cost':'Once online'} · 0.12% of GDP per year · ${money(D.aiUpkeep(n))}/mo today</small>
  ${online?button('robotArmy','View Army formations',false,'pri'):!head?'<p>Only the head of government can fund this program.</p>':!n.compute?button('tab:econ:build',site?'View construction':'View data center in Build'):!due?button('aiReview',lock||'Fund National AI · $50B',!!lock,'pri'):''}
@@ -181,6 +182,6 @@ U.PN.econ_budget=()=>{
  return `<section class="ops accounts"><div class="seg">
  <button data-a="booksPage:budget" aria-pressed="${view==='budget'}">Budget</button>
  <button data-a="booksPage:stocks" aria-pressed="${view==='stocks'}">Stock markets</button></div>
- ${view==='stocks'?stocks(s,n):budget(s,n)}</section>`;
+ ${view==='stocks'?button('tab:econ:assets','Companies, commodities & crypto','', 'pri')+stocks(s,n):budget(s,n)}</section>`;
 };
 })(globalThis.D);

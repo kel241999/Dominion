@@ -38,15 +38,15 @@ class Sim{
     const S=this.S;if(S.me?.killed)return;S.day++;
     if(this.armiesDay)this.armiesDay();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
     if(S.day%30===0)this.month();
-    this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
+    this.worldTick();this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
   }
   month(){
     const S=this.S;S.mo=(S.mo||0)+1;
     for(const n of S.N)n.mods=n.mods.filter(m=>m.u>S.day);
-    this.restoreSites();this.weather();this.market();
+    this.industryMonth();this.restoreSites();this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
-    this.closeExchanges();this.migrate();
+    this.closeExchanges();this.migrate();this.horizonMonth();
     for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
     this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
     for(const n of this.live())this.think(n);
@@ -130,7 +130,7 @@ D.newGame=function(cfg){
   if(cfg.me>=0){const n=S.N[cfg.me];if(cfg.side)sim.takeLead(n,cfg.side);S.me={n:cfg.me,party:n.pm,office:'head',pc:60,goals:[],leg:0,terms:0,won:0,lost:0,bt:{w:0,l:0},fund:0,tips:{},start:0};
     if(D.GOV[n.gov].demo){n.nextEl=r.i(26,36)*30}sim.newAgenda();sim.firstDay()}
   S.news=[];sim.mark();
-  sim.save();return sim;
+  sim.initializeHorizons();sim.save();return sim;
 };
 /* Older saves can opt into a wider map. Keep every old region, lane,
    army and treaty ID. Only the additional cells need to be stored. */
@@ -189,7 +189,7 @@ D.expandWorld=function(source){
   const [a,b]=newcomers;
   sim.news('treaty',[a.i,b.i],a.name+' and '+b.name+' Join the International Council',
     'Both nations have opened their borders to trade and diplomatic missions.',{i:2,r:a.cap});
-  sim.mark();sim.drain();return sim;
+  sim.initializeHorizons();sim.mark();sim.drain();return sim;
 };
 D.mkFlag=function(r,col){const alt=['#f4efe2','#14201f','#f2c14e','#c8473f','#2f5d9b','#2e7d5b','#7a3b8f','#e8843c','#9fc4d6'];const a=col[0],b=r.pick(['#f4efe2','#f4efe2','#14201f','#f2c14e']);let c=r.pick(alt.filter(x=>x!==b&&x!==a));return{t:r.pick(['h3','v3','h2','cross','salt','chev','cant','disc','bend','quart','bars','edge']),a,b,c,e:r.pick(['star','sun','ring','tower','leaf','wave','gear','dia','three','none']),f:r.chance(.5)?1:0}};
 Sim.prototype.pop=function(i){let s=0;for(const r of this.S.R)if(r.ctrl===i)s+=r.pop;return Math.max(.2,s)};

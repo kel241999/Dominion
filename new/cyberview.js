@@ -71,7 +71,7 @@ function defend(s,n){
  return `${c.hit?`<div class="console"><b>Recovery underway</b><p>${ops[c.hit.k].effect}</p></div>`:''}
   <div class="console"><b>National shield</b>
   <p>For 180 days, lower incoming success by up to 30 points and increase the chance of identifying the attacker by up to 18 points. A shield can stop an incoming order. It cannot reverse a hit.</p>
-  ${btn('cyberShieldReview',on?'Active until '+s.date(c.shield):'Raise shield · $500M',on||n.ec.tre<.5||!s.authorizeTreasury(n),'pri')}
+  ${btn('cyberShieldReview',on?'Active until '+s.date(c.shield):!n.hz.stock.chips?'Need chips · Economy / Resources':'Raise shield · $500M + 1 chip',on||!n.hz.stock.chips||n.ec.tre<.5||!s.authorizeTreasury(n),'pri')}
   ${c.safe>d?`<small>Protected from new attacks until ${s.date(c.safe)}</small>`:''}</div>
   <div class="console"><b>Standing defenses</b>
   ${[['FBI',n.fbi,10],['FBI security sweep',n.sweep>d,12],['Resilient network',D.hasSystem(n,'guard'),15],['National AI',n.nationalAI,5]].map(([name,on,v])=>
@@ -109,7 +109,7 @@ A.cyberReview=([id,k])=>{
   'cyberLaunch:'+id+':'+k,'Launch · '+cash(q.cost));
 };
 A.cyberShieldReview=()=>confirm('Raise national shield','Domestic defense',
- '<p>Spend $500M on protection for 180 days. This applies to incoming orders immediately.</p>','cyberShield','Raise shield');
+ '<p>Spend $500M and one chip on protection for 180 days. This applies to incoming orders immediately.</p>','cyberShield','Raise shield');
 function done(ok,msg){
  U.close(true);U.events(U.sim.drain());U.hud();U.panel();U.reSheet(true);
  if(ok)U.autosave(1);

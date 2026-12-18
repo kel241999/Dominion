@@ -25,7 +25,7 @@ X.drop=async function(slot){delete X.meta[slot];await raw.del('s:'+slot);await r
 D.revive=function(t){const S=JSON.parse(t);if(!S||S.v!==1||!Array.isArray(S.N)||!Array.isArray(S.R))throw new Error('Not a Dominion save');const G=D.genGeo(S.seed,S.shape,S.extension);if(G.land.length!==S.R.length){
  const err=new Error('Incompatible map. Save has '+S.R.length+' regions, map has '+G.land.length+'.');
  err.code='MAP_SIZE';throw err;
-}return new D.Sim(S,G)};
+}const sim=new D.Sim(S,G);sim.initializeHorizons();return sim};
 X.export=async function(sim){const S=sim.save(),n=S.me?S.N[S.me.n].name:'World',name=`dominion-${n.toLowerCase().replace(/[^a-z]+/g,'-')}-${sim.year()}.txt`,d=await X.pack(JSON.stringify(S));try{const c=window.claude,k=c&&c.use?await c.use('downloads'):null;if(k){await k.save({filename:name,data:d});return'saved'}}catch(e){if(e&&e.code==='declined')return'declined'}return{name,d}};
 })(globalThis.D=globalThis.D||{});
 

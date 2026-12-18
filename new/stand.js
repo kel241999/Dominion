@@ -150,7 +150,7 @@ M.formPacts=function(){
  }
 };
 M.rich=function(n){return n.alive&&n.ec.gdp>=1000&&this.live().sort((a,b)=>b.ec.gdp-a.ec.gdp).slice(0,2).includes(n)};
-M.armed=function(n){return !!n.deterrent&&this.rich(n)};
+M.armed=function(n){return !!n.deterrent&&n.hz?.tested&&this.rich(n)};
 /* Federal Reserve policy and bank lending */
 D.autoRate=e=>D.clamp(2.3+1.35*(e.inf-2)+38*(e.D-1),.4,28);
 D.policyRate=e=>e.policy??D.autoRate(e);
@@ -168,10 +168,10 @@ M.bankOrder=function(n,k,value){
 D.programDays=900;
 M.acquire=function(n,k){
  const cost={bomber:12,corvette:2,deterrent:50}[k];
- if(!Number.isFinite(cost)||!n.alive||(k==='deterrent'?this.stock(n)>=3:n[k])||n.ec.tre<cost||k==='corvette'&&!this.coastal(n.i)||k==='deterrent'&&(!n.reactor||n.nuclearDue||!this.rich(n)))return false;
+ if(!Number.isFinite(cost)||!n.alive||(k==='deterrent'?this.stock(n)>=12||!!this.projectGap(n,false):n[k])||n.ec.tre<cost||k==='corvette'&&!this.coastal(n.i)||k==='deterrent'&&(!n.reactor||n.nuclearDue||!this.rich(n)))return false;
  D.payOnce(n,k==='deterrent'?'nuclearProgram':'procurement',cost);
  if(k==='deterrent'){
-  n.nuclearDue=this.S.day+D.programDays;
+  n.nuclearDue=this.S.day+(n.hz.tested?360:D.programDays);
 
  }else n[k]=true;
  return true
@@ -180,7 +180,7 @@ M.nuclearClock=function(){
  // A program funded before reactors existed includes its original facility.
  for(const n of this.S.N)if(n.reactor==null&&(n.nuclearDue||n.deterrent))n.reactor=true;
  for(const n of this.S.N)if(n.nuclearDue&&this.S.day>=n.nuclearDue&&n.alive){
-  delete n.nuclearDue;n.deterrent=Math.min(3,this.stock(n)+1);
+  if(this.projectGap(n,false))continue;n.hz.stock.metal-=2;delete n.nuclearDue;n.deterrent=Math.min(12,this.stock(n)+1);
 
 
   if(this.isMe(n.i))this.emit('toast','Nuclear program complete');
@@ -225,7 +225,7 @@ M.nuclearRelations=function(){
  }
 };
 M.hostile=function(a,b){return a.alive&&b?.alive&&!!this.war(a.i,b.i)&&!this.cfire(a.i,b.i)};
-M.stock=function(n){return C(Math.floor(Number(n.deterrent)||0),0,3)};
+M.stock=function(n){return C(Math.floor(Number(n.deterrent)||0),0,12)};
 M.nearPower=function(a,b){return this.armed(a)&&b.alive&&this.neigh(a.i).includes(b.i)};
 M.coercion=function(a,b){
  const protection=this.partners(b.i).length>=2?.32:this.allies(b.i).length?.16:0;
@@ -274,7 +274,7 @@ M.nuclearWarning=function(a,b){
  a.rep=Math.max(0,a.rep-8);this.mem(b.i,a.i,'war',-25,'a nuclear ultimatum',180);
  const chance=C(this.coercion(a,b)*.55+this.endWish(w,b.i)*.23,.03,.75);
  let result;
- if(this.r.chance(chance)){
+ if(!w.world&&this.r.chance(chance)){
   this.endWar(w,{});
   result=b.name+' accepted peace. All sides withdraw to their borders. No weapon fired.'
  }else{
@@ -319,11 +319,12 @@ M.nuclearExchange=function(a,b,id){
  const hits=[hit(a,b,city)];
  if(response)hits.push(hit(b,a,S.R[a.cap].owner===a.i?S.R[a.cap]:this.own(a.i)[0]));
  delete w.warnings[a.i+'_'+b.i];
- const peace=this.r.chance(C(.32+this.endWish(w,b.i)*.4+b.leader.t.cau*.18-b.leader.t.agg*.2-(response?.16:0),.08,.88));
+ if(w.world)w.struck=[...new Set([...(w.struck||[]),b.i,...(response?[a.i]:[])])];
+ const peace=w.world?w.struck.some(i=>this.isolated(w,this.n(i))):this.r.chance(C(.32+this.endWish(w,b.i)*.4+b.leader.t.cau*.18-b.leader.t.agg*.2-(response?.16:0),.08,.88));
  let result;
  if(peace){
-  this.endWar(w,{});
-  result='The belligerents accept peace. Reconstruction talks can begin in a year.'
+  this.endWar(w,{isolation:true});
+  result=w.world?'An isolated country was struck. The world war ends.':'The belligerents accept peace. Reconstruction talks can begin in a year.'
  }else{
   w.pt=C(w.pt+(w.A.includes(a.i)?1:-1)*(response?0:14),-100,100);
   this.mod(b,'hap',6,12,'wartime solidarity');result='The war continues. '+this.rallyAgainst(a,b)

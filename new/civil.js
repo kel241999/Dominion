@@ -8,6 +8,7 @@ const M=D.Sim.prototype,C=D.clamp;
 /* every line is in points out of a hundred, so the screen can say why */
 M.division=function(n){
   const L=[],add=(t,v)=>{if(v>=.5)L.push([t,v])},demo=D.GOV[n.gov].demo;
+  add('Right-wing opposition to immigration',n.hz?.pressure||0);
   add('An unstable government',C((58-n.stab)*.95,0,46));
   add('Unhappy people',C((51-n.hap)*.7,0,26));
   add('Unrest in the streets',C((n.unr||0)*72,0,30));
@@ -30,11 +31,11 @@ M.civilRisk=function(n){
 
 /* ================= the split ================= */
 const compass=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx>0?'East':'West'):(dy>0?'South':'North');
-M.civilWar=function(n,cause){
+M.civilWar=function(n,cause,kind){
   const S=this.S,G=this.G,r=this.r,R=this.own(n.i),land=R.filter(x=>x.id!==n.cap&&x.ctrl===n.i);
   if(land.length<3||n.civ||S.N.filter(z=>!z.rebel||z.alive).length>=34)return null;
   /* who walks out: the places that lean away from the government, far from the capital, and already angry */
-  const side=Math.sign(Math.round(D.wing(n.parties[n.pm])*5))||(r.chance(.5)?1:-1),lean=Object.fromEntries(this.states(n).map(s=>[s.r,s.lean])),c=G.land[n.cap];
+  const side=kind==="border"?-1:Math.sign(Math.round(D.wing(n.parties[n.pm])*5))||(r.chance(.5)?1:-1),lean=Object.fromEntries(this.states(n).map(s=>[s.r,s.lean])),c=G.land[n.cap];
   const pull=x=>-side*(lean[x.id]||0)+x.unr*1.6+D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)*.0016+(x.core!==n.i?.8:0);
   const total=D.sum(R.map(x=>x.pop)),want=r.r(.32,.46),first=land.slice().sort((a,b)=>pull(b)-pull(a))[0],out=[first];
   /* both halves should hang together on the map: count what would be cut off from the capital */
@@ -52,8 +53,8 @@ M.civilWar=function(n,cause){
   const spare=S.N.find(z=>!z.alive&&z.rebel),i=spare?spare.i:S.N.length,d=JSON.parse(JSON.stringify(n)),used=new Set(S.N.map(z=>z.name));
   let nm=(r.chance(.72)?compass(A[0]-B[0],A[1]-B[1]):'Free')+' '+n.name;if(used.has(nm))nm='New '+n.name;
   const tone=D.NCOL.find(q=>!S.N.some(z=>z.alive&&z.col===q[0]))||['#e8e2d0','#6b6455'];
-  const op=n.parties.filter(p=>p.i!==n.pm).sort((a,b)=>(D.wing(b)*-side)-(D.wing(a)*-side)||b.sup-a.sup).sort((a,b)=>(b.sup*(D.wing(b)*side<0?1:.3))-(a.sup*(D.wing(a)*side<0?1:.3)))[0]||n.parties[n.pm];
-  for(const k of ['floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','compute','aiDue','nationalAI','cyber','bourse','equities','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
+  const op=(kind==="border"&&n.parties.filter(p=>this.borderParty(n,p)).sort((a,b)=>b.sup-a.sup)[0])||n.parties.filter(p=>p.i!==n.pm).sort((a,b)=>(D.wing(b)*-side)-(D.wing(a)*-side)||b.sup-a.sup).sort((a,b)=>(b.sup*(D.wing(b)*side<0?1:.3))-(a.sup*(D.wing(a)*side<0?1:.3)))[0]||n.parties[n.pm];
+  for(const k of ['hz','floorTag','benchmates','line','executive','roll','veterans','defenseMinister','tq','nq','files','mission','inquiry','docket','forum','record','cia','fbi','compute','aiDue','nationalAI','cyber','bourse','equities','reactor','deterrent','nuclearDue','bomber','corvette','declared','spoken','lastCrisis','refitJob','_cab','civ','scar','nomination','cov'])delete d[k];
   Object.assign(d,{i,name:nm,adj:nm,alive:true,col:tone[0],col2:tone[1],flag:D.mkFlag(r,tone),cur:D.CUR.find(x=>!S.N.some(z=>z.alive&&z.cur===x))||n.cur,rebel:{of:n.i,d:S.day},
     gov:D.GOV[n.gov].demo?(r.chance(.4)?'junta':n.gov):'parl',pm:op.i,co:[],maj:true,coh:75,tid:0,since:S.day,ten:S.day,camp:0,elog:[],bills:[],suns:[],mods:[],queue:[],cd:{},dis:0,ero:0,ref_:0,neu:0,
     past:[`Broke away from ${n.name} in ${this.year()}.`],mem:[],wear:6,pride:26,stab:54,hap:C(n.hap+9,0,70),appr:58,founded:this.year(),intel:{...n.intel,[n.i]:82},completed:0,ac:0});
@@ -92,12 +93,19 @@ M.civilWar=function(n,cause){
   const mine=()=>S.armies.filter(a=>a.n===i);
   for(let k=0;k<14&&this.pow(i)<this.pow(n.i)*.72;k++){const a=mine().filter(a=>D.corps(a)==="army").sort((p,q)=>p.u.length-q.u.length)[0];if(!a||a.u.length>=11){this.newArmy(i,r.pick(out).id,[this.unit('inf',12)]);continue}a.u.push(this.unit(r.pick(['inf','inf','arm','def','art','rec']),14))}
   /* leaders */
-  const boss=d.parties[op.i];this.newLeader(d);this.vital(d);
-  n.parties[op.i].ld=this.person();delete n.parties[op.i].bn;
+  const boss=d.parties[op.i];
+  if(kind==='cartel'||op.i===n.pm){
+    boss.ld=this.person();delete boss.bn;
+    if(kind==='cartel'){boss.nm=n.hz.gang;boss.sh='SYN'}
+  }else{n.parties[op.i].ld=this.person();delete n.parties[op.i].bn}
+  this.newLeader(d);this.vital(d);
   this.placeSites(d);this.placeSites(n);this.pickGoal(d);
+  const h=this.horizon(d);h.shares=this.horizon(n).shares.slice();h.relations=n.hz.relations;
+  if(kind==='border'){d.laws.immig.l=d.laws.immig.e=0;d.hz.asylum=false}
   /* the war itself */
   const p=this.P(i,n.i);p.t=100;
   const w={id:S.uid++,nm:`the ${n.adj} Civil War`,A:[i],B:[n.i],why:[cause||this.gripe(n)],goal:n.cap,d:S.day,days:0,pt:0,ws:0,cas:{},bt:0,civil:{n:n.i,d:i,share:+share.toFixed(3)}};
+  if(kind==='border')w.borderRevolt=true;
   S.wars.push(w);n.civ={w:w.id,d:i};d.civ={w:w.id,d:n.i};n.lastCiv=d.lastCiv=S.day;n.stab=Math.min(n.stab,34);n.scar={v:22,x:'The civil war'};
   this.cache.nb=this.cache.edge=null;
   this.news('coup',[n.i,i],`Civil War in ${n.name}`,[`${D.list(out.slice(0,3).map(x=>x.nm))}${out.length>3?` and ${out.length-3} more`:''} no longer answer to ${S.R[n.cap].nm}. ${d.leader.nm} of the ${boss.nm} has formed a rival government in ${S.R[d.cap].nm}.`,`It comes after months of anger over ${cause||this.gripe(n)}. Whole units are changing uniforms, and families are finding out which side they live on.`],{i:3,r:d.cap,hist:true});
@@ -141,6 +149,8 @@ M.civilEnd=function(w,how){
   const S=this.S,n=this.n(w.civil.n),d=this.n(w.civil.d),m=S.me,meN=m&&m.n===n.i,meD=m&&m.n===d.i,yrs=Math.max(1,Math.round(w.days/30)),cas=D.sum(Object.values(w.cas)),cost=`It lasted ${D.mos(yrs)} and cost about ${cas.toLocaleString('en-US')} lives.`;
   /* a side with nowhere left to stand cannot become a country */
   if(how==='split'){const stands=z=>S.R.some(x=>(x.owner===n.i||x.owner===d.i)&&x.ctrl===z.i);if(!stands(d))how='loyal';else if(!stands(n))how='rebels'}
+  if(w.borderRevolt&&how==='rebels'){n.laws.immig.l=n.laws.immig.e=0;n.hz.asylum=false}
+  if(w.cartel){n.hz.cartel=how==='loyal'?4:how==='split'?45:99;n.hz.dirty=n.hz.cartel*.75;n.hz.result='Campaign ended · '+(how==='loyal'?'state victory':how==='split'?'partition':'cartel victory')}
   quiet(this,w);delete n.civ;delete d.civ;n.scar={v:12,x:'Wounds of the civil war'};
   if(how==='split'){
     for(const x of S.R){x.sg=null;if((x.owner===n.i||x.owner===d.i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.owner=x.core=x.ctrl}
@@ -233,6 +243,8 @@ M.politics=function(n){
   pol.call(this,n);
   if(n.alive&&this.S.R[n.cap].owner!==n.i){this.newCap(n);if(!n.alive)return}
   if(n.scar){n.scar.v*=.94;if(n.scar.v<.6)delete n.scar}
-  const p=n.alive?this.civilRisk(n):0;if(p&&this.r.chance(p))this.civilWar(n,this.division(n).why[0]?.[0]==='Unhappy people'?null:this.gripe(n));
+  const p=n.alive?this.civilRisk(n):0;if(p&&this.r.chance(p)){
+    if(n.hz?.pressure>30)this.civilWar(n,'a right-wing revolt over immigration','border');
+    else this.civilWar(n,this.division(n).why[0]?.[0]==='Unhappy people'?null:this.gripe(n));}
 };
 })(globalThis.D);

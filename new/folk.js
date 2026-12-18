@@ -98,7 +98,7 @@ M.polls=function(n,inst){
     const mood=f.mood[k];
     const u=n.parties.map(p=>{
       const g=this.inGov(n,p.i);
-      let v=-2.7*D.pdist(F.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);
+      let v=(this.borderParty(n,p)&&F.w>0?(n.hz?.pressure||0)*.009:0)-2.7*D.pdist(F.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);
       for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*(q===F.ask?1.9:1.1);
       v+=g?(mood-50)/50*(p.i===n.pm?1.6:.9):(50-mood)/50*.5;
       for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);
@@ -143,7 +143,7 @@ M.homeState=function(n){return n.cap};
 /* count the votes, state by state. Noise comes from the election's own seed, so a count can be run twice to ask "what if" */
 M.tally=function(n,o={}){
   const r=new D.Rng([this.S.seed,'ballots',n.i,n.nextEl,n.tid].join('/')),P=n.parties,W=P.map(D.wing),still=o.still;
-  const nat=P.map(p=>{const g=r.gauss(0,.045);return Math.max(.0005,p.sup*(still?1:1+g))});
+  const nat=P.map(p=>{const g=r.gauss(0,.045);return Math.max(.0005,p.sup*this.voteFactor(n,p)*(still?1:1+g))});
   const ev=P.map(()=>0),seats=P.map(()=>0),pop=P.map(()=>0),won=P.map(()=>0);
   const L=this.states(n).map(s=>{
     const shock=P.map(()=>r.gauss(0,.05)),cast=r.r(.94,1.06);

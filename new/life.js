@@ -130,7 +130,7 @@ M.appoint=function(n,k,i){
   return p;
 };
 M.cabinetMonth=function(n){
-  const S=this.S,sk=k=>this.holder(n,k).sk-3;
+  const S=this.S,sk=k=>this.holder(n,k).sk-3-(k!=="deputy"?(n.hz?.dirty||0)/75:0);
   n.stab=C(n.stab+.07*sk('deputy'),0,100);
   if(n.co.length||!n.maj)n.coh=C(n.coh+.15*sk('speaker'),0,100);
   const f=.06*sk('foreign');if(f)for(const b of this.live())if(b!==n&&!this.war(b.i,n.i))this.op(b.i,n.i,f);
@@ -177,6 +177,7 @@ M.remember=function(n,how){
 };
 /* how = one of the keys above. The player goes on as whoever is next in line */
 M.leaderGone=function(n,how,x){
+  if(n.hz?.ballot){delete n.hz.ballot;delete n.nomination}
   const S=this.S,l=this.vital(n),age=this.age(l),mine=this.isMe(n.i)&&S.me.office==='head';
   const gone={nm:l.nm,sex:l.sex,age,how,title:D.GOV[n.gov].head,from:l.d,to:S.day,place:x?.nm||null};
   if(mine&&S.me.fc)gone.fc=S.me.fc;
@@ -273,6 +274,7 @@ M.christen=function(i,c){
 
 /* a campaign from an earlier version gets everything that has been added since */
 M.modernize=function(){
+  this.initializeHorizons();
   this.divideServices(this.S.armies);
   const S=this.S,m=S.me;
   for(const n of this.live()){
@@ -360,7 +362,8 @@ const lean=M.lean;
 M.lean=function(n,b,p){
  let z=lean.call(this,n,b,p);
  if(p.seats)for(const x of this.floor(n))if(x.party===p.i)z+=this.floorShift(x,b);
- return z;
+  if(b.k==='immig'&&this.borderParty(n,p))z=b.t>b.f?Math.min(z,-.82):Math.max(z,.62);
+  return z;
 };
 
 /* Personal diplomacy, separate from treaty negotiations. */

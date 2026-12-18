@@ -47,12 +47,12 @@ U.PN.mil_command=()=>{
  const s=U.sim,n=s.n(U.vn),foes=s.live().filter(b=>s.hostile(n,b)),fleet=n.corvette&&s.coastal(n.i);
  const card=(k,title,cost,desc,lock='')=>`<div class="card command"><div style="display:flex;align-items:center;gap:12px"><svg width="53" height="32" viewBox="0 0 64 36" fill="${k==='deterrent'?'#ffbd83':'#87d5f4'}"><path d="${glyph[k]}"/></svg><b>${title}</b></div><p class="say">${desc}</p>${n[k]?`<strong class="${lock?'bad':'ok'}">${lock?'Offline · '+lock:'In service'}</strong>`:head()?button('procure:'+k,lock||((k==='deterrent'?'Fund program':'Acquire')+' · $'+cost+'B'),!!lock||n.ec.tre<cost):''}</div>`;
  const wait=Math.max(0,(n.patrolDue||0)-s.S.day);
- const left=Math.max(0,(n.nuclearDue||0)-s.S.day),percent=Math.floor(100*(1-left/D.programDays));
+ const left=Math.max(0,(n.nuclearDue||0)-s.S.day),percent=Math.floor(100*(1-left/(n.hz.tested?360:D.programDays)));
  const program=n.nuclearDue?`<div class="card command"><b>Nuclear program · ${percent}%</b>
  <p class="say">$50B funded · ${Math.ceil(left/30)} months left</p>
- <progress style="width:100%;accent-color:#ffbd83" max="900" value="${900-left}"></progress>
+ <progress style="width:100%;accent-color:#ffbd83" max="100" value="${percent}"></progress>
  <p class="say">Completion · ${s.date(n.nuclearDue)}${s.rich(n)?'':' · Will remain offline until eligible'}</p></div>`:'';
- const policy='Reactors and programs stay secret. Spies can discover them. Public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Non-allies face 100 tension unless protected by a defense pact of three or more. Armed nations retaliate automatically.';
+ const policy='Reactors and programs stay secret. Spies can discover them. Tests and public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Non-allies face 100 tension unless protected by a defense pact of three or more. Armed nations retaliate automatically.';
  return `<div class="signal">TREASURY · ${D.money(n.ec.tre)} &nbsp; GDP · ${D.money(n.ec.gdp)}</div>
  ${!head()?'<p class="say">Only the head of government can issue orders.</p>':''}
  ${U.aiCard(n)}
@@ -79,14 +79,15 @@ function chamberOrders(s,a,b){
  ${button('withdrawn:'+b.i,'Withdraw threat')}</div>`
 }
 function strategicPanel(s,n,foes){
- const day=s.S.day,full=s.stock(n)===3,armed=s.armed(n),own=head();
+ const day=s.S.day,full=s.stock(n)>=12,armed=s.armed(n),own=head();
  const nearby=s.live().filter(b=>s.canPressure(n,b));
  const talks=s.live().filter(b=>b!==n&&s.P(n.i,b.i).recovery?.from===n.i&&!s.P(n.i,b.i).al&&!s.war(n.i,b.i));
  return `<h3>Strategic arsenal</h3><div class="card command">
- <div style="display:flex;align-items:center;gap:12px"><svg width="45" height="30" viewBox="0 0 64 36" fill="#ffbd83"><path d="${glyph.deterrent}"/></svg><b>${s.stock(n)} / 3 weapons · ${armed?'Active':s.stock(n)?'Offline':'Empty'}</b></div>
- <div style="display:flex;gap:5px;margin:12px 0">${[0,1,2].map(i=>`<i style="height:6px;border-radius:2px;flex:1;background:${i<s.stock(n)?'#ffbd83':i===s.stock(n)&&n.nuclearDue?'#87d5f4':'#344758'}"></i>`).join('')}</div>
- <p class="say">Each weapon costs $50B and takes 30 months. Requires a reactor and a top-two economy of $1T or more. Only one program can run at a time.</p>
- ${own&&!n.nuclearDue&&!full?button('procure:deterrent',!n.reactor?s.reactorState(n)||'Reactor required':!s.rich(n)?'Wealth threshold unmet':'Fund program · $50B',!n.reactor||!s.rich(n)||n.ec.tre<50):''}
+ <div style="display:flex;align-items:center;gap:12px"><svg width="45" height="30" viewBox="0 0 64 36" fill="#ffbd83"><path d="${glyph.deterrent}"/></svg><b>${s.stock(n)} / 12 weapons · ${armed?'Active':s.stock(n)?'Offline':'Empty'}</b></div>
+ <div style="display:flex;gap:5px;margin:12px 0">${Array.from({length:12},(_,i)=>`<i style="height:6px;border-radius:2px;flex:1;background:${i<s.stock(n)?'#ffbd83':i===s.stock(n)&&n.nuclearDue?'#87d5f4':'#344758'}"></i>`).join('')}</div>
+ <p class="say">Each weapon costs $50B and takes 30 months before certification, 12 afterward. Each requires two metal. Requires a reactor and a top-two economy of $1T or more. Only one program can run at a time.</p>
+ ${U.arsenalTest(s,n)}
+ ${own&&!n.nuclearDue&&!full?button('procure:deterrent',!n.reactor?s.reactorState(n)||'Reactor required':!s.rich(n)?'Wealth threshold unmet':s.projectGap(n,false)||'Fund program · $50B',!!s.projectGap(n,false)||!n.reactor||!s.rich(n)||n.ec.tre<50):''}
  ${!n.reactor&&own?button('tab:econ:build','View reactor in Build'):''}</div>
  ${armed&&own?`<h3>Wartime ultimatum</h3><p class="say">Demand peace before a strike. A refusal starts a seven-day wait. Each launch needs a fresh threat.</p>
  ${foes.map(b=>chamberOrders(s,n,b)).join('')||'<p class="say">No active enemy.</p>'}
@@ -108,7 +109,7 @@ function crisisResult(msg){
 }
 A.ultn=i=>{
  const s=U.sim,b=s.n(+i);if(!head())return;
- crisisDialog('Demand peace from '+b.name+'?',`<p>This reveals your arsenal worldwide and costs 8 reputation. Acceptance ends the war for both sides. Refusal may bring them a new ally or a counter-threat.</p><p>This warning alone does not launch a weapon.</p>`,cancel()+button('issueult:'+i,'Issue threat',false,'war'))
+ crisisDialog('Demand peace from '+b.name+'?',`<p>This reveals your arsenal worldwide and costs 8 reputation. ${s.war(s.me.i,b.i)?.world?'A threat alone cannot end a world war.':'Acceptance ends the war for both sides.'} Refusal may bring them a new ally or a counter-threat.</p><p>This warning alone does not launch a weapon.</p>`,cancel()+button('issueult:'+i,'Issue threat',false,'war'))
 };
 A.issueult=i=>{const s=U.sim;if(head())crisisResult(s.nuclearWarning(s.me,s.n(+i)))};
 A.withdrawn=i=>{

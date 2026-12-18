@@ -18,7 +18,7 @@ M.cyberActive=function(n,k){
  const hit=n.cyber?.hit;
  return hit?.k===k&&hit.until>=this.S.day;
 };
-M.fieldReady=function(n){return n.mil.ready*(this.cyberActive(n,'army')?.85:1)};
+M.fieldReady=function(n){return n.mil.ready*(n.hz?.dry?.65:1)*(this.cyberActive(n,'army')?.85:1)};
 M.cyberIncoming=function(n){
  return this.S.N.find(a=>a.alive&&a.cyber?.order?.id===n.i&&a.cyber.order.origin===origin(n))?.cyber.order;
 };
@@ -61,10 +61,10 @@ M.cyberQuote=function(a,b,k){
  if(why)return {why};
  return {...this.cyberOdds(a,b,k),due:this.S.day+duration(a),cost:ops[k].cost};
 };
-const canShield=(s,n)=>eligible(s,n)&&(!s.isMe(n.i)||s.authorizeTreasury(n))&&!shielded(s,n)&&n.ec.tre>=.5;
+const canShield=(s,n)=>s.horizon(n).stock.chips>0&&eligible(s,n)&&(!s.isMe(n.i)||s.authorizeTreasury(n))&&!shielded(s,n)&&n.ec.tre>=.5;
 function shield(s,n){
  if(!canShield(s,n))return false;
- D.payOnce(n,'cyberOps',.5);state(n).shield=s.S.day+180;return true;
+ n.hz.stock.chips--;D.payOnce(n,'cyberOps',.5);state(n).shield=s.S.day+180;return true;
 }
 M.cyberShield=function(n){return this.authorizeTreasury(n)&&shield(this,n)};
 D.DEC.cyberAlert={

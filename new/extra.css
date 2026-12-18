@@ -246,3 +246,20 @@ body{font-variant-numeric:tabular-nums}
 .ops .cyberDesk .signal{color:#91ebe3}
 .ops .cyberOdds{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:space-between;font:600 17px/1.2 var(--c);color:#8de7de}
 .ops .cyberOdds span+span{color:#ffce89}
+
+/* Domestic affairs, reserves and securities */
+.hz{min-width:0;overflow-wrap:anywhere;margin-bottom:10px}
+.hz .console{margin:12px 0;padding:16px;background:linear-gradient(125deg,#17364a,#102235);border:1px solid #35566c;border-radius:15px}
+.hz .hzTitle{display:block;font:700 21px/1.18 var(--c);margin-bottom:12px;color:#ebf4f8}
+.hz .accountRow{gap:12px;align-items:baseline;padding:3px 0;line-height:1.3}
+.hz .accountRow span{color:#acc6d4}
+.hz .accountRow b{max-width:68%;color:#eff7fc}
+.hz .btn{width:100%;min-height:43px;white-space:normal;height:auto;padding:10px 8px;margin-top:7px;line-height:1.25}
+.hz p{color:#bdd1e1;font-size:14px;line-height:1.45;margin:10px 0}
+.hz summary{cursor:pointer;min-height:44px;padding:12px 0;color:#99d9ee;font:600 16px/1.2 var(--c)}
+.hz details,.hzSupply{border-top:1px solid #ffffff21;margin-top:9px;padding-top:6px}
+.hzMeter,.hzMix{background:#091828;display:flex;border-radius:5px;height:6px;overflow:hidden;margin:6px 0}
+.hzMix{height:13px;margin:10px 0}
+.hzPair{display:flex;gap:8px}
+.hzPair .btn{flex:1}
+@media (orientation:portrait){#pt:has(button:nth-child(11)) button{flex:1 0 22%;padding:0 2px;font-size:14px}}

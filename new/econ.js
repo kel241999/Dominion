@@ -163,13 +163,7 @@ M.uprising=function(n,r){const S=this.S;r.unr*=.55;r.dev=C(r.dev+.18,0,1);n.stab
     this.news('terr',[n.i,o],`${r.nm} Breaks Away to Join ${this.n(o).name}`,[`After months of unrest, crowds in ${r.nm} took over the council hall and raised the ${this.n(o).adj} flag. ${n.adj} police withdrew without a fight.`,`${n.name} calls it theft. The region was ${this.n(o).adj} before ${n.name} held it, and nobody there had forgotten.`],{i:3,r:r.id})}
   else this.news('unrest',n.i,this.r.pick([`Riots Sweep ${r.nm}`,`Barricades Go Up in ${r.nm}`,`Government Faces Growing Public Protests in ${r.nm}`]),[`Anger over ${this.gripe(n)} spilled into the streets of ${r.nm}. Shops and rail yards were damaged.`,`If conditions do not improve, the unrest could spread and pull down national stability.`],{i:2,r:r.id})};
 M.gripe=function(n){const e=n.ec,a=[[e.un-6,'unemployment at '+e.un.toFixed(0)+'%'],[(e.inf-4)*1.1,'prices rising '+e.inf.toFixed(0)+'% a year'],[(1-e.sat.f)*40,'empty food shelves'],[(1-e.sat.n)*30,'blackouts'],[n.wear/10,'a war with no end in sight'],[(1.5-this.L(n,'lib'))*3,'shrinking freedoms'],[(1.6-n.hou)*4,'the cost of housing']];a.sort((x,y)=>y[0]-x[0]);return a[0][0]>.5?a[0][1]:'rule from the capital'};
-M.migrate=function(){const S=this.S,L=this.live(),at=L.map(n=>C(n.ec.gdp/this.pop(n.i)/21,.2,3)*.6+n.hap/62+C((6-n.ec.un)*.03,-.3,.1)+n.safe/120-(this.atWar(n.i)?.35:0)-(1-n.ec.sat.f)*2);
-  const av=D.sum(at)/at.length;let out=0;const push=L.map((n,i)=>{const p=at[i]<av?(av-at[i])*.00055*this.pop(n.i):0;return p});
-  for(const r of S.R)if(r.dev>.3||(r.unr>.6&&r.ctrl!==r.owner)){const m=r.pop*.012*(r.dev+.2);r.pop-=m;out+=m;this.n(r.owner).ref=(this.n(r.owner).ref||0)+m}
-  L.forEach((n,i)=>{if(push[i]){const P=this.pop(n.i);for(const r of S.R)if(r.ctrl===n.i)r.pop*=1-push[i]/P;out+=push[i]}});
-  if(out<=0)return;const w=L.map((n,i)=>Math.max(0,at[i]-av*.8)*(.15+this.L(n,'immig')*.3)),T=D.sum(w);
-  if(T<=0){for(const n of L)for(const r of S.R)if(r.ctrl===n.i)r.pop*=1+out/L.length/this.pop(n.i);return}
-  L.forEach((n,i)=>{const g=out*w[i]/T;n.mig=(n.mig||0)*.9+g;if(!g)return;const R=S.R.filter(r=>r.ctrl===n.i&&r.dev<.3),P=D.sum(R.map(r=>r.pop))||1;for(const r of R)r.pop+=g*r.pop/P;const b=n.blocs.new;if(b)b.w=C(b.w+g/this.pop(n.i)*.7-.00002,.01,.2)})};
+/* Migration and asylum settle together in horizons.js. */
 /* ---- research ---- */
 M.techCost=l=>9+l*7;
 M.research=function(n){const t=n.tech,v=(.42+.3*t.lab)*(.45+.28*n.edu)*C(Math.pow(n.ec.gdp/600,.16),.6,1.4)*(.9+.05*this.L(n,'lib'));t.p+=v*.55*(n.nationalAI?1.5:1);const k=t.fo;if(t[k]>=8){t.fo=Object.keys(D.TECH).find(x=>t[x]<8)||k;return}

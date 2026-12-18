@@ -123,3 +123,16 @@ Each launch starts a 120-day cooldown. Only one order can target a nation at onc
 Rivals can launch orders at war or at 65+ tension. You can spend $500M on a 180-day shield when warned or from the Defense tab. FBI, security sweeps, Resilient network and National AI also help. Check Reports for the last eight results.
 
 Run `node test/cyber.js` with an optional unpacked campaign save to check compatibility.
+
+## Horizons · December 18, 2026
+
+The current 2030 campaign adds Government → Society and Succession, Economy → Resources and Exchange, and coalition controls under Military → Wars. Existing campaigns keep their terrain and government. Legacy stockpiles are certified on migration. Existing funded national programs come with staff. New campaigns can roll two additional island maps.
+
+- Each country has eight fictional population groups. Politics, housing, unemployment and arrivals affect the risk of a revolt. Wartime asylum moves people between nations. Mandatory work visas last six months after a population decline over 10% or a deficit with unemployment at least 10%. The Society panel also runs community talks, religious visits and operations against cartels.
+- Endorsing a deputy or council-approved family member multiplies the party's vote weight by 1.42 for one election. Defeat follows the usual opposition rules. A one-party or military ruler can retire in favor of an adult child.
+- Three participants make a regional war. Six make a world war. A signed treaty, a binding Council ceasefire followed by 90 days of peacekeeping, or a nuclear strike on a country left without partners can end it. Control determines the default postwar border. The peace sheet can return individual states.
+- Oil shortages reduce readiness by 35%. Metal supplies the armory. Semiconductor plants convert one unit each of silicon, copper and water into three chips. Resource loans last one year. Outstanding quantities settle in kind first, then in cash. Automatic borrowing is opt-in for the player.
+- Hire three scientist teams and two cyber engineering teams for advanced programs. National AI suspends if water or chips run short. The arsenal holds up to twelve weapons. A first test uses one and causes five years of contamination. Eligible allies can host it.
+- The exchange offers company shares, gold, diamonds and Orbit. Household crypto activity affects confidence. A foreign ally with businesses can take contracts from countries without local firms.
+
+Build with `python3 build.py`. Run `node test/horizons.js` and optionally give it the path to an unpacked pre-update save. Additional checks are in `test/meridian.js`, `test/cyber.js`, `test/frontier.js`, `test/landmarks.js`, `test/expansion.js` and `test/forum.js`.

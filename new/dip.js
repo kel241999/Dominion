@@ -43,7 +43,7 @@ M.fieldReport=function(i,j){
  const forces=this.S.armies.filter(a=>a.n===i&&a.u.length);
  const a=forces[D.hash(this.S.seed+'desk'+i+'/'+j+'/'+period)%forces.length],g=a&&this.officer(a);
  const readiness=a?C(n.mil.ready*a.mor*D.sum(a.u.map(u=>u.h))/a.u.length,0,1):0;
- const risk=C(.13+.065*(4-(g?D.grade(g):0))+.33*(1-readiness)+
+ const risk=C((n.hz?.dirty||0)*.004+.13+.065*(4-(g?D.grade(g):0))+.33*(1-readiness)+
    (g?C((g.l-g.w)*.04,0,.18):.14)-.003*this.sure(i,j)-.04*(n.spy||0)-(n.cia?.08:0),.01,.8);
  const roll=D.hash([this.S.seed,'report',period,i,j].join('/'))/4294967296;
  const error=roll<risk?(roll<risk/2?.56:1.52):1;
@@ -220,8 +220,8 @@ M.address=function(n,j,venue,speaker,topic,line=''){
      if(S.R[army.r].ctrl!==army.n)this.goHome(army);
    }
    S.fights=S.fights.filter(z=>z!==f);S.R[f.r].sg=null;result='Both sides ended the engagement. The war continues.';
- }else if(topic==='peace'){this.endWar(w,{});result='Peace signed. The war is over.'}
- else if(topic==='truce'){w.cf=S.day+180;this.holdLines(w);result='Ceasefire accepted through '+this.date(w.cf)+'.'}
+ }else if(topic==='peace'){this.endWar(w,{signed:true});result='Peace signed. The war is over.'}
+ else if(topic==='truce'){if(w.unEnd)return 'Council ceasefire already binding';w.cf=S.day+180;this.holdLines(w);result='Ceasefire accepted through '+this.date(w.cf)+'.'}
  else if(topic==='pact'||topic==='trade'){this.sign(a,j,topic==='pact'?'ally':'trade');result=b.name+' signed the agreement.'}
  else if(topic==='pressure')w.press=Math.min(1,(w.press||0)+.22);
  else{
@@ -260,14 +260,14 @@ M.council=function(){
 M.cText=function(q){const S=this.S,on=q.on>=0?this.n(q.on):null,w=q.w&&S.wars.find(x=>x.id===q.w);return{sanc:[`Sanction ${on&&on.name} over ${w?w.nm:'the war'}`,'Members stop trade with the aggressor'],peace:[`Demand a ceasefire in ${w?w.nm:'the war'}`,'Pressure on both sides to stop, peacekeepers on the line'],talks:[`Mediate the crisis started by ${on&&on.name}`,'A chance to stop a war before it starts'],relief:[`Relief fund for ${on&&on.name}`,'Every member pays a little'],trade:['Global trade accord','Two years of easier trade for all'],green:['Clean air compact','Members cut pollution, industry pays'],arms:[`Arms limits aimed at ${on&&on.name}`,'Caps on new divisions for two years'],rights:[`Condemn ${on&&on.name} over civil rights`,'A public rebuke that stings']}[q.k]};
 /* the same motion as a headline noun, and what passing it means */
 M.cNoun=function(q){const S=this.S,o=q.on>=0?this.n(q.on).name:'',w=q.w&&S.wars.find(x=>x.id===q.w),W=w?'the '+D.title(w.nm.replace(/^the /,'')):'the War';return{sanc:`Sanctions on ${o}`,peace:`Call for a Ceasefire in ${W}`,talks:`Mediation in the ${o} Crisis`,relief:`Relief Fund for ${o}`,trade:'Global Trade Accord',green:'Clean Air Compact',arms:`Arms Limits on ${o}`,rights:`Rebuke of ${o} over Civil Rights`}[q.k]};
-M.cAfter=function(q){const o=q.on>=0?this.n(q.on).name:'';return{sanc:`Members who voted yes stop trading with ${o} at once.`,peace:'Peacekeepers are being readied, and both governments are under pressure to talk.',talks:'Envoys leave tonight and must beat the deadline.',relief:'Everyone who voted yes will share the cost.',trade:'Trade should pick up everywhere for the next two years.',green:'Those who signed will cut pollution, and their factories will grumble.',arms:`${o} may not grow its army beyond today's size for two years.`,rights:'The vote has no teeth, but it will be remembered.'}[q.k]};
+M.cAfter=function(q){const o=q.on>=0?this.n(q.on).name:'';return{sanc:`Members who voted yes stop trading with ${o} at once.`,peace:this.S.wars.some(w=>w.id===q.w&&w.world)?'A binding Council ceasefire begins. Peace follows in 90 days.':'Peacekeepers are being readied, and both governments are under pressure to talk.',talks:'Envoys leave tonight and must beat the deadline.',relief:'Everyone who voted yes will share the cost.',trade:'Trade should pick up everywhere for the next two years.',green:'Those who signed will cut pollution, and their factories will grumble.',arms:`${o} may not grow its army beyond today's size for two years.`,rights:'The vote has no teeth, but it will be remembered.'}[q.k]};
 M.cVote=function(n,q){const S=this.S,i=n.i,o=q.on>=0?(q.on===i?100:S.O[i][q.on]):0,c=n._cab||this.cabinet(n),L=k=>n.laws[k].e;if(q.on===i&&q.k!=='relief'&&q.k!=='peace')return-1;
   switch(q.k){case'sanc':{const w=S.wars.find(x=>x.id===q.w);if(!w)return 0;return w.B.includes(i)?1:w.A.includes(i)?-1:-o/70-((S.flow[i]||[])[q.on]||0)/Math.max(1,n.ec.gdp)*5+.08+(D.sum(w.B.map(b=>S.O[i][b]))/w.B.length)/120}case'peace':{const w=S.wars.find(x=>x.id===q.w);if(!w)return 0;const side=w.A.includes(i)?1:w.B.includes(i)?-1:0;return side?-(w.ws*side)/55+n.wear/90-.1:.4-c.hawk*.4}case'talks':return .35-c.hawk*.35-(o>40?.25:0);case'relief':return q.on===i?1:o/80+.2+c.econ*-.15;case'trade':return .15+(2-L('trade'))*.25+c.econ*.2-c.hawk*.15;case'green':return c.green*.7+(n.pol-1.6)*.15+(L('green')-2)*.2-.02;case'arms':return-o/90+.1-c.hawk*.4-(this.P(i,q.on).al?.5:0);case'rights':return(D.GOV[n.gov].demo?.25:-.6)-o/110-(this.P(i,q.on).al?.4:0)+(L('lib')-2)*.12}return 0};
 M.councilEnd=function(){const S=this.S,q=S.council.cur;if(!q)return;S.council.cur=null;const V=[];for(const n of this.live()){let v=this.cVote(n,q)+(q.lob[n.i]||0);if(n.i===q.by)v=1;if(this.isMe(n.i))v=q.me===null?v:q.me;V.push([n.i,v>.06?1:v<-.06?-1:0])}
   const y=V.filter(v=>v[1]>0).length,no=V.filter(v=>v[1]<0).length,ok=y>no,T=this.cText(q),noun=this.cNoun(q),after=this.cAfter(q),on=q.on>=0?this.n(q.on):null;S.council.log.unshift({d:S.day,h:T[0],V,ok});if(S.council.log.length>16)S.council.log.length=16;
   if(ok){const w=S.wars.find(x=>x.id===q.w);
     if(q.k==='sanc')for(const[i,v]of V)if(v>0&&i!==q.on&&!this.war(i,q.on)){const p=this.P(i,q.on);if(!p.sa){p.sa=1;p.sb=i;p.tr=0}}
-    if(q.k==='peace'&&w){w.press=(w.press||0)+.35;for(const i of[...w.A,...w.B])this.n(i).wear=C(this.n(i).wear+9,0,100)}
+    if(q.k==='peace'&&w){if(w.world&&!w.unEnd){w.unEnd=w.cf=S.day+90;this.holdLines(w)}w.press=(w.press||0)+.35;for(const i of[...w.A,...w.B])this.n(i).wear=C(this.n(i).wear+9,0,100)}
     if(q.k==='talks'&&S.P[q.p].cr){S.P[q.p].cr.ans=this.r.chance(.62)?'med':S.P[q.p].cr.ans}
     if(q.k==='relief'){const v=on.ec.gdp*.011;on.ec.tre+=v;for(const[i,x]of V)if(x>0&&i!==q.on){this.n(i).ec.tre-=v/Math.max(1,y);this.mem(q.on,i,'aid',7,'the relief vote of '+this.year(),70)}}
     if(q.k==='trade')for(const n of this.live()){this.mod(n,'dem',.012,24,'trade accord')}

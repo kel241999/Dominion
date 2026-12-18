@@ -5,8 +5,8 @@ const W0=1000,H0=1400;
 D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean','World of oceans'];
 /* the largest map is drawn on a bigger sheet, so regions keep their size and the extra room is water */
 // IDs 0–6 must keep their original geometry, including RNG draw order.
-D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores');
-D.worldShape=seed=>7+D.hash('atlas:'+seed)%7;
+D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores','Sapphire archipelago','Windward islands');
+D.worldShape=seed=>7+D.hash('atlas:'+seed)%9;
 D.sheet=shape=>shape>=6?[1360,1900]:[W0,H0];
 /* oceans: name, where its label would like to sit, and how wide the letters may spread */
 const SEAS=[['Boreal Ocean',.56,.10,.5],['Meridian Ocean',.50,.345,1],['Sunset Ocean',.10,.335,.4],['Tempest Ocean',.92,.39,.4],['Coral Ocean',.52,.668,1],['Austral Ocean',.57,.90,.5]];
@@ -22,6 +22,14 @@ function atlas(seed,shape,W,H){
  };
  let channel=()=>false;
  switch(shape){
+  case 14:case 15:{
+   for(let i=0;i<5;i++)for(let j=0;j<4;j++) {
+    const x=.125+j*.25,y=.1+i*.2;
+    peak(x+r.r(-.022,.022),y+r.r(-.018,.018),shape===14?.11:.13,.085,r.r(-1,1));
+   }
+   channel=(x,y)=>Math.abs(y*5-Math.round(y*5))<.09||Math.abs(x*4-Math.round(x*4))<(shape===14?.14:.085);
+   break;
+  }
   case 7:{
    const tilt=r.r(-.12,.12);
    for(let i=0;i<6;i++){
@@ -238,7 +246,7 @@ D.genGeo=function(seed,shapeIn,extension){
     // Place labels in actual open water. Separate them from land and each other.
     const water=cells.filter(c=>!c.land&&c.x>110&&c.x<W-110&&c.y>78&&c.y<H-78)
       .map(c=>({x:c.x,y:c.y,gap:Math.min(...land.map(z=>D.dist(z.x,z.y,c.x,c.y)))}));
-    for(const [nm] of new D.Rng('seas:'+seed).shuffle(SEAS.slice())){
+    for(const [nm] of new D.Rng('seas:'+seed).shuffle(SEAS.concat(['Lantern Sea','Jade Sea','Sea of Glass','Amber Sea','Windward Sea','Silver Sea'].map(n=>[n])))){
       let best=null,score=-1;
       for(const c of water){
         const sep=Math.min(600,...oceans.map(o=>D.dist(c.x,c.y,o.x,o.y)));

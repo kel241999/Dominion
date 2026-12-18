@@ -59,7 +59,7 @@ const check=s=>{
 }
 {
   const s=make(),a=s.n(1),b=s.me,x=s.S.R[b.cap];
-  a.ec.gdp=10000;a.deterrent=1;
+  a.ec.gdp=10000;a.deterrent=1;a.hz.tested=true;
   s.declare(1,0,['dispute'],x.id);
   s.war(1,0).warnings={'1_0':{ready:s.S.day,expires:s.S.day+90,counter:false}};
   assert(s.nuclearExchange(a,b,x.id));assert.equal(x.seat.level,2);

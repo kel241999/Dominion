@@ -126,7 +126,7 @@ M.govName=function(n){const p=n.parties[n.pm];return n.co.length?`${p.nm} coalit
 M.election=function(n,why){
   this.twoParty(n);
   const r=this.r,S=this.S,P=n.parties,old={pm:n.pm,co:n.co.slice(),seats:P.map(p=>p.seats),ld:n.leader.nm};
-  let v=P.map(p=>Math.max(.001,p.sup*(1+r.gauss(0,.055))+r.gauss(0,.005)));const t=D.sum(v);v=v.map(x=>x/t);
+  let v=P.map(p=>Math.max(.001,p.sup*this.voteFactor(n,p)*(1+r.gauss(0,.055))+r.gauss(0,.005)));const t=D.sum(v);v=v.map(x=>x/t);
   const mine=this.isMe(n.i)?this.myBallot():null,ballot=mine&&mine.p>=0?mine:null;let s,us=null,story=null;
   if(n.gov==='pres'){us=this.tally(n,{ballot});v=us.pop;s=us.seats;n.won=us.win;story=mine&&(ballot?this.ballotStory(n,us,ballot):{p:-1})}
   else{

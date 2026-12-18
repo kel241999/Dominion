@@ -17,7 +17,7 @@ if(process.argv[2]){
 }
 {
  const s=game(),n=s.me,e=n.ec;
- e.gdp=3000;e.tre=e.openCash=100;n.ec.sat.m=1;n.mil.arms=100;
+ n.hz.science=3;n.hz.cyber=2;n.hz.stock.chips=6;e.gdp=3000;e.tre=e.openCash=100;n.ec.sat.m=1;n.mil.arms=100;
  assert(!s.fundAI(n));assert(!s.recruit(n,'walker'));assert(!s.startRefit(n,'walker',1));
  s.S.me.office='strat';assert(!s.startBuild(n,'compute'));s.S.me.office='head';
  assert.equal(s.startBuild(n,'compute'),10);assert(!s.startBuild(n,'compute'));
