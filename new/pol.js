@@ -210,6 +210,8 @@ M.politics=function(n){
   if(r.chance(demo?.0022:.004+Math.max(0,-n.pride)*.0004+((S.day-n.leader.d)>3600?.02:0))&&!this.isMe(n.i)){const o=n.leader.nm;this.succeed(n);this.news('lead',n.i,`${o} Steps Down in ${n.name}`,[`${o} is leaving office for health reasons. ${n.leader.nm}, called ${D.TRAIT[n.leader.k].n.replace('The ','the ')} by colleagues, takes over.`,`Foreign ministries are reading old speeches tonight.`],{i:2,r:n.cap})}
 };
 M.coup=function(n){const S=this.S,o=n.leader.nm;n.gov='junta';n.long=D.GOV.junta.f.replace('%',n.name);let p=n.parties.find(p=>p.id==='mil');if(!p){p=this.mkParty(n,'mil',n.parties.length,this.r,()=>this.person());n.parties.push(p);for(const k in n.blocs)n.blocs[k].v.push(.02)}
+  if(p.ld===o){do{p.ld=this.person()}while(p.ld===o);delete p.bn;delete p.fromFloor}
+  delete n.patron;delete n.line;delete n.executive;delete n._cab;
   n.pm=p.i;n.co=[];n.parties.forEach(q=>q.seats=0);p.seats=n.chamber;n.maj=true;n.nextEl=0;n.camp=0;n.since=S.day;n.tid++;n.laws.emerg.l=3;n.laws.lib.l=0;n.laws.surv.l=3;n.laws.draft.l=Math.max(2,n.laws.draft.l);this.newLeader(n);n.stab=38;n.ec.shock+=.05;
   for(const b of this.live())if(b!==n&&D.GOV[b.gov].demo)this.op(b.i,n.i,-22);
   this.news('coup',n.i,`Army Seizes Power in ${n.name}`,[`Tanks rolled into ${S.R[n.cap].nm} before dawn. ${o} is under house arrest and ${n.leader.nm} speaks for a new military council.`,`Stability had been crumbling for months over ${this.gripe(n)}. The council has suspended elections and imposed emergency rule.`],{i:3,r:n.cap});if(this.isMe(n.i))this.meOffice('strat','coup')};

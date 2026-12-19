@@ -158,7 +158,7 @@ M.offer=function(a,k){const S=this.S;if(S.dec.some(d=>d.k==='offer'&&d.a===a)||(
 /* ---- the International Council ---- */
 /* A player gets one address at each forum per half-year. Invitations
    follow the calendar, including games saved before summits existed. */
-D.venues={assembly:'World Assembly',economic:'G20 Economic Forum'};
+D.venues={assembly:'World Assembly',economic:'Economic Forum'};
 D.session=s=>Math.floor(s.S.day/180);
 M.delegates=function(n){
  const list=[{id:'leader',nm:D.GOV[n.gov].head+' '+n.leader.nm,grade:0,k:n.leader.k}];
@@ -264,6 +264,10 @@ M.cAfter=function(q){const o=q.on>=0?this.n(q.on).name:'';return{sanc:`Members w
 M.cVote=function(n,q){const S=this.S,i=n.i,o=q.on>=0?(q.on===i?100:S.O[i][q.on]):0,c=n._cab||this.cabinet(n),L=k=>n.laws[k].e;if(q.on===i&&q.k!=='relief'&&q.k!=='peace')return-1;
   switch(q.k){case'sanc':{const w=S.wars.find(x=>x.id===q.w);if(!w)return 0;return w.B.includes(i)?1:w.A.includes(i)?-1:-o/70-((S.flow[i]||[])[q.on]||0)/Math.max(1,n.ec.gdp)*5+.08+(D.sum(w.B.map(b=>S.O[i][b]))/w.B.length)/120}case'peace':{const w=S.wars.find(x=>x.id===q.w);if(!w)return 0;const side=w.A.includes(i)?1:w.B.includes(i)?-1:0;return side?-(w.ws*side)/55+n.wear/90-.1:.4-c.hawk*.4}case'talks':return .35-c.hawk*.35-(o>40?.25:0);case'relief':return q.on===i?1:o/80+.2+c.econ*-.15;case'trade':return .15+(2-L('trade'))*.25+c.econ*.2-c.hawk*.15;case'green':return c.green*.7+(n.pol-1.6)*.15+(L('green')-2)*.2-.02;case'arms':return-o/90+.1-c.hawk*.4-(this.P(i,q.on).al?.5:0);case'rights':return(D.GOV[n.gov].demo?.25:-.6)-o/110-(this.P(i,q.on).al?.4:0)+(L('lib')-2)*.12}return 0};
 M.councilEnd=function(){const S=this.S,q=S.council.cur;if(!q)return;S.council.cur=null;const V=[];for(const n of this.live()){let v=this.cVote(n,q)+(q.lob[n.i]||0);if(n.i===q.by)v=1;if(this.isMe(n.i))v=q.me===null?v:q.me;V.push([n.i,v>.06?1:v<-.06?-1:0])}
+  for(const vote of V){
+    const n=this.n(vote[0]),a=this.sponsor(n);
+    if(a&&n.patron.order==='vote')vote[1]=V.find(v=>v[0]===a.i)[1];
+  }
   const y=V.filter(v=>v[1]>0).length,no=V.filter(v=>v[1]<0).length,ok=y>no,T=this.cText(q),noun=this.cNoun(q),after=this.cAfter(q),on=q.on>=0?this.n(q.on):null;S.council.log.unshift({d:S.day,h:T[0],V,ok});if(S.council.log.length>16)S.council.log.length=16;
   if(ok){const w=S.wars.find(x=>x.id===q.w);
     if(q.k==='sanc')for(const[i,v]of V)if(v>0&&i!==q.on&&!this.war(i,q.on)){const p=this.P(i,q.on);if(!p.sa){p.sa=1;p.sb=i;p.tr=0}}

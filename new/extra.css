@@ -309,3 +309,8 @@ body{font-variant-numeric:tabular-nums}
 #pt{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;padding:6px 10px;-webkit-overflow-scrolling:touch}
 #pt::-webkit-scrollbar{display:none}
 #pt button,#pt:has(button:nth-child(6)) button,#pt:has(button:nth-child(8)) button,#pt:has(button:nth-child(9)) button,#pt:has(button:nth-child(11)) button{flex:0 0 auto!important;min-height:34px;padding:0 12px!important;font-size:15px!important;white-space:nowrap;border-radius:17px}
+/* Let all five conference options scroll with the guest list on short phones. */
+.mb:has(.mf .opt:nth-child(5)){overflow-y:auto;overscroll-behavior:contain}
+.mb:has(.mf .opt:nth-child(5)) .mc{flex:none;overflow:visible}
+.mb .mf:has(.opt:nth-child(5)){grid-auto-flow:row;grid-template-columns:1fr;gap:6px}
+.mb .mf:has(.opt:nth-child(5)) .opt{padding:9px 12px}

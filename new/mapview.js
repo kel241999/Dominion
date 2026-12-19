@@ -112,6 +112,23 @@ class MapView extends D.WorldCamera{
     this.plane(g);
     /* front lines */
     if(S.wars.length){const p=.55+.45*Math.sin(t*4);for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=S.R[e.a].ctrl,b=S.R[e.b].ctrl;if(a!==b&&this.sim.war(a,b)){g.strokeStyle=`rgba(255,110,74,${.25+.3*p})`;g.lineWidth=11;g.stroke(e.p);g.strokeStyle='#ffd9c4';g.lineWidth=2.4;g.stroke(e.p)}}}
+    /* Silk Roads use the same projected ground as army routes. */
+    g.save();
+    for(const road of this.sim.silkRoads().roads){
+      if(me>=0&&!road.ids.includes(me)&&this.lens!=='res')continue;
+      g.beginPath();
+      road.stops.forEach((r,j)=>{
+        const p=G.land[r];
+        if(!j){g.moveTo(p.x,p.y);return}
+        const e=G.adj[road.stops[j-1]].find(q=>q.r===r);
+        if(e.sea){const l=G.lanes[e.lane];g.quadraticCurveTo(l.cx,l.cy,p.x,p.y)}
+        else g.lineTo(p.x,p.y);
+      });
+      g.setLineDash([]);g.lineWidth=5;g.strokeStyle='rgba(51,32,8,.6)';g.stroke();
+      g.lineWidth=2.7;g.strokeStyle='#ffcf71';g.setLineDash([9,5]);
+      g.lineDashOffset=D.display.reduced?0:-t*8;g.stroke();
+    }
+    g.restore();
     /* goods on the move */
     for(const r of this.routes){const on=me<0||r.a===me||r.b===me;g.setLineDash([2,6]);g.strokeStyle=on?'rgba(244,239,226,.3)':'rgba(244,239,226,.12)';g.lineWidth=1.5;g.beginPath();r.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);const n=C(Math.round(r.v/18),1,4);for(let i=0;i<n;i++){const bk=i%2,s=((t*17+i*r.L/n)%r.L+r.L)%r.L,q=bk?r.L-s:s;let j=1;while(j<r.len.length-1&&r.len[j]<q)j++;const a=r.pts[j-1],b=r.pts[j],u=(q-r.len[j-1])/Math.max(.1,r.len[j]-r.len[j-1]),x=D.lerp(a[0],b[0],u),y=D.lerp(a[1],b[1],u),an=Math.atan2(b[1]-a[1],b[0]-a[0])+(bk?Math.PI:0);if(b[2]&&D.display.terrain&&z>.56){
       const [X,Y]=this.screen(x,y,-8);

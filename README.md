@@ -180,3 +180,14 @@ Choose **Quick battle → Rescue drill** for a prepared city defense. Start with
 - Old campaigns load as they are. Run `node test/statecraft.js` (Chrome) plus the checks above.
 
 - **Account saves** (`store.js`). Each save writes its pieces under its own name and switches the slot's label only after every piece has landed, then removes the old pieces. A page that closes or reloads mid-save keeps the last complete save. Old-format account saves still load. If a slot cannot be read, the game falls back to a backup of the same campaign stored as `<slot>~b`. Run `node test/cloudsave.js`.
+
+## Conferences, Silk Roads and the aftermath of war · December 18, 2026
+
+Open **Government → Overview** for shortcuts to all four screens. Existing campaigns pick up the calendar on the next scheduled date.
+
+- **Government → Conferences** groups allies and defense pacts each July. Two distinct groups meet in April of odd years when available. Every living country is invited to the October G20 in 2030, 2034 and every fourth year thereafter. Choose trade, peace or a public boycott over war, sanctions or the arms race. The separate Economic Forum and World Assembly retain their six-month speeches.
+- **Economy → Silk Roads** lists routes, stops and travel times. Gold lines on the map follow friendly territory and open sea lanes between allied capitals. Each leg takes about 40% less time. Trade access gains up to 10 points. A third transit country must be allied with both ends.
+- **Military → Rearmament** gives a defeated country one year at peace to commit 6% of GDP annually. Arms output and training speed double and manpower replenishment increases 50% for up to three years. Metal, chips, service requirements and arms limits still apply. The first international war entered after rearming settles the risk, even after the boost expires. A loss automatically transfers another 8% of GDP equally to every surviving winner. Debt covers any shortfall. A draw or victory clears the risk. World wars without an explicit winner use isolation or net territory gained.
+- **Government → Coups** lets a country with more military power or GDP back a takeover in an unstable foreign government. An attempt costs 0.6% of GDP, 15 player influence and 8 reputation. A successful sponsor can direct trade, military spending or Council votes. Control ends after four years, a change of leader, war with the sponsor or loss of the sponsor’s advantage.
+
+Run `python3 build.py` and `node test/congress.js`. The new tests cover invitations, boycotts, coalition payouts, overlapping wars, save reloads, foreign control, roads and the new panel renderers.

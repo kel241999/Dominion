@@ -53,6 +53,7 @@ class Sim{
     if(S.me)this.meMonth();
     if(S.day%120===0)this.council();
     if(S.day%180===0)this.summits();
+    this.foreignPressure();this.conferenceDay();
     this.shocks();
     for(const n of S.N){const h=n.h;const put=(k,v)=>{(h[k]=h[k]||[]).push(+v.toFixed(k==='pc'?4:2));if(h[k].length>144)h[k].shift()};put('pc',n.ec.gdp/(n.ec.pl||this.pop(n.i)));
       put('gdp',n.ec.gdp);put('un',n.ec.un);put('inf',n.ec.inf);put('hap',n.hap);put('debt',n.ec.debt/Math.max(1,n.ec.gdp)*100);put('appr',n.appr);put('mil',this.pow(n.i));put('stab',n.stab)}
