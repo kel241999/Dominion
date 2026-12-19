@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),D=require('./eng')('new');
+const disk=new Map();
+global.localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)};
+require('../new/store');
+(async()=>{
+ const X=D.store,s=D.newGame({me:0,seed:'a'}),t=D.newGame({me:1,seed:'b'});
+ await X.init();s.S.day=26*360;await X.put('1',s);await X.put('2',t);
+ assert.equal(X.continuation(),null);
+ await X.choose('1',s);await X.put('2',t);
+ assert.equal(X.continuation()[0],'1');
+ const old=await X.raw.get('s:1');
+ s.S.day+=360;await X.put('1',s);
+ assert.equal((await X.load('1')).year(),2057);
+ const body=await X.raw.get('s:1');
+ X.meta['1'].day+=1;assert.equal(await X.load('1'),null);
+ X.meta['1'].day-=1;
+ const copies=await X.findCopies();assert.equal(copies[0].day,27*360);
+ assert(copies.some(c=>c.p===old));
+ const key=await X.copySlot(D.revive(await X.unpack(old)));
+ assert.equal((await X.load(key)).year(),2056);
+ assert.equal(await X.raw.get('s:1'),body);
+ assert.equal((await X.load('2')).S.seed,'b');
+ await X.drop(key);assert(!X.slotNames().includes(key));
+ console.log('Year selection, wrong date rejection, previous save recovery and independent copies passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

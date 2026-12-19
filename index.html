@@ -8799,7 +8799,7 @@ const raw={async get(k){if(db)try{const v=await tx('readonly',o=>o.get(k));if(v!
   async set(k,v){mem[k]=v;if(db)try{await tx('readwrite',o=>o.put(v,k));return true}catch(e){}try{localStorage.setItem(K+':'+k,v);return true}catch(e){return false}},
   async del(k){delete mem[k];if(db)try{await tx('readwrite',o=>o.delete(k))}catch(e){}try{localStorage.removeItem(K+':'+k)}catch(e){}}};
 X.raw=raw;
-X.init=function(){return X.ready=X.ready||(async()=>{db=await idb();try{X.meta=JSON.parse(await raw.get('meta')||'{}')}catch(e){X.meta={}}X.link()})()};
+X.init=function(){return X.ready=X.ready||(async()=>{db=await idb();try{X.meta=JSON.parse(await raw.get('meta')||'{}')}catch(e){X.meta={}}X.pick=await X.kept('continue',null);X.linking=X.link()})()};
 const Q={};X.keys={};let chain=Promise.resolve();
 /* like push, but says whether the write landed */
 const send=(id,doc)=>{if(!X.cloud)return Promise.resolve(false);return Q[id]=(Q[id]||Promise.resolve()).then(()=>doc?X.cloud.doc(X.base+'/'+id).set(doc):X.cloud.doc(X.base+'/'+id).delete()).then(()=>true,()=>false)};
@@ -8808,16 +8808,93 @@ const push=(id,doc)=>{if(!X.cloud)return Promise.resolve();return Q[id]=(Q[id]||
 /* account copy: one small document per slot for the label, the save itself in pieces */
 X.link=async function(){try{const c=window.claude;if(!c||!c.use)return;const[d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;X.base='data/users/'+id;X.cloud=d;const s=await Promise.race([d.collection(X.base).get(),new Promise((_,j)=>setTimeout(()=>j(0),10000))]);let ch=0;for(const q of s.docs){const v=q.data();if(v&&v.kind==='side'){try{const L=JSON.parse(await raw.get('side:'+v.k)||'null');if(!L||v.at>L.at+1500){await raw.set('side:'+v.k,JSON.stringify({at:v.at,v:JSON.parse(v.v)}));ch=1}}catch(e){}continue}if(!v||v.kind!=='meta')continue;X.keys[v.slot]={key:v.key||null,parts:v.parts};const m=X.meta[v.slot];if(!m||(v.m.at||0)>(m.at||0)+1500){X.meta[v.slot]=Object.assign({},v.m,{far:1});ch=1}}if(ch&&X.changed)X.changed()}catch(e){}};
 X.keep=async(k,v)=>{const at=Date.now();await raw.set('side:'+k,JSON.stringify({at,v}));push('side-'+k,{kind:'side',k,at,v:JSON.stringify(v)})};X.kept=async(k,d)=>{try{const L=JSON.parse(await raw.get('side:'+k)||'null');return L?L.v:d}catch(e){return d}};
-let lastC=0;X.put=async function(slot,sim,now){const S=sim.save(),n=S.me?S.N[S.me.n]:null,at=Date.now(),m={at,day:S.day,y0:S.y0,mode:S.mode,nm:n?n.name:'The world',flag:n?n.flag:S.N[0].flag,col:n?n.col:S.N[0].col,off:S.me?S.me.office:'',seed:S.seed,leg:S.me?S.me.leg:0};const p=await X.pack(JSON.stringify(S));const ok=await raw.set('s:'+slot,p);X.meta[slot]=m;await raw.set('meta',JSON.stringify(X.meta));
+// Take a snapshot at the time of the request. Finish writes in order even
+// if an older, larger campaign takes longer to compress.
+let writes=Promise.resolve(),lastC=0;
+X.put=function(slot,sim,now){const S=sim.save(),n=S.me?S.N[S.me.n]:null,at=Date.now(),m={at,day:S.day,y0:S.y0,mode:S.mode,nm:n?n.name:'The world',flag:n?n.flag:S.N[0].flag,col:n?n.col:S.N[0].col,off:S.me?S.me.office:'',seed:S.seed,leg:S.me?S.me.leg:0};const snapshot=JSON.stringify(S);
+ const task=writes.then(async()=>{
+ const p=await X.pack(snapshot),old=await raw.get('s:'+slot);
+ if(old&&old!==p)await raw.set('previous:'+slot,old);
+ const ok=await raw.set('s:'+slot,p);
+ if(!ok&&!X.cloud)return false;
+ X.meta[slot]=m;await raw.set('meta',JSON.stringify(X.meta));
   /* the account copy waits its turn: at most every 90 seconds unless you save or leave */
-  if(X.cloud&&(now||Date.now()-lastC>90000)){lastC=Date.now();const z=90000,c=Math.ceil(p.length/z);/* each save writes its pieces under its own name and switches the label last, so a page that closes or reloads mid-save leaves the last complete save in place */const key=String(at);chain=chain.then(async()=>{for(let i=0;i<c;i++)if(!await send(partId(slot,key,i),{kind:'part',slot,i,at,key,d:p.slice(i*z,i*z+z)}))return;const old=X.keys[slot];if(!await send(slot,{kind:'meta',slot,parts:c,key,m}))return;X.keys[slot]={key,parts:c};if(old&&old.key!==key)for(let i=0;i<old.parts;i++)send(partId(slot,old.key,i),null)})}return ok};
+  if(X.cloud&&(now||Date.now()-lastC>90000)){lastC=Date.now();const z=90000,c=Math.ceil(p.length/z);/* each save writes its pieces under its own name and switches the label last, so a page that closes or reloads mid-save leaves the last complete save in place */const key=String(at);chain=chain.then(async()=>{for(let i=0;i<c;i++)if(!await send(partId(slot,key,i),{kind:'part',slot,i,at,key,d:p.slice(i*z,i*z+z)}))return;const old=X.keys[slot];if(!await send(slot,{kind:'meta',slot,parts:c,key,m}))return;X.keys[slot]={key,parts:c};if(old&&old.key!==key)for(let i=0;i<old.parts;i++)send(partId(slot,old.key,i),null)})}return ok});
+ writes=task.catch(()=>{});return task};
+X.choose=async function(slot,sim){
+ const S=sim.S;
+ X.pick={slot,seed:S.seed,day:S.day};
+ await raw.set('side:continue',JSON.stringify({at:Date.now(),v:X.pick}));
+};
+X.continuation=function(){
+ const p=X.pick,m=p&&X.meta[p.slot];
+ return m&&m.seed===p.seed&&m.day>=p.day?[p.slot,m]:null;
+};
 /* an account save: the label names its pieces, and every piece must carry the label's stamp */
 const fetchSave=async(id,slot)=>{const v=(await X.cloud.doc(X.base+'/'+id).get()).data();if(!v||!v.parts||!v.m)return null;const a=[];for(let i=0;i<v.parts;i++){const q=(await X.cloud.doc(X.base+'/'+partId(slot,v.key,i)).get()).data();if(!q||q.at!==v.m.at)return null;a.push(q.d)}return{p:a.join(''),v}};
-X.load=async function(slot){const m=X.meta[slot];let p=null;if(m&&m.far&&X.cloud){try{const r=await fetchSave(slot,slot);if(r){p=r.p;X.keys[slot]={key:r.v.key||null,parts:r.v.parts};await raw.set('s:'+slot,p);delete m.far;await raw.set('meta',JSON.stringify(X.meta))}}catch(e){p=null}}if(!p)p=await raw.get('s:'+slot);
- /* last resort: a backup copy of the same campaign kept in the account */
- if(!p&&X.cloud){try{const r=await fetchSave(slot+'~b',slot);if(r&&(!m||r.v.m.seed===m.seed))p=r.p}catch(e){}}
- if(!p)return null;return D.revive(await X.unpack(p))};
-X.drop=async function(slot){const k=X.keys[slot];delete X.keys[slot];delete X.meta[slot];await raw.del('s:'+slot);await raw.set('meta',JSON.stringify(X.meta));push(slot,null);push(slot+'~b',null);for(let i=0;i<8;i++)push(slot+'-'+i,null);if(k?.key)for(let i=0;i<k.parts;i++)push(partId(slot,k.key,i),null)};
+// Do not load an older local body under a newer label, or replace a
+// different local campaign when opening an account copy.
+const matches=(m,S)=>!m||((m.seed==null||m.seed===S.seed)&&(m.day==null||m.day===S.day)&&(m.y0==null||m.y0===S.y0));
+X.load=async function(slot){
+ const m=X.meta[slot];
+ const read=async p=>{
+  if(!p)return null;
+  const sim=D.revive(await X.unpack(p));
+  return matches(m,sim.S)?sim:null;
+ };
+ if(m?.far&&X.cloud)try{
+  const r=await fetchSave(slot,slot),sim=await read(r?.p);
+  if(sim)return sim;
+ }catch(e){}
+ let error;
+ try{const sim=await read(await raw.get('s:'+slot));if(sim)return sim}catch(e){error=e}
+ if(X.cloud)try{
+  const r=await fetchSave(slot+'~b',slot);
+  if(r&&(!m||r.v.m.seed===m.seed)){
+   const sim=D.revive(await X.unpack(r.p));
+   if(matches(r.v.m,sim.S)&&(!m||sim.S.seed===m.seed)){
+    sim.recovery=true;return sim;
+   }
+  }
+ }catch(e){}
+ if(error)throw error;
+ return null;
+};
+X.slotNames=()=>['auto','1','2','3',...Object.keys(X.meta).filter(k=>/^copy[0-9]+$/.test(k))];
+// Read-only discovery includes orphaned saves and the fallback store on
+// devices where IndexedDB became available again after a failed write.
+X.findCopies=async function(){
+ await X.init();await writes;
+ const found=[],seen=new Set();
+ const add=async(p,slot,source)=>{
+  if(!p||seen.has(p))return;
+  try{
+   const S=JSON.parse(await X.unpack(p));
+   if(S.v!==1||!S.N?.length||!S.R?.length||!Number.isFinite(S.day))return;
+   const name=S.me?S.N[S.me.n].name:'The world';
+   found.push({p,slot,source,name,day:S.day,y0:S.y0,seed:S.seed});seen.add(p);
+  }catch(e){}
+ };
+ for(const slot of X.slotNames()){
+  for(const [key,source] of [['s:','On this device'],['previous:','Previous save']]){
+   await add(await raw.get(key+slot),slot,source);
+   try{await add(localStorage.getItem(K+':'+key+slot),slot,'Browser fallback')}catch(e){}
+  }
+  if(X.cloud)for(const suffix of ['','~b'])try{
+   const r=await fetchSave(slot+suffix,slot);
+   await add(r?.p,slot,suffix?'Account backup':'Account');
+  }catch(e){}
+ }
+ return found.sort((a,b)=>(b.y0-a.y0)*360+b.day-a.day);
+};
+X.copySlot=async function(sim){
+ await writes;let i=1;
+ while(X.meta['copy'+i]||await raw.get('s:copy'+i))i++;
+ const key='copy'+i;
+ if(!await X.put(key,sim,true)&&!X.cloud)throw Error('Storage full');
+ return key;
+};
+X.drop=async function(slot){const k=X.keys[slot];delete X.keys[slot];delete X.meta[slot];await raw.del('s:'+slot);await raw.del('previous:'+slot);await raw.set('meta',JSON.stringify(X.meta));push(slot,null);push(slot+'~b',null);for(let i=0;i<8;i++)push(slot+'-'+i,null);if(k?.key)for(let i=0;i<k.parts;i++)push(partId(slot,k.key,i),null)};
 D.revive=function(t){const S=JSON.parse(t);if(!S||S.v!==1||!Array.isArray(S.N)||!Array.isArray(S.R))throw new Error('Not a Dominion save');const G=D.genGeo(S.seed,S.shape,S.extension);if(G.land.length!==S.R.length){
  const err=new Error('Incompatible map. Save has '+S.R.length+' regions, map has '+G.land.length+'.');
  err.code='MAP_SIZE';throw err;
@@ -9110,11 +9187,32 @@ ACT.addNations=()=>{
   U.toast(next.S.N.at(-2).name+' and '+next.S.N.at(-1).name+' joined the Council');
 };
 U.menu=function(){U.open(()=>({t:'Dominion',s:`World ${esc(S().seed)}, ${U.sim.date()}`,b:`<div style="display:grid;gap:8px">${[6,8,10,12].includes(S().N.length)?'<button class="btn pri" data-a="expand">Expand world to '+(S().N.length+2)+' nations</button>':''}<div class="row" style="gap:8px"><button class="btn" data-a="save:${U.slot||'auto'}">${ic('check')}Save now</button><button class="btn" data-a="slots">Save slots</button></div><div class="row" style="gap:8px"><button class="btn" data-a="exp">${ic('up')}Export</button><button class="btn" data-a="imp">${ic('down')}Import</button></div><div class="row" style="gap:8px"><button class="btn" data-a="snd">${ic(A.on?'sound':'mute')}Sound ${A.on?'on':'off'}</button><button class="btn" data-a="mus">${ic(A.music?'sound':'mute')}Music ${A.music?'on':'off'}</button></div>${U.graphics()}${me()?`<button class="btn" data-a="gens">${ic('mil')}${me().auto?'Generals handle attacks · Home defense mandatory':'You are asked before each battle'}</button>`:''}${S().mode==='sandbox'?`<button class="btn" data-a="tool:open">${ic('gear')}Sandbox tools</button>`:''}${me()?`<button class="btn" data-a="retire">${ic('star')}Retire and write the last page</button>`:''}<button class="btn" data-a="how">How to play</button><claude-share hidden><button class="btn">Share the game</button></claude-share><button class="btn" data-a="title">Save and leave</button></div>`}))};
-U.slots=function(){U.open(()=>{const M=D.store.meta,L=['auto','1','2','3'];return{t:'Save slots',s:D.store.cloud?'Also kept in your Claude account':'Kept in this browser',b:L.map(k=>{const m=M[k];return`<div class="slot">${m?`<img class="fl" src="${D.flagURI(m.flag)}" alt="">`:`<span class="fl" style="width:36px;height:24px;border-radius:4px;background:var(--up2);display:block"></span>`}<div class="g"><b>${k==='auto'?'Autosave':'Slot '+k}${m?': '+esc(m.nm):''}</b><span>${m?`${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:'Empty'}</span></div>${U.live&&k!=='auto'?`<button class="rb" data-a="save:${k}" aria-label="Save here">${ic('check')}</button>`:''}${m?`<button class="rb" data-a="load:${k}" aria-label="Load">${ic('play')}</button><button class="rb" data-a="drop:${k}" aria-label="Delete">${ic('trash')}</button>`:''}</div>`}).join('')+(U.live?'':`<button class="btn" style="margin-top:12px" data-a="imp">${ic('down')}Import a save</button>`)}})};
+U.slots=function(){U.open(()=>{const M=D.store.meta,L=D.store.slotNames();return{t:'Choose a campaign',s:D.store.cloud?'Also kept in your Claude account':'Kept in this browser',b:'<button class="btn pri" data-a="findCopies">Find other saves</button><p class="say">Tap play beside the year you want. Continue will remember your choice.</p>'+L.map(k=>{const m=M[k];return`<div class="slot">${m?`<img class="fl" src="${D.flagURI(m.flag)}" alt="">`:`<span class="fl" style="width:36px;height:24px;border-radius:4px;background:var(--up2);display:block"></span>`}<div class="g"><b>${k==='auto'?'Autosave':k.startsWith('copy')?'Copy '+k.slice(4):'Slot '+k}${m?': '+esc(m.nm):''}</b><span>${m?`${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Empty'}</span></div>${U.live&&k!=='auto'?`<button class="rb" data-a="save:${k}" aria-label="Save here">${ic('check')}</button>`:''}${m?`<button class="rb" data-a="load:${k}" aria-label="Load">${ic('play')}</button><button class="rb" data-a="drop:${k}" aria-label="Delete">${ic('trash')}</button>`:''}</div>`}).join('')+(U.live?'':`<button class="btn" style="margin-top:12px" data-a="imp">${ic('down')}Import a save</button>`)}})};
 U.how=function(){U.open(()=>({t:'How to play',b:`<div style="display:grid;gap:14px;color:var(--soft)">${[['The clock','Time moves on the World map. Press play, or 2x and 5x. Any open tab or message stops it.'],['Stay in power','Laws go through the chamber. Bargain with parties, keep your promises, and win the next election. Lose it and you serve the winner with fewer powers.'],['Influence is your fuel','It grows each month with your approval and your allies. Bills, deals, campaigns and envoys spend it. Kept promises refill it.'],['Every choice has two sides','Nothing is free and most things take months to bite. Watch food, energy, jobs and prices first.'],['Neighbors think for themselves','They trade, plot, vote and fight without you. They also remember what you did, for decades.'],['War','Tap an army, give it marching orders, then tap a region. An army one road away will join your battles halfway through. Battles are won by what you place and when you step in. Wars are won by what you can bear.'],['In battle','Tap a unit card, then the field. Drag a unit to move it. Tap it to upgrade. Open Arsenal to pick a strike, then tap the field to fire. All five weapons share a cooldown. Smoke and Rally recharge separately.'],['Your life\'s work','Pick one long goal in Government. It takes years, and it is worth more than anything else you will do.'],['The last page','Retire from the menu whenever you like. Your story is written down and kept in the hall of leaders.'],['Weather','Rain slows vehicles, snow slows men on foot, and fog or night shortens every range but recon and artillery. The card before each battle tells you what to expect.'],['Last stand','Find it under Quick battle. The waves never stop, and every third one you hold earns a gift.']].map(([a,b])=>`<div><b class="c" style="display:block;font-size:20px;color:var(--ink)">${a}</b>${b}</div>`).join('')}</div>`}))};
 U.tool=function(k){const s=U.sim,n=my();const T={open:0,money:()=>{n.ec.tre+=n.ec.gdp*.05},pc:()=>{me().pc=150},arms:()=>{n.mil.arms+=30;n.mil.man+=60},done:()=>{for(const q of n.queue)q.left=0},eyes:()=>{for(const b of S().N)if(b!==n)n.intel[b.i]=98},love:()=>{for(const a of S().N)for(const b of S().N)if(a!==b){S().O[a.i][b.i]=C(S().O[a.i][b.i]+40,-100,100);s.P(a.i,b.i).t*=.4}},hate:()=>{for(const a of S().N)for(const b of S().N)if(a!==b){S().O[a.i][b.i]=C(S().O[a.i][b.i]-40,-100,100);const p=s.P(a.i,b.i);p.t=C(p.t+35,0,100)}},vote:()=>{n.nextEl=S().day+30;n.camp=1},heal:()=>{for(const x of S().R){x.dev=0;x.unr*=.3}},rest:()=>{n.stab=85;for(const q in n.blocs)n.blocs[q].s=72}};if(T[k]){T[k]();A.play('coin');U.toast('Done');after();return}U.open(()=>({t:'Sandbox tools',s:'Bend the rules',b:`<div class="bc2">${[['money','Fill the treasury','+5% of the economy'],['pc','Full influence','150 points'],['arms','Arm the nation','Weapons and recruits'],['done','Finish projects','All of yours, this month'],['eyes','See everything','Perfect information'],['rest','Calm the country','Stability and goodwill'],['love','World of friends','Opinions up, tension down'],['hate','World of rivals','Opinions down, tension up'],['vote','Call an election','Within weeks'],['heal','Rebuild the world','No damage, less unrest']].map(([k,a,b])=>`<button data-a="tool:${k}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>`}))};
 U.importText=function(t){if(!t||!t.trim()){U.toast('Nothing to load yet');return}D.store.unpack(t).then(x=>{const s=D.revive(x);U.shut(true);U.play(s,'auto');U.toast('World restored')}).catch(err=>{U.toast(err?.code==='MAP_SIZE'?err.message:'That does not look like a Dominion save');A.play('no')})};
-U.load=function(k){D.store.load(k).then(s=>{if(!s){U.toast('That slot could not be opened');return}U.shut(true);U.play(s,k)}).catch(err=>{U.toast(err?.code==='MAP_SIZE'?err.message:'That save could not be read')})};
+let copies=[];
+ACT.findCopies=async()=>{
+ U.toast('Checking available saves…');
+ copies=await D.store.findCopies();
+ U.open(()=>({t:'Available years',s:'Open a separate copy. Your original slots stay intact.',
+ b:copies.map((c,i)=>`<button class="slot" style="width:100%" data-a="openCopy:${i}"><div class="g"><b>${esc(c.name)} · ${D.fdate(c.day,c.y0)}</b><span>${c.source} · ${esc(c.slot)} · World ${esc(c.seed)}</span></div>${ic('play')}</button>`).join('')||'<p>No readable copies here. Check the browser you played in or import an exported save.</p>',
+ f:'<button class="btn" data-a="slots">Back to saves</button>'}));
+};
+let opening=false;
+ACT.openCopy=i=>U.load(null,copies[+i]);
+U.load=async function(k,copy){
+ if(opening)return;
+ opening=true;
+ try{
+  const s=copy?D.revive(await D.store.unpack(copy.p)):await D.store.load(k);
+  if(!s){U.toast('Save does not match. Try Find other saves.');return}
+  if(s.recovery&&!copy){U.toast('Check the backup year before opening');await ACT.findCopies();return}
+  if(copy)k=await D.store.copySlot(s);
+  U.shut(true);U.play(s,k);await D.store.choose(k,s);copies=[];
+ }catch(err){U.toast(err?.code==='MAP_SIZE'?err.message:'Could not open this save. Try Find other saves.')}
+ finally{opening=false}
+};
 /* ---------- title and setup ---------- */
 const WA=['amber','north','salt','iron','quiet','long','red','winter','glass','high','lost','seven','dark','first','broken','silver'],WB=['harbor','crown','river','oath','field','signal','tide','bridge','summit','lantern','border','harvest','anchor','forge','compass','vale'];
 // Auto-roll a different layout from the last preview and existing slots.
@@ -9130,16 +9228,16 @@ function seedWord(){
 }
 const randomWord=()=>WA[Math.random()*WA.length|0]+'-'+WB[Math.random()*WB.length|0]+'-'+(Math.random()*90+10|0);
 const front=v=>document.body.classList.toggle('front',v);
-U.title=function(){U.live=false;front(true);U.close(true);U.shut(true);U.ngo=null;$('#gm').hidden=true;$('#ng').hidden=true;if(!U.sim||U.sim.S.me||U.sim.S.mode==='god'||U.was){U.was=0;U.demo()}const M=D.store.meta,a=Object.entries(M).sort((x,y)=>y[1].at-x[1].at)[0];const t=$('#ti');t.classList.remove('off');t.innerHTML=`<div class="plat"><claude-comment></claude-comment><claude-share></claude-share></div><div class="signal">◉ &nbsp; GLOBAL COMMAND &nbsp; / &nbsp; 2030</div><h1>DOMINION</h1><p class="sub">Every decision becomes history.</p><div class="modes">${a?`<button class="btn pri" data-a="cont:${a[0]}"><img class="fl" src="${D.flagURI(a[1].flag)}" alt="">Continue ${esc(a[1].nm)}, ${a[1].y0+Math.floor(a[1].day/360)}</button>`:''}<button class="btn ${a?'':'pri'}" data-a="mode:lead">${a?'New game: lead a nation':'Lead a nation'}</button><div class="two"><button class="btn" data-a="mode:god">God mode</button><button class="btn" data-a="quick">Quick battle</button></div><div class="two"><button class="btn eraBtn" data-a="crowns">Age of Crowns</button><button class="btn gdBtn" data-a="gameday">Game day</button></div><div class="two"><button class="btn" data-a="mode:sandbox">Sandbox</button><button class="btn" data-a="slots">Saves</button></div></div>`;const h=t.querySelector('h1'),ft=()=>{h.style.fontSize='';const w=t.clientWidth-40,q=h.scrollWidth;if(q>w)h.style.fontSize=Math.floor(parseFloat(getComputedStyle(h).fontSize)*w/q)+'px'};ft();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ft)};
+U.title=function(){U.live=false;front(true);U.close(true);U.shut(true);U.ngo=null;$('#gm').hidden=true;$('#ng').hidden=true;if(!U.sim||U.sim.S.me||U.sim.S.mode==='god'||U.was){U.was=0;U.demo()}const M=D.store.meta,a=D.store.continuation(),has=Object.keys(M).length;const t=$('#ti');t.classList.remove('off');t.innerHTML=`<div class="plat"><claude-comment></claude-comment><claude-share></claude-share></div><div class="signal">◉ &nbsp; GLOBAL COMMAND · SAVE RECOVERY</div><h1>DOMINION</h1><p class="sub">Every decision becomes history.</p><div class="modes">${a?`<button class="btn pri" data-a="cont:${a[0]}"><img class="fl" src="${D.flagURI(a[1].flag)}" alt="">Continue ${esc(a[1].nm)}, ${D.fdate(a[1].day,a[1].y0)}</button>`:has?'<button class="btn pri" data-a="slots">Continue · Choose a year</button>':''}<button class="btn ${has?'':'pri'}"  data-a="mode:lead">${a?'New game: lead a nation':'Lead a nation'}</button><div class="two"><button class="btn" data-a="mode:god">God mode</button><button class="btn" data-a="quick">Quick battle</button></div><div class="two"><button class="btn eraBtn" data-a="crowns">Age of Crowns</button><button class="btn gdBtn" data-a="gameday">Game day</button></div><div class="two"><button class="btn" data-a="mode:sandbox">Sandbox</button><button class="btn" data-a="slots">Saves</button></div></div>`;const h=t.querySelector('h1'),ft=()=>{h.style.fontSize='';const w=t.clientWidth-40,q=h.scrollWidth;if(q>w)h.style.fontSize=Math.floor(parseFloat(getComputedStyle(h).fontSize)*w/q)+'px'};ft();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ft)};
 U.setup=function(mode){U.was=1;U.ngo={mode,seed:seedWord(),sel:-1,sb:{aggr:1,dis:1,rich:1,res:1,rel:0,term:4,shape:-2}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.build()};
 U.build=function(){const o=U.ngo,b=o.sb;U.live=false;U.sim=D.newGame({seed:o.seed,me:-1,mode:o.mode,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});U.acc=-1e9;const ls=innerWidth>innerHeight;U.map.pads=ls?{t:60,b:10,l:0,r:Math.min(430,innerWidth*.52)}:{t:64,b:o.mode==='sandbox'?300:250,l:0,r:0};U.map.w=0;U.map.size();if(D.display.terrain)U.map.angles(-10,39);U.map.set(U.sim);U.map.lens='pol';U.ngDraw()};
 U.ngDraw=function(){const o=U.ngo,s=U.sim,n=o.sel>=0?S().N[o.sel]:null,L=S().N;let b;if(n&&o.mode!=='god'){const rk=(f)=>L.slice().sort((x,y)=>f(y)-f(x)).indexOf(n)+1,g=[],w=[],e=n.ec,cl=S().R.filter(x=>x.core===n.i&&x.owner!==n.i),cm=S().R.filter(x=>x.owner===n.i&&x.core!==n.i);if(rk(x=>x.ec.gdp)<=2)g.push('One of the largest economies');if(e.prod.n>e.need.n*1.05)g.push('Energy to spare');else if(e.sat.n<.97||e.prod.n<e.need.n*.8)w.push('Buys its energy abroad');if(e.prod.f>e.need.f*1.1)g.push('Feeds itself and others');else if(e.prod.f<e.need.f*.85)w.push('Cannot feed itself');if(rk(x=>s.pow(x.i))<=2)g.push('A strong army');if(rk(x=>s.pow(x.i))>=L.length-1)w.push('A small army');if(e.debt/e.gdp>.7)w.push('Deep in debt');{const net=(e.rev-e.exp)*12/e.gdp;if(net<-.006)w.unshift('Spends more than it earns');else if(net>.03)g.push('A healthy budget')}if(cl.length)w.push(`Lost ${cl[0].nm} to ${L[cl[0].owner].name}`);if(cm.length)w.push(`${L[cm[0].core].name} wants ${cm[0].nm} back`);if(s.allies(n.i).length)g.push(`Allied with ${L[s.allies(n.i)[0]].name}`);const sc=rk(x=>x.ec.gdp)+rk(x=>s.pow(x.i))+(w.length>2?2:0);
     b=`<div class="row"><img class="fl" style="width:66px;height:44px;border-radius:7px" src="${D.flagURI(n.flag)}" alt=""><div class="g"><h2 style="font-size:28px">${esc(n.name)}</h2><span style="font-size:14px;color:var(--dim)">${esc(n.long)}. ${sc<=4?'An easier start':sc<=L.length+2?'A fair fight':'A hard road'}</span></div></div><div class="kp" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;gap:8px"><div style="padding:9px 11px"><span>People</span><b style="font-size:21px">${s.pop(n.i).toFixed(0)}M</b></div><div style="padding:9px 11px"><span>Economy</span><b style="font-size:21px">${D.money(e.gdp)}</b></div><div style="padding:9px 11px"><span>Army</span><b style="font-size:21px">${s.pow(n.i).toFixed(0)}</b></div></div><div class="row" style="margin-top:12px"><div class="face s">${D.face(n.leader.nm,n.parties[n.pm].c,n.gov==='junta')}</div><div class="g" style="font-size:15px;line-height:1.35">You govern as ${esc(n.leader.nm)} of ${esc(n.parties[n.pm].nm)}, ${D.IDEO[n.parties[n.pm].id].n.toLowerCase()}.</div></div><button class="btn" style="margin-top:12px" data-a="mine">${ic('edit')}${o.mk?'Change it again':'Make it yours'}</button><div style="display:grid;gap:4px;margin-top:12px;font-size:15px">${g.slice(0,3).map(x=>`<div class="row ok" style="gap:7px">${ic('plus')}${esc(x)}</div>`).join('')}${w.slice(0,3).map(x=>`<div class="row bad" style="gap:7px">${ic('minus')}${esc(x)}</div>`).join('')}</div>${o.mode==='sandbox'?`<button class="btn" style="margin-top:8px" data-a="gov:${n.i}">${D.GOV[n.gov].n}: tap to change</button>`:''}<div class="stick"><button class="btn pri" data-a="begin">Lead ${esc(n.name)}</button></div>`}
   else{const c=(k,l,v)=>`<div style="margin-top:12px"><span style="font-size:14px;color:var(--dim)">${l}</span><div class="chips" style="margin-top:5px;gap:6px">${v.map(([x,t])=>`<button class="chip ${o.sb[k]===x?'on':''}" style="min-height:38px" data-a="sbx:${k}:${x}">${t}</button>`).join('')}</div></div>`;b=`<div class="row"><div class="g"><h2 style="font-size:23px">${o.mode==='god'?'A world to watch over':'Choose a nation on the map'}</h2><span style="font-size:14px;color:var(--dim)">${D.SHAPES[S().shape]}. ${L.length} nations · Roll the dice for a new map.</span></div></div><div class="row" style="margin-top:12px;gap:8px"><input type="text" id="seed" value="${esc(o.seed)}" data-c="seed" aria-label="World name" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="rb" style="width:52px;height:46px;background:var(--up2)" data-a="dice" aria-label="New world" title="Roll a new map">${ic('dice')}</button></div>${o.mode==='god'?'':`<div class="flags worldFlags" style="padding:14px 0 2px">${L.map(n=>`<button data-a="pick:${n.i}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('')}</div>`}${o.mode==='sandbox'?c('shape','Land',[[-2,'Random · 20 nations'],[-1,'Random · classic'],...D.SHAPES.map((x,i)=>[i,x])])+c('res','Resources',[[.4,'Scarce'],[1,'Normal'],[2,'Rich']])+c('rich','Wealth',[[.6,'Poor'],[1,'Normal'],[1.5,'Rich']])+c('rel','Mood between nations',[[-30,'Hostile'],[0,'Mixed'],[30,'Friendly']])+c('aggr','Leaders',[[.6,'Calm'],[1,'Normal'],[1.45,'Fierce']])+c('dis','Disasters',[[0,'Off'],[1,'Normal'],[2.2,'Frequent']])+c('term','Elections every',[[2,'2 years'],[4,'4 years'],[6,'6 years']]):''}${o.mode==='god'?`<div class="stick"><button class="btn pri" data-a="begin">Set it in motion</button></div>`:''}`}
   $('#ng').innerHTML=`<div class="ngt"><button class="rb" data-a="ngback" aria-label="Back">${ic('back')}</button><h2>${{lead:'Lead a nation',god:'God mode',sandbox:'Sandbox'}[o.mode]}</h2></div><div class="ngb">${b}</div>`};
-U.begin=function(){const o=U.ngo,b=o.sb,s=D.newGame({seed:o.seed,mode:o.mode,me:o.mode==='god'?-1:o.sel,side:o.side||null,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});if(o.mk&&s.S.me)s.christen(o.sel,o.mk);const f=['1','2','3'].find(k=>!D.store.meta[k]);if(f){U.play(s,f,1);return}U.nw=s;U.open(()=>({t:'All three slots are full',s:'Choose the world this one will replace',b:['1','2','3'].map(k=>{const m=D.store.meta[k];return`<button class="slot" style="width:100%" data-a="beginat:${k}"><img class="fl" src="${D.flagURI(m.flag)}" alt=""><div class="g"><b>Slot ${k}: ${esc(m.nm)}</b><span>${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></div>${ic('next')}</button>`}).join('')}))};
+U.begin=function(){const o=U.ngo,b=o.sb,s=D.newGame({seed:o.seed,mode:o.mode,me:o.mode==='god'?-1:o.sel,side:o.side||null,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});if(o.mk&&s.S.me)s.christen(o.sel,o.mk);const f=['1','2','3'].find(k=>!D.store.meta[k]);if(f){U.play(s,f,1);return}U.nw=s;U.open(()=>({t:'All three slots are full',s:'Choose the world this one will replace',b:['1','2','3'].map(k=>{const m=D.store.meta[k];return`<button class="slot" style="width:100%" data-a="beginat:${k}"><img class="fl" src="${D.flagURI(m.flag)}" alt=""><div class="g"><b>Slot ${k}: ${esc(m.nm)}</b><span>${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>${ic('next')}</button>`}).join('')}))};
 ACT.beginat=k=>{const s=U.nw;U.nw=null;if(s){U.shut(true);U.play(s,k,1)}};
-U.play=function(s,slot,fresh){if(!s.S.compacts)s.formPacts();s.modernize();s.nuclearClock();front(false);U.sim=s;U.slot=slot;U.live=true;U.spd=0;U.acc=0;U.mq=[];U.hot=null;U.tab='world';U.gp=null;U.er=0;U.vn=s.S.me?s.S.me.n:0;$('#pn').classList.remove('on');$('#gm').classList.remove('pan');$('#ctl').style.opacity=1;$('#ti').classList.add('off');$('#ng').hidden=true;$('#gm').hidden=false;U.hud();U.map.w=0;U.map.size();if(D.display.terrain)U.map.angles(-10,39);U.map.set(s);U.map.lens='pol';A.mood('world');if(s.S.me&&!fresh)U.map.nation(s.S.me.n);if(fresh&&s.S.me){U.mq.push({k:'brief'});setTimeout(()=>{if(U.sim===s)U.map.nation(s.S.me.n)},500)}if(fresh)U.autosave()};
+U.play=function(s,slot,fresh){if(!s.S.compacts)s.formPacts();s.modernize();s.nuclearClock();front(false);U.sim=s;U.slot=slot;U.live=true;U.spd=0;U.acc=0;U.mq=[];U.hot=null;U.tab='world';U.gp=null;U.er=0;U.vn=s.S.me?s.S.me.n:0;$('#pn').classList.remove('on');$('#gm').classList.remove('pan');$('#ctl').style.opacity=1;$('#ti').classList.add('off');$('#ng').hidden=true;$('#gm').hidden=false;U.hud();U.map.w=0;U.map.size();if(D.display.terrain)U.map.angles(-10,39);U.map.set(s);U.map.lens='pol';A.mood('world');if(s.S.me&&!fresh)U.map.nation(s.S.me.n);if(fresh&&s.S.me){U.mq.push({k:'brief'});setTimeout(()=>{if(U.sim===s)U.map.nation(s.S.me.n)},500)}if(fresh){U.autosave();D.store.choose(slot,s)}};
 U.quit=function(){D.store.drop(U.slot||'auto');U.title()};
 /* ---------- quick battle ---------- */
 U.debrief=o=>o?.report?`<div class="console"><div class="signal">FIELD REPORT</div>${o.report.map(v=>'<small>'+esc(v)+'</small>').join('')}</div>`:'';
