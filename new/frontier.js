@@ -12,7 +12,7 @@ M.aiLock=function(n){
  if(n.nationalAI)return 'Operational';
  if(n.aiDue)return 'Already funded';
  if(!n.compute)return this.computeState(n)||'Build an AI data center';
- if(!this.rich(n))return 'Needs top-two GDP of at least $1T';
+ if(!this.aiEconomy(n))return 'Needs $750M GDP or a top-four economy';
  if(this.projectGap(n,true))return this.projectGap(n,true);
  if(n.ec.tre<D.aiCost)return 'Needs $50B in cash';
  return '';
@@ -25,7 +25,7 @@ M.fundAI=function(n){
 };
 M.aiClock=function(){
  for(const n of this.S.N){
-  if(!n.alive||!n.aiDue||n.aiDue>this.S.day||!this.rich(n))continue;
+  if(!n.alive||!n.aiDue||n.aiDue>this.S.day||!this.aiEconomy(n))continue;
   if(this.projectGap(n,true))continue;
   n.hz.stock.chips-=2;delete n.aiDue;n.nationalAI=true;
   n.edu=Math.min(4.5,n.edu+1.35);

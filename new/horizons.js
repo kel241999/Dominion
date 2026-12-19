@@ -101,7 +101,8 @@ M.industryMonth=function(){
  }
  for(const n of L){
   const h=n.hz,q=h.stock,bot=!this.isMe(n.i),active=n.nationalAI||h.offline||n.aiDue;
-  if(bot&&n.ec.tre>6&&this.rich(n))for(const k of ['science','cyber','factory'])this.investIndustry(n,k);
+  this.supplyMonth(n);
+  if(bot&&n.ec.tre>6&&this.aiEconomy(n))for(const k of ['science','cyber','factory'])this.investIndustry(n,k);
   const demand={oil:this.atWar(n.i)?2:1,water:active?3:1,metal:1,silicon:h.factory?1:0,copper:h.factory?1:0};
   if((bot&&n.ec.tre>1)||h.auto)for(const k of inputs)if(q[k]<demand[k]+(k==='water'&&h.factory?1:0)&&demand[k])this.borrowInput(n,k);
   h.dry=q.oil<demand.oil;q.oil=Math.max(0,q.oil-demand.oil);

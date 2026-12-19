@@ -44,11 +44,11 @@ A.stepdown=()=>{
 A.stepyes=()=>{const s=U.sim;U.close(true);if(s.canStepDown())return;s.leaderGone(s.me,'quit');done()};
 
 /* ================= a new leader takes the oath ================= */
-const SAD={age:'is dead',ill:'is dead',plot:'has been assassinated',front:'was killed at the front',capital:'died defending the capital',quit:'steps down'};
+const SAD={captured:'was taken prisoner',age:'is dead',ill:'is dead',plot:'has been assassinated',front:'was killed at the front',capital:'died defending the capital',quit:'steps down'};
 U.mPass=function(){
   const s=U.sim,m=me(),p=m.pass,h=p.heir,quit=p.how==='quit',y=p.age?` at ${p.age}`:'';
   const pic=(nm,sex,age,c,fc)=>`<div class="face big">${D.face(nm,c,my().gov==='junta',{sex,age,seed:fc})}</div>`;
-  const text=quit?`${E(p.nm)} leaves office${y} after ${years(p.to-p.from)}.`:{age:`${E(p.nm)} died in office${y}, after ${years(p.to-p.from)} in power.`,ill:`The illness won. ${E(p.nm)} was ${p.age}, and had led for ${years(p.to-p.from)}.`,plot:`${E(p.nm)}, ${p.age}, was shot leaving a public event. The country has stopped.`,front:`${E(p.nm)}, ${p.age}, was leading the attack in person when the line broke.`,capital:`${E(p.nm)} refused to leave ${E(p.place||'the capital')} and died when it fell.`}[p.how];
+  const text=quit?`${E(p.nm)} leaves office${y} after ${years(p.to-p.from)}.`:{age:`${E(p.nm)} died in office${y}, after ${years(p.to-p.from)} in power.`,ill:`The illness won. ${E(p.nm)} was ${p.age}, and had led for ${years(p.to-p.from)}.`,plot:`${E(p.nm)}, ${p.age}, was shot leaving a public event. The country has stopped.`,front:`${E(p.nm)}, ${p.age}, was leading the attack in person when the line broke.`,captured:`${E(p.nm)} was captured when ${E(p.place)} fell. The successor takes office immediately.`,capital:`${E(p.nm)} refused to leave ${E(p.place||'the capital')} and died when it fell.`}[p.how];
   U.modalOpen(`<div class="mt">${ic('star','big')}<span>${s.date(p.to)}</span><h2>${E(p.nm)} ${SAD[p.how]||'is gone'}</h2></div><div class="mc">
   <div class="row gone">${pic(p.nm,p.sex,p.age,h.c,p.fc)}<div class="g"><p>${text}</p></div></div>
   ${p.order.length>1?`<h3>The line of succession</h3><ol class="order">${p.order.slice(0,4).map((o,i)=>`<li class="${i?'':'on'}"><b>${E(o.nm)}</b><span>${o.t}, ${o.age}</span></li>`).join('')}</ol>`:''}

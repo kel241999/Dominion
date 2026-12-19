@@ -45,7 +45,7 @@ A.bank=([k,v])=>{
 };
 U.PN.mil_command=()=>{
  const s=U.sim,n=s.n(U.vn),foes=s.live().filter(b=>s.hostile(n,b)),fleet=n.corvette&&s.coastal(n.i);
- const card=(k,title,cost,desc,lock='')=>`<div class="card command"><div style="display:flex;align-items:center;gap:12px"><svg width="53" height="32" viewBox="0 0 64 36" fill="${k==='deterrent'?'#ffbd83':'#87d5f4'}"><path d="${glyph[k]}"/></svg><b>${title}</b></div><p class="say">${desc}</p>${n[k]?`<strong class="${lock?'bad':'ok'}">${lock?'Offline · '+lock:'In service'}</strong>`:head()?button('procure:'+k,lock||((k==='deterrent'?'Fund program':'Acquire')+' · $'+cost+'B'),!!lock||n.ec.tre<cost):''}</div>`;
+ const card=(k,title,cost,desc,lock='')=>`<div class="card command"><div style="display:flex;align-items:center;gap:12px"><svg width="53" height="32" viewBox="0 0 64 36" fill="${k==='deterrent'?'#ffbd83':'#87d5f4'}"><path d="${glyph[k]}"/></svg><b>${title}</b></div><p class="say">${desc}</p>${!n[k]&&head()?U.requirements(n,D.orders[k]):''}${n[k]?`<strong class="${lock?'bad':'ok'}">${lock?'Offline · '+lock:'In service'}</strong>`:head()?button('procure:'+k,lock||s.shortage(n,D.orders[k])||((k==='deterrent'?'Fund program':'Acquire')+' · $'+cost+'B'),!!lock||!!s.shortage(n,D.orders[k])||n.ec.tre<cost):''}</div>`;
  const wait=Math.max(0,(n.patrolDue||0)-s.S.day);
  const left=Math.max(0,(n.nuclearDue||0)-s.S.day),percent=Math.floor(100*(1-left/(n.hz.tested?360:D.programDays)));
  const program=n.nuclearDue?`<div class="card command"><b>Nuclear program · ${percent}%</b>

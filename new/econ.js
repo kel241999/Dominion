@@ -167,7 +167,9 @@ M.gripe=function(n){const e=n.ec,a=[[e.un-6,'unemployment at '+e.un.toFixed(0)+'
 /* ---- research ---- */
 M.techCost=l=>9+l*7;
 M.research=function(n){const t=n.tech,v=(.42+.3*t.lab)*(.45+.28*n.edu)*C(Math.pow(n.ec.gdp/600,.16),.6,1.4)*(.9+.05*this.L(n,'lib'));t.p+=v*.55*(n.nationalAI?1.5:1);const k=t.fo;if(t[k]>=8){t.fo=Object.keys(D.TECH).find(x=>t[x]<8)||k;return}
-  if(t.p>=this.techCost(t[k])){t.p=0;const nm=D.TECH[k].t[t[k]];t[k]++;if(k==='soc'){n.hea+=.12;this.mod(n,'hou',.1,60,'better services')}
+  if(t.p>=this.techCost(t[k])){
+    if(k==='mil'&&!this.issue(n,D.armsOrder(t[k]))){t.p=this.techCost(t[k]);return}
+    t.p=0;const nm=D.TECH[k].t[t[k]];t[k]++;if(k==='soc'){n.hea+=.12;this.mod(n,'hou',.1,60,'better services')}
     if(this.isMe(n.i))this.emit('tech',{k,nm});
     this.news('tech',n.i,`${n.name} Masters ${D.title(nm)}`,[`Researchers in ${n.name} have brought ${nm.toLowerCase()} into everyday use, a step in its ${D.TECH[k].n.toLowerCase()} program.`,{ind:'Expect steadier output from its factories and farms.',soc:'Hospitals and schools should feel it first.',mil:'Rival generals are asking for budgets of their own.',sig:'Its analysts will now see further across borders.'}[k]],{i:1,r:n.cap});
     if(!this.isMe(n.i))t.fo=this.r.weighted(Object.keys(D.TECH),x=>t[x]>=8?0:1+(x==='mil'?n.leader.t.agg*2+(this.atWar(n.i)?2:0):x==='sig'?n.leader.t.cau:x==='ind'?1.2:.8))}};

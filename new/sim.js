@@ -44,6 +44,14 @@ class Sim{
   month(){
     const S=this.S;S.mo=(S.mo||0)+1;
     for(const n of S.N)n.mods=n.mods.filter(m=>m.u>S.day);
+    for(const n of this.live()){
+      const c=this.civicProfile(n);
+      if(!this.isMe(n.i)&&S.mo%12===0&&n.ec.tre>5){
+        const b=this.allies(n.i).find(j=>!this.isMe(j)&&!this.jointReady(n.i,j)&&this.O(n.i,j)>25);
+        if(b!==undefined)this.exercise(n.i,b);
+      }
+      if(!this.isMe(n.i)&&S.mo%48===0&&S.day>=c.next)this.decideGuns(n,D.GOV[n.gov].demo?'vote':'court');
+    }
     this.industryMonth();this.restoreSites();this.weather();this.market();
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
     this.closeExchanges();this.migrate();this.horizonMonth();

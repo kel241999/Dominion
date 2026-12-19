@@ -23,14 +23,14 @@ if(process.argv[2]){
  assert.equal(s.startBuild(n,'compute'),10);assert(!s.startBuild(n,'compute'));
  for(let i=0;i<17;i++)s.build(n);assert(!n.compute);s.build(n);assert(n.compute);
  assert(!s.startBuild(n,'compute'));assert.equal(e.tre,90);
- e.gdp=990;assert(!s.fundAI(n));e.gdp=3000;
- s.n(1).ec.gdp=3500;s.n(2).ec.gdp=3400;assert(!s.fundAI(n));e.gdp=4000;
+ e.gdp=.749;assert(!s.fundAI(n));e.gdp=.75;assert.equal(s.aiLock(n),"");e.gdp=3000;
+ s.n(1).ec.gdp=3500;s.n(2).ec.gdp=3400;assert.equal(s.aiLock(n),"");e.gdp=4000;
  s.S.me.office='partner';assert(!s.fundAI(n));s.S.me.office='head';
  assert(s.fundAI(n));assert(!s.fundAI(n));assert.equal(e.tre,40);
  assert.equal(e.oq.aiProgram,50);assert.equal(e.oq.aiSite,10);
  assert.equal(reload(s).me.aiDue,900);s.S.day=899;s.aiClock();assert(!n.nationalAI);
  n.cia=true;assert(s.mission(n,s.n(1)));assert.equal(n.mission.due,959);
- e.gdp=900;s.S.day=900;s.aiClock();assert(!n.nationalAI);
+ e.gdp=.74;s.S.day=900;s.aiClock();assert(!n.nationalAI);
  n.edu=2;e.gdp=4000;s.aiClock();assert(n.nationalAI);assert(!n.aiDue);
  assert.equal(n.mission.due,930);s.aiClock();close(n.edu,3.35);
  close(s.books(n,k=>s.L(n,k)).xb.aiOps,.4);

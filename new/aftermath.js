@@ -11,7 +11,7 @@ M.canRearm=function(n){
  return !!(canRule(this,n)&&n.revenge&&!n.revenge.active&&this.S.day<n.revenge.deadline&&!this.atWar(n.i));
 };
 M.startRearm=function(n){
- if(!this.canRearm(n))return false;
+ if(!this.canRearm(n)||!this.issue(n,D.orders.rearm))return false;
  const r=n.revenge;
  r.active=true;r.until=this.S.day+1080;
  n.ec.shock+=.025;
@@ -27,7 +27,7 @@ M.startRearm=function(n){
 D.DEC.rearm={
  t:()=> 'Rearm after defeat?',
  x:(s,n,d)=>d.name+' is over. Double arms output and training speed, with 50% more recruits for up to three years. Costs 6% of GDP annually. Lose your next war and pay 8% of GDP split among all winners, even if the program has expired.',
- o:[['Begin rearmament','Pay the economic cost now',(s,n)=>s.startRearm(n),(s,n)=>s.canRearm(n)],
+ o:[['Begin rearmament','4 parts, 4 metal, 3 oil, 2 copper plus monthly costs',(s,n)=>s.startRearm(n),(s,n)=>s.canRearm(n)&&!s.shortage(n,D.orders.rearm)],
     ['Rebuild peacefully','You can reconsider under Military → Rearmament for one year.',()=>{}]]
 };
 // Bind liability on entry, so a second simultaneous war cannot settle it.

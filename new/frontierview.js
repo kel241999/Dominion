@@ -29,10 +29,10 @@ U.aiCard=function(n){
  <div class="row"><img class="botArt" src="${D.unitURI('walker',n.col,n.col2)}" alt=""><div class="g"><small>${status}</small><b class="headline">National AI</b></div></div>
  ${!online?`<div>${row('Data center',n.compute?'Online':site?Math.ceil(site.left)+' mo left':'$10B · 18 mo')}
  ${row('AI program',due?'Funded':'$50B · 30 mo')}
- ${row('GDP rank · top 2 required','#'+rank,s.rich(n)?'ok':'')}
- ${row('Economy · $1T minimum',money(n.ec.gdp),n.ec.gdp>=1000?'ok':'')}</div>
+ ${row('GDP rank · top 4','#'+rank,rank<=4?'ok':'')}
+ ${row('OR GDP · $750M minimum',money(n.ec.gdp),n.ec.gdp>=.75?'ok':'')}</div>
  ${site||due?`<progress aria-label="Project progress" max="1" value="${phase}"></progress><small>${Math.floor(phase*100)}% ${due?'trained'+(left?' · '+s.date(due):''):'built'}</small>`:''}
- <p>${due?'Activation requires a top-two economy worth at least $1T. Funding is secure if your rank falls.':'The facility and project stay classified unless discovered. The separate AI research track develops equipment.'}</p>`:''}
+ <p>${due?'Activation requires $750M GDP or a top-four economy. Funding is secure if your rank falls.':'The facility and project stay classified unless discovered. The separate AI research track develops equipment.'}</p>`:''}
  <p>${s.projectGap(n,true)||'Scientific teams and supplies ready'}</p>${button('tab:econ:resources','Manage teams & reserves')}
  <div class="perks">${row('Research and specialization','+50%')+row('CIA mission time','60 to 30 days')+row('Intel updates','2× speed')+row('Education','+30 pts · max 100')+row('Army unlock','Combat robots')}</div>
  <small>${online?'Running cost':'Once online'} · 0.12% of GDP per year · ${money(D.aiUpkeep(n))}/mo today</small>

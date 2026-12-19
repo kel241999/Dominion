@@ -166,10 +166,11 @@ const END={
   ill:['Dies After Illness at ','The doctors had said months. The country had hoped for years.'],
   plot:['Assassinated at ','Shots were fired as the motorcade left the square. The whole country stopped.'],
   front:['Killed at the Front at ','Soldiers carried the body back through their own lines.'],
+  captured:['Captured at ','The occupying army detained the head of government.'],
   capital:['Killed Defending the Capital at ','The last message from the building was an order to keep fighting.'],
   quit:['Hands Over Power at ','A handshake on the steps, one speech, and a car waiting.']
 };
-D.ENDING={age:'Died in office',ill:'Died after an illness',plot:'Assassinated',front:'Killed at the front',capital:'Killed defending the capital',quit:'Stepped down',vote:'Voted out',out:'Left office'};
+D.ENDING={captured:'Taken prisoner',age:'Died in office',ill:'Died after an illness',plot:'Assassinated',front:'Killed at the front',capital:'Killed defending the capital',quit:'Stepped down',vote:'Voted out',out:'Left office'};
 M.remember=function(n,how){
   const l=this.vital(n),m=this.isMe(n.i)&&this.S.me.office==='head'?this.S.me:null;
   (n.roll??=[]).push({nm:l.nm,sex:l.sex,age:this.age(l),a:l.d,b:this.S.day,how,c:n.parties[n.leader.p]?.c,...(m?.fc?{fc:m.fc}:{}),...(m?{me:1}:{})});
@@ -186,11 +187,11 @@ M.leaderGone=function(n,how,x){
   this.handOver(n,first.k);
   const P=n.parties[n.pm];
   if(how==='quit'){n.stab=C(n.stab+2,0,100)}
-  else if(how!=='capital'){
+  else if(how!=='capital'&&how!=='captured'){
     n.stab=C(n.stab-(how==='plot'?8:3),0,100);n.pride=C(n.pride+(how==='plot'?10:4),-80,80);
     P.pen.push({w:.16,d:S.day,h:8,x:'the loss of '+l.nm});
   }
-  if(how==='capital')this.pickGoal(n);
+  if(how==='capital'||how==='captured')this.pickGoal(n);
   this.news('lead',n.i,l.nm+' '+END[how][0]+age,[END[how][1],`${first.title} ${first.p.nm}, ${this.age(n.leader)}, took the oath as ${gone.title.toLowerCase()} of ${n.name} within the hour.`],{i:how==='quit'&&!mine?2:3,r:x?x.id:n.cap,hist:true});
   if(mine){
     const m=S.me;

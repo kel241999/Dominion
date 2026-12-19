@@ -41,7 +41,7 @@ P.mil_rearm=()=>{
  const payments=(s.S.reparations||[]).filter(x=>x.from===n.i||x.winners.includes(n.i));
  return page('REARMAMENT',card(status,row('Arms per month',(n.mil.mk||0).toFixed(1))+row('Training speed',s.mobilizing(n)?'2×':'1×')+
   (r?.active?'<b>Liability · '+E(w?.nm||'Next international war')+'</b>':'')+
-  '<p>'+price(n)+'</p>'+(ready?btn('rearmReview','Rearm before '+s.date(r.deadline),false,'war'):!r?.active?'<p>Available for one year after losing a war, while at peace.</p>':'')+
+  U.requirements(n,D.orders.rearm)+'<p>'+price(n)+'</p>'+(ready?btn('rearmReview','Rearm before '+s.date(r.deadline),!!s.shortage(n,D.orders.rearm),'war'):!r?.active?'<p>Available for one year after losing a war, while at peace.</p>':'')+
   '<div class="paths">'+btn('tab:mil:force','Train units')+btn('tab:econ:budget','Budget')+'</div>')+
   '<h3>Mandatory reparations</h3><p>Every victorious country gets an equal share. Unfunded amounts become debt. These payments are in addition to treaty terms.</p>'+
   (payments.map(x=>card(s.date(x.d)+' · '+E(x.name),'<b>'+E(x.payer)+' paid '+D.money(x.total)+'</b><p>'+E(x.payees.join(' · '))+'</p>'+row('Each received',D.money(x.share))+row('New debt',D.money(x.borrowed)))).join('')||'<p>No payments yet.</p>'));

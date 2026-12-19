@@ -8,12 +8,12 @@ U.PN.mil_lab=function(){
   const details=Object.entries(D.fields).map(([id,title])=>{
     const level=p.level[id]||0;
     return `<details class="card lab"><summary>${title} · ${level}/2</summary>
-      ${own&&level<2?`<button class="btn ${id===k?'pri':''}" data-a="study:${id}">${id===k?'Researching':'Prioritize'} · ${Math.floor(100*(p.work[id]||0)/(level?30:16))}%</button>`:''}
+      ${id==='ai'&&!s.aiEconomy(n)?'<p>Needs $750M GDP or top four.</p>':own&&level<2?`<button class="btn ${id===k?'pri':''}" data-a="study:${id}">${id===k?'Researching':'Prioritize'} · ${Math.floor(100*(p.work[id]||0)/(level?30:16))}%</button>`:''}
       ${Object.values(D.systems).filter(z=>z.field===id).map(z=>{
         const on=p.kit.includes(z.id),bought=p.owned.includes(z.id),reason=s.eligible(n,z.id);
-        const host=D.UNIT[z.host]?.n||({sea:'Navy',intel:'Intelligence'}[z.host]);
+        const host=z.aa?D.services[z.branch]:D.UNIT[z.host]?.n||({sea:'Navy',intel:'Intelligence'}[z.host]);
         return `<div class="console"><b>${z.symbol} &nbsp; ${z.name}</b><small>${host} · Level ${z.level} · ${bought?'Owned':D.money(s.price(n,z.id))}</small>
-        <span>${z.role}</span>${on?'<b class="ok">In service</b>':own?`<button class="btn" data-a="equip:${z.id}" ${reason?'disabled':''}>${reason||(bought?'Equip':'Acquire and equip')}</button>`:''}</div>`
+        <span>${z.role}</span>${own&&!bought?U.requirements(n,D.systemOrder(z)):''}${on?'<b class="ok">In service</b>':own?`<button class="btn" data-a="equip:${z.id}" ${reason?'disabled':''}>${reason||(bought?'Equip':'Acquire and equip')}</button>`:''}</div>`
       }).join('')}</details>`
   }).join('');
   return `${own?'<button class="btn" data-a="tab:mil:command">National AI · '+(n.nationalAI?'+50% research':n.aiDue?'View progress':'View requirements')+'</button>':''}<h3>Advanced programs</h3><p class="say">${D.fields[k]} · ${progress}% · ${p.kit.length} in service</p>
@@ -64,6 +64,7 @@ U.PN.mil_armory=()=>{
  <p><b>Mk I · ${r[0][0]}</b> &nbsp; ${planText(r[0],1)}</p>
  <div class="paths">${[1,2].map(i=>`<button data-a="routeKit:${i}" aria-pressed="${path===i}"><b>${r[i][0]}</b><span>II &nbsp; ${planText(r[i],1)}</span><span>III &nbsp; ${planText(r[i],3)}</span></button>`).join('')}</div>
  ${can&&l>=2&&path!==current?btn('fitKit','Equip '+a[0]+' · Free',j?.t===t):''}
+ ${can&&o?U.requirements(n,D.unitOrder(t,o.level)):''}
  ${can&&o?btn('buildKit',budget||o.reason||'Fund '+D.marks[o.level]+' · '+D.money(o.cost)+' · '+o.months+' mo',!!(budget||o.reason),true):l===3?'<b class="ok">Fully upgraded</b>':''}
  ${o&&n.tech.mil<o.level-1&&can?btn('focus:mil',n.tech.fo==='mil'?'Researching Arms':'Prioritize Arms research',n.tech.fo==='mil'):''}
  <p>Every existing and future unit gets the refit. Pick a path at Mk II and switch for free. Ratings show the chassis before crew and research bonuses.</p>

@@ -26,12 +26,30 @@ system('orbit','Orbital intelligence','space',2,9,'intel','◉','Improves estima
 system('net','Cyber command','cyber',1,5,'intel','⌘','Limits rival supply gains. Unlocks cyberattacks and adds 10 points to success odds');
 system('guard','Resilient network','cyber',2,6,'intel','⬡','Resists disruption and reduces cyberattack success by up to 15 points');
 system('plan','Predictive logistics','ai',1,5,'intel','∑','Improves supply income, vulnerable to cyber pressure');
+// Air support and AI packages attach to existing formations, with a separate branch defense slot.
+for(const [id,label,host,field,role,apply] of [
+ ['kestrel','Kestrel escort flight','arm','aero','Armor gets +25% damage against aircraft',u=>{u.vs=u.vs.slice();u.vs[3]*=1.25}],
+ ['relay','Relay AI sights','ifv','ai','Carrier fire rate +18%',u=>u.rt*=1.18],
+ ['petrel','Petrel air support','mortar','aero','Marine mortar reach +15%',u=>u.rg*=1.15],
+ ['shoal','Shoal AI drones','marine','ai','Marine damage +16%',u=>u.dm*=1.16],
+ ['comet','Comet fighter escort','air','aero','Gunship anti-air damage +55%',u=>{u.vs=u.vs.slice();u.vs[3]*=1.55}],
+ ['prism','Prism AI wingmen','swarm','ai','Swarm fire rate +20%',u=>u.rt*=1.2]
+]){
+ system(id,label,field,1,6,host,'✦',role,apply);catalog[id].branch=D.service(host);
+}
+for(const [branch,title] of Object.entries(D.services)){
+ const id='aa_'+branch;
+ system(id,title+' air defense','link',1,4,id,'⌒','Intercepts incoming fire and boosts damage against aircraft. Stacks with formation gear.',u=>{
+  u.vs=u.vs.slice();u.vs[3]=Math.max(1,u.vs[3]*1.45);
+ });
+ Object.assign(catalog[id],{aa:true,branch});
+}
 const has=(b,s,id)=>b.c.sides[s].kit?.includes(id);
 D.equip=(b,u)=>{
-  const kit=b.c.sides[u.s].kit||[];
-  u.modules=kit.filter(id=>catalog[id]?.host===u.t);
+  const side=b.c.sides[u.s],gear=side.alliedGear?.[u.u]||side,kit=gear.kit||[];
+  u.modules=kit.filter(id=>catalog[id]?.host===u.t||id==='aa_'+D.service(u.t));
   for(const id of u.modules)catalog[id].apply(u);
-  D.applyRefit(u,b.c.sides[u.s].refits?.[u.t]);
+  D.applyRefit(u,gear.refits?.[u.t]);
 };
 D.fieldInit=b=>{
   b.stats=[0,1].map(s=>{
@@ -61,13 +79,13 @@ D.fieldRate=(b,u)=>{
   if(D.jammedDrone(b,u))return .55;
   if(!b.c.sides[u.s].kit)return 1;
   return (1+(f.reliable-1)*.12+(f.control&&u.k==='air'?.045:0))*
-    (f.jam&&u.modules.some(k=>['wing','rover','flock','eye'].includes(k))?.83:1);
+    (f.jam&&u.modules.some(k=>['wing','rover','flock','eye','prism','shoal','relay'].includes(k))?.83:1);
 };
 D.screen=(b,p)=>{
   if(!p.bomb&&!p.arc)return false;
   const s=1-p.s,f=b.stats[s];
   if((f.next||0)>b.t)return false;
-  const u=b.units.find(v=>v.s===s&&v.hp>0&&!(v.offline>b.t)&&v.modules.some(k=>k==='dome'||k==='beam'));
+  const u=b.units.find(v=>v.s===s&&v.hp>0&&!(v.offline>b.t)&&v.modules.some(k=>k==='dome'||k==='beam'||catalog[k]?.aa));
   if(!u)return false;
   const laser=u.modules.includes('beam');
   f.next=b.t+(laser?12:21);f.intercepts++;

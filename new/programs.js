@@ -9,18 +9,19 @@ M.program=function(n){
 };
 M.study=function(n,k){
   const p=this.program(n);
-  if(!fields.includes(k)||p.level[k]>=2)return false;
+  if(k==='ai'&&!this.aiEconomy(n)||!fields.includes(k)||p.level[k]>=2)return false;
   p.focus=k;return true;
 };
 M.price=function(n,id){return Math.max(.1,D.systems[id].cost*n.ec.gdp/1000)};
-const chipped=id=>["eye","wing","rover","flock","plan","net","guard","tide"].includes(id);
+
 M.eligible=function(n,id){
   const p=this.program(n),z=D.systems[id];
   if(!z)return 'Unknown program';
   if((p.level[z.field]||0)<z.level)return D.fields[z.field]+' '+z.level+' needed';
   if(z.host==='sea'&&!this.coastal(n.i))return 'Needs a coastline';
   if(!p.owned.includes(id)){
-    if(chipped(id)&&!this.horizon(n).stock.chips)return "Needs chips · Economy / Resources";
+    if(z.branch&&D.branches[z.branch]&&!n.branches?.[z.branch])return 'Establish '+D.services[z.branch];
+    const missing=this.shortage(n,D.systemOrder(z));if(missing)return missing;
     if(n.mil.plants+n.tech.ind<z.level)return 'Needs industrial capacity '+z.level;
     if(n.ec.tre<this.price(n,id))return 'Insufficient treasury';
   }
@@ -30,13 +31,13 @@ M.equipSystem=function(n,id){
   const p=this.program(n);
   if(this.eligible(n,id)||p.kit.includes(id))return false;
   const z=D.systems[id];
-  if(!p.owned.includes(id)){if(chipped(id))n.hz.stock.chips--;D.payOnce(n,'procurement',this.price(n,id));p.owned.push(id)}
-  if(D.UK.includes(z.host))p.kit=p.kit.filter(k=>D.systems[k].host!==z.host);
+  if(!p.owned.includes(id)){this.issue(n,D.systemOrder(z));D.payOnce(n,'procurement',this.price(n,id));p.owned.push(id)}
+  if(D.formations.includes(z.host))p.kit=p.kit.filter(k=>D.systems[k].host!==z.host);
   p.kit.push(id);return true;
 };
 M.specialize=function(n){
   const p=this.program(n),ai=!this.isMe(n.i),war=this.atWar(n.i);
-  const options=fields.filter(k=>!(p.level[k]>=2));
+  const options=fields.filter(k=>(k!=='ai'||this.aiEconomy(n))&&!(p.level[k]>=2));
   const priority=k=>{
     const industrial=n.tech.ind+n.mil.plants,defense=['mat','aero','link'].includes(k);
     return (D.hash(this.S.seed+n.i+k+Math.floor(this.year()/4))%100)/80+
@@ -62,8 +63,8 @@ M.specialize=function(n){
   }
   if(!ai||this.S.mo%3||n.ec.tre<n.ec.gdp*(war?.012:.035))return;
   const candidates=Object.values(D.systems).filter(z=>!p.owned.includes(z.id)&&!this.eligible(n,z.id)&&
-    !p.kit.some(k=>D.UK.includes(z.host)&&D.systems[k].host===z.host&&D.systems[k].level>=z.level));
-  const score=z=>priority(z.field)+z.level+(war&&D.UK.includes(z.host)?.7:0)-z.cost*.05;
+    !p.kit.some(k=>D.formations.includes(z.host)&&D.systems[k].host===z.host&&D.systems[k].level>=z.level));
+  const score=z=>priority(z.field)+z.level+(war&&D.formations.includes(z.host)?.7:0)-z.cost*.05;
   if(candidates.length)this.equipSystem(n,candidates.sort((a,b)=>score(b)-score(a))[0].id);
 };
 D.hasSystem=(n,k)=>!!n.program?.kit.includes(k);
@@ -111,13 +112,13 @@ M.refitOffer=function(n,t){
   const level=(n.refits?.[t]?.level||0)+1;
   if(level>3)return null;
   const cost=Math.max(.1,n.ec.gdp*[0,.0015,.003,.005][level]),months=2*level;
-  const reason=!this.horizon(n).stock.metal?'Need metal · Economy / Resources':(D.drones.includes(t)||t==='walker')&&!n.hz.stock.chips?'Need chips':t==='walker'&&!n.nationalAI?'National AI required':n.refitJob?'Workshop busy':n.tech.mil<level-1?'Requires Arms '+(level-1):n.ec.tre<cost?'Insufficient treasury':'';
+  const reason=this.shortage(n,D.unitOrder(t,level))||(t==='walker'&&!n.nationalAI?'National AI required':n.refitJob?'Workshop busy':n.tech.mil<level-1?'Requires Arms '+(level-1):n.ec.tre<cost?'Insufficient treasury':'');
   return {t,level,cost,months,reason};
 };
 M.startRefit=function(n,t,path){
   const o=this.refitOffer(n,t);
   if(!o||o.reason||![1,2].includes(path))return false;
-  n.hz.stock.metal--;if(D.drones.includes(t)||t==='walker')n.hz.stock.chips--;
+  this.issue(n,D.unitOrder(t,o.level));
   n.ec.tre-=o.cost;
   const oq=n.ec.oq??={};oq.rec=(oq.rec||0)+o.cost;
   n.refitJob={t,level:o.level,path,months:o.months,left:o.months};

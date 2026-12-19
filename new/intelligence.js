@@ -3,11 +3,14 @@ const M=D.Sim.prototype,U=D.ui,A=U.ACT,E=U.esc,C=D.clamp;
 M.assignLeaders=function(f){
  const x=this.S.R[f.r],a=this.n(f.an),b=this.n(f.bn),home=x.ctrl===x.owner&&this.war(f.an,x.ctrl);
  const join=(!f.A.some(i=>this.army(i)?.n===this.S.me?.n)||this.S.me?.office!=='head')&&this.r.chance(.12+.52*a.leader.t.agg);
- f.command={A:join?a.leader.nm:null,B:home?this.n(x.owner).leader.nm:(x.ctrl===b.i||this.r.chance(.4)?b.leader.nm:null)}
+ f.command={A:join&&!a.exile?a.leader.nm:null,B:b.exile?null:home?this.n(x.owner).leader.nm:(x.ctrl===b.i||this.r.chance(.4)?b.leader.nm:null)}
+ if(x.id===b.cap&&x.ctrl===b.i&&!b.exile&&!this.isMe(b.i)&&this.r.chance(.35+b.leader.t.cau*.5)){
+  const o=this.asylumOptions(b)[0];if(o&&this.evacuate(b,o.b.i,o.cost))f.command.B=null;
+ }
 };
 A.leadfront=()=>{
  const {f,s}=U.bf,m=U.sim.S.me;
- if(s!=='A'||m.office!=='head'||!U.sim.S.fights.includes(f))return;
+ if(U.sim.me.exile||s!=='A'||m.office!=='head'||!U.sim.S.fights.includes(f))return;
  f.command.A=f.command.A?null:U.sim.me.leader.nm;
  U.close(true);U.mBattle({f})
 };
@@ -22,8 +25,7 @@ M.settle=function(f,o){
  }
  return settle.call(this,f,o)
 };
-/* a fallen capital hands power to whoever is next in line */
-M.capitalDeath=function(n,x){this.leaderGone(n,'capital',x)};
+
 M.knows=function(a,b){return a===b||b.declared||!!a.files?.[b.i]?.stock};
 M.scanOdds=function(a,b){
  return C(.38+(a.spy||0)*.08+(a.intel[b.i]||0)*.003+(a.cia?.12:0)-(b.fbi?.16:0)-(b.sweep>this.S.day?.22:0),.12,.94)
