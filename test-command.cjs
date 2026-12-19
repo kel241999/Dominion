@@ -1,0 +1,25 @@
+const fs=require('fs'),vm=require('vm');
+const noop=()=>{},ctx=new Proxy({},{get:()=>noop});
+global.matchMedia=()=>({matches:false});global.requestAnimationFrame=noop;
+global.window=global;global.addEventListener=noop;global.navigator={userAgent:''};
+global.document={createElement:()=>({getContext:()=>ctx}),querySelector:()=>({classList:{contains:()=>true}}),addEventListener:noop};
+const js=fs.readFileSync('index.html','utf8').split('<script>\n/* ==== core.js')[1].split('D.ui.boot();')[0];
+vm.runInThisContext('/* ==== core.js'+js);
+const s=D.newGame({seed:'command',me:0,shape:3}),n=s.me,U=D.ui;U.sim=s;U.vn=0;
+const ok=(v,m)=>{if(!v)throw Error(m)};
+const a=s.S.armies.find(a=>a.n===0&&a.u.length),book=()=>s.books(n,k=>n.laws[k].e).xb;
+const w=book().officerPay;
+for(let i=0;i<3;i++)s.citation(a,true);
+ok(book().officerPay>w,'pay');ok(U.PN.mil_staff().includes('Bronze Star'),'badge');
+const u=a.u.find(u=>u.trooper);ok(s.replaceStaff(a,u.i)&&a.officer.field===3,'promotion');ok(!s.replaceStaff(a,u.i),'duplicate');ok(s.replaceStaff(a,null),'fire');
+n.ec.tre=2000;n.nationalAI=true;n.hz.stock.chips=99;
+ok(!s.toggleProject(n,1),'early');s.S.day=40*360;
+for(let i=1;i<4;i++)ok(s.toggleProject(n,i),'project'+i);
+ok(book().projectOps===3.6,'upkeep');ok(U.PN.mil_lab().includes('Orbital civil'),'lab');ok(U.PN.mil_branches().includes('Fleet carrier'),'carrier');
+n.branches={navy:true};n.navy=8;
+const power=s.fleetPower(n);ok(s.toggleProject(n,0),'coast');ok(s.fleetPower(n)>power,'power');
+let drew=false;D.drawCarriers({S:s.S,G:s.G,screen:(x,y)=>{drew=Number.isFinite(x+y);return [x,y]}},document.createElement('canvas').getContext('2d'),0);ok(drew,'map');
+s.toggleProject(n,0);ok(book().projectOps===3.6,'suspend');
+for(let day=0;day<95;day++)s.step();ok(Number.isFinite(n.ec.tre),'treasury');
+const loaded=new D.Sim(JSON.parse(JSON.stringify(s.save())),s.G);ok(loaded.me.projectsAI[3]===1,'saved projects');ok(s.S.day>=14495,'clock');
+console.log('passed')

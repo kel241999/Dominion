@@ -64,7 +64,30 @@ M.est=function(i,b,v,k){
  const s=this.sure(i,b);if(s>=92&&(!field||field.error===1))return{lo:v,hi:v,mid:v,ok:1};const e=(1-s/100)*.6,q=D.hash(this.S.seed+k+b+Math.floor(this.S.day/180))/4294967296*2-1,m=v*(1+q*e*.75);return{lo:m*(1-e*.55),hi:m*(1+e*.55),mid:m,ok:0}};
 M.threat=function(a,b){return this.est(a,b,this.pow(b),'pow').mid/Math.max(.5,this.pow(a))};
 /* ---- one diplomatic month ---- */
+M.payMilitaryAid=function(n,i,repeat){
+  const b=this.n(i),a=n.i,book=n.militaryAid??={},month=Math.floor(this.S.day/30);
+  const entry=book[i]??={},cost=entry.cost||n.ec.gdp*.0035;
+  if(!n.alive||!b?.alive||a===i||this.war(a,i)||!(cost>0)||!(n.ec.tre>=cost)||entry.month===month)return false;
+  n.ec.tre-=cost;
+  b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10);
+  this.op(i,a,4);
+  const pair=this.P(a,i);
+  pair.t=Math.max(0,pair.t-6);
+  for(const k of ['youth','vet'])n.blocs[k].s=Math.max(0,n.blocs[k].s-3);
+  book[i]={month,cost:repeat?cost:0};
+  return true;
+};
+M.renewMilitaryAid=function(n){
+  for(const [key,entry] of Object.entries(n.militaryAid||{})){
+    if(!entry.cost||entry.month>=Math.floor(this.S.day/30))continue;
+    if(!this.payMilitaryAid(n,+key,true)){
+      entry.cost=0;
+      if(n===this.me)this.emit('toast','Military aid to '+(this.n(+key)?.name||'a former nation')+' stopped');
+    }
+  }
+};
 M.dipMonth=function(){
+  for(const donor of this.S.N)if(donor.militaryAid)this.renewMilitaryAid(donor);
   const S=this.S,L=this.live(),r=this.r;for(const n of L)n._cab=this.cabinet(n);
   for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i)-S.O[a.i][b.i])*.075;
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}

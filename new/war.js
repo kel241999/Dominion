@@ -21,8 +21,9 @@ M.commandFactor=function(a,t){
  const g=this.officer(a),n=this.n(a.n);
  return 1+.02*D.grade(g)+(D.specialties[g.skill][1].includes(t)?.06:0)+(n.defenseMinister?.03:0);
 };
-M.citation=function(a,win){
+M.citation=function(a,win,xp){
  const g=this.officer(a),old=D.grade(g);
+ if(win)this.fieldMedal(a,xp);
  g[win?'w':'l']++;g.xp+=win?3:1;
  if(D.grade(g)>old&&this.isMe(a.n))this.news('war',a.n,g.nm+' promoted to '+D.grades[D.grade(g)],a.nm+' now has a '+D.grade(g)*2+'% command bonus.',{r:a.r});
 };
@@ -240,7 +241,7 @@ M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.ab
 M.settle=function(f,o){
   const S=this.S,x=S.R[f.r],w=this.war(f.an,f.bn),losses={},rep={report:o.report,win:o.win,r:f.r,ty:f.ty,lost:{A:[],B:[]},men:{A:0,B:0},an:f.an,bn:f.bn},val={A:0,B:0};S.fights=S.fights.filter(z=>z!==f);
   for(const s of['A','B'])for(const[u,a]of this.sideU(f,s)){const h=o.hp[u.i]??u.h,d=Math.max(0,u.h-h);const casualties=Math.round(U[u.t].man*1000*d*.32);rep.men[s]+=casualties;losses[a.n]=(losses[a.n]||0)+casualties;val[s]+=U[u.t].pw*d;u.h=h;const r0=D.rank(u.x);u.x=Math.min(140,u.x+(o.xp[u.i]||0));if(h>.1&&D.rank(u.x)>r0&&this.isMe(a.n))(rep.up=rep.up||[]).push([u.t,D.rank(u.x)]);if(h<=.1)rep.lost[s].push(u.t)}
-  for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;this.citation(a,(s==='A')===o.win);a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
+  for(const s of['A','B'])for(const id of f[s]){const a=this.army(id);if(!a)continue;this.citation(a,(s==='A')===o.win,o.xp);a.u=a.u.filter(u=>u.h>.1);a.f=0;a.mor=C(a.mor+((s==='A')===o.win?.06:-.3),.2,1);a.cd=(s==='A')===o.win?9:24}
   const W=o.win?f.an:f.bn,L=o.win?f.bn:f.an;
   if(w){for(const [id,count] of Object.entries(losses)){const i=+id;w.cas[i]=(w.cas[i]||0)+count;const n=this.n(i);n.wear=C(n.wear+count/1000/Math.max(4,this.pop(i))*9*(D.GOV[n.gov].demo?1.15:.85),0,100)}
     const sg=w.A.includes(W)?1:-1;w.pt=C((w.pt||0)+sg*(2.5+Math.max(0,(o.win?val.B-val.A:val.A-val.B))*1.1),-45,45)}

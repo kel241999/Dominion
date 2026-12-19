@@ -127,6 +127,13 @@ ACT.seen=i=>{U.go('world');U.map.nation(+i)};
 U.dipActs=function(i){const s=U.sim,m=me(),n=my(),b=S().N[i],p=s.P(n.i,i),o=[],war=s.war(n.i,i),cd=k=>(m.dc||{})[k+i]>S().day,A=(k,t,x,c,off)=>o.push({k,t,s:x,c,off});if(war){A('peace','Offer peace','Set terms and see if they bite','',w0(war,n.i));return o}
   const odds=k=>{const w=s.want(i,n.i,k);const q=w.R.find(x=>w.p>.5?x[0]>0:x[0]<0)||w.R[0];return[w.p,`${w.p>.8?'Very likely':w.p>.55?'Likely':w.p>.35?'Uncertain':w.p>.15?'Unlikely':'No chance'}. ${q?q[1]:''}`]},L=k=>cd(k)?'You asked recently':null;
   A('envoy','Send an envoy',cd('envoy')?'Your envoy just got back':'Warms them up a little','8 influence',cd('envoy')||m.pc<8);if(!p.tr&&!p.sa){const q=odds('trade');A('trade','Trade pact',L('trade')||q[1],'6 influence',cd('trade')||m.pc<6)}if(!p.al&&!(p.na>S().day)){const q=odds('nap');A('nap','Pact not to attack',L('nap')||q[1],'6 influence',cd('nap')||m.pc<6)}if(!p.al){const q=odds('ally'),w=s.may('ally',i);A('ally','Defense alliance',L('ally')||w||q[1],'12 influence',cd('ally')||m.pc<12||w)}
+  const grant=n.militaryAid?.[i],price=n.ec.gdp*.0035,paid=grant?.month===Math.floor(S().day/30);
+  if(grant?.cost)A('stopGrant','Stop military aid','Cancel future payments',D.money(grant.cost)+'/mo',false);
+  else{
+    const effect=paid?'Already funded this month':'Arms up · opinion +4 · tension −6 · youth and service families −3 each';
+    A('grant','Send military aid once',effect,D.money(price),paid||n.ec.tre<price);
+    A('renewGrant','Start monthly military aid','Pay now and each month until canceled, war or insufficient funds. '+effect,D.money(price)+'/mo',paid||n.ec.tre<price);
+  }
   A('aid','Send aid','They remember it for years',D.money(n.ec.gdp*.0035),n.ec.tre<n.ec.gdp*.0035);A('spy','Spy on them',cd('spy')?'Lie low for now':'Sharper estimates and a chance to uncover nuclear activity. 20% capture risk.','10 influence',cd('spy')||m.pc<10);{const w=s.may('sanc',i);A('sanc',p.sa?'Lift sanctions':'Impose sanctions',w||(p.sa?'Trade can resume':'All trade stops, both ways'),'6 influence',m.pc<6||w)}
   if(p.al)A('xally','Leave the alliance','Others will trust you less','',0);else if(p.na>S().day)A('xnap','Tear up the pact','Others will trust you less','',0);if(p.tr)A('xtrade','Cancel trade pact','Exporters will complain','',0);
   if(!p.al){const w=s.isNeu(n.i)?'You promised to stay neutral':m.office==='head'?'':s.may('war',i);if(!p.cr)A('ult','Issue an ultimatum',w||'Demand land within sixty days','20 influence',m.pc<20||w||p.tu>S().day);A('war','Declare war',w||(p.tu>S().day?'A truce is in force':`Odds look ${s.odds(n.i,i)>.6?'good':s.odds(n.i,i)>.4?'even':'poor'}`),'25 influence',m.pc<25||w||!s.reach(n.i,i))}return o};
@@ -135,6 +142,10 @@ U.dip=function(k,i){const s=U.sim,m=me(),n=my(),a=U.dipActs(i).find(a=>a.k===k),
   if(k==='peace'){const w=s.war(n.i,i);U.peaceSheet(w.id);return}
   if(k==='envoy'){m.pc-=8;s.op(i,n.i,7);s.mem(i,n.i,'envoy',4,'your envoy\'s visit',30);p.t=C(p.t-5,0,100);cd(k,90);U.toast(`${b.leader.nm} received your envoy`);A.play('goal')}
   else if(['trade','nap','ally'].includes(k)){m.pc-=k==='ally'?12:6;cd(k,180);const w=s.want(i,n.i,k);if(s.r.chance(w.p)){s.sign(n.i,i,k);U.toast(`${b.name} signed`);A.play('pass')}else{s.op(i,n.i,-2);U.toast(`${b.name} declined. ${w.R.find(x=>x[0]<0)?.[1]||'Not now'}.`);A.play('fail')}}
+  else if(k==='stopGrant'){n.militaryAid[i].cost=0;U.toast('Monthly military aid canceled')}
+  else if(k==='grant'||k==='renewGrant'){
+    if(s.payMilitaryAid(n,i,k==='renewGrant')){U.toast('Military aid delivered to '+b.name);A.play('coin')}
+  }
   else if(k==='aid'){s.aid(n.i,i,n.ec.gdp*.0035);U.toast(`${b.name} thanks you`);A.play('coin')}
   else if(k==='spy'){m.pc-=10;cd(k,150);n.intel[i]=C(n.intel[i]+16,0,98);if(s.r.chance(.2)){s.op(i,n.i,-10);p.t=C(p.t+7,0,100);s.mem(i,n.i,'spy',-9,`your spies, caught in ${s.year()}`,60);U.toast('They caught one of ours. It is all over their papers.');A.play('fail')}else{if(s.r.chance(s.scanOdds(n,s.n(i))*.45)){s.survey(n,s.n(i));U.toast('New dossier · Military → Intel')}else U.toast('Estimates updated');A.play('goal')}}
   else if(k==='sanc'){m.pc-=6;s.sanction(n.i,i,p.sa?0:1);A.play('gavel')}
