@@ -9041,14 +9041,19 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
   document.addEventListener('keydown',e=>{if(U.court)return;if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.sim&&U.live)U.autosave(1)});
-  let t0=performance.now();const loop=t=>{const dt=Math.min(.25,(t-t0)/1000);t0=t;try{U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());D.applyDisplay();U.demo();U.title()};
 U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});for(let i=0;i<900;i++){d.step()}d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1;U.showcase()};
 /* ---------- the clock ---------- */
 U.held=()=>U.busy||!!(me()&&(me().pass||me().side))||U.tab!=='world'||U.modal||(U.sheet&&!U.sheet.peek)||S().dec.length>0||S().fights.some(f=>f.w)||U.mq.length>0;
 U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;U.acc+=dt*R;let n=0;while(U.acc>=1&&n++<40){U.acc-=1;U.sim.step();U.events(U.sim.drain());if(U.live&&U.held()){U.acc=0;break}}if(n>=40)U.acc=0;
   if(U.live&&U.day!==S().day){U.day=S().day;const b=$('#dt');if(b)b.textContent=U.sim.date()}if(U.live)U.beat(dt);
-  const idle=!U.map.dirty&&!U.map.an&&!U.map.vel;U.skip=(U.skip||0)+dt;if(U.live&&U.tab!=='world'&&U.skip<.2)return;if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?U.acc:0);U.skip=0;if(U.live&&!U.modal)U.pump()};
+  const idle=!U.map.dirty&&!U.map.an&&!U.map.vel;U.skip=(U.skip||0)+dt;if(U.live&&U.tab!=='world'){
+    if(U.skip<.2)return;
+    // Narrow panels cover the map. Keep processing prompts and camera motion.
+    if(idle&&innerWidth<900&&innerHeight>innerWidth){U.skip=0;if(!U.modal)U.pump();return}
+  }
+  if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?U.acc:0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
   case'map':M.dirty=true;break;case'month':M.dirty=true;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
