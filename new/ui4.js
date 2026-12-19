@@ -7,7 +7,7 @@ const aft=()=>{U.events(U.sim.drain());U.hud();if(U.panel)U.panel();if(U.sheet)U
 Object.assign(D.DK,{riotpol:['rally','#7a3426'],antiwar:['people','#4a4372'],volunteers:['flag','#2c6150'],friendly:['war','#7a3426']});
 /* ---- a strait ---- */
 const card=(k,l,t,s,c,off)=>`<button data-a="${k}:${l}" class="${off?'off':''}"><b>${t}</b><span>${esc(s)}</span><em>${c||''}</em></button>`;
-U.strait=function(l){const s=U.sim;A.play('open');U.map.sel=-1;U.open(()=>{const q=s.stOf(l);if(!q)return null;const z=s.closed(l),m=me(),R=S().R,N=S().N,sh=s.shores(q),by=z&&N[z.by],n=m&&N[m.n],ships=n?s.navy(n):0,est=by?Math.max(0,Math.round(s.est(m?m.n:z.by,z.by,s.navy(by),'navy').mid)):0,cost=n?n.ec.gdp*.003:0;let acts='';
+U.strait=function(l){const s=U.sim;A.play('open');U.map.sel=-1;U.open(()=>{const q=s.stOf(l);if(!q)return null;const z=s.closed(l),m=me(),R=S().R,N=S().N,sh=s.shores(q),by=z&&N[z.by],n=m&&N[m.n],ships=n?s.navy(n)+(n.escorts||0):0,est=by?Math.max(0,Math.round(s.est(m?m.n:z.by,z.by,s.navy(by)+(by.escorts||0),'navy').mid)):0,cost=n?n.ec.gdp*.003:0;let acts='';
   if(m){const war=by&&s.war(m.n,z.by),cd=(m.dc||{})['st'+l]>S().day,why=by&&!war?s.may('war',z.by):'';
     if(!z&&sh.includes(m.n))acts+=card('stclose',l,'Close the strait','Turn back every ship that is not allied. Rivals will be furious','15 influence',m.pc<15);
     if(z&&z.by===m.n)acts+=card('stopen',l,'Reopen the strait','Calms neighbors and markets','',0);

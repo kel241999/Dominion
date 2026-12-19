@@ -96,6 +96,7 @@ const DR={
 };
 const sc=new Map();
 /* cached sprite; part '' hull, '2' turret */
+DR.rifle=DR.inf;DR.helo=DR.air;
 D.sprite=function(t,c,d,part='',fr=0){const k=t+part+c+fr;let s=sc.get(k);if(s)return s;const z=t==='jug'?110:76,q=3;s=document.createElement('canvas');s.width=s.height=z*q;s.z=z;const g=s.getContext('2d');g.scale(q,q);g.translate(z/2,z/2);DR[t+part]&&DR[t+part](g,c,d,fr);sc.set(k,s);return s};
 D.hasTurret=t=>!!DR[t+'2'];
 const ui=new Map();

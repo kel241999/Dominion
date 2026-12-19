@@ -21,15 +21,34 @@ M.openStrait=function(l,how){const S=this.S,q=this.stOf(l),z=this.closed(l);if(!
 /* a blockade chokes trade for everyone outside the closer's circle */
 const acc0=M.access;M.access=function(a,b){let v=acc0.call(this,a,b);if(!v||!this.S.st)return v;for(const k in this.S.st){const z=this.closed(+k);if(z&&!this.pal(a,z.by)&&!this.pal(b,z.by))v*=.8}return v};
 /* and armies cannot cross a closed strait unless the closer is a friend */
-M.path=function(a,to){return D.route(this.G,a.r,to,(u,v,e)=>{if(e.sea){const z=this.closed(e.lane);if(z&&!this.pal(a.n,z.by))return Infinity}const c=this.S.R[v].ctrl;if(c===a.n)return this.stepDays(a,u,e);if(this.war(a.n,c))return this.cfire(a.n,c)?Infinity:this.stepDays(a,u,e)*1.6+(v===to?0:9);if(this.P(a.n,c).al||this.silkPass(a.n,u,v))return this.stepDays(a,u,e)*1.1;return Infinity})};
+M.path=function(a,to){if(!this.canDeploy(a,to))return null;return D.route(this.G,a.r,to,(u,v,e)=>{if(!this.canMoveThrough(a,v))return Infinity;if(e.sea){const z=this.closed(e.lane);if(z&&!this.pal(a.n,z.by))return Infinity}const c=this.S.R[v].ctrl;if(c===a.n)return this.stepDays(a,u,e);if(this.war(a.n,c))return this.cfire(a.n,c)?Infinity:this.stepDays(a,u,e)*1.6+(v===to?0:9);if(this.P(a.n,c).al||this.silkPass(a.n,u,v))return this.stepDays(a,u,e)*1.1;return Infinity})};
 /* a closed strait is a reason for war */
 const cas0=M.casus;M.casus=function(a,b){const c=cas0.call(this,a,b);for(const q of this.straits()){const z=this.closed(q.l);if(!z||z.by!==b||!this.coastal(a))continue;const sh=[q.a,q.b].map(k=>this.S.R[k]).find(x=>x.ctrl===b&&x.owner===b&&x.id!==this.n(b).cap);const w=.42+(this.n(a).ec.sat.n<.95?.12:0);c.W.push(['need',w,`the closing of the ${q.nm}`,sh?sh.id:this.S.R.find(x=>x.owner===b&&x.id!==this.n(b).cap)?.id]);c.v+=w*this.S.set.aggr}c.W.sort((x,y)=>y[1]-x[1]);return c};
 const dec0=M.declare;M.declare=function(a,b,why,goal){const had=this.war(a,b);const r=dec0.call(this,a,b,why,goal);const w=this.war(a,b);if(w&&!had){const q=this.straits().find(q=>(why||[]).some(t=>String(t).includes('closing of the '+q.nm)));if(q){w.nm=`the ${q.nm} War`;w.st=q.l}}return r};
-M.naval=function(a,b,q){const r=this.r,A=this.n(a),B=this.n(b),fa=this.navy(A),fb=this.navy(B);if(fa<1)return null;
-  let pa=Math.pow(fa*D.seaBonus(A)*(1+.05*A.tech.mil),1.4),pb=Math.pow(fb*D.seaBonus(B)*(1+.05*B.tech.mil)*1.15,1.4),p=pa/(pa+pb),bl=null;
+M.escortLock=function(n){
+ if(!n.branches?.marines||!n.branches?.navy)return 'Establish Marines and Navy';
+ if(n.nq?.some(o=>o.escort))return 'Escorts under construction';
+ if(n.ec.tre<n.ec.gdp*.003)return 'Insufficient funds';
+ return this.shortage(n,D.orders.corvette);
+};
+M.escorts=function(n){
+ if(this.escortLock(n)||!this.issue(n,D.orders.corvette))return false;
+ n.ec.tre-=n.ec.gdp*.003;
+ (n.nq??=[]).push({d:this.S.day+90,k:2,escort:true});return true;
+};
+M.fleetPower=function(n){
+ const ships=this.navy(n),escorts=n.escorts||0;
+ return (ships+escorts)*D.seaBonus(n)*(1+.05*n.tech.mil)*(ships&&escorts?1.15:1);
+};
+M.naval=function(a,b,q){const r=this.r,A=this.n(a),B=this.n(b),fa=this.navy(A)+(A.escorts||0),fb=this.navy(B)+(B.escorts||0);if(fa<1)return null;
+  let pa=Math.pow(this.fleetPower(A),1.4),pb=Math.pow(this.fleetPower(B)*1.15,1.4),p=pa/(pa+pb),bl=null;
   if(r.chance(.25)){bl=r.chance(.5)?a:b;p=C(p+(bl===a?-.12:.12),.04,.96)}
   const win=r.chance(p),la=Math.min(fa,Math.max(win?0:1,Math.round(fa*(win?r.r(.05,.2):r.r(.25,.45))))),lb=Math.min(fb,Math.max(win?1:0,Math.round(fb*(win?r.r(.25,.45):r.r(.05,.2)))));
-  A.navy=fa-la;B.navy=fb-lb;const men=(la+lb)*r.i(180,320);
+  const losses=(n,total,lost)=>{
+   const share=total?Math.round(lost*(n.escorts||0)/total):0;
+   n.escorts=(n.escorts||0)-share;n.navy-=lost-share;
+  };
+  losses(A,fa,la);losses(B,fb,lb);const men=(la+lb)*r.i(180,320);
   const w=this.war(a,b);if(w){w.cas[a]=(w.cas[a]||0)+la*250;w.cas[b]=(w.cas[b]||0)+lb*250;const sg=w.A.includes(a)?1:-1;w.pt=C((w.pt||0)+sg*(win?4:-3),-45,45)}
   A.pride=C(A.pride+(win?this.glory(A,5):-4),-80,80);B.pride=C(B.pride+(win?-5:this.glory(B,4)),-80,80);
   const X=bl!==null&&this.n(bl).adj,BL=bl===null?'':r.pick([`A garbled signal sent half the ${X} squadron to the wrong side of the channel.`,`A ${X} destroyer strayed into its own minefield.`,`${X} gunners fired on one of their own supply ships in the smoke.`]);
@@ -41,13 +60,13 @@ M.straitMonth=function(){const S=this.S,r=this.r;S.st=S.st||{};
     if(z){const c=this.n(z.by);
       if(!this.shores(q).includes(z.by)){this.openStrait(q.l,`With ${c.name} pushed off both shores, the blockade has collapsed. Ships are moving again.`);continue}
       for(const b of this.live()){if(b.i===z.by||this.pal(b.i,z.by)||!this.coastal(b.i))continue;this.mod(b,'inf',.35,1,'strait closed');this.mod(b,'conf',-.006,1,'strait closed');this.op(b.i,z.by,-1.5);const p=this.P(b.i,z.by);p.t=C(p.t+2.5,0,100)}
-      for(const b of this.live()){if(b.i===z.by||!this.war(b.i,z.by)||this.cfire(b.i,z.by)||!this.coastal(b.i)||this.navy(b)<1)continue;if(this.isMe(b.i)&&!S.me.auto)continue;if(r.chance(.3)){this.naval(b.i,z.by,q);break}}
+      for(const b of this.live()){if(b.i===z.by||!this.war(b.i,z.by)||this.cfire(b.i,z.by)||!this.coastal(b.i)||this.fleetPower(b)<1)continue;if(this.isMe(b.i)&&!S.me.auto)continue;if(r.chance(.3)){this.naval(b.i,z.by,q);break}}
       if(this.closed(q.l)&&!this.isMe(z.by)&&!this.atWar(z.by)&&S.day-z.d>240&&r.chance(.05+c.leader.t.cau*.05))this.openStrait(q.l)}
     else for(const i of this.shores(q)){const n=this.n(i);if(this.isMe(i)||!n.alive)continue;const t=n.leader.t;
       const foes=this.live().filter(b=>b.i!==i&&!this.pal(i,b.i)&&this.coastal(b.i)&&(this.war(i,b.i)||this.P(i,b.i).t>58||S.O[i][b.i]<-45));if(!foes.length)continue;
       const war=foes.filter(b=>this.war(i,b.i));if(r.chance((war.length?.14:.02)*(.5+t.agg)*(S.set.aggr||1))){this.closeStrait(i,q.l,war.length?`${n.name} says no ship bound for ${D.list(war.map(b=>b.name))} will pass.`:`${n.leader.nm} calls it a security measure aimed at ${foes[0].name}.`);break}}}
-  for(const n of this.live()){if(n.nq&&n.nq.length)n.nq=n.nq.filter(o=>{if(S.day>=o.d){n.navy=this.navy(n)+o.k;if(this.isMe(n.i))this.emit('toast',`${D.cap(D.num(o.k))} new warships join the fleet`);return false}return true});
-    if(!this.isMe(n.i)&&this.straits().some(q=>{const z=this.closed(q.l);return z&&(z.by===n.i||this.war(n.i,z.by))})&&r.chance(.15)&&n.ec.tre>n.ec.gdp/12*.3){n.ec.tre-=n.ec.gdp*.004;n.navy=this.navy(n)+1}}};
+  for(const n of this.live()){if(n.nq&&n.nq.length)n.nq=n.nq.filter(o=>{if(S.day>=o.d){if(o.escort)n.escorts=(n.escorts||0)+o.k;else n.navy=this.navy(n)+o.k;if(this.isMe(n.i))this.emit('toast',`${D.cap(D.num(o.k))} new ${o.escort?"Marine escorts":"warships"} join the fleet`);return false}return true});
+    if(!this.isMe(n.i)&&this.straits().some(q=>{const z=this.closed(q.l);return z&&(z.by===n.i||this.war(n.i,z.by))})&&r.chance(.15)&&n.ec.tre>n.ec.gdp/12*.3){if(!n.escorts&&this.escorts(n))continue;n.ec.tre-=n.ec.gdp*.004;n.navy=this.navy(n)+1}}};
 /* ---- covert work in one region, no war needed ---- */
 M.sabT=function(x){const nm=x.res?D.RES[x.res].toLowerCase():null;return x.mine>=x.nrg&&x.mine>=x.fac*.6?['mine',x.res==='ore'||x.res==='rare'?nm:'mines']:x.nrg>=x.fac*.6?['nrg',['oil','gas','uran'].includes(x.res)?nm:'power station']:['fac','factories']};
 M.flipOdds=function(x){return C(.15+x.unr*.6-.06*x.fort,.08,.7)};

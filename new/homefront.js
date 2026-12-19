@@ -11,7 +11,7 @@ D.orders={
 };
 D.armsOrder=level=>({parts:1+Math.floor(level/3),metal:2,copper:1,...(level>=4?{chips:1}:{})});
 D.unitOrder=(t,l=1)=>{
- const heavy=['arm','ifv','air','walker','battery'].includes(t);
+ const heavy=['arm','ifv','air','helo','walker','battery'].includes(t);
  return {parts:l,metal:heavy?l+1:l,...(heavy||D.service(t)==='air'?{oil:1}: {copper:1}),
   ...(D.drones.includes(t)||t==='walker'?{chips:1}:{}),...(l>=2?{silicon:l-1}:{})};
 };
@@ -152,7 +152,7 @@ M.jointSupport=function(group,lead,foe,x,w){
  if(side.length<2)return;
  const near=this.G.adj[x.id].filter(e=>!e.sea).map(e=>e.r);
  const choices=this.S.armies.filter(a=>a.n!==lead&&side.includes(a.n)&&!a.f&&!a.mv&&!a.cd&&a.u.length&&
-  near.includes(a.r)&&!this.S.R[a.r].sg&&this.jointReady(lead,a.n)&&this.war(a.n,foe)===w&&
+  this.canDeploy(a,x.id,foe)&&near.includes(a.r)&&!this.S.R[a.r].sg&&this.jointReady(lead,a.n)&&this.war(a.n,foe)===w&&
   this.canEnter(a.n,x.id,a.r)&&!this.foes(a.n,a.r).length&&(!this.isMe(a.n)||a.au));
  const best=choices.sort((a,b)=>this.aPow(b)-this.aPow(a))[0];
  if(best){best.r=x.id;group.push(best);return best}

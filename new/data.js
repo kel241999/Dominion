@@ -107,9 +107,9 @@ D.LAWK=Object.keys(D.LAWS);
 D.UK=['inf','arm','def','rec','sup','art','air','med'];
 D.special=['seal','delta'];
 D.drones=['scout','swarm'];
-D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker'];
+D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker','rifle','helo'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
-D.service=t=>({marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
+D.service=t=>({rifle:'marines',marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special'})[t]||'army';
 D.corps=a=>D.service(a.u[0]?.t);
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
@@ -119,8 +119,10 @@ D.UNIT={
  walker:{n:'Combat robots',s:'Uncrewed walkers count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
  mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
  battery:{n:'Naval battery',s:'Mobile naval missile detachment for long-range fire support',pw:2.6,money:2.4,man:2,arms:4,mo:5},
- patrol:{n:'Shore patrol',s:'Amphibious patrol marks targets for allies',pw:1.15,money:1,man:2,arms:2,mo:3},
- marine:{n:'Marines',s:'Amphibious infantry with a mobile shield',pw:1.7,money:1.4,man:3,arms:3,mo:4},
+ patrol:{n:'Shore patrol',s:'Capital defense and anti-cartel operations only',pw:1.15,money:1,man:2,arms:2,mo:3},
+ rifle:{n:'Marine infantry',s:'Light rifle squads cross water and capture ground quickly',pw:1.25,money:.85,man:5,arms:2,mo:2},
+ helo:{n:'Army helicopter',s:'Close air support against armor. Adds air control alongside the Air Force',pw:1.95,money:1.65,man:1,arms:3,mo:4},
+ marine:{n:'Shield Marines',s:'Amphibious infantry with a mobile shield',pw:1.7,money:1.4,man:3,arms:3,mo:4},
  scout:{n:'Spy drone',s:'Airborne scan marks targets for +16% damage',pw:.95,money:.8,man:1,arms:1,mo:2},
  swarm:{n:'Drone swarm',s:'Flying area attacks, vulnerable to jamming and flak',pw:1.8,money:1.6,man:1,arms:3,mo:4},
  seal:{n:'SEAL Team',s:'Crosses rivers and marks enemies for +18% damage',pw:1.85,money:2,man:1,arms:3,mo:5},

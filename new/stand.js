@@ -348,7 +348,7 @@ M.skirmish=function(a,b){
  if(!a.corvette||!this.hostile(a,b)||!this.coastal(a.i)||!this.coastal(b.i)||(a.patrolDue||0)>this.S.day)return false;
  a.patrolDue=this.S.day+90;
  const win=this.r.chance(D.interceptChance(a,b)),loser=win?b:a;
- loser.ec.shock+=loser.branches?.guard?.004:.008;loser.wear=Math.min(100,loser.wear+2);
+ loser.ec.shock+=.008;loser.wear=Math.min(100,loser.wear+2);
  const result=(win?a:b).name+' controls the shipping lane';
  this.news('war',[a.i,b.i],result,[loser.name+' lost a supply convoy. War weariness rose by 2 and trade was disrupted.'],{i:2,r:b.cap});
  return result

@@ -93,6 +93,7 @@ D.refits={
  seal:[['Dive gear','sp',10],['Triton','spot',18,'rg',12],['Undertow','hp',14,'rt',12]],
  delta:[['Assault kit','hp',9],['Vanguard','sp',16,'dm',14],['Overwatch','rg',14,'rt',10]]
 };
+D.refits.rifle=D.refits.inf;D.refits.helo=D.refits.air;
 D.refitLabels={sh:'shot speed',rg:'range',mn:'minimum range',spl:'blast radius',rt:'fire rate',hp:'health',sp:'speed',dm:'damage',ward:'shield radius',spot:'scan radius',feed:'supply radius',heal:'healing radius',repair:'repairs',care:'healing'};
 D.applyRefit=(u,plan)=>{
   const a=D.refits[u.t];

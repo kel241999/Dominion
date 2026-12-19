@@ -4,7 +4,7 @@
 'use strict';
 const black=0x182433,track=0x293545,steel=0x8696a1,white=0xf3f5ed,glass=0x86e7f5,amber=0xffb546;
 const tau=2*Math.PI,clamp=D.clamp;
-const troops=['inf','delta','seal','marine','med','patrol','rpg'];
+const troops=['inf','rifle','delta','seal','marine','med','patrol','rpg'];
 const mounts=['mortar','battery','arm','jug','art','def','walker','rec','ifv'];
 const number=s=>parseInt(s.slice(1),16);
 const models=new Map(),poses=new Map(),icons=new Map();
@@ -36,7 +36,7 @@ function model(t,colors,step=0,kick=0,twin=false){
     box(1,0,z,3.7,3,3,dark,paint);box(1,0,z+3,1.1,3,.4,white,white);
     base.round(7,0,z,[[2.65,0],[2.4,3.5]],paint,8);
   }else if(troops.includes(t)){
-    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:t==='marine'?0x426959:elite?track:paint;
+    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:(t==='marine'||t==='rifle')?0x426959:elite?track:paint;
     const soldier=(x,y,i)=>{
       const stride=step?Math.sin(step*Math.PI/2+i*Math.PI)*1.52:0;
       for(const s of signs){
@@ -136,7 +136,7 @@ function model(t,colors,step=0,kick=0,twin=false){
       for(const a of [-11,-6,-1,3])box(a,0,12,.6,6.45,.52,dark,steel);
       if(t==='sup'){box(-4,0,12.52,3,.9,.35,white,white);box(-4,0,12.52,.9,3,.35,white,white)}
     }
-  }else if(t==='air'){
+  }else if((t==='air'||t==='helo')){
     box(-12,0,4,10,1.6,3,track,paint);
     box(-21,0,4,2,.8,6,dark,paint,.56);
     box(1,0,1,10,5.6,7,dark,paint,.73);
@@ -193,7 +193,7 @@ let raster;
 function pose(t,colors,a,ta,tilt,step,kick,twin){
   const low=D.display.quality==='Low',segments=low?32:64;
   const snap=r=>(Math.round((r||0)*segments/tau)%segments+segments)%segments;
-  const yaw=snap(a),bearing=mounts.includes(t)||t==='air'?snap(ta):0,pitch=Math.round(tilt/3)*3;
+  const yaw=snap(a),bearing=mounts.includes(t)||(t==='air'||t==='helo')?snap(ta):0,pitch=Math.round(tilt/3)*3;
   const key=[t,...colors,yaw,bearing,pitch,step,kick,twin,low].join('/');
   if(poses.has(key)){
     const hit=poses.get(key);poses.delete(key);poses.set(key,hit);return hit;
@@ -222,9 +222,9 @@ function icon(t,colors){
   const key=[t,...colors].join('/');
   if(icons.has(key))return icons.get(key);
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
-  const g=canvas.getContext('2d'),s=troops.includes(t)||t==='scout'||t==='walker'?4:t==='art'||t==='air'?2.7:3.1;
+  const g=canvas.getContext('2d'),s=troops.includes(t)||t==='scout'||t==='walker'?4:t==='art'||(t==='air'||t==='helo')?2.7:3.1;
   shadow(g,64,79,45,24);
-  draw(g,t,colors,t==='art'?49:61,74,s,-.54,t==='air'?.14:-.54,42);
+  draw(g,t,colors,t==='art'?49:61,74,s,-.54,(t==='air'||t==='helo')?.14:-.54,42);
   return cache(icons,key,canvas.toDataURL(),80);
 }
 function local(v,g,x,y){
@@ -241,7 +241,7 @@ function unit(v,u,moving){
   const lift=u.k==='air'?10+Math.sin(ts*3+u.id)*1.5:0;
   const body=u.modules?.includes('veil')&&u.t==='air'?'bomber':u.t;
   const a=(troops.includes(u.t)&&u.tg?u.ta:u.a)+(v.land?Math.PI/2:0);
-  const ta=body==='air'?ts*24:u.ta+(v.land?Math.PI/2:0);
+  const ta=(body==='air'||body==='helo')?ts*24:u.ta+(v.land?Math.PI/2:0);
   const k=(u.f<1?.86:1)*(body==='jug'?1.89:body==='bomber'?.76:body==='scout'?1.28:1.04);
   const step=moving&&!v.still&&(troops.includes(body)||['walker','jug','art','arm'].includes(body))?1+Math.floor(u.wk/4)%4:0;
   const recoil=!v.still&&v.b.t-u.fl<.15?Math.round(3*(1-(v.b.t-u.fl)/.15)):0;
@@ -253,7 +253,7 @@ function unit(v,u,moving){
   g.beginPath();g.ellipse(0,1,u.r*1.07,u.r*.76,0,0,tau);g.strokeStyle='#0d1c29ba';g.lineWidth=3.5;g.stroke();
   g.strokeStyle=colors[0];g.lineWidth=2.25;g.stroke();
   draw(g,body,colors,0,-lift,k,a,ta,v.tilt,step,recoil,u.t==='arm'&&u.up?.[1]>=2);
-  if(body==='air'&&!v.still){
+  if((body==='air'||body==='helo')&&!v.still){
     g.fillStyle='#d3f2fb28';g.beginPath();g.ellipse(0,-lift-7,20,15,0,0,tau);g.fill();
   }
   g.restore();
@@ -266,7 +266,7 @@ function preview(v,t,x,y){
 function mapUnit(m,g,n,a,p,X,Y,cs,moving){
   const step=moving&&!D.display.reduced?1+Math.floor(m.t*7)%4:0;
   const types=a.u.map(u=>u.t);
-  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','marine','delta','seal','rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
+  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','helo','rifle','marine','delta','seal','rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
   let angle=-.54;
   if(moving&&a.mv.p.length){
     const dest=m.G.land[a.mv.p[0]];angle=Math.atan2(dest.y-p[1],dest.x-p[0]);
@@ -275,7 +275,7 @@ function mapUnit(m,g,n,a,p,X,Y,cs,moving){
     angle=Math.atan2(y-Y,x-X)-m.yaw*tau/360;
   }
   angle+=m.yaw*tau/360;
-  const ta=type==='air'&&!D.display.reduced?m.t*17:angle;
+  const ta=(type==='air'||type==='helo')&&!D.display.reduced?m.t*17:angle;
   const s=type==='ship'?.83:troops.includes(type)?1.1:.96;
   draw(g,type,[n.col,n.col2],X,Y+1.5*cs,cs*s,angle,ta,m.tilt,step);
 }
