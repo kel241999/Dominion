@@ -92,8 +92,17 @@ function blobs(shape,r,W,H){
 }
 function clipCell(i,pts,box){
   let P=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],L=[-1,-1,-1,-1];
-  const a=pts[i],near=pts.map((p,k)=>[k,(p[0]-a[0])**2+(p[1]-a[1])**2]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]).slice(0,34);
-  for(const[j]of near){
+  // Retain the same 34 nearest sites in stable order without sorting the whole map.
+  const a=pts[i],near=[],dist=[];
+  for(let k=0;k<pts.length;k++){
+    if(k===i)continue;
+    const p=pts[k],d=(p[0]-a[0])**2+(p[1]-a[1])**2;
+    if(d>=dist[33])continue;
+    let t=Math.min(33,near.length);
+    while(t>0&&dist[t-1]>d){dist[t]=dist[t-1];near[t]=near[t-1];t--}
+    dist[t]=d;near[t]=k;
+  }
+  for(const j of near){
     const b=pts[j],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[0]-a[0],ny=b[1]-a[1];
     const S=P.map(p=>(p[0]-mx)*nx+(p[1]-my)*ny);
     if(!S.some(s=>s>1e-9))continue;

@@ -167,7 +167,7 @@ M.recruitOk=function(n,t){
   const u=U[t],m=this.uCost(n,t);return n.mil.man<u.man?'Not enough recruits':n.mil.arms<u.arms?'Not enough weapons in store':n.ec.tre<m?'Not enough money':n.cap_>this.S.day&&this.cnt(n.i)>=(n.capN||99)?'Council arms limits':''};
 M.uCost=(n,t)=>U[t].money*(1+.05*n.tech.mil)*1.15;
 M.cnt=function(i){let s=0;for(const a of this.S.armies)if(a.n===i)s+=a.u.length;return s+(this.n(i).tq||[]).length};
-M.recruit=function(n,t,aid){if(this.recruitOk(n,t))return false;const u=U[t],m=this.uCost(n,t);this.issue(n,D.unitOrder(t));n.mil.man-=u.man;n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
+M.recruit=function(n,t,aid){if(this.recruitOk(n,t))return false;const u=U[t],m=this.uCost(n,t);this.issue(n,D.unitOrder(t));n.mil.man-=u.man;this.recordService?.(n,u.man);n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
 /* ---- moving ---- */
 M.baseTravel=function(from,e){const x=this.S.R[e.r],c=this.G.land[e.r];return Math.round((12*D.TERR[c.terr].mv/(.72+.06*x.inf)+(e.riv?3:0))*(e.sea?1.7:1)+(e.sea?9:0)+(x.dev>.4?3:0))};
 M.canEnter=function(i,r,from){
@@ -294,7 +294,7 @@ M.warMonth=function(){const S=this.S;
     m.ready+=(C(f/Math.max(.05,up*1.5),.5,1.15)-m.ready)*.15;m.up=up;const mx=this.pop(n.i)*(.35+.62*this.L(n,'draft'));m.mx=mx;const surge=this.mobilizing(n);m.man=C(m.man+mx*.035*(surge?1.5:1),0,Math.max(mx,m.man*.97));
     const fac=D.sum(S.R.filter(r=>r.ctrl===n.i).map(r=>r.fac*(1-r.dev)));m.mk=(m.plants*.42+fac*.018)*C(m.bud/2.2,.3,2.2)*n.ec.sat.m*(this.L(n,'emerg')>1?1.35:1);if(surge)m.mk*=2;if(m.mk>0&&m.arms<40+m.plants*10&&!this.issue(n,D.orders.production))m.mk=0;
     m.arms=Math.min(40+m.plants*10,m.arms+m.mk);
-    for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4}}
+    for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4;this.recordService?.(n,U[u.t].man*d*.4)}}
     if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
   for(const w of S.wars.slice()){w.days+=30;w.pt*=.97;w.press=(w.press||0)*.9;const side=s=>w[s],tot=s=>D.sum(S.R.filter(x=>side(s).includes(x.owner)).map(x=>this.rval(x)))||1,occ=(s,o)=>D.sum(S.R.filter(x=>side(s).includes(x.owner)&&side(o).includes(x.ctrl)).map(x=>this.rval(x)))/tot(s)*100;
     const ob=occ('B','A'),oa=occ('A','B');w.oa=oa;w.ob=ob;w.ws=C(ob*1.1-oa*1.1+w.pt*.9,-100,100);

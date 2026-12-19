@@ -142,8 +142,8 @@ M.leakTie=function(t,by,how){
 };
 /* ---------------- what the bond does ---------------- */
 const opT=M.opT;
-M.opT=function(a,b){
- const v=opT.call(this,a,b),t=this.S.ties&&this.tie(a,b);
+M.opT=function(a,b,pass){
+ const v=opT.call(this,a,b,pass),t=this.S.ties&&this.tie(a,b);
  return t?C(v+t.bond*.25+(this.deal(a,b,'nap')?6:0),-100,100):v;
 };
 const casus=M.casus;

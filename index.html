@@ -773,8 +773,17 @@ function blobs(shape,r,W,H){
 }
 function clipCell(i,pts,box){
   let P=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],L=[-1,-1,-1,-1];
-  const a=pts[i],near=pts.map((p,k)=>[k,(p[0]-a[0])**2+(p[1]-a[1])**2]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]).slice(0,34);
-  for(const[j]of near){
+  // Retain the same 34 nearest sites in stable order without sorting the whole map.
+  const a=pts[i],near=[],dist=[];
+  for(let k=0;k<pts.length;k++){
+    if(k===i)continue;
+    const p=pts[k],d=(p[0]-a[0])**2+(p[1]-a[1])**2;
+    if(d>=dist[33])continue;
+    let t=Math.min(33,near.length);
+    while(t>0&&dist[t-1]>d){dist[t]=dist[t-1];near[t]=near[t-1];t--}
+    dist[t]=d;near[t]=k;
+  }
+  for(const j of near){
     const b=pts[j],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[0]-a[0],ny=b[1]-a[1];
     const S=P.map(p=>(p[0]-mx)*nx+(p[1]-my)*ny);
     if(!S.some(s=>s>1e-9))continue;
@@ -1694,14 +1703,22 @@ M.genPast=function(r,person){
   S.hist.sort((a,b)=>a.d-b.d);
 };
 M.claims=function(a,b){return this.S.R.filter(x=>x.core===a&&x.owner===b)};
-M.opT=function(a,b){
+// Only valid within the read-only opinion pass. Crises and battles see fresh values.
+function opinionPass(sim,live){
+ const claims=sim.S.N.map(()=>new Uint32Array(sim.S.N.length));
+ for(const x of sim.S.R)if(claims[x.core]&&x.owner>=0)claims[x.core][x.owner]++;
+ const power=[],neighbors=[];
+ return {live,claims,pow:i=>power[i]??(power[i]=sim.pow(i)),
+   adjacent:(a,b)=>(neighbors[a]??=sim.neigh(a)).includes(b)};
+}
+M.opT=function(a,b,pass){
   const S=this.S,A=this.n(a),B=this.n(b),p=this.P(a,b),ca=A._cab||(A._cab=this.cabinet(A)),cb=B._cab||(B._cab=this.cabinet(B)),da=D.GOV[A.gov].demo,db=D.GOV[B.gov].demo;
-  let v=26-D.pdist(ca,cb)*52+(da&&db?7:da!==db?-9:2);v+=p.tr?12:0;v+=p.al?28:0;v+=p.na>S.day?6:0;v-=Math.min(40,this.claims(a,b).length*17);v-=this.claims(b,a).length*5;v-=p.t*.22;
+  let v=26-D.pdist(ca,cb)*52+(da&&db?7:da!==db?-9:2);v+=p.tr?12:0;v+=p.al?28:0;v+=p.na>S.day?6:0;v-=Math.min(40,(pass?pass.claims[a][b]:this.claims(a,b).length)*17);v-=(pass?pass.claims[b][a]:this.claims(b,a).length)*5;v-=p.t*.22;
   if(p.sa)v-=34;if(this.war(a,b))v-=95;if(this.isNeu(b))v+=3;v+=this.memOf(a,b);
-  for(const c of this.live())if(c!==A&&c!==B){const x=S.O[a][c.i],y=S.O[b][c.i];if(x<-45&&y<-45)v+=7;else if((x<-45&&this.P(b,c.i).al)||(this.P(a,c.i).al&&y<-55))v-=9}
-  const r=this.pow(b)/Math.max(1,this.pow(a));if(r>1.35&&this.neigh(a).includes(b))v-=Math.min(14,(r-1.35)*13);v+=(B.rep-60)*.2;return C(v,-100,100)};
-M.genRel=function(r){const S=this.S;
-  for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(this.opT(a.i,b.i)+r.gauss(0,6),-85,85);
+  for(const c of pass?.live||this.live())if(c!==A&&c!==B){const x=S.O[a][c.i],y=S.O[b][c.i];if(x<-45&&y<-45)v+=7;else if((x<-45&&this.P(b,c.i).al)||(this.P(a,c.i).al&&y<-55))v-=9}
+  const r=pass?pass.pow(b)/Math.max(1,pass.pow(a)):this.pow(b)/Math.max(1,this.pow(a));if(r>1.35&&(pass?pass.adjacent(a,b):this.neigh(a).includes(b)))v-=Math.min(14,(r-1.35)*13);v+=(B.rep-60)*.2;return C(v,-100,100)};
+M.genRel=function(r){const S=this.S,pass=opinionPass(this,this.live());
+  for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(this.opT(a.i,b.i,pass)+r.gauss(0,6),-85,85);
   const L=[];for(const a of S.N)for(const b of S.N)if(a.i<b.i){const p=this.P(a.i,b.i),o=(S.O[a.i][b.i]+S.O[b.i][a.i])/2,adj=this.neigh(a.i).includes(b.i);p.t=C((this.claims(a.i,b.i).length+this.claims(b.i,a.i).length)*18+(adj?8:0)-o*.35+r.r(-4,8),2,62);L.push([o,a.i,b.i,adj])}
   L.sort((x,y)=>y[0]-x[0]);L.forEach(([o,a,b,adj],i)=>{const p=this.P(a,b);if(o>4&&(i<5||adj))p.tr=1;if(i<2&&o>18&&p.t<30){p.al=1;S.hist.push({d:-r.i(400,6000),t:'treaty',n:[a,b],h:`${S.N[a].name} and ${S.N[b].name} sign a defense alliance`,r:-1,k:1})}});S.hist.sort((a,b)=>a.d-b.d)};
 M.genGoals=function(r){for(const n of this.S.N)this.pickGoal(n,r)};
@@ -1764,7 +1781,8 @@ M.renewMilitaryAid=function(n){
 M.dipMonth=function(){
   for(const donor of this.S.N)if(donor.militaryAid)this.renewMilitaryAid(donor);
   const S=this.S,L=this.live(),r=this.r;for(const n of L)n._cab=this.cabinet(n);
-  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i)-S.O[a.i][b.i])*.075;
+  const pass=opinionPass(this,L);
+  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}
   for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
     const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
@@ -2148,7 +2166,7 @@ M.recruitOk=function(n,t){
   const u=U[t],m=this.uCost(n,t);return n.mil.man<u.man?'Not enough recruits':n.mil.arms<u.arms?'Not enough weapons in store':n.ec.tre<m?'Not enough money':n.cap_>this.S.day&&this.cnt(n.i)>=(n.capN||99)?'Council arms limits':''};
 M.uCost=(n,t)=>U[t].money*(1+.05*n.tech.mil)*1.15;
 M.cnt=function(i){let s=0;for(const a of this.S.armies)if(a.n===i)s+=a.u.length;return s+(this.n(i).tq||[]).length};
-M.recruit=function(n,t,aid){if(this.recruitOk(n,t))return false;const u=U[t],m=this.uCost(n,t);this.issue(n,D.unitOrder(t));n.mil.man-=u.man;n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
+M.recruit=function(n,t,aid){if(this.recruitOk(n,t))return false;const u=U[t],m=this.uCost(n,t);this.issue(n,D.unitOrder(t));n.mil.man-=u.man;this.recordService?.(n,u.man);n.mil.arms-=u.arms;n.ec.tre-=m;const oq=n.ec.oq||(n.ec.oq={});oq.rec=(oq.rec||0)+m;(n.tq=n.tq||[]).push({t,a:aid||0,left:Math.max(1,Math.round(u.mo*(this.L(n,'emerg')>1?.6:1))),tot:u.mo})};
 /* ---- moving ---- */
 M.baseTravel=function(from,e){const x=this.S.R[e.r],c=this.G.land[e.r];return Math.round((12*D.TERR[c.terr].mv/(.72+.06*x.inf)+(e.riv?3:0))*(e.sea?1.7:1)+(e.sea?9:0)+(x.dev>.4?3:0))};
 M.canEnter=function(i,r,from){
@@ -2275,7 +2293,7 @@ M.warMonth=function(){const S=this.S;
     m.ready+=(C(f/Math.max(.05,up*1.5),.5,1.15)-m.ready)*.15;m.up=up;const mx=this.pop(n.i)*(.35+.62*this.L(n,'draft'));m.mx=mx;const surge=this.mobilizing(n);m.man=C(m.man+mx*.035*(surge?1.5:1),0,Math.max(mx,m.man*.97));
     const fac=D.sum(S.R.filter(r=>r.ctrl===n.i).map(r=>r.fac*(1-r.dev)));m.mk=(m.plants*.42+fac*.018)*C(m.bud/2.2,.3,2.2)*n.ec.sat.m*(this.L(n,'emerg')>1?1.35:1);if(surge)m.mk*=2;if(m.mk>0&&m.arms<40+m.plants*10&&!this.issue(n,D.orders.production))m.mk=0;
     m.arms=Math.min(40+m.plants*10,m.arms+m.mk);
-    for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4}}
+    for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4;this.recordService?.(n,U[u.t].man*d*.4)}}
     if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
   for(const w of S.wars.slice()){w.days+=30;w.pt*=.97;w.press=(w.press||0)*.9;const side=s=>w[s],tot=s=>D.sum(S.R.filter(x=>side(s).includes(x.owner)).map(x=>this.rval(x)))||1,occ=(s,o)=>D.sum(S.R.filter(x=>side(s).includes(x.owner)&&side(o).includes(x.ctrl)).map(x=>this.rval(x)))/tot(s)*100;
     const ob=occ('B','A'),oa=occ('A','B');w.oa=oa;w.ob=ob;w.ws=C(ob*1.1-oa*1.1+w.pt*.9,-100,100);
@@ -5042,9 +5060,8 @@ D.FOLK={
 const KIND=D.FOLKS=Object.keys(D.FOLK),SHARE=.45;
 /* how far a platform sits to the left (below zero) or the right */
 D.wing=p=>p.id==='dem'?-.5:p.id==='rep'?.5:C(.5*p.p.econ+.3*p.p.auth+.25*p.p.hawk-.3*p.p.green,-1,1);
-/* measured over hundreds of computer-run elections: with this, Democrats and Republicans each win about half.
-   Small parties start far behind, because only one candidate can win a state */
-D.EVEN=p=>p.minor?2.9:p.id==='dem'?-.1:0;
+/* Same baseline for both major parties. Smaller parties face a single-winner penalty. */
+D.EVEN=p=>p.minor?2.9:0;
 D.wingName=w=>w<-.12?'Left wing':w>.12?'Right wing':'Center';
 D.short=p=>({'Democratic Party':'Democrats','Republican Party':'Republicans'})[p.nm]||p.nm;
 
@@ -9070,19 +9087,19 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
   document.addEventListener('keydown',e=>{if(U.court)return;if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.sim&&U.live)U.autosave(1)});
-  let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{if(!document.hidden)U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());D.applyDisplay();U.demo();U.title()};
-U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});for(let i=0;i<900;i++){d.step()}d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1;U.showcase()};
+U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1;U.showcase()};
 /* ---------- the clock ---------- */
 U.held=()=>U.busy||!!(me()&&(me().pass||me().side))||U.tab!=='world'||U.modal||(U.sheet&&!U.sheet.peek)||S().dec.length>0||S().fights.some(f=>f.w)||U.mq.length>0;
-U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;U.acc+=dt*R;let n=0;while(U.acc>=1&&n++<40){U.acc-=1;U.sim.step();U.events(U.sim.drain());if(U.live&&U.held()){U.acc=0;break}}if(n>=40)U.acc=0;
+U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=U.acc>=2?performance.now():0;while(U.acc>=1&&n++<40){U.acc-=1;U.sim.step();U.events(U.sim.drain());if(U.live&&U.held()){U.acc=0;break}if(U.acc>=1&&performance.now()-start>=8)break}if(n>=40)U.acc=0;
   if(U.live&&U.day!==S().day){U.day=S().day;const b=$('#dt');if(b)b.textContent=U.sim.date()}if(U.live)U.beat(dt);
   const idle=!U.map.dirty&&!U.map.an&&!U.map.vel;U.skip=(U.skip||0)+dt;if(U.live&&U.tab!=='world'){
     if(U.skip<.2)return;
     // Narrow panels cover the map. Keep processing prompts and camera motion.
     if(idle&&innerWidth<900&&innerHeight>innerWidth){U.skip=0;if(!U.modal)U.pump();return}
   }
-  if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?U.acc:0);U.skip=0;if(U.live&&!U.modal)U.pump()};
+  if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
   case'map':M.dirty=true;break;case'month':M.dirty=true;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
@@ -10697,8 +10714,8 @@ M.leakTie=function(t,by,how){
 };
 /* ---------------- what the bond does ---------------- */
 const opT=M.opT;
-M.opT=function(a,b){
- const v=opT.call(this,a,b),t=this.S.ties&&this.tie(a,b);
+M.opT=function(a,b,pass){
+ const v=opT.call(this,a,b,pass),t=this.S.ties&&this.tie(a,b);
  return t?C(v+t.bond*.25+(this.deal(a,b,'nap')?6:0),-100,100):v;
 };
 const casus=M.casus;
@@ -13206,6 +13223,149 @@ const back=d=>{
   else if(d.slot)D.store.init().then(()=>U.load(d.slot));
 };
 if(hot.ready)hot.ready(back);else back(hot.data);
+})(globalThis.D);
+
+/* ==== civicsecurity.js ==== */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,U=D.ui,C=D.clamp;
+const donors=[['Mira Sol','Port concession',5,2,8],['Ari Venn','Public contract',8,4,12],['Dev Orin','Bank guarantee',12,7,16,true],['Lena Kade','Rail subsidy',6,3,10]];
+const org=['Grey Banner','Cinder League','Hollow Crown'];
+const names=['Taren','Iris','Renn','Zora','Vico','Merel','Oren','Keir','Juno','Bren'];
+function state(n){
+ const seed=D.hash(n.name);
+ return n.civicSec??={service:[0,0,0],until:0,log:'',groups:org.map((title,i)=>({
+ title,leader:names[(seed+i)%10]+' '+['Var','Dale','Rho','Senn','Kell'][(seed+i*3)%5],
+ power:[14,41,72][i]+seed%13,lock:0}))};
+}
+function shares(n){
+ const d=n.laws.draft.l;
+ return d>=4?[50,32,18]:d>=2?[57,33,10]:[66,34,0];
+}
+M.recordService=function(n,count){
+ if(!(count>0))return;
+ const z=state(n);
+ shares(n).forEach((p,i)=>z.service[i]+=count*p/100);
+ if(this.atWar(n.i))n.wear=C(n.wear+count*shares(n)[0]/Math.max(1,this.pop(n.i))*.08,0,100);
+};
+const vote=M.voteFactor,casus=M.casus,month=M.month;
+M.voteFactor=function(n,p){
+ const z=n.civicSec;
+ return vote.call(this,n,p)*(z?.party===p.i&&z.until>this.S.day?1+z.boost/100:1);
+};
+M.casus=function(a,b){
+ const out=casus.call(this,a,b),w=this.n(a).civicSec?.war;
+ if(w?.target===b&&w.until>this.S.day){
+ const v=.75*(w.until-this.S.day)/360;
+ out.W.unshift(['grudge',v,'public demands for a response to '+w.group]);out.v+=v;
+ }
+ return out;
+};
+function report(s,n,z,msg){
+ z.log=msg;
+ if(s.isMe(n.i))s.news('battle',n.i,'National security',[msg],{i:3,hist:true});
+}
+M.civicOrder=function(n,k,i){
+ const z=state(n),day=this.S.day,g=z.groups[i],e=n.ec;
+ if(k==='pact'){
+ const d=donors[i];if(!d||z.debt||day<z.until)return false;
+ D.payOnce(n,'civicFunds',-d[2]);z.party=this.S.me?.n===n.i?(this.S.me.party??n.pm):n.pm;
+ z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
+ }else if(k==='honor'||k==='refuse'){
+ if(!z.debt)return false;
+ const d=donors[z.debt.i];
+ if(k==='honor'){
+ if(e.tre<d[3])return false;
+ D.payOnce(n,'civicFunds',d[3]);
+ if(d[5]){n.corr=C(n.corr+.09,0,.95);n.appr=Math.max(0,n.appr-5)}
+ z.notice=d[0]+' received the favor. Funding continues.';
+ }else{z.boost=-6;n.appr=Math.max(0,n.appr-2);z.notice=d[0]+' is funding the opposition.'}
+ delete z.debt;
+ }else if(k==='guard'){
+ if(z.guard||e.tre<3)return false;
+ D.payOnce(n,'intelOps',3);z.guard=true;
+ }else{
+ if(!g||g.power<=0||day<g.lock||!['cia','fbi'].includes(k)||!n[k]||e.tre<1)return false;
+ D.payOnce(n,'intelOps',1);g.lock=day+90;
+ g.power=Math.max(0,g.power-(k==='cia'?24:15));
+ if(k==='fbi'||g.power<65)delete g.plot;
+ report(this,n,z,g.title+(g.power?' weakened by the '+k.toUpperCase()+(g.plot?'. Threat remains.':'. No active plot.'):' dismantled. '+g.leader+' detained.'));
+ }
+ return true;
+};
+M.securityMonth=function(n){
+ const z=state(n),day=this.S.day,sat=this.sats(n,'surv'),r=new D.Rng('security:'+this.S.seed+':'+day+':'+n.i);
+ if(z.debt&&day>=z.debt.due)this.civicOrder(n,'refuse');
+ for(const g of z.groups){
+ if(!g.power)continue;
+ if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
+ if(!g.plot&&g.power>=65&&day>=g.lock&&r.chance(.016)){
+ const rivals=this.live().filter(b=>b!==n&&this.S.O[b.i][n.i]<-35&&!this.P(n.i,b.i).al);
+ g.plot={due:day+90,faith:r.chance(.5),backer:rivals.length&&r.chance(.45)?r.pick(rivals).i:null};
+ }
+ const p=g.plot;if(!p)continue;
+ if(day<p.due){
+ if(!p.seen&&(sat||r.chance((n.cia?.22:0)+(n.fbi?.16:0)))){
+ p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
+ }
+ if(!this.isMe(n.i)&&p.seen&&n.fbi)this.civicOrder(n,'fbi',z.groups.indexOf(g));
+ continue;
+ }
+ delete g.plot;g.lock=day+360;
+ if(r.chance(Math.min(.94,(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
+ report(this,n,z,g.title+' attack prevented by security services.');continue;
+ }
+ const kind=p.faith?'temple':'seat',x=this.own(n.i).find(x=>x.ctrl===n.i&&x[kind]?.level<2);
+ if(x)this.hitSites({...x,[p.faith?'seat':'temple']:null});
+ else n.pride=C(n.pride-10,-80,80);
+ let msg=g.title+' attacked '+(p.faith?'a faith community':'a public building')+'. ';
+ const b=p.backer==null?null:this.n(p.backer);
+ if(b?.alive){
+ z.war={target:b.i,until:day+360,group:g.title};
+ this.op(n.i,b.i,-25);msg+='Confirmed sponsor '+b.name+'. Calls for war are rising.';
+ }else msg+='No foreign sponsor confirmed. Citizens demand action against the group.';
+ report(this,n,z,msg);
+ }
+};
+M.month=function(){month.call(this);for(const n of this.live())this.securityMonth(n)};
+if(!U?.PN)return;
+const E=U.esc;
+if(U.bookNames)U.bookNames.civicFunds='Private funding and favors';
+U.ACT.civic=([k,i])=>{
+ const s=U.sim;if(!U.mine()||s.S.me.office!=='head'||!s.civicOrder(s.me,k,+i))return;
+ U.hud();U.panel();U.autosave(1);U.toast('Order recorded');
+};
+function panel(key,render){
+ const prev=U.PN[key];U.PN[key]=function(){
+ const base=prev();if(!U.mine())return base;
+ const s=U.sim,n=s.me,z=state(n),day=s.S.day;
+ const btn=(k,i,label,off)=>'<button class="btn" data-a="civic:'+k+':'+i+'" '+(off||s.S.me.office!=='head'?'disabled':'')+'>'+label+'</button>';
+ return '<div class="card command">'+render(s,n,z,day,btn)+'</div>'+base;
+ };
+}
+panel('gov_people',(s,n,z,day,btn)=>{
+ const total=D.sum(z.service);
+ let h='<h3>Class & service</h3><p class="say">New recruits and replacements · '+E(D.LAWS.draft.lv[n.laws.draft.l])+'</p>';
+ shares(n).forEach((v,i)=>h+='<div class="row"><b>'+['Lower','Middle','Upper'][i]+' class</b><span>'+v+'% now'+(total?' · '+Math.round(z.service[i]/total*100)+'% to date':'')+'</span></div>');
+ h+='<p class="say">Upper class service begins at selective draft. A heavier lower class burden raises wartime fatigue.</p><h3>Billionaire pacts</h3>';
+ if(day<z.until)h+='<p>'+E(D.short(n.parties[z.party]))+' vote weight '+(z.boost>0?'+':'')+z.boost+'% until '+s.date(z.until)+'</p>';
+ if(z.debt){
+ const d=donors[z.debt.i];
+ return h+'<p>'+d[0]+' requests '+d[1]+' before '+s.date(z.debt.due)+'. Refusal or expiry costs 2 approval and turns support into a 6% penalty.'+(d[5]?' Corrupt deal · +9 points corruption, −5 approval.':'')+'</p>'+btn('honor',0,'Grant · $'+d[3]+'B',n.ec.tre<d[3])+btn('refuse',0,'Refuse');
+ }
+ if(z.notice)h+='<p>'+z.notice+'</p>';
+ if(day<z.until)return h;
+ return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Refusal risks a backlash.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
+});
+panel('mil_intel',(s,n,z,day,btn)=>{
+ const sat=s.sats(n,'surv');
+ return '<h3>Protective intelligence</h3>'+(z.guard?'<b>Secret Service active · +38 points prevention</b>':btn('guard',0,'Establish Secret Service · $3B',n.ec.tre<3))+
+ '<p class="say">'+(sat?'AI satellite watch online · 90 days of warning':'For early warning, bring National AI and a surveillance satellite online.')+'</p>'+
+ (z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
+ '<p class="say">Groups at 65+ can attack. CIA reduces strength by 24. FBI cancels a plot and removes 15. Each mission locks that group for 90 days.</p>'+
+ z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
+ (!g.power?'':day<g.lock?'Available '+s.date(g.lock):['cia','fbi'].map(k=>btn(k,i,k.toUpperCase()+(n[k]?' · $1B':' required'),!n[k]||n.ec.tre<1)).join(''))+'</div>').join('');
+});
 })(globalThis.D);
 
 D.ui.boot();

@@ -15,9 +15,8 @@ D.FOLK={
 const KIND=D.FOLKS=Object.keys(D.FOLK),SHARE=.45;
 /* how far a platform sits to the left (below zero) or the right */
 D.wing=p=>p.id==='dem'?-.5:p.id==='rep'?.5:C(.5*p.p.econ+.3*p.p.auth+.25*p.p.hawk-.3*p.p.green,-1,1);
-/* measured over hundreds of computer-run elections: with this, Democrats and Republicans each win about half.
-   Small parties start far behind, because only one candidate can win a state */
-D.EVEN=p=>p.minor?2.9:p.id==='dem'?-.1:0;
+/* Same baseline for both major parties. Smaller parties face a single-winner penalty. */
+D.EVEN=p=>p.minor?2.9:0;
 D.wingName=w=>w<-.12?'Left wing':w>.12?'Right wing':'Center';
 D.short=p=>({'Democratic Party':'Democrats','Republican Party':'Republicans'})[p.nm]||p.nm;
 

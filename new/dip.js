@@ -19,14 +19,22 @@ M.genPast=function(r,person){
   S.hist.sort((a,b)=>a.d-b.d);
 };
 M.claims=function(a,b){return this.S.R.filter(x=>x.core===a&&x.owner===b)};
-M.opT=function(a,b){
+// Only valid within the read-only opinion pass. Crises and battles see fresh values.
+function opinionPass(sim,live){
+ const claims=sim.S.N.map(()=>new Uint32Array(sim.S.N.length));
+ for(const x of sim.S.R)if(claims[x.core]&&x.owner>=0)claims[x.core][x.owner]++;
+ const power=[],neighbors=[];
+ return {live,claims,pow:i=>power[i]??(power[i]=sim.pow(i)),
+   adjacent:(a,b)=>(neighbors[a]??=sim.neigh(a)).includes(b)};
+}
+M.opT=function(a,b,pass){
   const S=this.S,A=this.n(a),B=this.n(b),p=this.P(a,b),ca=A._cab||(A._cab=this.cabinet(A)),cb=B._cab||(B._cab=this.cabinet(B)),da=D.GOV[A.gov].demo,db=D.GOV[B.gov].demo;
-  let v=26-D.pdist(ca,cb)*52+(da&&db?7:da!==db?-9:2);v+=p.tr?12:0;v+=p.al?28:0;v+=p.na>S.day?6:0;v-=Math.min(40,this.claims(a,b).length*17);v-=this.claims(b,a).length*5;v-=p.t*.22;
+  let v=26-D.pdist(ca,cb)*52+(da&&db?7:da!==db?-9:2);v+=p.tr?12:0;v+=p.al?28:0;v+=p.na>S.day?6:0;v-=Math.min(40,(pass?pass.claims[a][b]:this.claims(a,b).length)*17);v-=(pass?pass.claims[b][a]:this.claims(b,a).length)*5;v-=p.t*.22;
   if(p.sa)v-=34;if(this.war(a,b))v-=95;if(this.isNeu(b))v+=3;v+=this.memOf(a,b);
-  for(const c of this.live())if(c!==A&&c!==B){const x=S.O[a][c.i],y=S.O[b][c.i];if(x<-45&&y<-45)v+=7;else if((x<-45&&this.P(b,c.i).al)||(this.P(a,c.i).al&&y<-55))v-=9}
-  const r=this.pow(b)/Math.max(1,this.pow(a));if(r>1.35&&this.neigh(a).includes(b))v-=Math.min(14,(r-1.35)*13);v+=(B.rep-60)*.2;return C(v,-100,100)};
-M.genRel=function(r){const S=this.S;
-  for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(this.opT(a.i,b.i)+r.gauss(0,6),-85,85);
+  for(const c of pass?.live||this.live())if(c!==A&&c!==B){const x=S.O[a][c.i],y=S.O[b][c.i];if(x<-45&&y<-45)v+=7;else if((x<-45&&this.P(b,c.i).al)||(this.P(a,c.i).al&&y<-55))v-=9}
+  const r=pass?pass.pow(b)/Math.max(1,pass.pow(a)):this.pow(b)/Math.max(1,this.pow(a));if(r>1.35&&(pass?pass.adjacent(a,b):this.neigh(a).includes(b)))v-=Math.min(14,(r-1.35)*13);v+=(B.rep-60)*.2;return C(v,-100,100)};
+M.genRel=function(r){const S=this.S,pass=opinionPass(this,this.live());
+  for(const a of S.N)for(const b of S.N)if(a!==b)S.O[a.i][b.i]=C(this.opT(a.i,b.i,pass)+r.gauss(0,6),-85,85);
   const L=[];for(const a of S.N)for(const b of S.N)if(a.i<b.i){const p=this.P(a.i,b.i),o=(S.O[a.i][b.i]+S.O[b.i][a.i])/2,adj=this.neigh(a.i).includes(b.i);p.t=C((this.claims(a.i,b.i).length+this.claims(b.i,a.i).length)*18+(adj?8:0)-o*.35+r.r(-4,8),2,62);L.push([o,a.i,b.i,adj])}
   L.sort((x,y)=>y[0]-x[0]);L.forEach(([o,a,b,adj],i)=>{const p=this.P(a,b);if(o>4&&(i<5||adj))p.tr=1;if(i<2&&o>18&&p.t<30){p.al=1;S.hist.push({d:-r.i(400,6000),t:'treaty',n:[a,b],h:`${S.N[a].name} and ${S.N[b].name} sign a defense alliance`,r:-1,k:1})}});S.hist.sort((a,b)=>a.d-b.d)};
 M.genGoals=function(r){for(const n of this.S.N)this.pickGoal(n,r)};
@@ -89,7 +97,8 @@ M.renewMilitaryAid=function(n){
 M.dipMonth=function(){
   for(const donor of this.S.N)if(donor.militaryAid)this.renewMilitaryAid(donor);
   const S=this.S,L=this.live(),r=this.r;for(const n of L)n._cab=this.cabinet(n);
-  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i)-S.O[a.i][b.i])*.075;
+  const pass=opinionPass(this,L);
+  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}
   for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
     const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
