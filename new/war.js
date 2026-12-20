@@ -309,15 +309,18 @@ M.endWish=function(w,i){const s=w.A.includes(i)?'A':'B',n=this.n(i),sc=s==='A'?w
 M.conquest=function(w,b){
  const S=this.S,i=S.me?.n;
  if(!w||!S.wars.includes(w)||w.civil||!this.n(b)?.alive||S.me?.office!=='head'||this.war(i,b)!==w)return null;
- const lands=this.own(b),held=lands.filter(x=>x.ctrl===i).length;
+ const team=w.A.includes(i)?w.A:w.B,leader=team[0],lands=this.own(b);
+ const pending=lands.filter(x=>!team.includes(x.ctrl)),held=lands.length-pending.length;
+ const allied=held-lands.filter(x=>x.ctrl===i).length;
  if(!lands.length)return null;
  const side=w.A.includes(b)?'A':'B',last=w[side].length===1;
  let reason='';
- if(held!==lands.length)reason='Occupy every region yourself';
+ if(pending.length)reason='Your side must occupy every region';
+ else if(leader!==i)reason='Only the war leader can annex. '+this.n(leader).name+' leads your side.';
  else if(w.cf||w.unEnd)reason='Ceasefire in effect';
  else if(S.wars.some(z=>z!==w&&(z.A.includes(b)||z.B.includes(b))))reason='Their other war must end first';
  else if(w.world&&last)reason='Settle the final borders by treaty';
- return {lands,held,side,last,reason};
+ return {lands,held,side,last,reason,pending,allied,leader};
 };
 M.annex=function(w,b){
  const q=this.conquest(w,b);

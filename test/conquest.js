@@ -57,6 +57,23 @@ for(const mode of ['regional','world','defender']){
  const ui=require('fs').readFileSync(__dirname+'/../new/ui.js','utf8');
  const render=new Function('U','S','me','fl','cap','esc','D','const PN={};'+ui.slice(ui.indexOf('PN.mil_wars='),ui.indexOf('PN.mil_lab='))+';return PN.mil_wars()');
  const panel=render(U,()=>s.S,()=>s.S.me,()=>'',String,String,D);
- assert(panel.includes('You occupy 5 / 5')&&panel.indexOf('hz:annex:')<panel.indexOf('Offer peace terms'));
+ assert(panel.includes('Your side holds 5 / 5')&&panel.indexOf('hz:annex:')<panel.indexOf('Offer peace terms'));
  console.log('War card shows missing regions, controllers and annex action');
+}
+for(const mode of ['attack','defend','world']){
+ const s=D.ui.sim=D.newGame({seed:'annex',me:0,shape:6});
+ const defend=mode==='defend';
+ s.declare(defend?1:0,defend?0:1,['border']);
+ const w=s.war(0,1),lands=s.own(1),team=defend?w.B:w.A;
+ team.push(2,3);
+ if(mode==='world'){w.world=true;w.B.push(4)}
+ for(const x of lands)x.ctrl=0;
+ lands[0].ctrl=2;lands[1].ctrl=3;
+ const html=D.ui.occupation(w,true);
+ assert(html.includes('You 3 · Allies 2')&&html.includes('hz:annex:')&&!html.includes(lands[0].nm+' · held by'));
+ team.pop();assert(!s.annex(w,1));team.push(3);
+ team.reverse();assert(!s.annex(w,1));team.reverse();
+ assert(s.annex(w,1));assert(lands.every(x=>x.owner===0&&x.ctrl===0));
+ assert.equal(!!s.war(0,4),mode==='world');
+ console.log('Allied occupation passed',mode);
 }

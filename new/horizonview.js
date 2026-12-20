@@ -26,7 +26,7 @@ A.hz=args=>{
   const b=+ok,q=s.conquest(w,b);
   if(!q||q.reason)return done(q?.reason||'Occupation changed');
   if(args[3]!=='yes')return confirm('annex:'+id+':'+b,'Annex '+s.n(b).name+'?',
-   'All '+q.held+' regions will become yours. Their government falls and all remaining forces surrender, including units abroad. '+(q.last?'This ends the war.':'The other countries keep fighting.'));
+   'All '+q.held+' regions will become part of '+n.name+', including any held by your allies. Their government falls and all remaining forces surrender, including units abroad. '+(q.last?'This ends the war.':'The other countries keep fighting.'));
   return done(s.annex(w,b)?'Annexation complete':'Occupation changed');
  }
  if(!ok){
@@ -142,11 +142,12 @@ U.occupation=(w,detail=false)=>{
  return w[w.A.includes(i)?'B':'A'].map(b=>{
   const q=s.conquest(w,b);if(!q)return '';
   const name=E(s.n(b).name),total=q.lands.length;
-  if(!detail)return row(name+' · occupied',q.held+' / '+total)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
-  const pending=q.lands.filter(x=>x.ctrl!==i).map(x=>E(x.nm)+' · held by '+E(s.n(x.ctrl).name)+(x.sg?.n===i?' · siege underway':''));
+  if(!detail)return row(name+' · your side',q.held+' / '+total)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
+  const pending=q.pending.map(x=>E(x.nm)+' · held by '+E(s.n(x.ctrl).name)+((w.A.includes(i)?w.A:w.B).includes(x.sg?.n)?' · siege underway':''));
   const reason=q.reason==='Their other war must end first'?q.reason+' ('+s.S.wars.filter(z=>z!==w&&(z.A.includes(b)||z.B.includes(b))).map(z=>E(z.nm)).join(', ')+')':q.reason;
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #84bbce44">
-   <b>${name} · You occupy ${q.held} / ${total}</b>
+   <b>${name} · Your side holds ${q.held} / ${total}</b>
+   <p style="font-size:15px;color:var(--soft);margin:6px 0">You ${q.held-q.allied} · Allies ${q.allied} · Annexation goes to ${E(s.n(q.leader).name)}</p>
    ${reason?`<p style="font-size:15px;color:var(--soft);margin:6px 0">${reason}</p>`:order('annex:'+w.id+':'+b,'Annex '+name,false,'pri')}
    ${pending.length?`<details ${pending.length<4?'open':''}><summary>Regions still needed (${pending.length})</summary><div style="font-size:15px;line-height:1.5">${pending.join('<br>')}</div></details>`:''}
   </div>`;
