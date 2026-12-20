@@ -34,6 +34,8 @@ M.market=function(dry){
   S.flow=F;
 };
 /* ---- the state's books for one month. L gives a law's level, so the same sums price a law before it passes ---- */
+// Last month's index affects taxable profits even without public holdings.
+D.marketRevenue=n=>n.ec.gdp/12*D.clamp((n.bourse?.move||0)*.12,-.018,.018);
 M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
   const rb={'Income tax':tr*.4*G*(1-n.corr*.18)*(1-.9*Math.max(0,tr-.28)),'Corporate tax':cr*.26*G*C(.6+e.conf*.8,.5,1.2)*(1-1.2*Math.max(0,cr-.25)),'Sales and fees':.052*G,'Tariffs':tf*(e.I||0)/12};
   const xb={};for(const k of['health','edu','housing','welfare','surv','green'])xb[k]=D.lvl(D.LAWS[k].cost,L(k))/100*G;
@@ -42,6 +44,7 @@ M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax
   xb.draft=D.lvl(D.LAWS.draft.cost,L('draft'))/100*G;
   xb.debt=D.bondInterest(e);
   if(n.nationalAI)xb.aiOps=D.aiUpkeep(n);
+  if(n.bourse)rb['Market tax adjustment']=D.marketRevenue(n);
   if(n.equities)rb['Stock dividends']=this.portfolio(n).dividend;
   xb.lab=n.tech.lab*.12/100*G;
   const occ=D.sum(S.R.filter(r=>r.ctrl===i&&r.owner!==i).map(r=>r.pop));if(occ)xb.occup=occ*.05;

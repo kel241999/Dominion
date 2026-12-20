@@ -1306,6 +1306,8 @@ M.market=function(dry){
   S.flow=F;
 };
 /* ---- the state's books for one month. L gives a law's level, so the same sums price a law before it passes ---- */
+// Last month's index affects taxable profits even without public holdings.
+D.marketRevenue=n=>n.ec.gdp/12*D.clamp((n.bourse?.move||0)*.12,-.018,.018);
 M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax.rate,L('tax')),cr=D.lvl(D.LAWS.corp.rate,L('corp')),tf=D.lvl(D.LAWS.trade.rate,L('trade'));
   const rb={'Income tax':tr*.4*G*(1-n.corr*.18)*(1-.9*Math.max(0,tr-.28)),'Corporate tax':cr*.26*G*C(.6+e.conf*.8,.5,1.2)*(1-1.2*Math.max(0,cr-.25)),'Sales and fees':.052*G,'Tariffs':tf*(e.I||0)/12};
   const xb={};for(const k of['health','edu','housing','welfare','surv','green'])xb[k]=D.lvl(D.LAWS[k].cost,L(k))/100*G;
@@ -1314,6 +1316,7 @@ M.books=function(n,L){const S=this.S,e=n.ec,i=n.i,G=e.gdp/12,tr=D.lvl(D.LAWS.tax
   xb.draft=D.lvl(D.LAWS.draft.cost,L('draft'))/100*G;
   xb.debt=D.bondInterest(e);
   if(n.nationalAI)xb.aiOps=D.aiUpkeep(n);
+  if(n.bourse)rb['Market tax adjustment']=D.marketRevenue(n);
   if(n.equities)rb['Stock dividends']=this.portfolio(n).dividend;
   xb.lab=n.tech.lab*.12/100*G;
   const occ=D.sum(S.R.filter(r=>r.ctrl===i&&r.owner!==i).map(r=>r.pop));if(occ)xb.occup=occ*.05;
@@ -2420,23 +2423,56 @@ M.withdraw=function(f,s){const S=this.S,x=S.R[f.r];S.fights=S.fights.filter(z=>z
 /* think: what AI cabinets do each month. me: the player's office, influence, agenda and choices */
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype;
+// Five leading foreign economies compete with a visible military buildup.
+M.armsRace=function(n){
+ const p=this.me;
+ if(!p?.alive||p===n||!this.live().filter(b=>b!==p).sort((a,b)=>b.ec.gdp-a.ec.gdp).slice(0,5).includes(n))return null;
+ const count=this.cnt(p.i),rel=this.P(n.i,p.i);
+ const pressure=rel.al?0:C((count-14)/30,0,1)*(.75+.25*C(rel.t/70,0,1));
+ return {pressure,count,ally:rel.al};
+};
 M.think=function(n){
+  const race=this.armsRace(n);
   const S=this.S,r=this.r,mine=this.isMe(n.i),head=mine&&S.me.office==='head';
   if(!mine||!head){
     if(S.day>=(n.cd.law||0)&&r.chance(.42)){this.govLaw(n);n.cd.law=S.day+r.i(2,5)*30}
-    this.milBudget(n);
+    this.milBudget(n,race);
     if(!mine||S.me.office==='strat')if(r.chance(.45))this.foreign(n);
     this.treasury(n,mine);
   }
   if(!mine&&r.chance(.05)){const b=this.oppLaw(n);if(b)this.vote(n,b)}
-  if(!mine||S.me.auRec)this.recruitAI(n);
+  if(!mine||S.me.auRec)this.recruitAI(n,race);
   if(!this.atWar(n.i)&&r.chance(.3))this.garrison(n);
   if(!mine&&S.day-n.since>1500&&r.chance(.02))this.pickGoal(n);
 };
-M.milBudget=function(n){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
-  let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
-M.recruitAI=function(n){const r=this.r,war=this.atWar(n.i),want=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
-  for(let k=0;k<(war?3:this.mobilizing(n)?2:1)&&have+k<want;k++){const mix={helo:.045,rifle:n.branches?.marines?.05:0,walker:n.nationalAI?.13:0,ifv:.05,rpg:.045,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,ranger:n.branches?.special?.025:0,pathfinder:n.branches?.special?.025:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!this.recruitOk(n,t))this.recruit(n,t)}
+M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
+  let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(race&&n.ec.debt<n.ec.gdp)g+=.45+1.55*race.pressure;
+  if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
+M.recruitAI=function(n,race=this.armsRace(n)){const r=this.r,war=this.atWar(n.i),base=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
+  let want=base,pace=war?3:this.mobilizing(n)?2:1;
+  if(race){
+    const limit=C(Math.round(Math.sqrt(n.ec.gdp)*2.6),base,90);
+    const match=race.ally?0:race.count*(.72+.36*race.pressure);
+    want=Math.min(limit,Math.max(Math.ceil(base*1.45),Math.round(match)));
+    if(race.pressure>.35&&have<want*.8){
+      pace=war?4:3;
+      if(n.mil.plants<Math.min(5,Math.ceil(want/14))&&n.queue.length<5&&
+         !n.queue.some(q=>q.k==='arms')&&n.ec.debt<n.ec.gdp&&
+         n.ec.tre>this.bcost(n,'arms')+D.cashFloor(n.ec)+2)this.startBuild(n,'arms');
+    }
+    else pace=Math.max(2,pace);
+  }
+  for(let k=0;k<pace&&have+k<want;k++){const mix={helo:.045,rifle:n.branches?.marines?.05:0,walker:n.nationalAI?.13:0,ifv:.05,rpg:.045,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,ranger:n.branches?.special?.025:0,pathfinder:n.branches?.special?.025:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!race){if(!this.recruitOk(n,t))this.recruit(n,t);continue}
+    // Try an affordable alternative when a branch or strategic input is missing.
+    const unit=[t,'inf','def','art','rec','arm'].find(u=>!this.recruitOk(n,u)&&
+      (war||n.ec.tre-this.uCost(n,u)>=D.cashFloor(n.ec)));
+    if(!unit)break;
+    this.recruit(n,unit);
+    if(!k&&race.pressure>.35&&have<want*.8&&this.S.day>=(n.cd.race||0)){
+      n.cd.race=this.S.day+360;
+      this.news('war',n.i,n.name+' expands its forces',[this.me.name+' has '+race.count+' units including trainees. '+n.name+' aims to grow from '+have+' to '+want+'.'],{i:2});
+    }
+  }
   if(have>want*1.35&&!war){const a=this.S.armies.filter(a=>a.n===n.i&&!a.f).sort((p,q)=>p.u.length-q.u.length)[0];if(a&&a.u.length){a.u.sort((x,y)=>x.x-y.x);a.u.shift()}}};
 /* where a project does the most good, and why */
 M.best=function(n,k,top=3){const S=this.S,R=S.R.filter(r=>r.ctrl===n.i&&r.owner===n.i&&r.dev<.5),f={inf:r=>[(9-r.inf)*r.pop*.2,`${r.pop.toFixed(1)}M people, roads at ${r.inf.toFixed(0)} of 10`],fac:r=>[r.pop*(.5+.1*r.inf)-r.fac*.5-r.unr*2,`${r.pop.toFixed(1)}M workers nearby`],farm:r=>[r.farm*3,r.res==='grain'?'Grain belt soil':`${D.TERR[this.G.land[r.id].terr].n}, good soil`],nrg:r=>[r.nrg*2+(['oil','gas','uran'].includes(r.res)?2:0)-r.pop*.1,r.res&&['oil','gas','uran'].includes(r.res)?D.RES[r.res]:'Grid connection ready'],mine:r=>[r.mine*2+(['ore','rare'].includes(r.res)?2:0),['ore','rare'].includes(r.res)?D.RES[r.res]:D.TERR[this.G.land[r.id].terr].n],
@@ -6162,7 +6198,7 @@ M.cashLedger=function(n,settled=false){
  return {opened,closed,rows};
 };
 M.exchangeIndex=function(n){
- return n.bourse??={price:1000,h:[1000],move:0,why:[],yield:.024};
+ return n.bourse??={price:1000,h:[1000],move:0,why:[],yield:.045};
 };
 M.portfolio=function(n){
  const f=n.equities,positions=[];
@@ -6225,12 +6261,18 @@ M.closeExchanges=function(){
    ['Global markets',global],['Local trading',noise(n.i)*.052],
    ['Debt default',e.defaultSlide?-.21:0],['Market crash',e.crashSlide?-.26:0]
   ];
+  const shock=this.investorShock(n);
+  if(shock){
+   drivers.push(shock);
+   if(this.isMe(n.i)||this.me?.equities?.lots[n.i])
+    this.news('econ',n.i,shock[0],[n.name+' index pressure '+(shock[1]>0?'+':'')+(100*shock[1]).toFixed(1)+'%. Other market forces also affect the close.'],{i:2});
+  }
   delete e.defaultSlide;delete e.crashSlide;
   const old=x.price;
-  x.price=C(old*(1+C(D.sum(drivers.map(a=>a[1])),-.45,.16)),1,1e8);
+  x.price=C(old*(1+C(D.sum(drivers.map(a=>a[1])),-.45,.24)),1,1e8);
   x.move=x.price/old-1;x.h.push(x.price);if(x.h.length>25)x.h.shift();
   x.why=drivers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
-  x.yield=e.ban>S.day?0:C(.024+.022*(e.conf-.5)-(this.atWar(n.i)?.012:0),.004,.04);
+  x.yield=e.ban>S.day?0:C(.045+.035*(e.conf-.5)-(this.atWar(n.i)?.022:0),.006,.075);
   for(const lot of Object.values(n.equities?.lots||{}))lot.eligible=lot.qty;
  }
 };
@@ -12638,8 +12680,8 @@ function budget(s,n){
  const e=n.ec,x=s.exchangeIndex(n),rw=s.runway(n),net=rw.net,ob=e.ob||{},orders=e.oq||{},h=U.gapWhy(n);
  const name=k=>U.bookNames[k]||k;
  const xb={...e.xb,...ob},max=Math.max(.001,...Object.values(e.rb),...Object.values(xb));
- const lines=(obj,col)=>Object.entries(obj).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
- `<div class="bookLine">${row(E(name(k)),money(v))}<i style="width:${v/max*100}%;background:var(--${col})"></i></div>`).join('');
+ const lines=(obj,col)=>Object.entries(obj).filter(([k,v])=>v>0||(k==="Market tax adjustment"&&v<0)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+ `<div class="bookLine">${row(E(name(k)),v<0?sign(v):money(v),v<0?tone(v):"")}<i style="width:${Math.min(100,Math.abs(v)/max*100)}%;background:var(--${v<0?"bad":col})"></i></div>`).join('');
  const limited=e.ban>s.S.day||e.debt>2.1*e.gdp;
  const run=rw.ok?'Monthly income covers regular spending.':(rw.mo<1?'Under one month':rw.mo>120?'Over ten years':rw.mo.toFixed(1)+' months')+' until the treasury reaches its cash floor.';
  const funding=limited?'Lending is suspended. Automatic shortfalls are covered by printing money.':!rw.ok?'Automatic borrowing then covers the gap. Estimated debt in a year is '+Math.round(rw.yr*100)+'% of GDP.':'';
@@ -12705,6 +12747,8 @@ function stocks(s,n){
  <div class="row">${U.fl(b)}<b class="headline">${E(b.name)} index</b></div>
  <div class="ticker"><strong>${x.price.toFixed(2)}</strong><span class="${tone(x.move)}">${pc(x.move)} · 1 mo</span></div>
  ${chart(h)}
+ ${row('Next monthly tax adjustment · '+E(b.name),sign(D.marketRevenue(b)),tone(D.marketRevenue(b)))}
+ <small>Market swings affect local tax receipts. Investors also earn dividends and realize gains or losses when they sell.</small>
  <div class="accountRow"><small>${h.length>1?h.length-1+' mo · '+pc(range):'Opening price · First close next month'}</small><small>Yield ${(100*x.yield).toFixed(1)}% / yr</small></div>
  <div class="seg">${[6,12,24].map(m=>`<button data-a="indexPeriod:${m}" aria-pressed="${period===m}">${m===6?'6 mo':m/12+' yr'}</button>`).join('')}</div>
  ${x.why.length?`<div><small>Largest moves this month</small>${x.why.map(([k,v])=>row(k,pc(v),tone(v))).join('')}</div>`:'<p>Growth, confidence, rates and wars move this market. Crashes and defaults can cause heavy losses.</p>'}
@@ -13340,6 +13384,22 @@ if(hot.ready)hot.ready(back);else back(hot.data);
 'use strict';
 const M=D.Sim.prototype,U=D.ui,C=D.clamp;
 const donors=[['Mira Sol','Port concession',5,2,8],['Ari Venn','Public contract',8,4,12],['Dev Orin','Bank guarantee',12,7,16,true],['Lena Kade','Rail subsidy',6,3,10]];
+const headlines=[
+ ['opens a shipping hub','suspends port expansion'],
+ ['wins an export deal','loses a major contract'],
+ ['recapitalizes a bank','warns of a credit squeeze'],
+ ['finances a freight line','cancels a rail project']
+];
+M.investorShock=function(n){
+ const z=n.civicSec,r=new D.Rng(this.S.seed+'|investors|'+this.S.mo+'|'+n.i);
+ const decision=z?.marketDecision,active=z&&this.S.day<z.until;
+ if(decision)delete z.marketDecision;
+ if(!decision&&!r.chance(active?.18:.09))return null;
+ const i=((active||decision)?z.debt?.i??z.sponsor:null)??r.i(0,donors.length-1);
+ const odds=decision==='honor'?.77:decision==='refuse'?.20:active&&z.boost<0?.32:.5;
+ const up=r.chance(odds),move=(.065+r.f()*.095)*(up?1:-1);
+ return [donors[i][0]+' '+headlines[i][up?0:1],move];
+};
 const org=['Grey Banner','Cinder League','Hollow Crown'];
 const names=['Taren','Iris','Renn','Zora','Vico','Merel','Oren','Keir','Juno','Bren'];
 function state(n){
@@ -13382,12 +13442,13 @@ M.civicOrder=function(n,k,i){
  if(k==='pact'){
  const d=donors[i];if(!d||z.debt||day<z.until)return false;
  D.payOnce(n,'civicFunds',-d[2]);z.party=this.S.me?.n===n.i?(this.S.me.party??n.pm):n.pm;
- z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
+ z.sponsor=i;z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
  }else if(k==='honor'||k==='refuse'){
  if(!z.debt)return false;
  const d=donors[z.debt.i];
+ if(k==='honor'&&e.tre<d[3])return false;
+ z.sponsor=z.debt.i;z.marketDecision=k;
  if(k==='honor'){
- if(e.tre<d[3])return false;
  D.payOnce(n,'civicFunds',d[3]);
  if(d[5]){n.corr=C(n.corr+.09,0,.95);n.appr=Math.max(0,n.appr-5)}
  z.notice=d[0]+' received the favor. Funding continues.';
@@ -13480,7 +13541,7 @@ panel('gov_people',(s,n,z,day,btn)=>{
  }
  if(z.notice)h+='<p>'+z.notice+'</p>';
  if(day<z.until)return h;
- return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Refusal risks a backlash.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
+ return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Sponsors can move the stock market. Granting a favor makes a rally more likely, while refusal raises sell-off risk.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
 });
 panel('mil_intel',(s,n,z,day,btn)=>{
  const sat=s.sats(n,'surv');

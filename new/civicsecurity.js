@@ -3,6 +3,22 @@
 'use strict';
 const M=D.Sim.prototype,U=D.ui,C=D.clamp;
 const donors=[['Mira Sol','Port concession',5,2,8],['Ari Venn','Public contract',8,4,12],['Dev Orin','Bank guarantee',12,7,16,true],['Lena Kade','Rail subsidy',6,3,10]];
+const headlines=[
+ ['opens a shipping hub','suspends port expansion'],
+ ['wins an export deal','loses a major contract'],
+ ['recapitalizes a bank','warns of a credit squeeze'],
+ ['finances a freight line','cancels a rail project']
+];
+M.investorShock=function(n){
+ const z=n.civicSec,r=new D.Rng(this.S.seed+'|investors|'+this.S.mo+'|'+n.i);
+ const decision=z?.marketDecision,active=z&&this.S.day<z.until;
+ if(decision)delete z.marketDecision;
+ if(!decision&&!r.chance(active?.18:.09))return null;
+ const i=((active||decision)?z.debt?.i??z.sponsor:null)??r.i(0,donors.length-1);
+ const odds=decision==='honor'?.77:decision==='refuse'?.20:active&&z.boost<0?.32:.5;
+ const up=r.chance(odds),move=(.065+r.f()*.095)*(up?1:-1);
+ return [donors[i][0]+' '+headlines[i][up?0:1],move];
+};
 const org=['Grey Banner','Cinder League','Hollow Crown'];
 const names=['Taren','Iris','Renn','Zora','Vico','Merel','Oren','Keir','Juno','Bren'];
 function state(n){
@@ -45,12 +61,13 @@ M.civicOrder=function(n,k,i){
  if(k==='pact'){
  const d=donors[i];if(!d||z.debt||day<z.until)return false;
  D.payOnce(n,'civicFunds',-d[2]);z.party=this.S.me?.n===n.i?(this.S.me.party??n.pm):n.pm;
- z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
+ z.sponsor=i;z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
  }else if(k==='honor'||k==='refuse'){
  if(!z.debt)return false;
  const d=donors[z.debt.i];
+ if(k==='honor'&&e.tre<d[3])return false;
+ z.sponsor=z.debt.i;z.marketDecision=k;
  if(k==='honor'){
- if(e.tre<d[3])return false;
  D.payOnce(n,'civicFunds',d[3]);
  if(d[5]){n.corr=C(n.corr+.09,0,.95);n.appr=Math.max(0,n.appr-5)}
  z.notice=d[0]+' received the favor. Funding continues.';
@@ -143,7 +160,7 @@ panel('gov_people',(s,n,z,day,btn)=>{
  }
  if(z.notice)h+='<p>'+z.notice+'</p>';
  if(day<z.until)return h;
- return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Refusal risks a backlash.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
+ return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Sponsors can move the stock market. Granting a favor makes a rally more likely, while refusal raises sell-off risk.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
 });
 panel('mil_intel',(s,n,z,day,btn)=>{
  const sat=s.sats(n,'surv');

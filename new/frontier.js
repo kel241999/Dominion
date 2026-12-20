@@ -74,7 +74,7 @@ M.cashLedger=function(n,settled=false){
  return {opened,closed,rows};
 };
 M.exchangeIndex=function(n){
- return n.bourse??={price:1000,h:[1000],move:0,why:[],yield:.024};
+ return n.bourse??={price:1000,h:[1000],move:0,why:[],yield:.045};
 };
 M.portfolio=function(n){
  const f=n.equities,positions=[];
@@ -137,12 +137,18 @@ M.closeExchanges=function(){
    ['Global markets',global],['Local trading',noise(n.i)*.052],
    ['Debt default',e.defaultSlide?-.21:0],['Market crash',e.crashSlide?-.26:0]
   ];
+  const shock=this.investorShock(n);
+  if(shock){
+   drivers.push(shock);
+   if(this.isMe(n.i)||this.me?.equities?.lots[n.i])
+    this.news('econ',n.i,shock[0],[n.name+' index pressure '+(shock[1]>0?'+':'')+(100*shock[1]).toFixed(1)+'%. Other market forces also affect the close.'],{i:2});
+  }
   delete e.defaultSlide;delete e.crashSlide;
   const old=x.price;
-  x.price=C(old*(1+C(D.sum(drivers.map(a=>a[1])),-.45,.16)),1,1e8);
+  x.price=C(old*(1+C(D.sum(drivers.map(a=>a[1])),-.45,.24)),1,1e8);
   x.move=x.price/old-1;x.h.push(x.price);if(x.h.length>25)x.h.shift();
   x.why=drivers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
-  x.yield=e.ban>S.day?0:C(.024+.022*(e.conf-.5)-(this.atWar(n.i)?.012:0),.004,.04);
+  x.yield=e.ban>S.day?0:C(.045+.035*(e.conf-.5)-(this.atWar(n.i)?.022:0),.006,.075);
   for(const lot of Object.values(n.equities?.lots||{}))lot.eligible=lot.qty;
  }
 };

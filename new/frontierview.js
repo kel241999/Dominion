@@ -94,8 +94,8 @@ function budget(s,n){
  const e=n.ec,x=s.exchangeIndex(n),rw=s.runway(n),net=rw.net,ob=e.ob||{},orders=e.oq||{},h=U.gapWhy(n);
  const name=k=>U.bookNames[k]||k;
  const xb={...e.xb,...ob},max=Math.max(.001,...Object.values(e.rb),...Object.values(xb));
- const lines=(obj,col)=>Object.entries(obj).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
- `<div class="bookLine">${row(E(name(k)),money(v))}<i style="width:${v/max*100}%;background:var(--${col})"></i></div>`).join('');
+ const lines=(obj,col)=>Object.entries(obj).filter(([k,v])=>v>0||(k==="Market tax adjustment"&&v<0)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+ `<div class="bookLine">${row(E(name(k)),v<0?sign(v):money(v),v<0?tone(v):"")}<i style="width:${Math.min(100,Math.abs(v)/max*100)}%;background:var(--${v<0?"bad":col})"></i></div>`).join('');
  const limited=e.ban>s.S.day||e.debt>2.1*e.gdp;
  const run=rw.ok?'Monthly income covers regular spending.':(rw.mo<1?'Under one month':rw.mo>120?'Over ten years':rw.mo.toFixed(1)+' months')+' until the treasury reaches its cash floor.';
  const funding=limited?'Lending is suspended. Automatic shortfalls are covered by printing money.':!rw.ok?'Automatic borrowing then covers the gap. Estimated debt in a year is '+Math.round(rw.yr*100)+'% of GDP.':'';
@@ -161,6 +161,8 @@ function stocks(s,n){
  <div class="row">${U.fl(b)}<b class="headline">${E(b.name)} index</b></div>
  <div class="ticker"><strong>${x.price.toFixed(2)}</strong><span class="${tone(x.move)}">${pc(x.move)} · 1 mo</span></div>
  ${chart(h)}
+ ${row('Next monthly tax adjustment · '+E(b.name),sign(D.marketRevenue(b)),tone(D.marketRevenue(b)))}
+ <small>Market swings affect local tax receipts. Investors also earn dividends and realize gains or losses when they sell.</small>
  <div class="accountRow"><small>${h.length>1?h.length-1+' mo · '+pc(range):'Opening price · First close next month'}</small><small>Yield ${(100*x.yield).toFixed(1)}% / yr</small></div>
  <div class="seg">${[6,12,24].map(m=>`<button data-a="indexPeriod:${m}" aria-pressed="${period===m}">${m===6?'6 mo':m/12+' yr'}</button>`).join('')}</div>
  ${x.why.length?`<div><small>Largest moves this month</small>${x.why.map(([k,v])=>row(k,pc(v),tone(v))).join('')}</div>`:'<p>Growth, confidence, rates and wars move this market. Crashes and defaults can cause heavy losses.</p>'}

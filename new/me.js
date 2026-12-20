@@ -2,23 +2,56 @@
 /* think: what AI cabinets do each month. me: the player's office, influence, agenda and choices */
 (function(D){'use strict';
 const C=D.clamp,M=D.Sim.prototype;
+// Five leading foreign economies compete with a visible military buildup.
+M.armsRace=function(n){
+ const p=this.me;
+ if(!p?.alive||p===n||!this.live().filter(b=>b!==p).sort((a,b)=>b.ec.gdp-a.ec.gdp).slice(0,5).includes(n))return null;
+ const count=this.cnt(p.i),rel=this.P(n.i,p.i);
+ const pressure=rel.al?0:C((count-14)/30,0,1)*(.75+.25*C(rel.t/70,0,1));
+ return {pressure,count,ally:rel.al};
+};
 M.think=function(n){
+  const race=this.armsRace(n);
   const S=this.S,r=this.r,mine=this.isMe(n.i),head=mine&&S.me.office==='head';
   if(!mine||!head){
     if(S.day>=(n.cd.law||0)&&r.chance(.42)){this.govLaw(n);n.cd.law=S.day+r.i(2,5)*30}
-    this.milBudget(n);
+    this.milBudget(n,race);
     if(!mine||S.me.office==='strat')if(r.chance(.45))this.foreign(n);
     this.treasury(n,mine);
   }
   if(!mine&&r.chance(.05)){const b=this.oppLaw(n);if(b)this.vote(n,b)}
-  if(!mine||S.me.auRec)this.recruitAI(n);
+  if(!mine||S.me.auRec)this.recruitAI(n,race);
   if(!this.atWar(n.i)&&r.chance(.3))this.garrison(n);
   if(!mine&&S.day-n.since>1500&&r.chance(.02))this.pickGoal(n);
 };
-M.milBudget=function(n){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
-  let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
-M.recruitAI=function(n){const r=this.r,war=this.atWar(n.i),want=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
-  for(let k=0;k<(war?3:this.mobilizing(n)?2:1)&&have+k<want;k++){const mix={helo:.045,rifle:n.branches?.marines?.05:0,walker:n.nationalAI?.13:0,ifv:.05,rpg:.045,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,ranger:n.branches?.special?.025:0,pathfinder:n.branches?.special?.025:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!this.recruitOk(n,t))this.recruit(n,t)}
+M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
+  let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(race&&n.ec.debt<n.ec.gdp)g+=.45+1.55*race.pressure;
+  if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
+M.recruitAI=function(n,race=this.armsRace(n)){const r=this.r,war=this.atWar(n.i),base=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
+  let want=base,pace=war?3:this.mobilizing(n)?2:1;
+  if(race){
+    const limit=C(Math.round(Math.sqrt(n.ec.gdp)*2.6),base,90);
+    const match=race.ally?0:race.count*(.72+.36*race.pressure);
+    want=Math.min(limit,Math.max(Math.ceil(base*1.45),Math.round(match)));
+    if(race.pressure>.35&&have<want*.8){
+      pace=war?4:3;
+      if(n.mil.plants<Math.min(5,Math.ceil(want/14))&&n.queue.length<5&&
+         !n.queue.some(q=>q.k==='arms')&&n.ec.debt<n.ec.gdp&&
+         n.ec.tre>this.bcost(n,'arms')+D.cashFloor(n.ec)+2)this.startBuild(n,'arms');
+    }
+    else pace=Math.max(2,pace);
+  }
+  for(let k=0;k<pace&&have+k<want;k++){const mix={helo:.045,rifle:n.branches?.marines?.05:0,walker:n.nationalAI?.13:0,ifv:.05,rpg:.045,inf:.34,arm:.14,def:.14,rec:.07,art:.12,sup:.06,air:.07,med:.06,battery:n.branches?.navy?.055:0,patrol:n.branches?.guard?.025:0,mortar:n.branches?.marines?.035:0,marine:n.branches?.marines?.04:0,ranger:n.branches?.special?.025:0,pathfinder:n.branches?.special?.025:0,seal:n.branches?.special?.035:0,delta:n.branches?.special?.035:0,scout:.045,swarm:.06},t=r.weighted(D.formations,x=>mix[x]*(D.UNIT[x].money>n.ec.gdp/12*.12?.2:1));if(!race){if(!this.recruitOk(n,t))this.recruit(n,t);continue}
+    // Try an affordable alternative when a branch or strategic input is missing.
+    const unit=[t,'inf','def','art','rec','arm'].find(u=>!this.recruitOk(n,u)&&
+      (war||n.ec.tre-this.uCost(n,u)>=D.cashFloor(n.ec)));
+    if(!unit)break;
+    this.recruit(n,unit);
+    if(!k&&race.pressure>.35&&have<want*.8&&this.S.day>=(n.cd.race||0)){
+      n.cd.race=this.S.day+360;
+      this.news('war',n.i,n.name+' expands its forces',[this.me.name+' has '+race.count+' units including trainees. '+n.name+' aims to grow from '+have+' to '+want+'.'],{i:2});
+    }
+  }
   if(have>want*1.35&&!war){const a=this.S.armies.filter(a=>a.n===n.i&&!a.f).sort((p,q)=>p.u.length-q.u.length)[0];if(a&&a.u.length){a.u.sort((x,y)=>x.x-y.x);a.u.shift()}}};
 /* where a project does the most good, and why */
 M.best=function(n,k,top=3){const S=this.S,R=S.R.filter(r=>r.ctrl===n.i&&r.owner===n.i&&r.dev<.5),f={inf:r=>[(9-r.inf)*r.pop*.2,`${r.pop.toFixed(1)}M people, roads at ${r.inf.toFixed(0)} of 10`],fac:r=>[r.pop*(.5+.1*r.inf)-r.fac*.5-r.unr*2,`${r.pop.toFixed(1)}M workers nearby`],farm:r=>[r.farm*3,r.res==='grain'?'Grain belt soil':`${D.TERR[this.G.land[r.id].terr].n}, good soil`],nrg:r=>[r.nrg*2+(['oil','gas','uran'].includes(r.res)?2:0)-r.pop*.1,r.res&&['oil','gas','uran'].includes(r.res)?D.RES[r.res]:'Grid connection ready'],mine:r=>[r.mine*2+(['ore','rare'].includes(r.res)?2:0),['ore','rare'].includes(r.res)?D.RES[r.res]:D.TERR[this.G.land[r.id].terr].n],
