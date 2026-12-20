@@ -6,11 +6,13 @@ const donors=[['Mira Sol','Port concession',5,2,8],['Ari Venn','Public contract'
 const org=['Grey Banner','Cinder League','Hollow Crown'];
 const names=['Taren','Iris','Renn','Zora','Vico','Merel','Oren','Keir','Juno','Bren'];
 function state(n){
+ if(n.civicSec)return n.civicSec;
  const seed=D.hash(n.name);
  return n.civicSec??={service:[0,0,0],until:0,log:'',groups:org.map((title,i)=>({
  title,leader:names[(seed+i)%10]+' '+['Var','Dale','Rho','Senn','Kell'][(seed+i*3)%5],
  power:[14,41,72][i]+seed%13,lock:0}))};
 }
+D.securityState=state;
 function shares(n){
  const d=n.laws.draft.l;
  return d>=4?[50,32,18]:d>=2?[57,33,10]:[66,34,0];
@@ -77,7 +79,7 @@ M.securityMonth=function(n){
  for(const g of z.groups){
  if(!g.power)continue;
  if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
- if(!g.plot&&g.power>=65&&day>=g.lock&&r.chance(.016)){
+ if(!g.plot&&g.power>=65&&day>=g.lock&&r.chance(.035)){
  const rivals=this.live().filter(b=>b!==n&&this.S.O[b.i][n.i]<-35&&!this.P(n.i,b.i).al);
  g.plot={due:day+90,faith:r.chance(.5),backer:rivals.length&&r.chance(.45)?r.pick(rivals).i:null};
  }
@@ -139,7 +141,7 @@ panel('gov_people',(s,n,z,day,btn)=>{
 });
 panel('mil_intel',(s,n,z,day,btn)=>{
  const sat=s.sats(n,'surv');
- return '<h3>Protective intelligence</h3>'+(z.guard?'<b>Secret Service active · +38 points prevention</b>':btn('guard',0,'Establish Secret Service · $3B',n.ec.tre<3))+
+ return '<h3>Terrorist groups &amp; protective intelligence</h3>'+(z.guard?'<b>Secret Service active · +38 points prevention</b>':btn('guard',0,'Establish Secret Service · $3B',n.ec.tre<3))+
  '<p class="say">'+(sat?'AI satellite watch online · 90 days of warning':'For early warning, bring National AI and a surveillance satellite online.')+'</p>'+
  (z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
  '<p class="say">Groups at 65+ can attack. CIA reduces strength by 24. FBI cancels a plot and removes 15. Each mission locks that group for 90 days.</p>'+
