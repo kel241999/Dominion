@@ -49,11 +49,11 @@ function path(v){
   if(v.drawing)trench(v,v.drawing,true);
   const g=v.g;
   for(const u of v.b.units){
-    if(u.hp<=0||u.s!==0||!S.foot(u))continue;
+    if(u.hp<=0||u.s!==0||!D.urban.shelter(u))continue;
     if(u.take&&!u.take.set){
       const p=u.take;
       g.save();g.setLineDash([4,5]);line(g,u.x,u.y,p.x,p.y,2,p.evade?'#fff1ad':'#bcffe9');g.restore();
-    }else if(S.cover(v.b,u)){
+    }else if(S.foot(u)?S.cover(v.b,u):D.urban.houseAt(v.b,u.x,u.y)>=0){
       g.save();F.local(v,g,u.x,u.y);
       g.beginPath();g.moveTo(-7,12);g.lineTo(0,15);g.lineTo(7,12);
       g.strokeStyle='#043446';g.lineWidth=6;g.stroke();g.strokeStyle='#83ffe1';g.lineWidth=3;g.stroke();g.restore();
@@ -104,12 +104,14 @@ function status(v){
   else if(b.phase==='fight'){
     if(active.length)bits.push(...[...new Set(active.map(c=>c.helper?c.stage==='reach'&&c.helper.t!=='med'?'Help en route':action(c):'Awaiting help'))].slice(0,2));
     if(f.rescued)bits.push(f.rescued+' rescued');
-    const count=b.units.filter(u=>u.hp>0&&u.s===0&&S.foot(u)&&S.cover(b,u)).length;
+    const count=b.units.filter(u=>u.hp>0&&u.s===0&&(S.foot(u)?S.cover(b,u):D.urban.light(u)&&D.urban.houseAt(b,u.x,u.y)>=0)).length;
     if(count&&!active.length)bits.push(count+' in cover');
   }
   const value=bits.join(' · ');if(e.textContent!==value)e.textContent=value;
 }
 function info(b,u){
+  if(u.breachHouse!=null)return ' · Demolishing';
+  if(D.urban.light(u))return D.urban.houseAt(b,u.x,u.y)>=0?' · Sheltered':'';
   if(!S.foot(u))return '';
   const c=S.cover(b,u);
   return u.assist?' · Rescuing':u.take?.evade?' · Dodging':u.take&&!u.take.set?' · Seeking cover':c?' · '+c:' · Exposed';

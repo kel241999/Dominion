@@ -96,7 +96,14 @@ class BattleView{
   finish(){if(this.done)return;this.done=1;this.o.end(this.b.out)}
   frame(dt){if(!this.layout())return;const b=this.b;dt=Math.min(dt,.1);this.t+=dt;
     if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);this.acc-=1/30}if(n>=9)this.acc=0}
-    if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();const fd=this.pause?0:dt*Math.min(this.sp,2);for(const f of this.fx)f.t+=fd;this.fx=this.fx.filter(f=>f.t<f.T&&(!this.still||!["puff","fl","wreck"].includes(f.k))).slice(D.display.quality==="Low"?-70:-180);this.shk=Math.max(0,this.shk-dt*26);
+    if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();const fd=this.pause?0:dt*Math.min(this.sp,2);const fx=this.fx,cap=D.display.quality==='Low'?70:180;
+    let keep=0;
+    for(let i=0;i<fx.length;i++){
+      const f=fx[i];f.t+=fd;
+      if(f.t<f.T&&(!this.still||f.k!=='puff'&&f.k!=='fl'&&f.k!=='wreck'))fx[keep++]=f;
+    }
+    if(keep>cap)fx.copyWithin(0,keep-cap,keep);
+    fx.length=Math.min(keep,cap);this.shk=Math.max(0,this.shk-dt*26);
     this.draw();this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud()}}
   draw(){const g=this.g,b=this.b,d=this.d,s=this.s,t=this.t;g.setTransform(d,0,0,d,0,0);g.fillStyle='#0b2023';g.fillRect(0,0,this.w,this.h);
     if(this.watch&&D.display.cinema&&!this.still){
@@ -115,9 +122,17 @@ class BattleView{
     for(const f of b.fires){for(let i=0;i<7;i++){const a=i*2.400+f.x,R=f.r*.6*Math.sqrt((i+1)/7),q=(t*2+i*.3)%1;g.fillStyle=`rgba(255,${150-q*90|0},40,${.7*(1-q)})`;g.beginPath();g.arc(f.x+Math.cos(a)*R,f.y+Math.sin(a)*R-q*12,(1-q)*8+2,0,TAU);g.fill()}}
     for(const f of this.fx)if(f.k==='wreck'){g.globalAlpha=C((f.T-f.t)/2,0,.8);g.fillStyle='#2a2521';g.save();g.translate(f.x,f.y);g.rotate(f.a);D.rr(g,-f.r*.8,-f.r*.5,f.r*1.600,f.r,3);g.fill();g.fillStyle='#4a4038';D.rr(g,-f.r*.5,-f.r*.3,f.r,f.r*.5,2);g.fill();g.restore();g.globalAlpha=1;const q=(t*.8+f.x)%1;g.fillStyle=`rgba(40,36,34,${.4*(1-q)})`;g.beginPath();g.arc(f.x+q*8,f.y-q*24,4+q*9,0,TAU);g.fill()}
     const S=this.sel&&this.sel.hp>0?this.sel:null;if(S)this.circles(S);
+    D.combatFX.structures(this,S);
     if(this.drag&&this.drag.u&&this.drag.on){const u=this.drag.u;g.setLineDash([7,6]);g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.moveTo(u.x,u.y);g.lineTo(this.drag.x,this.drag.y);g.stroke();g.setLineDash([]);g.beginPath();g.arc(this.drag.x,this.drag.y,u.r+4,0,TAU);g.stroke()}
     SV.path(this);
-    const ordered=this.solid?b.units.slice().sort((a,b)=>this.land?a.x-b.x:a.y-b.y):b.units;
+    let ordered=b.units;
+    if(this.solid){
+      if(this.depthTick!==b.tk||this.depthLand!==this.land||this.depth?.length!==b.units.length){
+        this.depthTick=b.tk;this.depthLand=this.land;
+        this.depth=b.units.slice().sort((a,b)=>this.land?a.x-b.x:a.y-b.y);
+      }
+      ordered=this.depth;
+    }
     for(const u of ordered)if(u.hp>0&&u.k!=='air')this.unit(u);
     SV.aid(this);
     for(const p of b.proj){const q=1-p.t/p.T,x=D.lerp(p.x,p.tx,q),y=D.lerp(p.y,p.ty,q);if(this.solid&&(p.arc||p.bomb||p.weapon||p.lob||p.rk)){D.combatFX.projectile(this,p,q);continue}D.trail(g,p,x,y);if(p.lob){const z=Math.sin(Math.PI*q);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,2.5,1.8,0,0,TAU);g.fill();g.fillStyle='#2f3a2a';g.beginPath();g.arc(x,y-z*14,2.6,0,TAU);g.fill();g.fillStyle='#9fb07a';g.beginPath();g.arc(x-.6,y-z*14-.6,1,0,TAU);g.fill()}else if(p.rk){const a=Math.atan2(p.ty-p.y,p.tx-p.x);g.save();g.translate(x,y);g.rotate(a);g.strokeStyle='rgba(235,232,222,.55)';g.lineWidth=2.4;g.beginPath();g.moveTo(-22,0);g.lineTo(-6,0);g.stroke();g.fillStyle='#3c4a3c';g.fillRect(-6,-1.6,9,3.2);g.fillStyle='#d9c27a';g.beginPath();g.moveTo(3,-2.4);g.lineTo(8,0);g.lineTo(3,2.4);g.fill();g.fillStyle='#ffb45e';g.beginPath();g.arc(-7,0,2.2,0,TAU);g.fill();g.restore()}else if(p.weapon){
@@ -148,7 +163,7 @@ class BattleView{
   weather(g){const K=this.b.sky;if(!K||K==='clear')return;const t=this.still?0:this.t,dn=this.land?[1,0]:[0,1],rt=this.land?[0,-1]:[1,0],A=this.land?H:W,Bh=this.land?W:H,at=(a,b)=>this.land?[b,H-a]:[a,b];
     if(K==='night'){const q=2,c=this.nc||(this.nc=Object.assign(document.createElement('canvas'),{width:W/q,height:H/q})),n=c.getContext('2d');if(!this.lt){const l=this.lt=document.createElement('canvas');l.width=l.height=64;const z=l.getContext('2d'),r=z.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(.45,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');z.fillStyle=r;z.fillRect(0,0,64,64)}
       n.globalCompositeOperation='source-over';n.globalAlpha=1;n.clearRect(0,0,W/q,H/q);n.fillStyle='rgba(6,14,40,.62)';n.fillRect(0,0,W/q,H/q);n.globalCompositeOperation='destination-out';const lamp=(x,y,R,a)=>{n.globalAlpha=C(a,0,1);n.drawImage(this.lt,(x-R)/q,(y-R)/q,R*2/q,R*2/q)},b=this.b;
-      if(b.core)lamp(b.core.x,b.core.y,150,.85);if(b.hq)for(const h of b.hq)lamp(h.x,h.y,92,.7);if(b.posts)for(const p of b.posts)lamp(p.x,p.y,88,.5);for(const h of b.houses)if(h[4]<2)lamp(h[0],h[1],30,.42);for(const u of b.units)if(u.hp>0)lamp(u.x,u.y,u.s===0?u.r+44:u.r+24,u.s===0?.7:.5);for(const f of b.fires)lamp(f.x,f.y,f.r*2.2,.8);for(const p of b.proj){const v=1-p.t/p.T;lamp(D.lerp(p.x,p.tx,v),D.lerp(p.y,p.ty,v),24,.7)}for(const f of this.fx){const v=1-f.t/f.T;if(f.k==='boom')lamp(f.x,f.y,f.r*3.2,v);else if(f.k==='fl')lamp(f.x,f.y,f.big?84:46,v*.8)}
+      if(b.core)lamp(b.core.x,b.core.y,150,.85);if(b.hq)for(const h of b.hq)lamp(h.x,h.y,92,.7);if(b.posts)for(const p of b.posts)lamp(p.x,p.y,88,.5);for(const h of b.houses)if(h[6]>0&&h[4]<2)lamp(h[0],h[1],30,.42);for(const u of b.units)if(u.hp>0)lamp(u.x,u.y,u.s===0?u.r+44:u.r+24,u.s===0?.7:.5);for(const f of b.fires)lamp(f.x,f.y,f.r*2.2,.8);for(const p of b.proj){const v=1-p.t/p.T;lamp(D.lerp(p.x,p.tx,v),D.lerp(p.y,p.ty,v),24,.7)}for(const f of this.fx){const v=1-f.t/f.T;if(f.k==='boom')lamp(f.x,f.y,f.r*3.2,v);else if(f.k==='fl')lamp(f.x,f.y,f.big?84:46,v*.8)}
       n.globalAlpha=1;g.drawImage(c,0,0,W,H);return}
     if(K==='fog'){g.fillStyle='rgba(206,216,220,.17)';g.fillRect(0,0,W,H);if(!this.fg){const c=this.fg=document.createElement('canvas');c.width=c.height=200;const z=c.getContext('2d'),r=z.createRadialGradient(100,100,10,100,100,100);r.addColorStop(0,'rgba(228,234,236,.4)');r.addColorStop(1,'rgba(228,234,236,0)');z.fillStyle=r;z.fillRect(0,0,200,200)}for(let i=0;i<11;i++){const R=170+i%4*46,[x,y]=at(((i*137+t*(7+i%3*4))%(A+420))-210,(i*211)%Bh+Math.sin(t*.2+i)*18);g.drawImage(this.fg,x-R,y-R*.75,R*2,R*1.5)}return}
     g.fillStyle={rain:'rgba(16,36,58,.2)',snow:'rgba(232,240,248,.13)',dust:'rgba(206,150,78,.24)'}[K];g.fillRect(0,0,W,H);
@@ -210,7 +225,7 @@ class BattleView{
       return `<button class="ab${armed?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${armed?'Cancel '+(armed.n||label):label}" style="--p:${(q/timer*100).toFixed(0)}%">${q>0?`<b>${Math.ceil(q)}s</b>`:D.ic(icon)}<span>${armed?'Cancel':label}</span></button>`;
     }).join(''):'';
     if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
-    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div><div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
+    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div>${b.phase==='fight'&&b.houses.length&&(D.urban.heavy(S)||D.urban.shelter(S))?'<div class="coverhint">'+(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move':'Tap a mint building to take cover')+'</div>':''}<div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
   }
   input(){const b=this.b,r=this.root,cv=this.cv,pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},gh=this.E('.ghost');
     const own=(x,y)=>{let m=null,d=30;for(const u of b.units)if(u.s===0&&u.hp>0&&u.t!=='trk'){const q=hyp(u.x-x,u.y-y)-u.r*.5;if(q<d){d=q;m=u}}return m};
@@ -236,7 +251,15 @@ class BattleView{
       const d=this.drag;this.drag=null;if(this.plc){this.plc=0;if(this.arm&&this.hov&&e.type==='pointerup'){const k=this.arm;if(tryPlace(k,...this.hov)&&(b.supply[0]<b.cost(k)||!b.cost(k))){this.arm=null}}this.hov=null;return}
       if(!d||d.id!==e.pointerId)return;if(d.t){if(d.on){const k=d.t,h=this.hov;this.arm=null;this.hov=null;if(e.type==='pointerup'&&h&&h[1]>-20&&h[1]<H+20)tryPlace(k,h[0],h[1])}else if(e.type==='pointerup'){if(!b.cost(d.t)){this.say('None left');D.audio.play('no')}else{this.arm=this.arm===d.t?null:d.t;this.sel=null;this.abil=null;D.audio.play('tap');if(this.arm)this.hint(`${D.UNIT[d.t].n}: ${D.UNIT[d.t].s.charAt(0).toLowerCase()+D.UNIT[d.t].s.slice(1)}`)}this.hn=0}return}
       if(d.u&&d.on){if(b.phase==='deploy'){const z=b.canPlace(d.u.t,d.x,d.y);const same=z==='Too close to another unit'&&b.units.filter(o=>o!==d.u&&o.hp>0&&hyp(o.x-d.x,o.y-d.y)<(d.u.r+o.r)*.82).length===0;if(z&&!same)this.say(z);else{d.u.x=d.u.px=d.x;d.u.y=d.u.py=d.y;D.audio.play('drop')}}else{b.move(d.u,d.x,d.y);D.audio.play('tap');this.fx.push({k:'ring',t:0,T:.4,x:d.x,y:d.y,r:24,c:'#ffffff'})}}
-      else if(e.type==='pointerup'){const n=d.u&&this.sel!==d.u?d.u:null;this.sel=n;if(n)D.audio.play('open');this.hn=0}};
+      else if(e.type==='pointerup'){
+        const sel=this.sel;
+        if(sel&&sel.hp>0&&b.phase==='fight'&&!this.pause&&(D.urban.heavy(sel)||D.urban.shelter(sel))){
+          const i=D.urban.nearestHouse(b,d.x,d.y),h=b.houses[i];
+          if(h&&(!d.u||hyp(d.u.x-d.x,d.u.y-d.y)>hyp(h[0]-d.x,h[1]-d.y))){
+            this.say(D.urban.orderHouse(b,sel,i));this.hn=0;return
+          }
+        }
+        const n=d.u&&this.sel!==d.u?d.u:null;this.sel=n;if(n)D.audio.play('open');this.hn=0}};
     r.addEventListener('pointerup',up);r.addEventListener('pointercancel',up);
     r.addEventListener('click',e=>{const k=e.target.closest('[data-b],[data-o],[data-p],[data-g]');if(!k)return;const q=k.dataset;D.audio.init();
       if(q.b==='dig'&&b.phase==='deploy'){SV.toggle(this,!this.digging);D.audio.play('tap')}

@@ -44,6 +44,8 @@ M.partsOutput=function(n){
  return Math.min(5,Math.floor(D.sum(this.regs(n.i).map(x=>x.fac*(1-x.dev)))/3+n.mil.plants));
 };
 M.supplyMonth=function(n){
+ const fronts=this.warsOf(n.i).filter(w=>!w.civil).map(w=>this.seaSupply(w,n.i));
+ n.rationRate=fronts.length?C(1+2*(D.sum(fronts.map(f=>f.food))/fronts.length-1),.2,1.48):1;
  const q=this.stores(n);q.parts=Math.min(24,q.parts+this.partsOutput(n));
  if(this.isMe(n.i)||n.ec.tre<3)return;
  for(const k of ['parts','metal','copper','oil','chips','silicon']){

@@ -314,3 +314,20 @@ body{font-variant-numeric:tabular-nums}
 .mb:has(.mf .opt:nth-child(5)) .mc{flex:none;overflow:visible}
 .mb .mf:has(.opt:nth-child(5)){grid-auto-flow:row;grid-template-columns:1fr;gap:6px}
 .mb .mf:has(.opt:nth-child(5)) .opt{padding:9px 12px}
+.ocean{position:absolute;inset:0;background:#071e2b;color:#e8f5f3;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--st) 0 var(--sb);font-size:1rem}
+.ocean header,.ocean footer{padding:9px 12px;background:#0e2935;width:100%;max-width:640px;margin:auto}
+.ocean header,.maneuver{display:flex;gap:7px;align-items:center;justify-content:space-between}
+.ocean small,.seaInfo span{color:#9dc5ca;display:block;font-size:.875rem}
+.ocean small{letter-spacing:2px;color:#7af3d5}
+.ocean button{background:#203e4d;border:1px solid #456476;border-radius:10px;min-height:44px;font-size:.875rem;font-weight:650;padding:5px 9px;color:#eefafc}
+.ocean .chosen,.ocean header button{background:#82e3c8;color:#062c33;border-color:transparent}
+.ocean button:disabled{color:#9db2bb;background:#142e39}
+.maneuver{margin-top:7px}.maneuver button{flex:1;padding:4px}
+.waters{display:grid;place-items:center;min-height:0;container-type:size;overflow:hidden}
+.waters canvas{width:min(100cqw,67.74cqh);height:min(100cqh,147.62cqw);touch-action:manipulation}
+.ocean footer p{margin:4px 0;font-size:.92rem}
+@media (min-aspect-ratio:6/5){.ocean{grid-template-columns:1fr min(40vw,340px);grid-template-rows:auto 1fr;padding:var(--st) max(8px,env(safe-area-inset-right)) var(--sb) max(8px,env(safe-area-inset-left))}.waters{grid-row:1/3;grid-column:1}.ocean header,.ocean footer{grid-column:2}.ocean footer{align-self:center}}
+.coverhint{color:#c4f5eb;font-size:.875rem;line-height:1.2;text-align:center;margin-top:4px}
+.seaHealth{background:#ff876c;border-radius:5px;overflow:hidden;margin-bottom:6px}
+.seaHealth i{display:block;height:5px;background:#65f4d9}
+.maneuver button,.ocean header button{text-align:center}

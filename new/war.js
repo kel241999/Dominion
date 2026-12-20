@@ -137,10 +137,10 @@ M.genArmies=function(r,nations=this.S.N){for(const n of nations){const tot=C(Mat
   const k=C(Math.round(tot/5.5),2,4),bd=r.shuffle(this.S.R.filter(x=>x.owner===n.i&&this.G.adj[x.id].some(e=>this.S.R[e.r].owner!==n.i))).sort((a,b)=>b.pop-a.pop),at=[n.cap];for(const x of bd){if(at.length>=k)break;if(!at.includes(x.id))at.push(x.id)}
   const A=at.map(x=>this.newArmy(n.i,x));us.forEach((t,i)=>A[i%A.length].u.push(this.unit(t,r.i(0,18))));A.forEach(a=>a.au=1);this.divideServices(A)}};
 D.branches={
- special:['Special Operations',1,2,'SEAL Team, Delta Force, Rangers and Pathfinders'],
- navy:['Navy',2,4,'Naval missile batteries, +20% fleet strength and +8 points to convoy interception'],
+ special:['Special Operations',1,2,'SEAL raiding boats, Delta Force, Rangers and Pathfinders'],
+ navy:['Navy',2,4,'Naval missile batteries, +20% fleet strength and +8% patrol strength'],
  marines:['Marine Corps',2,3,'Infantry, shield Marines, amphibious mortars and fleet escorts. Deployed Marines reduce the sea assault penalty (20% to 5%)'],
- guard:['Coast Guard',1,1.5,'Defend the capital and adjacent home regions or fight drug cartels']
+ guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations']
 };
 M.branchLock=function(n,k){
  const b=D.branches[k];if(!b||n.branches?.[k])return 'Already established';
@@ -188,7 +188,10 @@ M.foes=function(i,r){return this.S.armies.filter(b=>b.r===r&&b.n!==i&&b.u.length
 M.armiesDay=function(){
   this.resolveCustody();
   const S=this.S;
-  for(const a of S.armies.slice()){if(!a.u.length||a.f)continue;if(a.cd>0)a.cd--;a.mor=Math.min(1,a.mor+.0035);
+  const rates=[];
+  for(const a of S.armies.slice()){if(!a.u.length||a.f)continue;if(a.cd>0)a.cd--;
+    const rate=rates[a.n]??=(this.n(a.n).rationRate!=null&&this.atWar(a.n)?this.n(a.n).rationRate:1);
+    a.mor=Math.min(1,a.mor+.0035*rate);
     if(a.mv&&--a.mv.left<=0){const to=a.mv.p.shift();if(!this.canMoveThrough(a,to)||!this.canEnter(a.n,to,a.r)){a.mv=null;continue}const from=a.r;a.r=to;if(this.canDeploy(a,to))this.arrive(a,from);
       if(a.mv&&!a.f&&a.mv.p.length){const e=this.G.adj[a.r].find(x=>x.r===a.mv.p[0]);if(S.R[a.r].sg){a.mv=null}else a.mv.tot=a.mv.left=this.stepDays(a,a.r,e)}else if(!a.f)a.mv=null}}
   for(const x of S.R)if(x.sg){const h=S.armies.filter(a=>a.r===x.id&&a.u.length&&this.canDeploy(a,x.id)&&!this.war(a.n,x.sg.n)&&this.war(a.n,x.ctrl));if(!h.length||this.cfire(x.sg.n,x.ctrl))x.sg=null;else if(!h.some(a=>a.f)&&--x.sg.d<=0)this.capture(x,x.sg.n)}
@@ -228,7 +231,8 @@ M.sideU=function(f,s){const o=[];for(const id of f[s]){const a=this.army(id);if(
 D.joint=(types,t)=>(types.has(D.partner[D.service(t)])||
  (D.service(t)==='special'?[...types].some(k=>k!=='special'):types.has('special')))?1.15:1;
 M.sidePow=function(f,s){let p=0;const L=this.sideU(f,s),types=new Set(L.filter(([,a])=>!a.gar).map(([u])=>D.service(u.t)));for(const[u,a]of L){const n=this.n(a.n);p+=(a.gar?1:D.joint(types,u.t))*this.uPow(n,u)*this.commandFactor(a,u.t)*(.55+.45*a.mor)*this.fieldReady(n)}if(L.some(([u,a])=>D.hasSystem(this.n(a.n),'aa_'+D.service(u.t)))&&this.sideU(f,s==='A'?'B':'A').some(([u])=>D.service(u.t)==='air'))p*=1.12;
-  const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=types.has('marines')?.95:.8;else if(e&&e.riv)p*=.9}return Math.max(.3,p)};
+  const k=new Set(L.map(x=>x[0].t)).size;p*=1+.03*Math.min(6,k-1);if(s==='B'){const x=this.S.R[f.r],c=this.G.land[f.r];p*=D.TERR[c.terr].df*(1+.1*x.fort)*(this.big(x)?1.05:1);if(x.owner===f.bn)p*=1.03}else{const e=f.fr>=0&&this.G.adj[f.fr].find(z=>z.r===f.r);if(e&&e.sea)p*=types.has('marines')?.95:.8;else if(e&&e.riv)p*=.9}const sea=this.frontSupply(f,s==='A'?f.an:f.bn);
+  return Math.max(.3,p*(sea?.factor??1))};
 M.winOdds=function(f){const q=Math.pow(this.sidePow(f,'A')/this.sidePow(f,'B'),1.75);return q/(1+q)};
 M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.abs(p-.5)*2,hp={},xp={};
   for(const s of['A','B'])for(const[u]of this.sideU(f,s)){const w=(s==='A')===win;let l=w?r.r(.05,.16)+cl*.16:r.r(.24,.42)+(1-cl)*.2+cl*.06;if(u.t==='art'||u.t==='sup'||u.t==='med')l*=.7;hp[u.i]=C(u.h-l,0,1);xp[u.i]=w?r.i(9,15):r.i(5,9)}
@@ -236,6 +240,7 @@ M.auto=function(f){const r=this.r,p=this.winOdds(f),win=r.chance(p),cl=1-Math.ab
     'Attacking / defending force rating '+['A','B'].map(side=>this.sidePow(f,side).toFixed(1)).join(' / '),
     'Attacker win estimate '+Math.round(p*100)+'%',
     'Ratings include formation mix, experience, equipment, readiness and morale. Terrain and fortifications affect the defense.'];
+  for(const i of [f.an,f.bn]){const sea=this.frontSupply(f,i);if(sea)report.push(this.n(i).name+' · '+D.convoyText(sea))}
   return this.settle(f,{win,hp,xp,auto:1,report})};
 /* every battle, commanded or not, lands here */
 M.settle=function(f,o){

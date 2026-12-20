@@ -56,8 +56,10 @@ D.fieldInit=b=>{
     const a=b.c.sides[s],reliable=D.clamp((a.ready??1)*.65+(a.logistics??1)*.35,.6,1.08);
     const connected=!has(b,1-s,'net')||has(b,s,'guard');
     const supply=(1+(reliable-1)*.16+(has(b,s,'plan')&&connected?.055:0)-(connected?0:.035));
-    b.inc[s]*=supply;
-    return {supply,reliable,air:0,intercepts:0,loss:0,saved:0,recon:0,offline:0};
+    const cargo=a.sea?.cargo??1;
+    b.inc[s]*=supply*cargo;
+    b.supply[s]=Math.round(b.supply[s]*(1+(cargo-1)*.55));
+    return {supply:supply*cargo,reliable,air:0,intercepts:0,loss:0,saved:0,recon:0,offline:0};
   });
 };
 D.fieldTick=b=>{
@@ -96,6 +98,7 @@ D.fieldReport=b=>{
   const f=b.stats[0],e=b.stats[1],pair=(k,m=1)=>[f,e].map(x=>Math.round(x[k]*m)).join(' / ');
   report.push('Your side / opposition','Supply rate '+pair('supply',100)+'% · reliability '+pair('reliable',100)+'%',
     'Damage prevented by cover and support '+pair('saved'),'Damage from scouting bonuses '+pair('recon'));
+  for(const a of b.c.sides)if(a.sea)report.push(a.name+' · '+D.convoyText(a.sea));
   if(f.air+e.air)report.push('Air control in seconds '+pair('air',.5));
   if(f.offline+e.offline)report.push('Signal disruption in seconds '+pair('offline',.5));
   if(f.intercepts+e.intercepts)report.push('Interceptions '+pair('intercepts'));

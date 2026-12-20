@@ -20,13 +20,9 @@ Object.assign(ACT,{
  stopen(l){U.sim.openStrait(+l);A.play('pass');aft()},
  stdemand(l){const s=U.sim,m=me(),z=s.closed(+l);if(!z||m.pc<10)return;m.pc-=10;(m.dc=m.dc||{})['st'+l]=S().day+120;const b=S().N[z.by],p=C(.15+(s.pow(m.n)/Math.max(1,s.pow(z.by))-1)*.25+b.leader.t.cau*.2-b.leader.t.agg*.2+S().O[z.by][m.n]/250,.05,.7);
   if(s.r.chance(p)){s.openStrait(+l,`${b.name} agreed to reopen the ${s.stOf(+l).nm} after pressure from ${my().name}.`);U.toast(`${b.name} backed down`);A.play('pass')}else{const P=s.P(m.n,z.by);P.t=C(P.t+10,0,100);s.op(z.by,m.n,-6);U.toast(`${b.name} refused`);A.play('no')}aft()},
- stbreak(l){const s=U.sim,m=me(),z=s.closed(+l),q=s.stOf(+l);if(!z)return;if(!s.war(m.n,z.by)){if(m.pc<25||s.may('war',z.by)){A.play('no');return}m.pc-=25;const sh=[q.a,q.b].map(k=>S().R[k]).find(x=>x.ctrl===z.by);s.declare(m.n,z.by,[`the closing of the ${q.nm}`],sh?sh.id:undefined)}
-  const r=s.naval(m.n,z.by,q);U.shut(true);if(r){
-    if(D.display.terrain&&D.display.cinema&&!D.display.reduced){
-      U.go('world');U.map.go(q.x,q.y,Math.max(1.35,U.map.c.z));
-      U.map.engagement={x:q.x,y:q.y,a:m.n,b:z.by,win:r.win,start:U.map.t};
-    }
-    A.play(r.win?'win':'lose');U.toast(r.win?`You forced the strait. They lost ${r.lb} ships, you lost ${r.la}`:`The blockade held. You lost ${r.la} ships, they lost ${r.lb}`)}aft()},
+ stbreak(l){const s=U.sim,m=me(),z=s.closed(+l),q=s.stOf(+l);if(!z||!q||!s.fleetGroup(my()).ships||s.pal(m.n,z.by))return;if(!s.war(m.n,z.by)){if(m.pc<25||s.may('war',z.by)){A.play('no');return}m.pc-=25;const sh=[q.a,q.b].map(k=>S().R[k]).find(x=>x.ctrl===z.by);s.declare(m.n,z.by,[`the closing of the ${q.nm}`],sh?sh.id:undefined)}
+  if(!s.hostile(my(),s.n(z.by))||!s.fleetGroup(my()).ships)return U.toast('Fleet unavailable or ceasefire in effect');
+  U.shut(true);U.startFleet(z.by,q)},
  stships(l){const n=my(),c=n.ec.gdp*.003;if(n.ec.tre<c){A.play('no');U.toast('Not enough money yet');return}n.ec.tre-=c;(n.nq=n.nq||[]).push({d:S().day+90,k:2});A.play('build');U.toast('Two warships ordered');aft()},
 /* ---- covert ops in one region ---- */
  cov(id){id=+id;const s=U.sim;A.play('open');U.open(()=>{const x=S().R[id],m=me(),n=my(),b=S().N[x.owner];if(x.owner===m.n)return null;const L=s.covOps(m.n,id),cd=(n.cov||{})[id]>S().day;

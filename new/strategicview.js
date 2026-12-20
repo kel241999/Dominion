@@ -58,7 +58,7 @@ U.PN.mil_command=()=>{
  ${U.aiCard(n)}
  ${card('bomber','Stealth bomber',12,'One flying wing per nation. Open Arsenal in battle for a wide bombing run. Adds 9% strength to simulated battles.')}
  ${card('corvette','Patrol corvette',2,'Adds 12% naval strength. Contest one enemy convoy every 90 days during war.',s.coastal(n.i)?'':'Coast required')}
- ${fleet&&head()?foes.filter(b=>s.coastal(b.i)).map(b=>button('patrol:'+b.i,wait?'Patrol ready in '+wait+' days':'Intercept · '+E(b.name)+' · '+Math.round(100*D.interceptChance(n,b))+'%',!!wait)).join(''):''}
+ ${fleet&&head()?foes.filter(b=>s.coastal(b.i)).map(b=>button('patrol:'+b.i,wait?'Patrol ready in '+wait+' days':'Command interception · '+E(b.name),!!wait)).join(''):''}
  ${program}
  <p class="say">${policy}</p>
  ${strategicPanel(s,n,foes)}
@@ -67,7 +67,7 @@ U.PN.mil_command=()=>{
  <h3>Known deterrents</h3><p class="say">${s.live().filter(b=>b===n||b.declared?s.armed(b):s.knows(n,b)).map(b=>E(b.name)+(b===n?' × '+s.stock(b):b.declared?' · public':' · last reported')).join(' · ')||'None confirmed'}</p>`
 };
 A.procure=k=>{const s=U.sim;if(head()&&s.acquire(s.me,k))done(k==='deterrent'?'Program funded · Ready '+s.date(s.me.nuclearDue):'Acquired and in service')};
-A.patrol=i=>{const s=U.sim;if(head())done(s.skirmish(s.me,s.n(+i))||'Patrol unavailable')};
+A.patrol=i=>{const s=U.sim;if(head())U.startFleet(+i,null,true)};
 function chamberOrders(s,a,b){
  const z=s.warningFor(a,b),day=s.S.day;
  if(!s.cityTargets(b).length)return '<p class="say">No uncontaminated cities under their control.</p>';

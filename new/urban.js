@@ -34,6 +34,7 @@ function init(b){
  b.houses.forEach((h,i)=>{h[6]=h[7]=Math.round(60+h[2]*h[3]*.32);b.hmap[at(h[0],h[1])]=i});
  /* a building cleared away for a base leaves open ground, not invisible walls */
  for(const [x,y] of b.urbanCells||[])if(b.hmap[at(x,y)]<0&&b.cell(x,y)===4)b.set(x,y,0);
+ for(let i=0;i<b.g.length;i++)if(b.g[i]===4&&b.hmap[i]<0)b.g[i]=0;
  for(const f of b.stats)Object.assign(f,{grenades:0,rockets:0,downed:0,collapsed:0,dismounts:0});
 }
 const cellOf=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1);
@@ -41,6 +42,50 @@ function houseAt(b,x,y){
  if(!b.hmap)return -1;
  const i=b.hmap[cellOf(x,y)];
  return i>=0&&b.houses[i]?.[6]>0?i:-1;
+}
+const light=u=>u.t==='rec'||u.t==='ifv'||u.t==='patrol';
+const heavy=u=>u.t==='rpg'||u.t==='arm'||u.t==='jug';
+const shelter=u=>foot(u)||light(u);
+function nearestHouse(b,x,y,r=24){
+ let best=-1,m=r*r;
+ for(let i=0;i<b.houses.length;i++){
+  const h=b.houses[i],d=(h[0]-x)**2+(h[1]-y)**2;
+  if(h[6]>0&&d<m){best=i;m=d}
+ }
+ return best;
+}
+function orderHouse(b,u,i){
+ const h=b.houses[i];
+ if(b.phase!=='fight'||!h||h[6]<=0||u.hp<=0||u.offline>b.t||u.down)return 'Order unavailable';
+ if(heavy(u)){
+  if(hyp(h[0]-u.x,h[1]-u.y)>u.rg)return 'Out of range · drag closer';
+  if(b.units.some(v=>v.s===u.s&&v.hp>0&&v.k!=='air'&&hyp(v.x-h[0],v.y-h[1])<20))return 'Friendly troops in the blast area';
+  D.squads.order(b,u);u.breachHouse=i;u.mode='hold';u.px=u.x;u.py=u.y;u.way=null;
+  return 'Firing on building';
+ }
+ if(!shelter(u))return 'Select infantry or light vehicles';
+ if(b.units.some(v=>v!==u&&v.k!=='air'&&v.hp>0&&houseAt(b,v.x,v.y)===i))return 'Building occupied';
+ // Cell center keeps the final movement tolerance inside the protected tile.
+ const x=Math.floor(h[0]/G)*G+10,y=Math.floor(h[1]/G)*G+10;
+ b.move(u,x,y);u.shelterHouse=i;
+ return 'Moving to cover';
+}
+function breach(b,u,dt){
+ const h=b.houses[u.breachHouse];
+ if(!h||h[6]<=0||hyp(h[0]-u.x,h[1]-u.y)>u.rg+2||
+   b.units.some(v=>v.s===u.s&&v.hp>0&&v.k!=='air'&&hyp(v.x-h[0],v.y-h[1])<20)){
+  u.breachHouse=null;u.think=0;return false;
+ }
+ if(u.offline>b.t||u.down||u.assist)return true;
+ u.cd-=dt;u.ta=D.turn(u.ta,Math.atan2(h[1]-u.y,h[0]-u.x),dt*7);
+ if(u.cd<=0){
+  const t=hyp(h[0]-u.x,h[1]-u.y)/u.sh;
+  u.fl=b.t;u.cd=1/(u.rt*D.fieldRate(b,u)*(1+(u.fb||0)+(b.buff[u.s]>0?.3:0)));
+  b.proj.push({x:u.x,y:u.y,tx:h[0],ty:h[1],dm:u.dm,spl:u.spl||10,s:u.s,u,t,T:t,vs:u.vs,rk:u.t==='rpg',breach:true});
+  if(u.t==='rpg')b.stats[u.s].rockets++;
+  b.emit(u.t==='rpg'?'rpg':'cannon',{x:u.x,y:u.y,a:u.ta,r:u.r,s:u.s});
+ }
+ return true;
 }
 function collapse(b,i,s){
  const h=b.houses[i];if(!h||!(h[6]>0))return;
@@ -57,10 +102,11 @@ function damageHouse(b,i,v,s){
 /* explosions and heavy shells wear buildings down */
 function hitHouses(b,p){
  if(!b.hmap||!b.houses.length)return;
- const reach=p.spl+14,mult=p.bomb?1.3:p.arc?1:p.lob?.6:p.rk?1.2:.5;
+ const reach=p.spl+14,mult=p.breach?(p.rk?2.25:1.55):p.bomb?1.3:p.arc?1:p.lob?.6:p.rk?1.6:p.u&&heavy(p.u)?1.15:.5;
  for(let i=0;i<b.houses.length;i++){
   const h=b.houses[i];if(!(h[6]>0))continue;
-  const d=hyp(h[0]-p.tx,h[1]-p.ty);if(d>reach)continue;
+  const dx=h[0]-p.tx,dy=h[1]-p.ty;if(dx*dx+dy*dy>reach*reach)continue;
+  const d=Math.sqrt(dx*dx+dy*dy);
   damageHouse(b,i,p.dm*mult*C(1.1-d/reach,.2,1),p.s);
  }
 }
@@ -71,7 +117,8 @@ function grenade(b,u,dt){
  let best=null,m=1e9;
  for(const v of b.units){
   if(v.s===u.s||v.hp<=0||v.k==='air'||v.ar>=3||v.ls<0||v.down)continue;
-  const d=hyp(v.x-u.x,v.y-u.y);if(d>74||d<14)continue;
+  const d2=(v.x-u.x)**2+(v.y-u.y)**2;if(d2>5476||d2<196)continue;
+  const d=Math.sqrt(d2);
   const z=d-(b.cell(v.x,v.y)===4||D.squads.cover(b,v)==='Trench'?30:0);
   if(z<m){m=z;best=v}
  }
@@ -144,6 +191,11 @@ D.equip=(b,u)=>{
 };
 const unit_=B.unit_;
 B.unit_=function(u,dt){
+ if(u.breachHouse!=null&&breach(this,u,dt))return;
+ if(u.shelterHouse!=null&&!(this.houses[u.shelterHouse]?.[6]>0)){
+  u.shelterHouse=null;u.nextCover=0;
+  if(u.mode==='move'){u.mode='hold';u.px=u.x;u.py=u.y;u.way=null}
+ }
  unit_.call(this,u,dt);
  if(u.hp<=0||u.offline>this.t||u.assist||u.down||this.phase!=='fight')return;
  if(u.gren&&u.mode!=='ret')grenade(this,u,dt);
@@ -189,5 +241,5 @@ D.fieldReport=b=>{
  if(s[0].orbit||s[1].orbit)lines.push('Orbital support · +'+Math.round((s[0].orbit||0)*100)+'% / +'+Math.round((s[1].orbit||0)*100)+'%');
  return lines;
 };
-D.urban={build,init,houseAt,collapse,damageHouse,hitHouses,foot};
+D.urban={light,heavy,shelter,nearestHouse,orderHouse,build,init,houseAt,collapse,damageHouse,hitHouses,foot};
 })(globalThis.D);

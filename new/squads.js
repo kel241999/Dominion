@@ -82,10 +82,11 @@ function cover(b,p){
   if(v===8)return 'Rubble';
   if(v===1)return 'Trees';
   if(b.wrecks.some(r=>r.until>b.t&&dist(p,r)<24))return 'Wreck';
-  for(const [x,y] of [[16,0],[-16,0],[0,16],[0,-16]])if(b.cell(p.x+x,p.y+y)===7)return 'Rocks';
+  if(b.cell(p.x+16,p.y)===7||b.cell(p.x-16,p.y)===7||b.cell(p.x,p.y+16)===7||b.cell(p.x,p.y-16)===7)return 'Rocks';
   return '';
 }
 function protection(b,u,k){
+  if(D.urban?.light(u)&&D.urban.houseAt(b,u.x,u.y)>=0)return Math.min(.64,k);
   if(!foot(u))return k;
   const c=cover(b,u);
   return c==='Trench'?Math.min(b.bust?.82:.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
@@ -109,7 +110,7 @@ function shelter(b,u,r,avoid,evac=false){
     const back=(p.y-u.y)*(u.s?-1:1);
     const scoreHere=(weight[kind]||0)-d*.5+(avoid?dist(p,avoid)*.65:0)+(evac?back*.55:u.mode==='adv'?-back*.55:0);
     if(scoreHere<=score||!clear(b,u,p,u.k))return;
-    if(b.units.some(a=>a!==u&&alive(a)&&a.k!=='air'&&dist(a,p)<18))return;
+    if(b.units.some(a=>a!==u&&alive(a)&&a.k!=='air'&&(a.x-p.x)**2+(a.y-p.y)**2<324))return;
     score=scoreHere;best={x:p.x,y:p.y,kind};
   }
   for(const t of b.trenches)if(t.hp>0)consider(nearest(u,t));
@@ -125,17 +126,30 @@ function cancel(u){
   if(u.assist){u.assist.helper=null;u.assist.failed=true;u.assist=null}
 }
 function order(b,u){
-  cancel(u);u.autonomy=b.t+1.1;
+  u.breachHouse=u.shelterHouse=null;cancel(u);u.autonomy=b.t+1.1;
 }
 function free(b,u){
-  return alive(u)&&foot(u)&&u.mode!=='ret'&&u.mode!=='move'&&!(u.autonomy>b.t)&&!(u.offline>b.t)&&!u.assist;
+  return alive(u)&&u.breachHouse==null&&foot(u)&&u.mode!=='ret'&&u.mode!=='move'&&!(u.autonomy>b.t)&&!(u.offline>b.t)&&!u.assist;
 }
 function decide(b,u){
-  if(!free(b,u)||!inside(u)||u.take||u.nextCover>b.t)return;
+  if(!inside(u)||u.take||u.nextCover>b.t||u.breachHouse!=null)return;
+  const vehicle=D.urban?.light(u);
+  if(vehicle){
+   if(u.hp<=0||u.mode==='move'||u.mode==='ret'||u.autonomy>b.t||u.offline>b.t||
+    !(u.tg||u.hit>0&&b.t-u.hit<2.4)||D.urban.houseAt(b,u.x,u.y)>=0)return;
+   const i=D.urban.nearestHouse(b,u.x,u.y,56),h=b.houses[i];u.nextCover=b.t+1;
+   if(!h||h[6]<h[7]*.28)return;
+   const p={x:Math.floor(h[0]/20)*20+10,y:Math.floor(h[1]/20)*20+10};
+   if(danger(b,p)||!clear(b,u,p,u.k)||b.units.some(v=>v!==u&&alive(v)&&v.k!=='air'&&(v.x-p.x)**2+(v.y-p.y)**2<324))return;
+   u.take={...p,kind:'Buildings',until:b.t+3.6};u.nextCover=b.t+6;
+   return;
+  }
+  if(!free(b,u))return;
   const avoid=b.warn.find(w=>dist(w,u)<55)||b.fires.find(f=>dist(f,u)<f.r+6)||
     b.proj.find(p=>p.s!==u.s&&(p.bomb||p.arc||p.weapon)&&p.t<1.8&&p.t>.35&&hypot(p.tx-u.x,p.ty-u.y)<p.spl*.84);
   const threatened=u.tg||(u.hit>0&&b.t-u.hit<2.4);
   if(!avoid&&(!threatened||cover(b,u)))return;
+  u.nextCover=b.t+.55;
   const target=shelter(b,u,avoid?42:u.mode==='hold'?38:48,avoid?.tx!=null?{x:avoid.tx,y:avoid.ty}:avoid);
   if(!target)return;
   u.take={...target,evade:!!avoid,until:b.t+(avoid?1.9:2.9)};
@@ -144,6 +158,7 @@ function decide(b,u){
 }
 function steer(b,u,dt){
   const p=u.take;if(!p)return false;
+  if(p.kind==='Buildings'&&b.cell(p.x,p.y)!==4){u.take=null;u.nextCover=0;return false}
   if(b.t>=p.until||u.mode==='move'||u.mode==='ret'||(!p.evade&&danger(b,p))){u.take=null;return false}
   if(dist(u,p)>3)b.go(u,p.x,p.y,dt*(p.evade?1.43:1));
   else if(!p.set){
@@ -229,7 +244,7 @@ function tick(b,dt){
       if(c.progress>=1)resolve(b,c,true);
     }
   }
-  for(const u of b.units)if(foot(u)&&(b.tk+u.id)%9===0)decide(b,u);
+  for(const u of b.units)if((b.tk+u.id)%9===0&&(foot(u)||D.urban?.light(u)))decide(b,u);
 }
 function finish(b){
   for(const c of b.casualties.slice())resolve(b,c,false);
