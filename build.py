@@ -9,5 +9,9 @@ head=s[:i].replace('</style>',css+'</style>',1)
 if os.path.exists('new/meta.txt'): head=re.sub(r'<meta name="claude:search" content="[^"]*">',lambda m:'<meta name="claude:search" content="'+open('new/meta.txt').read().strip()+'">',head)
 head=head.replace('<title>Dominion</title>','<title>Dominion 2030</title>',1)
 js='\n'.join(open(f'new/{f}.js').read().rstrip('\n')+'\n' for f in ORDER if os.path.exists(f'new/{f}.js'))
+import json
+kit=json.load(open('blender/kit.json'))
+field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
+js+= '\n'+field
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

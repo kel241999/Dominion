@@ -78,6 +78,13 @@ function terrain(c,noise){
       ground(a[j-1],a[j],b[j]);ground(a[j-1],b[j],b[j-1]);
     }
   }
+
+  if (mt) {
+    // Anchor the snow cap at the highest actual terrain vertex.
+    let top = center;
+    for (const col of cols) for (const p of col) if (p[2]>top[2]) top=p;
+    if (top[2]>12) D.fieldMesh(m,'peak',0,0,...top,5,5,6);
+  }
   return m.finish();
 }
 function trees(c,rng){
@@ -174,6 +181,11 @@ function city(c,x,capital,rng){
     if(damage>.12)h*=1-damage;
     const glass=h>7,col=damage>.4?0x84675f:glass?rng.pick([0x427599,0x88b8cc,0x5286a2]):rng.pick([0xdcc4a2,0xe4dfce,0x91a6ad,0xc4cacf]);
     m.shadow(X,Y,w,d,h);
+
+    if (capital && a*a+b*b<90 && glass && damage<=.12 && h>9) {
+      D.fieldMesh(m,'tower',col,0x254058,X,Y,0,w,d,h);
+      continue;
+    }
     m.box(X,Y,0,w,d,h,col,glass?0xc3e4ec:rng.pick([0xda744d,0xccc5ad,0xf5edd9]));
     if(glass){
       m.box(X,Y,h,w*.69,d*.64,h*.14,col,WHITE);

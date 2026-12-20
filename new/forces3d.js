@@ -16,6 +16,17 @@ function model(t,colors,step=0,kick=0,twin=false){
   const paint=number(colors[0]),dark=number(colors[1]),pale=number(D.mix(colors[0],'#ffffff',.38));
   const box=(...args)=>base.box(...args),gun=(...args)=>head.box(...args);
   const signs=[-1,1];
+
+  if (t==='inf' || t==='arm' && !twin || t==='jet' || t==='ship') {
+    if (t==='inf') {
+      for (const [x,y,phase] of [[2,0,step],[-5,-7.5,step?1+(step+1)%4:0],[-5,7.5,step]])
+        D.fieldMesh(base,t,paint,dark,x,y,0,1,1,1,phase,kick);
+    } else {
+      D.fieldMesh(base,t,paint,dark);
+      if (t==='arm') D.fieldMesh(head,'turret',paint,dark,0,0,0,1,1,1,0,kick);
+    }
+    return cache(models,key,{base:base.finish(),head:head.finish()},170);
+  }
   if(t==='wounded'||t==='carry'){
     const carry=t==='carry',z=carry?6:1;
     if(carry){

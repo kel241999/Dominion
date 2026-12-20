@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => r.request().url() === 'http://localhost/preview'
-      ? r.fulfill({path:'preview.html',contentType:'text/html'}) : r.abort());
+      ? r.fulfill({path:'index.html',contentType:'text/html'}) : r.abort());
     await page.goto('http://localhost/preview');
     await page.evaluate(async () => {
       const original = D.fieldMesh;

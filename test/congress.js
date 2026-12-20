@@ -64,7 +64,7 @@ for(const result of ['failed','installed']){
 {
  const s=fresh(),i=s.neigh(0)[0];s.P(0,i).al=1;
  const r=s.silkRoads().roads[0];assert(r&&r.fast<r.days);
- const a={n:0,r:s.me.cap},e=s.G.adj[a.r].find(z=>z.r===r.stops[1]);
+ const a={n:0,r:s.me.cap,u:[{t:"inf"}]},e=s.G.adj[a.r].find(z=>z.r===r.stops[1]);
  assert(s.stepDays(a,a.r,e)<s.baseTravel(a.r,e));assert(s.path(a,s.n(i).cap));
  s.P(0,i).sa=1;assert(!s.silkRoads().roads.length);assert.equal(s.access(0,i),0);
  s.P(0,i).sa=0;s.P(0,i).al=0;assert(!s.path(a,s.n(i).cap));
@@ -72,7 +72,7 @@ for(const result of ['failed','installed']){
  s.S.R[s.n(i).cap].ctrl=0;assert(!s.silkRoads().roads.length);
 }
 {
- const s=fresh();D.ui={PN:{gov_over:()=>''},ACT:{},bookNames:{},esc:String,sim:s,vn:0,mine:()=>true};D.DK={};
+ const s=fresh();D.ui={PN:{gov_over:()=>''},ACT:{},bookNames:{},esc:String,sim:s,vn:0,mine:()=>true,requirements:()=>''};D.DK={};
  require('../new/conferenceview');
  for(const k of ['gov_over','gov_conferences','econ_silk','gov_coups','mil_rearm']){
   const html=D.ui.PN[k]();assert(html.length>150);assert(!/undefined|NaN/.test(html));

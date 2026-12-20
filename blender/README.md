@@ -2,9 +2,9 @@
 
 Run from the repository root with Python 3. The checked-in kit works without Blender.
 
-    python3 blender/preview.py
+    python3 build.py
 
-Open preview.html, select 3D visuals and choose Quick battle → City defense.
+Open index.html, select 3D visuals and choose Quick battle → City defense.
 Tap Armor and place it near the city, then place Infantry and start the battle.
 Watch the rifle and barrel kick back as the units fire. The preview uses the
 normal game storage and cloud paths. Use a separate browser profile for
@@ -18,7 +18,7 @@ units and twin-barrel upgrades retain their original artwork.
 ## Art iteration
 
     blender -b --factory-startup --python-exit-code 1 -P blender/export.py
-    python3 blender/preview.py
+    python3 build.py
 
 Tested on Blender 4.3.2. The Python model definitions are the source.
 Export regenerates blender/field.blend and kit.json, overwriting local edits
@@ -28,11 +28,9 @@ offsets with its existing movement and firing clocks. Each part stores
 a color or team slot, local XYZ vertices, triangle indices and optional
 X displacement samples. Keep forward along +X and up along +Z.
 
-The preview builder inserts rendering hooks into a copy of index.html.
-After editing game modules run python3 build.py first. If an anchor changes,
-review the corresponding hook. The normal build stays independent.
+The standard build embeds the field kit. Rendering hooks live in new/forces3d.js and new/landscape.js.
 No textures, external libraries or extra requests are needed at runtime.
-Generated HTML, .blend files and screenshots are local review artifacts.
+.blend files and screenshots are local review artifacts.
 
 ## Smoke test
 
