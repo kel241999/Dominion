@@ -6,7 +6,7 @@
 'use strict';
 const C=D.clamp,W=520,H=820,G=20,GX=W/G,GY=H/G,hyp=Math.hypot,B=D.Battle.prototype,T=D.BU;
 const foot=u=>u.ar===0&&(u.k==='foot'||u.k==='swim');
-const throwers=['inf','marine','seal','delta'];
+const throwers=['inf','marine',...D.special];
 /* ---------------- buildings ---------------- */
 function build(b){
  if(b.c.endless||b.c.drill)return;

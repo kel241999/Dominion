@@ -74,6 +74,8 @@ const DR={
  battery(g,c,d){tracks(g,-18,34,10,6);box(g,-16,-10,30,20,3,d);for(const y of [-7,0,7]){box(g,-12,y-3,30,6,2,c);box(g,14,y-2,6,4,1,'#ffe39b')}},
  patrol(g,c,d){box(g,-17,-9,34,18,8,'#e8eceb');box(g,-9,-7,13,14,3,c);box(g,5,-8,4,16,1,'#ee6137');box(g,10,-3,10,6,2,d)},
  marine(g,c,d,f){squad(g,c,d,f,false);box(g,10,-6,4,12,1,'#bae6db')},
+ ranger(g,c,d,f){squad(g,c,d,f,false);box(g,-7,-2,5,4,1,'#fdb862')},
+ pathfinder(g,c,d,f){squad(g,c,d,f,true);box(g,-7,-2,5,4,1,'#71ede0')},
  seal(g,c,d,f){squad(g,c,d,f,true)},
  delta(g,c,d,f){squad(g,c,d,f,false)},
  scout(g,c,d){quad(g,0,0,1.15,c,d)},

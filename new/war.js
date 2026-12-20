@@ -8,7 +8,7 @@ D.merit=[0,3,8,16,27];
 D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
 D.specialties=[
  ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
- ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf','seal','delta','marine','rpg']],
+ ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf',...D.special,'marine','rpg']],
  ['Quartermaster',['sup','med']]
 ];
 M.officer=function(a){
@@ -137,7 +137,7 @@ M.genArmies=function(r,nations=this.S.N){for(const n of nations){const tot=C(Mat
   const k=C(Math.round(tot/5.5),2,4),bd=r.shuffle(this.S.R.filter(x=>x.owner===n.i&&this.G.adj[x.id].some(e=>this.S.R[e.r].owner!==n.i))).sort((a,b)=>b.pop-a.pop),at=[n.cap];for(const x of bd){if(at.length>=k)break;if(!at.includes(x.id))at.push(x.id)}
   const A=at.map(x=>this.newArmy(n.i,x));us.forEach((t,i)=>A[i%A.length].u.push(this.unit(t,r.i(0,18))));A.forEach(a=>a.au=1);this.divideServices(A)}};
 D.branches={
- special:['Special Operations',1,2,'SEAL Team and Delta Force training'],
+ special:['Special Operations',1,2,'SEAL Team, Delta Force, Rangers and Pathfinders'],
  navy:['Navy',2,4,'Naval missile batteries, +20% fleet strength and +8 points to convoy interception'],
  marines:['Marine Corps',2,3,'Infantry, shield Marines, amphibious mortars and fleet escorts. Deployed Marines reduce the sea assault penalty (20% to 5%)'],
  guard:['Coast Guard',1,1.5,'Defend the capital and adjacent home regions or fight drug cartels']

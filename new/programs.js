@@ -90,6 +90,8 @@ D.refits={
  sup:[['Field depot','feed',12],['Relay','feed',15,'repair',30],['Lifeline','sp',20,'hp',18]],
  air:[['Flight control','sp',10],['Kestrel','rg',12,'rt',12],['Osprey','hp',16,'dm',12]],
  med:[['Trauma kit','heal',12],['Sanctuary','heal',15,'care',20],['Rescue','sp',20,'hp',20]],
+ ranger:[['Trail boots','sp',10],['Assault vest','hp',14],['Rapid fire','rt',15]],
+ pathfinder:[['Optics','spot',12],['Concealment','hp',15],['Long watch','rg',15,'spot',10]],
  seal:[['Dive gear','sp',10],['Triton','spot',18,'rg',12],['Undertow','hp',14,'rt',12]],
  delta:[['Assault kit','hp',9],['Vanguard','sp',16,'dm',14],['Overwatch','rg',14,'rt',10]]
 };

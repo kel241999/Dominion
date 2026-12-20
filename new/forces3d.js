@@ -4,7 +4,7 @@
 'use strict';
 const black=0x182433,track=0x293545,steel=0x8696a1,white=0xf3f5ed,glass=0x86e7f5,amber=0xffb546;
 const tau=2*Math.PI,clamp=D.clamp;
-const troops=['inf','rifle','delta','seal','marine','med','patrol','rpg'];
+const troops=['inf','rifle',...D.special,'marine','med','patrol','rpg'];
 const mounts=['mortar','battery','arm','jug','art','def','walker','rec','ifv'];
 const number=s=>parseInt(s.slice(1),16);
 const models=new Map(),poses=new Map(),icons=new Map();
@@ -47,7 +47,7 @@ function model(t,colors,step=0,kick=0,twin=false){
     box(1,0,z,3.7,3,3,dark,paint);box(1,0,z+3,1.1,3,.4,white,white);
     base.round(7,0,z,[[2.65,0],[2.4,3.5]],paint,8);
   }else if(troops.includes(t)){
-    const elite=t==='seal'||t==='delta'||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:(t==='marine'||t==='rifle')?0x426959:elite?track:paint;
+    const elite=D.special.includes(t)||t==='patrol',support=t==='med',launcher=t==='rpg',helmet=t==='patrol'?amber:(t==='marine'||t==='rifle')?0x426959:elite?track:paint;
     const soldier=(x,y,i)=>{
       const stride=step?Math.sin(step*Math.PI/2+i*Math.PI)*1.52:0;
       for(const s of signs){
@@ -277,7 +277,7 @@ function preview(v,t,x,y){
 function mapUnit(m,g,n,a,p,X,Y,cs,moving){
   const step=moving&&!D.display.reduced?1+Math.floor(m.t*7)%4:0;
   const types=a.u.map(u=>u.t);
-  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','helo','rifle','marine','delta','seal','rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
+  const type=p[3]?'ship':['arm','walker','art','battery','mortar','patrol','air','swarm','ifv','helo','rifle','marine',...D.special,'rpg','rec','sup','def','scout','inf','med'].find(k=>types.includes(k))||'inf';
   let angle=-.54;
   if(moving&&a.mv.p.length){
     const dest=m.G.land[a.mv.p[0]];angle=Math.atan2(dest.y-p[1],dest.x-p[0]);

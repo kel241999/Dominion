@@ -135,7 +135,7 @@ ACT.whatsnew=()=>{U.seen='12';X.keep('seen','12');const q=$('.nw');if(q)q.remove
 ['split','Civil wars','A badly divided country can split in two. If it is yours, you choose a side.'],
 ['world','The Meridian Ocean','Fourteen nations share new shipping lanes. Older campaigns can add two countries at a time from the menu.'],
 ['mil','Branches and officers','Unlock Navy, Marines, Coast Guard and Special Operations with Arms research or $500B GDP. Retired officers can run for office or become defense minister.'],
-['bolt','Armory','Fund permanent upgrades for all 13 formations. Try SEAL Team, Delta Force and drones in Quick battle. Tap a deployed unit for three tiers of upgrades.'],
+['bolt','Armory','Fund permanent upgrades for your formations. Try Rangers, Pathfinders and naval batteries in Quick battle. Tap a deployed unit for three tiers of upgrades.'],
 ['eye','Field reports','Low morale or junior officers may distort enemy strength estimates. Cross-check reports under Military, Intel.'],
 ['gavel','Court and crown','The Supreme Court can overturn laws. Meet your vice president or royal family under Government.'],
 ['council','Summits','Send a leader or an officer to the World Assembly and Economic Forum every six months. Government → Conferences hosts the G20 every four years. Ask for peace, defend allies or propose trade.'],

@@ -9,6 +9,8 @@ const T=D.BU={
  marine:{c:115,hp:225,sp:31,rg:118,dm:8,rt:2.55,ar:0,vs:[1,.86,.44,.3],r:14,k:'swim',ward:55},
  scout:{c:85,hp:92,sp:76,rg:148,dm:3.5,rt:1.7,ar:3,vs:[1,.65,.2,.4],r:11,k:'air',spot:158,mark:.16},
  swarm:{c:145,hp:155,sp:72,rg:120,dm:10,rt:2.45,ar:3,vs:[1,1,.68,.25],r:15,k:'air',spl:27},
+ ranger:{c:135,hp:205,sp:49,rg:115,dm:8,rt:2.85,ar:0,vs:[1,.86,.38,.25],r:13,k:'foot',capture:2,close:55},
+ pathfinder:{c:115,hp:155,sp:44,rg:155,dm:10,rt:1.45,ar:0,vs:[1,.7,.25,.2],r:12,k:'foot',spot:190,mark:.22},
  seal:{c:125,hp:195,sp:42,rg:136,dm:8,rt:2.65,ar:0,vs:[1,.85,.36,.4],r:13,k:'swim',spot:128,mark:.18},
  delta:{c:145,hp:245,sp:37,rg:106,dm:9,rt:3.1,ar:0,vs:[1,.95,.52,.3],r:14,k:'foot',capture:2,close:68},
  inf:{c:60,hp:135,sp:25,rg:112,dm:5.6,rt:2.6,ar:0,vs:[1,.7,.22,.35],r:13,k:'foot'},
@@ -70,6 +72,8 @@ D.UPG.delta=[
  [['Breach','Close bonus reaches 95',85,u=>u.close=95],['Shock team','Hits slow targets for 1s',150,u=>u.slow=1],['Blackout','+40% damage, +15% speed',215,u=>{u.dm*=1.4;u.sp*=1.15}]],
  [['Escort','Shields nearby allies by 20%',80,u=>u.ward=65],['Holdout','+45% health',140,u=>endurance(u,1.45)],['Sovereign','Triple capture weight, 30% shield',200,u=>{u.capture=3;u.wv=.3}]]
 ];
+D.UPG.ranger=D.UPG.delta;
+D.UPG.pathfinder=D.UPG.seal;
 const finals={
  inf:[['Standoff','+25% range and damage',165,u=>{u.rg*=1.25;u.dm*=1.25}],['Last line','+45% health, heals when safe',155,u=>{endurance(u,1.45);u.regen=5}]],
  arm:[['Breakthrough','+35% damage, wider blast',240,u=>{u.dm*=1.35;u.spl*=1.8}],['Railgun','Double shot speed, +20% reach',255,u=>{u.sh*=2;u.rg*=1.2}]],
@@ -102,7 +106,7 @@ D.UPG.mortar=D.UPG.battery=D.UPG.art;D.UPG.patrol=D.UPG.seal;
 T.rifle={...T.inf,k:'swim',hp:155,sp:32,dm:6,c:80,capture:2};
 T.helo={...T.air,hp:215,sp:77,rg:136,dm:10,rt:2.95,c:165,vs:[1,1.1,1,.35]};
 D.UPG.rifle=D.UPG.inf;D.UPG.helo=D.UPG.air;
-const SPLIT={rifle:4,helo:2,ifv:2,rpg:3,walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
+const SPLIT={rifle:4,helo:2,ifv:2,rpg:3,walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,ranger:2,pathfinder:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
 /* how heavy the enemy tide is, per battle type. Tuned against test/bat.js */
 const TIDE=D.TIDE={city:.84,fort:1.18,conv:1.25,conq:1.2};
 /* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,000 simulated battles, see test/fit2.py: the odds on the card are the odds on the field */
@@ -279,6 +283,7 @@ const turn=(a,b,m)=>{let d=(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;return a+C(d,-m,m
 M.unit_=function(u,dt){
   if(u.offline>this.t||u.assist)return;
   if(u.t==='trk')return this.truck(u,dt);
+  if(u.t==='battery')this.batteryGuard(u,dt);
   u.cd-=dt;u.think=(u.think||0)-dt;if(u.regen&&this.t-u.hit>3)u.hp=Math.min(u.mx,u.hp+u.regen*dt);
   if(u.think<=0||(u.tg&&u.tg.hp<=0)){u.think=.28+this.r.f()*.12;u.tg=this.pick(u)}
   const g=u.tg;let mv=true;
@@ -307,7 +312,22 @@ M.post=function(u){const P=this.posts;if(u.po===undefined||this.tk%90===u.id%90)
 M.truck=function(u,dt){const L=this.lanes[0];const bl=this.units.find(v=>v.t==='trk'&&v!==u&&v.hp>0&&v.ls>u.ls&&v.ls-u.ls<36);const near=this.units.some(v=>v.s===1&&v.hp>0&&v.k!=='air'&&hyp(v.x-u.x,v.y-u.y)<34);if(!bl)u.ls+=u.sp*dt*(near?.45:1);const p=D.along(L,L.L-u.ls);if(u.ls>0){u.a=turn(u.a,p[2]+Math.PI,dt*6);u.x=p[0];u.y=p[1]}else{u.x=p[0];u.y=H+20}if(u.ls>=L.L-34){this.arr++;this.emit('safe',{x:u.x,y:24});u.hp=0;u.dead=1;u.gone=1;this.supply[0]+=25}};
 M.breach=function(u){const k=this.core,d=u.t==='jug'?34:C(T[u.t].c*u.f*.16+1.5,2,14);k.hp=Math.max(0,k.hp-d);this.emit('breach',{x:u.x,y:u.y,d:Math.round(d)});u.br=1;u.hp=0;u.dead=1;u.gone=1};
 /* ---- shooting ---- */
-M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:this.cell(u.x,u.y)===4&&u.ar===0&&u.k!=='air'?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='scout'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
+// Independent gun keeps covering the missile dead zone during reloads.
+M.batteryGuard=function(u,dt){
+  u.gunCD=(u.gunCD||0)-dt;
+  if(u.gunCD>0)return;
+  let target,range=110;
+  for(const v of this.units){
+    if(v.s===u.s||v.hp<=0||v.ar>=3||v.x<=0||v.y<=0||v.y>=H)continue;
+    const d=hyp(v.x-u.x,v.y-u.y);
+    if(d<=range){target=v;range=d}
+  }
+  u.gunCD=target?.5:.2;
+  if(!target)return;
+  this.emit('shot',{x:u.x,y:u.y,tx:target.x,ty:target.y,t:'inf',s:u.s,a:Math.atan2(target.y-u.y,target.x-u.x),r:u.r});
+  this.hurt(target,u.dm*.09*[1,.65,.2][target.ar],u.s,u);
+};
+M.pick=function(u){let b=null,m=1e9;const K=this.sky,rg=u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:this.cell(u.x,u.y)===4&&u.ar===0&&u.k!=='air'?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'||u.t==='scout'||u.arc?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   if(u.arc){let s=-1;const L=[];for(const v of this.units)if(v.s!==u.s&&v.hp>0&&v.ar<3&&v.x>0&&v.y>0&&v.y<H){const d=hyp(v.x-u.x,v.y-u.y);if(d<rg&&d>(u.mn||0))L.push(v)}for(let i=0;i<Math.min(9,L.length);i++){const v=L[Math.floor(i*L.length/Math.min(9,L.length))];let n=0;for(const w of L)if(hyp(w.x-v.x,w.y-v.y)<u.spl*1.1)n+=u.vs[w.ar]*(w.t==='jug'?3:1);if(n>s){s=n;b=v}}return b}
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0)continue;const e=u.vs[v.ar];if(!e)continue;if(v.y<-4||v.y>H+4)continue;const d=hyp(v.x-u.x,v.y-u.y);if(d>rg)continue;const z=d-e*46-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0);if(z<m){m=z;b=v}}return b};
 M.fire=function(u,g,d){const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb||0)+(this.buff[u.s]>0?.3:0)))*r.r(.9,1.1);u.fl=this.t;let miss=.1;for(const z of this.zones)if(z.k==='smoke'&&(hyp(z.x-g.x,z.y-g.y)<z.r&&z.s!==u.s))miss=.58;
@@ -347,7 +367,7 @@ const die0=M.die;M.die=function(v,s,u){if(v.s===1&&v.sw&&v.u!==-1){this.dk=this.
 /* ================= the AI commander ================= */
 M.autoDeploy=function(s){const keep=this.ty==='conq'?60:40;for(let k=0;k<14;k++)if(!this.aiPlace(s,keep))break};
 M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have={};for(const u of this.units)if(u.s===s&&u.hp>0)have[u.t]=(have[u.t]||0)+1;let pool=[...new Set(av.map(u=>u.t))];if(!pool.length&&this.resv[s]>0)pool=['inf','def','rec','arm'];if(!pool.length)return false;
-  const def=this.stance[s]==='def',w={rifle:1.6,helo:1.4,ifv:1.5,rpg:1.3,walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
+  const def=this.stance[s]==='def',w={rifle:1.6,helo:1.4,ifv:1.5,rpg:1.3,walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,ranger:1.5,pathfinder:1.2,seal:1.6,delta:1.8,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
