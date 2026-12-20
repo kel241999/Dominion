@@ -1340,7 +1340,7 @@ M.econ=function(n,init){
   const cf=C(.52+(5.6-e.un)*.028+C(e.grow,-8,6)*.02-Math.max(0,Math.abs(e.inf-2.2)-1.2)*.022-(war?.07:0)-n.wear*.0012+(n.stab-58)*.004+this.mget(n,'conf'),.06,.95);
   e.conf+=(cf-e.conf)*.18;
   e.shock*=.925;e.bub=Math.max(0,(e.bub||0)*.975+Math.max(0,e.D-1.018)*(1.1+.12*Math.max(0,L('fdi')-2)));
-  const Dt=C(1+.17*(e.conf-.52)+.75*C(def-.015,-.08,.1)-1*(rr-1.4)/100+C(.3*(X-I)/Math.max(1,e.gdp),-.03,.03)+C(.12*Math.min(X,I)/Math.max(1,e.gdp),0,.015)-e.shock+.007*(L('wage')-2)+.09*(.26-tr)+(war&&L('emerg')>1?.015:0)+this.mget(n,'dem'),.72,1.12);
+  const Dt=C(1+(init?0:this.visitorMarket(n).demand)+.17*(e.conf-.52)+.75*C(def-.015,-.08,.1)-1*(rr-1.4)/100+C(.3*(X-I)/Math.max(1,e.gdp),-.03,.03)+C(.12*Math.min(X,I)/Math.max(1,e.gdp),0,.015)-e.shock+.007*(L('wage')-2)+.09*(.26-tr)+(war&&L('emerg')>1?.015:0)+this.mget(n,'dem'),.72,1.12);
   e.D+=(Dt-e.D)*.16;
   const g1=pot*e.sf*(.42+.58*Math.min(e.D,1.07));
   e.gdp=init&&!e.h0?pot0*(.42+.58):e.gdp+(g1-e.gdp)*.35;if(init)e.h0=1;
@@ -2383,18 +2383,25 @@ D.hops=function(G,from){
   for(let k=1;k<6&&q.length;k++){const nx=[];for(const u of q)for(const e of G.adj[u])if(h[e.r]===6&&e.r!==from){h[e.r]=k;nx.push(e.r)}q=nx}
   return all[from]=h;
 };
+const doctrines=[
+ {name:'Vanguard',desc:'Presses closer odds and targets capitals',floor:.37,odds:-.07,home:0,cap:1.4,travel:.8},
+ {name:'Guardian',desc:'Defends home territory and withdraws earlier',floor:.54,odds:.06,home:2,cap:0,travel:.93},
+ {name:'Methodical',desc:'Favors short routes and decisive odds',floor:.48,odds:.09,home:.4,cap:0,travel:1.16},
+ {name:'Expeditionary',desc:'Pursues distant objectives',floor:.43,odds:0,home:0,cap:.6,travel:.56}
+];
+D.doctrine=g=>doctrines[D.hash(g.nm)%4];
 M.generals=function(n){const S=this.S,G=this.G,t=n.leader.t,us=S.armies.filter(a=>a.n===n.i&&a.au&&!a.f&&a.u.length);if(!us.length)return;
   const en=new Set();for(const w of this.warsOf(n.i))if(!w.cf)for(const i of w.A.includes(n.i)?w.B:w.A)en.add(i);if(!en.size)return;
   const tgt=new Set(),foes=new Map(),none=[];
   // Enemy armies by region, in the original order. Orders below change routes, not positions.
   for(const b of S.armies)if(b.u.length&&en.has(b.n)){const l=foes.get(b.r);if(l)l.push(b);else foes.set(b.r,[b])}
-  for(const a of us){if(a.cd>0||a.mv)continue;const hp=D.sum(a.u.map(u=>u.h))/a.u.length;if(S.R[a.r].sg&&S.R[a.r].sg.n===n.i)continue;if(hp<.45||a.mor<.45){if(S.R[a.r].ctrl!==n.i||S.R[a.r].owner!==n.i){const h=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i);if(h.length){const c=G.land[a.r];h.sort((x,y)=>D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)-D.dist(G.land[y.id].x,G.land[y.id].y,c.x,c.y));this.order(a,h[0].id)}}continue}
+  for(const a of us){if(a.cd>0||a.mv)continue;const hp=D.sum(a.u.map(u=>u.h))/a.u.length;if(S.R[a.r].sg&&S.R[a.r].sg.n===n.i)continue;const plan=D.doctrine(this.officer(a));if(hp<plan.floor||a.mor<plan.floor){if(S.R[a.r].ctrl!==n.i||S.R[a.r].owner!==n.i){const h=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i);if(h.length){const c=G.land[a.r];h.sort((x,y)=>D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)-D.dist(G.land[y.id].x,G.land[y.id].y,c.x,c.y));this.order(a,h[0].id)}}continue}
     let best=null,bv=-1e9;const mp=this.aPow(a),hop=D.hops(G,a.r);
     for(const x of S.R){if(!this.canDeploy(a,x.id))continue;const foe=foes.get(x.id)||none,hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
       // A route can never take fewer steps than the map's hop count, so this skips only searches that would be rejected below.
       if(hop[x.id]>5)continue;
       const p=x.id===a.r?[]:this.path(a,x.id);if(!p||p.length>5)continue;const fp=D.sum(foe.map(b=>this.est(n.i,b.n,this.aPow(b),'a'+b.id).mid)),gp=(!x.gd&&(x.fort>=1||this.big(x)))?2.2+x.fort*2.2:0,q=mp/Math.max(.4,(fp+gp)*D.TERR[G.land[x.id].terr].df*(hostile?1+.1*x.fort:.92)),pw=Math.pow(q,1.7)/(1+Math.pow(q,1.7));
-      if(pw<.4+t.cau*.16-t.agg*.12)continue;let v=this.rval(x)*.13+pw*2.2-p.length*.85+(x.owner===n.i?1.6:0)+(x.core===n.i?.9:0)+S.wars.some(w=>w.goal===x.id)*.9+(x.id===this.n(x.owner).cap?.15:0)-(tgt.has(x.id)?1.1:0)+this.r.f()*.5;if(v>bv){bv=v;best=x}}
+      if(pw<.4+plan.odds+t.cau*.16-t.agg*.12)continue;let v=this.rval(x)*.13+pw*2.2-p.length*plan.travel+(x.owner===n.i?1.6+plan.home:0)+(x.core===n.i?.9:0)+S.wars.some(w=>w.goal===x.id)*.9+(x.id===this.n(x.owner).cap?.15+plan.cap:0)-(tgt.has(x.id)?1.1:0)+this.r.f()*.5;if(v>bv){bv=v;best=x}}
     if(best&&best.id!==a.r){if(this.order(a,best.id))tgt.add(best.id)}
     else if(!best){const own=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i&&G.adj[x.id].some(e=>en.has(S.R[e.r].ctrl)));if(own.length&&!own.some(x=>x.id===a.r)){own.sort((x,y)=>this.rval(y)-this.rval(x));this.order(a,own[Math.min(own.length-1,this.r.i(0,1))].id)}}}
 };
@@ -9177,7 +9184,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','News']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
-const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['laws','Laws'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
+const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['laws','Laws'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
 U.panel=function(top){if(U.tab==='world')return;const t=U.tab,s=U.sub[t];if(me())U.vn=me().n;else if(!N()||!N().alive)U.vn=U.sim.live()[0].i;$('#pf').hidden=!!me()||t==='news';if(!me())$('#pf').innerHTML=U.sim.live().map(n=>`<button data-a="vn:${n.i}" class="${n.i===U.vn?'on':''}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('');
   $('#pt').innerHTML=TABS[t].map(([k,l])=>`<button data-a="sub:${k}" class="${k===s?'on':''}">${l}</button>`).join('');const b=$('#pb'),y=b.scrollTop;
@@ -13165,15 +13172,19 @@ M.fieldMedal=function(a,xp){
 };
 function candidate(a,u){
  const t=u.trooper;
- return {nm:t.nm,id:a.id+'-'+((a.rotation||0)+1),skill:Math.max(0,D.specialties.findIndex(z=>z[1].includes(u.t))),age:t.age,months:0,xp:Math.min(16,t.medals*3),w:0,l:0,field:t.medals};
+ return {nm:t.nm,id:a.id+'-'+((a.rotation||0)+1),skill:Math.max(0,D.specialties.findIndex(z=>z[1].includes(u.t))),age:t.age,months:0,xp:Math.min(27,t.medals*3),w:0,l:0,field:t.medals};
 }
 M.replaceStaff=function(a,unit){
- if(!a||a.n!==this.me.i||a.f||a.mv||!a.u.length)return false;
+ if(!a||!this.S.me||a.n!==this.me.i)return false;
+ return commission(this,a,unit);
+};
+function commission(sim,a,unit){
+ if(a.gar||a.f||a.mv||!a.u.length)return false;
  const u=unit==null?null:a.u.find(v=>v.i===unit&&medals(v));
  if(unit!=null&&!u)return false;
  const next=u&&candidate(a,u);
  a.rotation=(a.rotation||0)+1;delete a.officer;
- if(next){a.officer=next;u.promotions=(u.promotions||0)+1;delete u.trooper}else this.officer(a);
+ if(next){a.officer=next;u.promotions=(u.promotions||0)+1;delete u.trooper}else sim.officer(a);
  return true;
 };
 const projects=[
@@ -13214,6 +13225,14 @@ M.books=function(n,L){
 };
 M.staffMonth=function(n){
  staff.call(this,n);
+ if(!this.isMe(n.i))for(const a of this.S.armies){
+  if(a.n!==n.i||a.gar||a.f||a.mv||!a.u.length)continue;
+  const g=this.officer(a);
+  let best;
+  for(const u of a.u)if(medals(u)>=3&&medals(u)>medals(best||{}))best=u;
+  if(best&&D.grade(candidate(a,best))>D.grade(g)&&(g.l>g.w||g.age>=60||g.months<2))
+   commission(this,a,best.i);
+ }
  if(n.alive&&active(n,3)){n.stab=Math.min(100,n.stab+.6);n.pride=Math.min(100,n.pride+.3)}
 };
 M.commandFactor=function(a,t){return command.call(this,a,t)*(a&&!a.gar&&active(this.n(a.n),1)?1.05:1)};
@@ -13224,9 +13243,9 @@ let pending='';
 U.commandCard=a=>{
  const g=a.officer,off=a.f||a.mv,key=a.id+':'+a.rotation;
  const option=(id,title)=>btn('postOfficer:'+a.id+':'+id+':'+(a.rotation||0),pending===key+':'+id?'Confirm · '+title:title,off);
- return '<p><b>'+money(pay(g))+'/mo</b> · '+money(pay(g)*12)+'/yr including peace</p><p style="color:#edc774">'+(g.field?'Field medals ×'+g.field+' · ':'')+(badges(g).join(' · ')||'First badge at 1 win')+'</p>'+
+ return '<p><b>'+D.doctrine(g).name+'</b> · '+D.doctrine(g).desc+'</p><p><b>'+money(pay(g))+'/mo</b> · '+money(pay(g)*12)+'/yr including peace</p><p style="color:#edc774">'+(g.field?'Field medals ×'+g.field+' · ':'')+(badges(g).join(' · ')||'First badge at 1 win')+'</p>'+
  option('new','Dismiss & replace · 1M/mo')+(off?'<small>Wait for movement or battle to end.</small>':'')+
- '<details><summary>Field promotions · '+a.u.filter(medals).length+'</summary><p>Each victory awards a medal to a soldier in the surviving unit with the most battle XP. Promotion replaces the commander. The unit stays intact.</p>'+
+ '<details><summary>Field promotions · '+a.u.filter(medals).length+'</summary><p>Each victory awards a medal to a soldier in the surviving unit with the most battle XP. 1 medal → Brigadier General · 3 → Major General · 6 → Lieutenant General · 9 → General. Promotion replaces the commander. The unit stays intact.</p>'+
  a.u.filter(medals).map(u=>{const c=candidate(a,u);return '<p>'+E(c.nm)+' · '+D.UNIT[u.t].n+' · ★ '+c.field+' · '+D.specialties[c.skill][0]+'</p>'+option(u.i,'Promote to '+D.grades[D.grade(c)]+' · '+money(pay(c))+'/mo')}).join('')+'</details>';
 };
 function refresh(msg){U.hud();U.panel();U.autosave(1);U.toast(msg)}
@@ -13368,6 +13387,7 @@ M.securityMonth=function(n){
  const k=z.groups.reduce((b,g,i)=>g.power>=75&&day>=g.lock&&(b<0||g.power>z.groups[b].power)?i:b,-1);
  if(k>=0)this.civicOrder(n,'cia',k);
  }
+ this.visitorMonth(n,z);
  for(const g of z.groups){
  if(!g.power)continue;
  if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
@@ -13378,7 +13398,7 @@ M.securityMonth=function(n){
  const p=g.plot;if(!p)continue;
  if(day<p.due){
  if(!p.seen&&(sat||r.chance((n.cia?.22:0)+(n.fbi?.16:0)))){
- p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
+ p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.visitor?'a tourist district':p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
  }
  if(!this.isMe(n.i)&&p.seen&&n.fbi)this.civicOrder(n,'fbi',z.groups.indexOf(g));
  continue;
@@ -13386,8 +13406,13 @@ M.securityMonth=function(n){
  delete g.plot;g.lock=day+360;
  // Every attempt costs the group members, so strength cannot only rise over a long campaign.
  g.power=Math.max(1,g.power-6);
- if(r.chance(Math.min(.94,(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
+ if(r.chance(Math.min(.94,(p.visitor?this.visitorMarket(n).shield:0)+(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
  report(this,n,z,g.title+' attack prevented by security services.');continue;
+ }
+ if(p.visitor){
+  n.tour.hit=day+180;n.stab=Math.max(0,n.stab-6);n.appr=Math.max(0,n.appr-4);
+  report(this,n,z,g.title+' attacked a tourist district. Travel warnings cut arrivals for six months.');
+  continue;
  }
  const kind=p.faith?'temple':'seat',x=this.own(n.i).find(x=>x.ctrl===n.i&&x[kind]?.level<2);
  if(x)this.hitSites({...x,[p.faith?'seat':'temple']:null});
@@ -13437,7 +13462,7 @@ panel('mil_intel',(s,n,z,day,btn)=>{
  '<p class="say">'+(sat?'AI satellite watch online · 90 days of warning':'For early warning, bring National AI and a surveillance satellite online.')+'</p>'+
  (z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
  '<p class="say">Groups at 65+ can attack. CIA reduces strength by 24. FBI cancels a plot and removes 15. Each mission locks that group for 90 days.</p>'+
- z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
+ z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.visitor?'Tourist district':g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
  (!g.power?'':day<g.lock?'Available '+s.date(g.lock):['cia','fbi'].map(k=>btn(k,i,k.toUpperCase()+(n[k]?' · $1B':' required'),!n[k]||n.ec.tre<1)).join(''))+'</div>').join('');
 });
 })(globalThis.D);
@@ -13584,10 +13609,116 @@ M.characterPanel=function(n,other,esc){
   lean(policy.draft,'Favors conscription','Prefers volunteers'),
   lean(policy.emerg,'Favors emergency powers','Limits emergency powers')].filter(Boolean);
  return '<details style="margin:12px 0;font-size:14px;line-height:1.5"><summary style="cursor:pointer;padding:6px 0"><b>Leadership &amp; memory</b></summary>'+
-  (style.join(' · ')||'Follows the party platform')+
+  (style.join(' · ')||'Follows the party platform')+(n.tour?.action?'<p>'+esc(n.tour.action)+'</p>':'')+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0">'+line+'</div><b>'+
   (other==null?'National record':'Memories of your country')+'</b>'+
   (rows.slice(0,5).map(row).join('')||'<p>No strong memories yet.</p>')+'</details>';
+};
+})(globalThis.D);
+
+/* Visitor economy. Money in billions, flows per month. */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,U=D.ui,C=D.clamp;
+const sites=[['Heritage museum',12,.004],['National park',16,.006],['Resort district',22,.009],['World expo center',26,.012]];
+const gates=['Open entry','Standard checks','Enhanced screening'];
+const empty={built:0,gate:1,stress:0,hit:0};
+const state=n=>n.tour??={...empty};
+const cost=(n,i)=>Math.max(50,n.ec.gdp)*sites[i][2];
+M.visitorMarket=function(n,t=n.tour||empty){
+ const war=this.atWar(n.i),day=this.S.day,g=t.gate,G=Math.max(0,n.ec.gdp||0)/12;
+ let appeal=0,upkeep=0;
+ for(let i=0;i<sites.length;i++)if(t.built&(1<<i)){
+  appeal+=sites[i][1];upkeep+=sites[i][2]*.12;
+ }
+ const rating=C(Math.round(10+D.hash(n.name)%9+n.stab*.15+n.pride*.09+appeal-(war?28:0)-(day<t.hit?24:0)),0,100);
+ const volume=rating/100*[1.15,1,.83][g]*(war?.43:1)*(day<t.hit?.52:1);
+ const visitors=Math.round(G*volume*110000),gross=visitors*1.6e-7,ops=G*(upkeep+[0,.00065,.002][g]);
+ const overstays=Math.round(visitors*[.003,.001,.00025][g]);
+ // Targeting comes from hostile relations and armed groups, independently of visa status.
+ let rivals=0;
+ for(const b of this.S.N)if(b!==n&&b.alive&&this.S.O?.[b.i]?.[n.i]<-35)rivals++;
+ const threat=Math.min(1,(war?.65:0)+rivals*.18);
+ const risk=volume*(.002+.046*threat)*[1.5,1,.32][g];
+ return {rating,visitors,gross,ops,overstays,rivals,war,risk,shield:[0,.08,.32][g],demand:.018*volume};
+};
+M.visitorOrder=function(n,k,i){
+ if(!n?.alive||!Number.isInteger(i)||i<0)return false;
+ const t=state(n);
+ if(k==='gate'&&i<gates.length){t.gate=i;return true}
+ if(k!=='build'||i>=sites.length||t.built&(1<<i)||n.ec.tre<cost(n,i))return false;
+ D.payOnce(n,'attractions',cost(n,i));t.built|=1<<i;return true;
+};
+const books=M.books;
+M.books=function(n,L){
+ const b=books.call(this,n,L),v=this.visitorMarket(n);
+ b.rb['Tourism']=v.gross;b.xb.visitorOps=v.ops;return b;
+};
+M.worldInitiative=function(n,v){
+ const t=state(n),p=this.character(n),day=this.S.day;
+ const strong=v.war||v.rivals>=2||t.stress>45;
+ t.gate=strong||p.Risk<24?2:p.Risk>65&&p.Diplomacy>45?0:1;
+ let move='ordered '+gates[t.gate].toLowerCase();
+ const peers=this.live().filter(b=>b!==n&&!this.war(n.i,b.i));
+ const opinion=b=>this.S.O[n.i][b.i];
+ const rival=peers.reduce((a,b)=>!a||opinion(b)<opinion(a)?b:a,null);
+ const friend=peers.reduce((a,b)=>!a||opinion(b)>opinion(a)?b:a,null);
+ const i=sites.findIndex((_,j)=>!(t.built&(1<<j)));
+ if(rival&&opinion(rival)<-20&&p.Aggression>p.Diplomacy+12&&!this.P(n.i,rival.i).al){
+  const pair=this.P(n.i,rival.i);pair.t=Math.min(100,pair.t+3);
+  this.op(rival.i,n.i,-2);move='issued a warning to '+rival.name;
+ }else if(rival&&opinion(rival)<-15&&p.Forgiveness+p.Diplomacy>105){
+  const pair=this.P(n.i,rival.i);pair.t=Math.max(0,pair.t-5);
+  this.op(rival.i,n.i,3);this.op(n.i,rival.i,3);move='opened reconciliation talks with '+rival.name;
+ }else if(i>=0&&!v.war&&n.ec.tre>cost(n,i)+n.ec.gdp*.012&&p.Ambition+p.Diplomacy>65&&this.visitorOrder(n,'build',i)){
+  move='opened a '+sites[i][0].toLowerCase();
+ }else if(friend&&opinion(friend)>15&&p.Loyalty>45){
+  this.op(friend.i,n.i,3);move='hosted a delegation from '+friend.name;
+ }
+ t.action=this.date(day)+' · '+n.leader.nm+' '+move+'.';
+};
+M.visitorMonth=function(n,z){
+ const day=this.S.day,t=state(n),v=this.visitorMarket(n);
+ const r=new D.Rng('visits/'+this.S.seed+'/'+n.i+'/'+day);
+ t.total=(t.total||0)+v.overstays;
+ t.stress=C(t.stress+v.overstays/Math.max(1,n.ec.gdp)*.55-5,0,100);
+ if(t.stress>=80){
+  t.stress=35;n.appr=Math.max(0,n.appr-3);n.stab=Math.max(0,n.stab-2);
+  if(this.isMe(n.i))this.news('pol',n.i,'Visa backlog sparks public panic',['Approval −3, stability −2. Tighter screening reduces new overstays.'],{i:2});
+ }
+ if(day>=t.hit&&r.chance(v.risk)&&!z.groups.some(g=>g.plot?.visitor)){
+  const g=z.groups.find(g=>g.power>=65&&!g.plot&&day>=g.lock);
+  if(g)g.plot={visitor:true,due:day+90,seen:t.gate===2};
+  if(g&&g.plot.seen&&this.isMe(n.i))this.news('battle',n.i,'Tourism security alert',[g.title+' threatens a tourist district. Review Military → Intel within 90 days.'],{i:3});
+ }
+ if(!this.isMe(n.i)&&(this.S.mo+n.i)%6===0)this.worldInitiative(n,v);
+};
+if(!U?.PN)return;
+Object.assign(U.bookNames,{visitorOps:'Attraction upkeep & entry checks',attractions:'Tourist attractions'});
+U.ACT.visit=([k,i])=>{
+ const s=U.sim;
+ if(!U.mine()||s.S.me.office!=='head'||!s.visitorOrder(s.me,k,+i))return;
+ U.hud();U.panel();U.autosave(1);U.toast(k==='build'?'Attraction opened':'Entry policy updated');
+};
+U.PN.econ_tourism=function(){
+ const s=U.sim,n=s.S.N[U.vn],t=n.tour||empty,v=s.visitorMarket(n),money=D.money;
+ const can=U.mine()&&s.S.me.office==='head';
+ const btn=(k,i,label,off)=>'<button class="btn" data-a="visit:'+k+':'+i+'" '+(!can||off?'disabled':'')+'>'+label+'</button>';
+ const eligible=D.securityState(n).groups.some(g=>g.power>=65&&!g.plot&&s.S.day>=g.lock);
+ const net=x=>x.gross-x.ops;
+ return '<h3>'+U.esc(n.name)+' · Tourism '+v.rating+'/100</h3>'+
+ '<p><b>'+v.visitors.toLocaleString('en-US')+' arrivals · '+money(net(v))+' net / month</b></p>'+
+ '<p>Receipts '+money(v.gross)+' · Operations '+money(v.ops)+' · GDP demand +'+(100*v.demand).toFixed(2)+'%</p>'+
+ (v.war?'<p>War is deterring visitors.</p>':'')+(t.hit>s.S.day?'<p>Travel warning until '+s.date(t.hit)+'</p>':'')+
+ '<h3>Entry policy</h3><p>'+v.overstays+' estimated visa overstays / month · Public concern '+Math.round(t.stress)+'/100. Panic at 80 costs 3 approval and 2 stability.</p>'+
+ '<p>'+v.rivals+' hostile nations · '+(eligible&&t.hit<=s.S.day&&!n.civicSec.groups.some(g=>g.plot?.visitor)?(100*v.risk).toFixed(2):'0')+'% monthly chance of a new tourism plot. Check Military → Intel for threats.</p>'+
+ '<p class="say">Open entry brings 15% more arrivals. Enhanced screening cuts arrivals by 17%, flags new plots and improves prevention. Hostile nations and war raise targeting risk.</p>'+
+ gates.map((name,i)=>btn('gate',i,(i===t.gate?'✓ ':'')+name+' · '+money(net(s.visitorMarket(n,{...t,gate:i})))+' net/mo',i===t.gate)).join('')+
+ '<h3>Attractions</h3><p class="say">Open immediately. Stability and national pride help attract visitors. Ratings cap at 100.</p>'+
+ sites.map(([name,points],i)=>{
+ const bit=1<<i,price=cost(n,i),next=s.visitorMarket(n,{...t,built:t.built|bit});
+ return '<p><b>'+name+'</b> · '+(t.built&bit?'Open · +'+points:'+'+(next.rating-v.rating)+' rating · '+money(net(next)-net(v))+' change/mo<br>'+btn('build',i,'Build · '+money(price),n.ec.tre<price))+'</p>';
+ }).join('')+'<h3>World tourism</h3>'+s.live().map(b=>[b,s.visitorMarket(b).rating]).sort((a,b)=>b[1]-a[1]).map(([b,r])=>'<p>'+U.esc(b.name)+' · '+r+'/100</p>').join('');
 };
 })(globalThis.D);
 

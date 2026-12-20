@@ -70,7 +70,7 @@ M.econ=function(n,init){
   const cf=C(.52+(5.6-e.un)*.028+C(e.grow,-8,6)*.02-Math.max(0,Math.abs(e.inf-2.2)-1.2)*.022-(war?.07:0)-n.wear*.0012+(n.stab-58)*.004+this.mget(n,'conf'),.06,.95);
   e.conf+=(cf-e.conf)*.18;
   e.shock*=.925;e.bub=Math.max(0,(e.bub||0)*.975+Math.max(0,e.D-1.018)*(1.1+.12*Math.max(0,L('fdi')-2)));
-  const Dt=C(1+.17*(e.conf-.52)+.75*C(def-.015,-.08,.1)-1*(rr-1.4)/100+C(.3*(X-I)/Math.max(1,e.gdp),-.03,.03)+C(.12*Math.min(X,I)/Math.max(1,e.gdp),0,.015)-e.shock+.007*(L('wage')-2)+.09*(.26-tr)+(war&&L('emerg')>1?.015:0)+this.mget(n,'dem'),.72,1.12);
+  const Dt=C(1+(init?0:this.visitorMarket(n).demand)+.17*(e.conf-.52)+.75*C(def-.015,-.08,.1)-1*(rr-1.4)/100+C(.3*(X-I)/Math.max(1,e.gdp),-.03,.03)+C(.12*Math.min(X,I)/Math.max(1,e.gdp),0,.015)-e.shock+.007*(L('wage')-2)+.09*(.26-tr)+(war&&L('emerg')>1?.015:0)+this.mget(n,'dem'),.72,1.12);
   e.D+=(Dt-e.D)*.16;
   const g1=pot*e.sf*(.42+.58*Math.min(e.D,1.07));
   e.gdp=init&&!e.h0?pot0*(.42+.58):e.gdp+(g1-e.gdp)*.35;if(init)e.h0=1;

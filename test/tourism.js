@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),d=require('./eng')('new');
+const s=d.newGame({seed:'visits',me:0,shape:6}),n=s.me,z=d.securityState(n);
+assert.equal(s.live().length,20);
+const v=s.visitorMarket(n);
+n.ec.tre=0;assert(!s.visitorOrder(n,'build',0));
+n.ec.tre=100;
+for(let i=0;i<4;i++){
+ assert(s.visitorOrder(n,'build',i));assert(!s.visitorOrder(n,'build',i));
+}
+const b=s.books(n,k=>n.laws[k].e);
+assert(b.rb.Tourism-b.xb.visitorOps>v.gross-v.ops);
+assert(s.visitorMarket(n).rating<=100);
+s.visitorOrder(n,'gate',0);
+const open=s.visitorMarket(n);
+for(const a of s.live())if(a!==n)s.S.O[a.i][0]=-90;
+const target=s.visitorMarket(n);assert(target.risk>open.risk);
+n.tour.stress=79;const approval=n.appr;
+s.visitorMonth(n,z);assert(n.appr<approval);
+s.visitorOrder(n,'gate',2);const secure=s.visitorMarket(n);
+assert(secure.overstays<open.overstays&&secure.risk<target.risk&&secure.gross<open.gross);
+const g=z.groups[2];g.plot={visitor:true,seen:true,due:90};n.fbi=true;
+assert(s.civicOrder(n,'fbi',2));assert(!g.plot);
+n.fbi=n.cia=false;n.tour.gate=0;g.lock=0;g.plot={visitor:true,due:0};s.securityMonth(n);
+assert.equal(n.tour.hit,180);assert(s.visitorMarket(n).visitors<open.visitors);
+const a=s.S.armies.find(a=>a.n===0&&a.u.length);
+for(let i=0;i<9;i++)s.fieldMedal(a);
+const u=a.u.find(u=>u.trooper),name=u.trooper.nm;
+assert(s.replaceStaff(a,u.i));assert.equal(a.officer.nm,name);assert.equal(d.grade(a.officer),4);assert(!u.trooper);
+const ai=s.S.armies.find(a=>a.n!==0&&a.u.length),other=s.n(ai.n);
+for(let i=0;i<3;i++)s.fieldMedal(ai);
+s.officer(ai).months=0;s.staffMonth(other);assert.equal(ai.officer.field,3);
+s.worldInitiative(other,s.visitorMarket(other));assert(other.tour.action);
+const ui=d.ui;Object.assign(ui,{sim:s,vn:0,mine:()=>true});
+assert.match(ui.PN.econ_tourism(),/World tourism/);assert.match(ui.commandCard(a),/9 → General/);
+const saved=new d.Sim(JSON.parse(JSON.stringify(s.S)),s.G);
+assert.deepEqual(saved.me.tour,n.tour);
+console.log('Tourism, budgets, screening, panic, attacks, prevention, promotions, AI, panels and reload passed');

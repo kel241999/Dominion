@@ -17,15 +17,19 @@ M.fieldMedal=function(a,xp){
 };
 function candidate(a,u){
  const t=u.trooper;
- return {nm:t.nm,id:a.id+'-'+((a.rotation||0)+1),skill:Math.max(0,D.specialties.findIndex(z=>z[1].includes(u.t))),age:t.age,months:0,xp:Math.min(16,t.medals*3),w:0,l:0,field:t.medals};
+ return {nm:t.nm,id:a.id+'-'+((a.rotation||0)+1),skill:Math.max(0,D.specialties.findIndex(z=>z[1].includes(u.t))),age:t.age,months:0,xp:Math.min(27,t.medals*3),w:0,l:0,field:t.medals};
 }
 M.replaceStaff=function(a,unit){
- if(!a||a.n!==this.me.i||a.f||a.mv||!a.u.length)return false;
+ if(!a||!this.S.me||a.n!==this.me.i)return false;
+ return commission(this,a,unit);
+};
+function commission(sim,a,unit){
+ if(a.gar||a.f||a.mv||!a.u.length)return false;
  const u=unit==null?null:a.u.find(v=>v.i===unit&&medals(v));
  if(unit!=null&&!u)return false;
  const next=u&&candidate(a,u);
  a.rotation=(a.rotation||0)+1;delete a.officer;
- if(next){a.officer=next;u.promotions=(u.promotions||0)+1;delete u.trooper}else this.officer(a);
+ if(next){a.officer=next;u.promotions=(u.promotions||0)+1;delete u.trooper}else sim.officer(a);
  return true;
 };
 const projects=[
@@ -66,6 +70,14 @@ M.books=function(n,L){
 };
 M.staffMonth=function(n){
  staff.call(this,n);
+ if(!this.isMe(n.i))for(const a of this.S.armies){
+  if(a.n!==n.i||a.gar||a.f||a.mv||!a.u.length)continue;
+  const g=this.officer(a);
+  let best;
+  for(const u of a.u)if(medals(u)>=3&&medals(u)>medals(best||{}))best=u;
+  if(best&&D.grade(candidate(a,best))>D.grade(g)&&(g.l>g.w||g.age>=60||g.months<2))
+   commission(this,a,best.i);
+ }
  if(n.alive&&active(n,3)){n.stab=Math.min(100,n.stab+.6);n.pride=Math.min(100,n.pride+.3)}
 };
 M.commandFactor=function(a,t){return command.call(this,a,t)*(a&&!a.gar&&active(this.n(a.n),1)?1.05:1)};
@@ -76,9 +88,9 @@ let pending='';
 U.commandCard=a=>{
  const g=a.officer,off=a.f||a.mv,key=a.id+':'+a.rotation;
  const option=(id,title)=>btn('postOfficer:'+a.id+':'+id+':'+(a.rotation||0),pending===key+':'+id?'Confirm · '+title:title,off);
- return '<p><b>'+money(pay(g))+'/mo</b> · '+money(pay(g)*12)+'/yr including peace</p><p style="color:#edc774">'+(g.field?'Field medals ×'+g.field+' · ':'')+(badges(g).join(' · ')||'First badge at 1 win')+'</p>'+
+ return '<p><b>'+D.doctrine(g).name+'</b> · '+D.doctrine(g).desc+'</p><p><b>'+money(pay(g))+'/mo</b> · '+money(pay(g)*12)+'/yr including peace</p><p style="color:#edc774">'+(g.field?'Field medals ×'+g.field+' · ':'')+(badges(g).join(' · ')||'First badge at 1 win')+'</p>'+
  option('new','Dismiss & replace · 1M/mo')+(off?'<small>Wait for movement or battle to end.</small>':'')+
- '<details><summary>Field promotions · '+a.u.filter(medals).length+'</summary><p>Each victory awards a medal to a soldier in the surviving unit with the most battle XP. Promotion replaces the commander. The unit stays intact.</p>'+
+ '<details><summary>Field promotions · '+a.u.filter(medals).length+'</summary><p>Each victory awards a medal to a soldier in the surviving unit with the most battle XP. 1 medal → Brigadier General · 3 → Major General · 6 → Lieutenant General · 9 → General. Promotion replaces the commander. The unit stays intact.</p>'+
  a.u.filter(medals).map(u=>{const c=candidate(a,u);return '<p>'+E(c.nm)+' · '+D.UNIT[u.t].n+' · ★ '+c.field+' · '+D.specialties[c.skill][0]+'</p>'+option(u.i,'Promote to '+D.grades[D.grade(c)]+' · '+money(pay(c))+'/mo')}).join('')+'</details>';
 };
 function refresh(msg){U.hud();U.panel();U.autosave(1);U.toast(msg)}

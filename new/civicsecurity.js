@@ -76,6 +76,7 @@ M.securityMonth=function(n){
  const k=z.groups.reduce((b,g,i)=>g.power>=75&&day>=g.lock&&(b<0||g.power>z.groups[b].power)?i:b,-1);
  if(k>=0)this.civicOrder(n,'cia',k);
  }
+ this.visitorMonth(n,z);
  for(const g of z.groups){
  if(!g.power)continue;
  if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
@@ -86,7 +87,7 @@ M.securityMonth=function(n){
  const p=g.plot;if(!p)continue;
  if(day<p.due){
  if(!p.seen&&(sat||r.chance((n.cia?.22:0)+(n.fbi?.16:0)))){
- p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
+ p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.visitor?'a tourist district':p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
  }
  if(!this.isMe(n.i)&&p.seen&&n.fbi)this.civicOrder(n,'fbi',z.groups.indexOf(g));
  continue;
@@ -94,8 +95,13 @@ M.securityMonth=function(n){
  delete g.plot;g.lock=day+360;
  // Every attempt costs the group members, so strength cannot only rise over a long campaign.
  g.power=Math.max(1,g.power-6);
- if(r.chance(Math.min(.94,(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
+ if(r.chance(Math.min(.94,(p.visitor?this.visitorMarket(n).shield:0)+(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
  report(this,n,z,g.title+' attack prevented by security services.');continue;
+ }
+ if(p.visitor){
+  n.tour.hit=day+180;n.stab=Math.max(0,n.stab-6);n.appr=Math.max(0,n.appr-4);
+  report(this,n,z,g.title+' attacked a tourist district. Travel warnings cut arrivals for six months.');
+  continue;
  }
  const kind=p.faith?'temple':'seat',x=this.own(n.i).find(x=>x.ctrl===n.i&&x[kind]?.level<2);
  if(x)this.hitSites({...x,[p.faith?'seat':'temple']:null});
@@ -145,7 +151,7 @@ panel('mil_intel',(s,n,z,day,btn)=>{
  '<p class="say">'+(sat?'AI satellite watch online · 90 days of warning':'For early warning, bring National AI and a surveillance satellite online.')+'</p>'+
  (z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
  '<p class="say">Groups at 65+ can attack. CIA reduces strength by 24. FBI cancels a plot and removes 15. Each mission locks that group for 90 days.</p>'+
- z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
+ z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.visitor?'Tourist district':g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
  (!g.power?'':day<g.lock?'Available '+s.date(g.lock):['cia','fbi'].map(k=>btn(k,i,k.toUpperCase()+(n[k]?' · $1B':' required'),!n[k]||n.ec.tre<1)).join(''))+'</div>').join('');
 });
 })(globalThis.D);

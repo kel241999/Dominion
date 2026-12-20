@@ -49,7 +49,7 @@ M.characterPanel=function(n,other,esc){
   lean(policy.draft,'Favors conscription','Prefers volunteers'),
   lean(policy.emerg,'Favors emergency powers','Limits emergency powers')].filter(Boolean);
  return '<details style="margin:12px 0;font-size:14px;line-height:1.5"><summary style="cursor:pointer;padding:6px 0"><b>Leadership &amp; memory</b></summary>'+
-  (style.join(' · ')||'Follows the party platform')+
+  (style.join(' · ')||'Follows the party platform')+(n.tour?.action?'<p>'+esc(n.tour.action)+'</p>':'')+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0">'+line+'</div><b>'+
   (other==null?'National record':'Memories of your country')+'</b>'+
   (rows.slice(0,5).map(row).join('')||'<p>No strong memories yet.</p>')+'</details>';
