@@ -950,9 +950,15 @@ D.genGeo=function(seed,shapeIn,extension){
 };
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
+/* A binary heap ordered by distance, then region number, settles regions in the same order as a full scan. */
 D.route=function(G,from,to,cost){
   const n=G.land.length,d=new Float64Array(n).fill(Infinity),p=new Int16Array(n).fill(-1),done=new Uint8Array(n);d[from]=0;
-  for(let k=0;k<n;k++){let u=-1,b=Infinity;for(let i=0;i<n;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}if(u<0||u===to)break;done[u]=1;for(const e of G.adj[u]){const c=cost?cost(u,e.r,e):1;if(d[u]+c<d[e.r]){d[e.r]=d[u]+c;p[e.r]=u}}}
+  const hd=[0],hi=[from],less=(a,b)=>hd[a]<hd[b]||(hd[a]===hd[b]&&hi[a]<hi[b]);
+  const swap=(a,b)=>{let t=hd[a];hd[a]=hd[b];hd[b]=t;t=hi[a];hi[a]=hi[b];hi[b]=t};
+  const push=(v,i)=>{let k=hd.length;hd.push(v);hi.push(i);while(k>0){const q=(k-1)>>1;if(!less(k,q))break;swap(k,q);k=q}};
+  const pop=()=>{const i=hi[0],last=hd.length-1;swap(0,last);hd.pop();hi.pop();let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<hd.length&&less(l,m))m=l;if(r<hd.length&&less(r,m))m=r;if(m===k)break;swap(k,m);k=m}return i};
+  while(hd.length){const v=hd[0],u=pop();if(done[u]||v!==d[u])continue;if(u===to)break;done[u]=1;
+    for(const e of G.adj[u]){const c=cost?cost(u,e.r,e):1;if(d[u]+c<d[e.r]){d[e.r]=d[u]+c;p[e.r]=u;push(d[e.r],e.r)}}}
   if(d[to]===Infinity)return null;const path=[];for(let v=to;v!==from;v=p[v])path.unshift(v);return path;
 };
 })(globalThis.D=globalThis.D||{});
@@ -971,7 +977,12 @@ class Sim{
   live(){return this.S.N.filter(n=>n.alive)}
   get me(){return this.S.me?this.S.N[this.S.me.n]:null}
   isMe(i){return !!this.S.me&&this.S.me.n===i}
-  P(a,b){return this.S.P[Math.min(a,b)+'_'+Math.max(a,b)]}
+  // Pair records are created once and then changed in place, so a reference cache is exact.
+  // A civil war that reuses a nation slot replaces records and clears the cache (civil.js).
+  P(a,b){const T=this.S.P;if(a>b){const t=a;a=b;b=t}
+    if(a<0||b>63)return T[a+'_'+b];
+    let c=this._pc;if(!c||this._pcT!==T){c=this._pc=new Array(4096);this._pcT=T}
+    const k=a*64+b;let v=c[k];if(v===undefined){v=T[a+'_'+b];if(v!==undefined)c[k]=v}return v}
   O(a,b){return this.S.O[a][b]}
   op(a,b,v){this.S.O[a][b]=C(this.S.O[a][b]+v,-100,100)}
   war(a,b){return this.S.wars.find(w=>(w.A.includes(a)&&w.B.includes(b))||(w.A.includes(b)&&w.B.includes(a)))}
@@ -2358,12 +2369,23 @@ M.endWar=function(w,t,cap){
   this.news('peace',[...w.A,...w.B],win?(cap?`${L.name} Surrenders, ${w.nm} Ends`:`${D.cap(w.nm)} Ends in ${W.adj} Victory`):`${D.cap(w.nm)} Ends Without a Winner`,[w.world?(t.un?'Council ceasefire completed. ':t.isolation?'An isolated nation suffered a nuclear strike. ':'Both coalitions signed a peace treaty. ')+(names.length?'New borders · '+t.cede.map(([r,to])=>S.R[r].nm+' → '+this.n(to).name).join(', '):'No territory changed hands.'):names.length?`Under the treaty ${D.list(names)} ${names.length>1?'pass':'passes'} to ${W.name}.${t.rep?` ${L.name} will also pay ${D.money(t.rep)} in reparations.`:''}`:`Borders return to where they were. ${w.days<360?'It lasted '+Math.round(w.days/30)+' months':'It took '+yrs.toFixed(1)+' years'} to change nothing.`,`About ${cas.toLocaleString('en-US')} people were killed or wounded across ${w.bt||0} battles.`,win?`${L.adj} schoolchildren will learn the name of ${names[0]||'this war'} for a long time.`:`Voters in both countries are asking what it was for.`],{i:3,r:w.goal});
   if(S.me&&[...w.A,...w.B].includes(S.me.n))this.emit('peace',{w,win,names});this.emit('map')};
 /* ---- AI generals ---- */
+/* Hop counts from one region over every map edge, stopping at 6. The map never changes, so results are kept per region. */
+D.hops=function(G,from){
+  const all=G._hops||(G._hops=[]);if(all[from])return all[from];
+  const h=new Uint8Array(G.land.length).fill(6);h[from]=0;let q=[from];
+  for(let k=1;k<6&&q.length;k++){const nx=[];for(const u of q)for(const e of G.adj[u])if(h[e.r]===6&&e.r!==from){h[e.r]=k;nx.push(e.r)}q=nx}
+  return all[from]=h;
+};
 M.generals=function(n){const S=this.S,G=this.G,t=n.leader.t,us=S.armies.filter(a=>a.n===n.i&&a.au&&!a.f&&a.u.length);if(!us.length)return;
   const en=new Set();for(const w of this.warsOf(n.i))if(!w.cf)for(const i of w.A.includes(n.i)?w.B:w.A)en.add(i);if(!en.size)return;
-  const tgt=new Set();
+  const tgt=new Set(),foes=new Map(),none=[];
+  // Enemy armies by region, in the original order. Orders below change routes, not positions.
+  for(const b of S.armies)if(b.u.length&&en.has(b.n)){const l=foes.get(b.r);if(l)l.push(b);else foes.set(b.r,[b])}
   for(const a of us){if(a.cd>0||a.mv)continue;const hp=D.sum(a.u.map(u=>u.h))/a.u.length;if(S.R[a.r].sg&&S.R[a.r].sg.n===n.i)continue;if(hp<.45||a.mor<.45){if(S.R[a.r].ctrl!==n.i||S.R[a.r].owner!==n.i){const h=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i);if(h.length){const c=G.land[a.r];h.sort((x,y)=>D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)-D.dist(G.land[y.id].x,G.land[y.id].y,c.x,c.y));this.order(a,h[0].id)}}continue}
-    let best=null,bv=-1e9;const mp=this.aPow(a);
-    for(const x of S.R){if(!this.canDeploy(a,x.id))continue;const foe=S.armies.filter(b=>b.r===x.id&&b.u.length&&en.has(b.n)),hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
+    let best=null,bv=-1e9;const mp=this.aPow(a),hop=D.hops(G,a.r);
+    for(const x of S.R){if(!this.canDeploy(a,x.id))continue;const foe=foes.get(x.id)||none,hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
+      // A route can never take fewer steps than the map's hop count, so this skips only searches that would be rejected below.
+      if(hop[x.id]>5)continue;
       const p=x.id===a.r?[]:this.path(a,x.id);if(!p||p.length>5)continue;const fp=D.sum(foe.map(b=>this.est(n.i,b.n,this.aPow(b),'a'+b.id).mid)),gp=(!x.gd&&(x.fort>=1||this.big(x)))?2.2+x.fort*2.2:0,q=mp/Math.max(.4,(fp+gp)*D.TERR[G.land[x.id].terr].df*(hostile?1+.1*x.fort:.92)),pw=Math.pow(q,1.7)/(1+Math.pow(q,1.7));
       if(pw<.4+t.cau*.16-t.agg*.12)continue;let v=this.rval(x)*.13+pw*2.2-p.length*.85+(x.owner===n.i?1.6:0)+(x.core===n.i?.9:0)+S.wars.some(w=>w.goal===x.id)*.9+(x.id===this.n(x.owner).cap?.15:0)-(tgt.has(x.id)?1.1:0)+this.r.f()*.5;if(v>bv){bv=v;best=x}}
     if(best&&best.id!==a.r){if(this.order(a,best.id))tgt.add(best.id)}
@@ -5836,6 +5858,7 @@ M.civilWar=function(n,cause,kind){
     past:[`Broke away from ${n.name} in ${this.year()}.`],mem:[],wear:6,pride:26,stab:54,hap:C(n.hap+9,0,70),appr:58,founded:this.year(),intel:{...n.intel,[n.i]:82},completed:0,ac:0});
   d.long=D.GOV[d.gov].f.replace('%',nm);d.nextEl=D.GOV[d.gov].demo?S.day+720:0;delete d.fx;
   if(spare){this.delist(i);S.N[i]=d;}else S.N.push(d);
+  this._pc=null;
   if(d.gov==='junta'){d.laws.emerg.l=Math.max(2,d.laws.emerg.l)}else d.laws.lib.l=Math.max(2,d.laws.lib.l);
   /* relations with everybody */
   S.O[i]=[];S.flow[i]=[];
@@ -11196,8 +11219,16 @@ M.stepDays=function(a,from,e){
 };
 const path=M.path;
 M.path=function(a,to){
+ if(this.routingSilk)return path.call(this,a,to);
  this.routingSilk=this.silkRoads();
  try{return path.call(this,a,to)}finally{delete this.routingSilk}
+};
+// A general's planning moves no borders and signs no treaties, so one road map serves all of its searches.
+const generals=M.generals;
+M.generals=function(n){
+ if(this.routingSilk)return generals.call(this,n);
+ this.routingSilk=this.silkRoads();
+ try{return generals.call(this,n)}finally{delete this.routingSilk}
 };
 const market=M.market,access=M.access;
 M.market=function(){
@@ -13295,7 +13326,12 @@ M.civicOrder=function(n,k,i){
 };
 M.securityMonth=function(n){
  const z=state(n),day=this.S.day,sat=this.sats(n,'surv'),r=new D.Rng('security:'+this.S.seed+':'+day+':'+n.i);
- if(z.debt&&day>=z.debt.due)this.civicOrder(n,'refuse');
+ if(z.debt&&day>=z.debt.due){const who=donors[z.debt.i][0];this.civicOrder(n,'refuse');report(this,n,z,'The favor for '+who+' expired unpaid. '+who+' is now funding the opposition.')}
+ // Computer-run governments with a CIA strike the most dangerous group they can reach.
+ if(!this.isMe(n.i)&&n.cia&&n.ec.tre>6){
+ const k=z.groups.reduce((b,g,i)=>g.power>=75&&day>=g.lock&&(b<0||g.power>z.groups[b].power)?i:b,-1);
+ if(k>=0)this.civicOrder(n,'cia',k);
+ }
  for(const g of z.groups){
  if(!g.power)continue;
  if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
@@ -13312,6 +13348,8 @@ M.securityMonth=function(n){
  continue;
  }
  delete g.plot;g.lock=day+360;
+ // Every attempt costs the group members, so strength cannot only rise over a long campaign.
+ g.power=Math.max(1,g.power-6);
  if(r.chance(Math.min(.94,(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
  report(this,n,z,g.title+' attack prevented by security services.');continue;
  }

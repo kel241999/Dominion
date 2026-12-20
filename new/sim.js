@@ -12,7 +12,12 @@ class Sim{
   live(){return this.S.N.filter(n=>n.alive)}
   get me(){return this.S.me?this.S.N[this.S.me.n]:null}
   isMe(i){return !!this.S.me&&this.S.me.n===i}
-  P(a,b){return this.S.P[Math.min(a,b)+'_'+Math.max(a,b)]}
+  // Pair records are created once and then changed in place, so a reference cache is exact.
+  // A civil war that reuses a nation slot replaces records and clears the cache (civil.js).
+  P(a,b){const T=this.S.P;if(a>b){const t=a;a=b;b=t}
+    if(a<0||b>63)return T[a+'_'+b];
+    let c=this._pc;if(!c||this._pcT!==T){c=this._pc=new Array(4096);this._pcT=T}
+    const k=a*64+b;let v=c[k];if(v===undefined){v=T[a+'_'+b];if(v!==undefined)c[k]=v}return v}
   O(a,b){return this.S.O[a][b]}
   op(a,b,v){this.S.O[a][b]=C(this.S.O[a][b]+v,-100,100)}
   war(a,b){return this.S.wars.find(w=>(w.A.includes(a)&&w.B.includes(b))||(w.A.includes(b)&&w.B.includes(a)))}

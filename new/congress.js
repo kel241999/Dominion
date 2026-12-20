@@ -121,8 +121,16 @@ M.stepDays=function(a,from,e){
 };
 const path=M.path;
 M.path=function(a,to){
+ if(this.routingSilk)return path.call(this,a,to);
  this.routingSilk=this.silkRoads();
  try{return path.call(this,a,to)}finally{delete this.routingSilk}
+};
+// A general's planning moves no borders and signs no treaties, so one road map serves all of its searches.
+const generals=M.generals;
+M.generals=function(n){
+ if(this.routingSilk)return generals.call(this,n);
+ this.routingSilk=this.silkRoads();
+ try{return generals.call(this,n)}finally{delete this.routingSilk}
 };
 const market=M.market,access=M.access;
 M.market=function(){

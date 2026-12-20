@@ -269,9 +269,15 @@ D.genGeo=function(seed,shapeIn,extension){
 };
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
+/* A binary heap ordered by distance, then region number, settles regions in the same order as a full scan. */
 D.route=function(G,from,to,cost){
   const n=G.land.length,d=new Float64Array(n).fill(Infinity),p=new Int16Array(n).fill(-1),done=new Uint8Array(n);d[from]=0;
-  for(let k=0;k<n;k++){let u=-1,b=Infinity;for(let i=0;i<n;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}if(u<0||u===to)break;done[u]=1;for(const e of G.adj[u]){const c=cost?cost(u,e.r,e):1;if(d[u]+c<d[e.r]){d[e.r]=d[u]+c;p[e.r]=u}}}
+  const hd=[0],hi=[from],less=(a,b)=>hd[a]<hd[b]||(hd[a]===hd[b]&&hi[a]<hi[b]);
+  const swap=(a,b)=>{let t=hd[a];hd[a]=hd[b];hd[b]=t;t=hi[a];hi[a]=hi[b];hi[b]=t};
+  const push=(v,i)=>{let k=hd.length;hd.push(v);hi.push(i);while(k>0){const q=(k-1)>>1;if(!less(k,q))break;swap(k,q);k=q}};
+  const pop=()=>{const i=hi[0],last=hd.length-1;swap(0,last);hd.pop();hi.pop();let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<hd.length&&less(l,m))m=l;if(r<hd.length&&less(r,m))m=r;if(m===k)break;swap(k,m);k=m}return i};
+  while(hd.length){const v=hd[0],u=pop();if(done[u]||v!==d[u])continue;if(u===to)break;done[u]=1;
+    for(const e of G.adj[u]){const c=cost?cost(u,e.r,e):1;if(d[u]+c<d[e.r]){d[e.r]=d[u]+c;p[e.r]=u;push(d[e.r],e.r)}}}
   if(d[to]===Infinity)return null;const path=[];for(let v=to;v!==from;v=p[v])path.unshift(v);return path;
 };
 })(globalThis.D=globalThis.D||{});

@@ -60,6 +60,7 @@ M.civilWar=function(n,cause,kind){
     past:[`Broke away from ${n.name} in ${this.year()}.`],mem:[],wear:6,pride:26,stab:54,hap:C(n.hap+9,0,70),appr:58,founded:this.year(),intel:{...n.intel,[n.i]:82},completed:0,ac:0});
   d.long=D.GOV[d.gov].f.replace('%',nm);d.nextEl=D.GOV[d.gov].demo?S.day+720:0;delete d.fx;
   if(spare){this.delist(i);S.N[i]=d;}else S.N.push(d);
+  this._pc=null;
   if(d.gov==='junta'){d.laws.emerg.l=Math.max(2,d.laws.emerg.l)}else d.laws.lib.l=Math.max(2,d.laws.lib.l);
   /* relations with everybody */
   S.O[i]=[];S.flow[i]=[];

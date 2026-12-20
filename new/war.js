@@ -359,12 +359,23 @@ M.endWar=function(w,t,cap){
   this.news('peace',[...w.A,...w.B],win?(cap?`${L.name} Surrenders, ${w.nm} Ends`:`${D.cap(w.nm)} Ends in ${W.adj} Victory`):`${D.cap(w.nm)} Ends Without a Winner`,[w.world?(t.un?'Council ceasefire completed. ':t.isolation?'An isolated nation suffered a nuclear strike. ':'Both coalitions signed a peace treaty. ')+(names.length?'New borders · '+t.cede.map(([r,to])=>S.R[r].nm+' → '+this.n(to).name).join(', '):'No territory changed hands.'):names.length?`Under the treaty ${D.list(names)} ${names.length>1?'pass':'passes'} to ${W.name}.${t.rep?` ${L.name} will also pay ${D.money(t.rep)} in reparations.`:''}`:`Borders return to where they were. ${w.days<360?'It lasted '+Math.round(w.days/30)+' months':'It took '+yrs.toFixed(1)+' years'} to change nothing.`,`About ${cas.toLocaleString('en-US')} people were killed or wounded across ${w.bt||0} battles.`,win?`${L.adj} schoolchildren will learn the name of ${names[0]||'this war'} for a long time.`:`Voters in both countries are asking what it was for.`],{i:3,r:w.goal});
   if(S.me&&[...w.A,...w.B].includes(S.me.n))this.emit('peace',{w,win,names});this.emit('map')};
 /* ---- AI generals ---- */
+/* Hop counts from one region over every map edge, stopping at 6. The map never changes, so results are kept per region. */
+D.hops=function(G,from){
+  const all=G._hops||(G._hops=[]);if(all[from])return all[from];
+  const h=new Uint8Array(G.land.length).fill(6);h[from]=0;let q=[from];
+  for(let k=1;k<6&&q.length;k++){const nx=[];for(const u of q)for(const e of G.adj[u])if(h[e.r]===6&&e.r!==from){h[e.r]=k;nx.push(e.r)}q=nx}
+  return all[from]=h;
+};
 M.generals=function(n){const S=this.S,G=this.G,t=n.leader.t,us=S.armies.filter(a=>a.n===n.i&&a.au&&!a.f&&a.u.length);if(!us.length)return;
   const en=new Set();for(const w of this.warsOf(n.i))if(!w.cf)for(const i of w.A.includes(n.i)?w.B:w.A)en.add(i);if(!en.size)return;
-  const tgt=new Set();
+  const tgt=new Set(),foes=new Map(),none=[];
+  // Enemy armies by region, in the original order. Orders below change routes, not positions.
+  for(const b of S.armies)if(b.u.length&&en.has(b.n)){const l=foes.get(b.r);if(l)l.push(b);else foes.set(b.r,[b])}
   for(const a of us){if(a.cd>0||a.mv)continue;const hp=D.sum(a.u.map(u=>u.h))/a.u.length;if(S.R[a.r].sg&&S.R[a.r].sg.n===n.i)continue;if(hp<.45||a.mor<.45){if(S.R[a.r].ctrl!==n.i||S.R[a.r].owner!==n.i){const h=S.R.filter(x=>x.owner===n.i&&x.ctrl===n.i);if(h.length){const c=G.land[a.r];h.sort((x,y)=>D.dist(G.land[x.id].x,G.land[x.id].y,c.x,c.y)-D.dist(G.land[y.id].x,G.land[y.id].y,c.x,c.y));this.order(a,h[0].id)}}continue}
-    let best=null,bv=-1e9;const mp=this.aPow(a);
-    for(const x of S.R){if(!this.canDeploy(a,x.id))continue;const foe=S.armies.filter(b=>b.r===x.id&&b.u.length&&en.has(b.n)),hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
+    let best=null,bv=-1e9;const mp=this.aPow(a),hop=D.hops(G,a.r);
+    for(const x of S.R){if(!this.canDeploy(a,x.id))continue;const foe=foes.get(x.id)||none,hostile=en.has(x.ctrl);if(!foe.length&&!hostile)continue;
+      // A route can never take fewer steps than the map's hop count, so this skips only searches that would be rejected below.
+      if(hop[x.id]>5)continue;
       const p=x.id===a.r?[]:this.path(a,x.id);if(!p||p.length>5)continue;const fp=D.sum(foe.map(b=>this.est(n.i,b.n,this.aPow(b),'a'+b.id).mid)),gp=(!x.gd&&(x.fort>=1||this.big(x)))?2.2+x.fort*2.2:0,q=mp/Math.max(.4,(fp+gp)*D.TERR[G.land[x.id].terr].df*(hostile?1+.1*x.fort:.92)),pw=Math.pow(q,1.7)/(1+Math.pow(q,1.7));
       if(pw<.4+t.cau*.16-t.agg*.12)continue;let v=this.rval(x)*.13+pw*2.2-p.length*.85+(x.owner===n.i?1.6:0)+(x.core===n.i?.9:0)+S.wars.some(w=>w.goal===x.id)*.9+(x.id===this.n(x.owner).cap?.15:0)-(tgt.has(x.id)?1.1:0)+this.r.f()*.5;if(v>bv){bv=v;best=x}}
     if(best&&best.id!==a.r){if(this.order(a,best.id))tgt.add(best.id)}

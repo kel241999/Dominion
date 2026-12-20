@@ -68,7 +68,12 @@ M.civicOrder=function(n,k,i){
 };
 M.securityMonth=function(n){
  const z=state(n),day=this.S.day,sat=this.sats(n,'surv'),r=new D.Rng('security:'+this.S.seed+':'+day+':'+n.i);
- if(z.debt&&day>=z.debt.due)this.civicOrder(n,'refuse');
+ if(z.debt&&day>=z.debt.due){const who=donors[z.debt.i][0];this.civicOrder(n,'refuse');report(this,n,z,'The favor for '+who+' expired unpaid. '+who+' is now funding the opposition.')}
+ // Computer-run governments with a CIA strike the most dangerous group they can reach.
+ if(!this.isMe(n.i)&&n.cia&&n.ec.tre>6){
+ const k=z.groups.reduce((b,g,i)=>g.power>=75&&day>=g.lock&&(b<0||g.power>z.groups[b].power)?i:b,-1);
+ if(k>=0)this.civicOrder(n,'cia',k);
+ }
  for(const g of z.groups){
  if(!g.power)continue;
  if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
@@ -85,6 +90,8 @@ M.securityMonth=function(n){
  continue;
  }
  delete g.plot;g.lock=day+360;
+ // Every attempt costs the group members, so strength cannot only rise over a long campaign.
+ g.power=Math.max(1,g.power-6);
  if(r.chance(Math.min(.94,(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
  report(this,n,z,g.title+' attack prevented by security services.');continue;
  }
