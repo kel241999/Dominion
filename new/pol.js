@@ -222,8 +222,8 @@ M.toDemo=function(n,how,why){const S=this.S,o=n.leader.nm;n.gov=this.r.pick(['pa
   this.election(n,how)};
 /* ---- what a cabinet wants ---- */
 M.cabinet=function(n){const L=[n.pm,...n.co].map(i=>n.parties[i]),t=D.sum(L.map(p=>p.seats+(p.i===n.pm?n.chamber*.2:0)))||1,o={};for(const a of D.AX)o[a]=D.sum(L.map(p=>p.p[a]*(p.seats+(p.i===n.pm?n.chamber*.2:0))))/t;return o};
-M.govLaw=function(n){const S=this.S,pos=this.cabinet(n),pri=n.parties[n.pm].pri,c=[];
-  for(const k of D.LAWK){const l=n.laws[k];if(S.day-l.d<(k==='emerg'||k==='draft'?90:540))continue;const ideal=C(D.lawPref(pos,k)*.75+.5+this.circ(n,k)*1.1,0,4),x=ideal-l.l;if(Math.abs(x)<.7)continue;const to=l.l+Math.sign(x);c.push([k,to,Math.abs(x)+(pri.some(p=>p[0]===k&&p[1]===Math.sign(x))?.8:0)])}
+M.govLaw=function(n){const S=this.S,pos=this.cabinet(n),pri=n.parties[n.pm].pri,c=[],bias=this.leaderPolicy(n);
+  for(const k of D.LAWK){const l=n.laws[k];if(S.day-l.d<(k==='emerg'||k==='draft'?90:540))continue;const ideal=C(D.lawPref(pos,k)*.75+.5+this.circ(n,k)*1.1+(bias[k]||0),0,4),x=ideal-l.l;if(Math.abs(x)<.7)continue;const to=l.l+Math.sign(x);c.push([k,to,Math.abs(x)+(pri.some(p=>p[0]===k&&p[1]===Math.sign(x))?.8:0)])}
   if(!c.length)return null;const b=this.r.weighted(c,x=>x[2]**2.2),bill=this.mkBill(n,b[0],b[1],n.pm,true);for(const i of n.co)bill.deals[i]=.15;const w=this.whip(n,bill);if(w.odds<.35&&!this.r.chance(.3))return null;return this.vote(n,bill)};
 M.oppLaw=function(n){const c=n.parties.filter(p=>!this.inGov(n,p.i)&&p.seats>n.chamber*.08);if(!c.length)return null;const p=this.r.pick(c),[k,d]=this.r.pick(p.pri),l=n.laws[k].l,to=C(l+d,0,4);if(to===l||this.S.day-n.laws[k].d<360)return null;return this.mkBill(n,k,to,p.i,false)};
 })(globalThis.D=globalThis.D||{});

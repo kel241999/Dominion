@@ -30,7 +30,7 @@ function opinionPass(sim,live){
 M.opT=function(a,b,pass){
   const S=this.S,A=this.n(a),B=this.n(b),p=this.P(a,b),ca=A._cab||(A._cab=this.cabinet(A)),cb=B._cab||(B._cab=this.cabinet(B)),da=D.GOV[A.gov].demo,db=D.GOV[B.gov].demo;
   let v=26-D.pdist(ca,cb)*52+(da&&db?7:da!==db?-9:2);v+=p.tr?12:0;v+=p.al?28:0;v+=p.na>S.day?6:0;v-=Math.min(40,(pass?pass.claims[a][b]:this.claims(a,b).length)*17);v-=(pass?pass.claims[b][a]:this.claims(b,a).length)*5;v-=p.t*.22;
-  if(p.sa)v-=34;if(this.war(a,b))v-=95;if(this.isNeu(b))v+=3;v+=this.memOf(a,b);
+  if(p.sa)v-=34;if(this.war(a,b))v-=95;if(this.isNeu(b))v+=3;v+=this.memOf(a,b)+this.memoryShift(a,b);
   for(const c of pass?.live||this.live())if(c!==A&&c!==B){const x=S.O[a][c.i],y=S.O[b][c.i];if(x<-45&&y<-45)v+=7;else if((x<-45&&this.P(b,c.i).al)||(this.P(a,c.i).al&&y<-55))v-=9}
   const r=pass?pass.pow(b)/Math.max(1,pass.pow(a)):this.pow(b)/Math.max(1,this.pow(a));if(r>1.35&&(pass?pass.adjacent(a,b):this.neigh(a).includes(b)))v-=Math.min(14,(r-1.35)*13);v+=(B.rep-60)*.2;return C(v,-100,100)};
 M.genRel=function(r){const S=this.S,pass=opinionPass(this,this.live());
@@ -146,6 +146,13 @@ M.parPen=function(n,w,x,h){for(const i of[n.pm,...n.co]){const p=n.parties[i];p.
 /* ---- treaties: one scoring function serves both AI and the odds shown to the player ---- */
 M.want=function(b,a,k){ /* how much b wants deal k with a, with reasons */
   const S=this.S,B=this.n(b),o=S.O[b][a],p=this.P(a,b),t=B.leader.t,R=[];const add=(v,x)=>{if(Math.abs(v)>.02)R.push([v,x])};
+  if(['ally','trade','nap'].includes(k)){
+    const profile=this.character(B);
+    add((profile.Diplomacy-50)/550,'Diplomatic outlook');
+    if(k==='ally')add((profile.Loyalty-50)/600,'Commitment to allies');
+    add(this.memoryShift(b,a)/100,'Leadership and national memory');
+    if(p.t>50&&k==='nap')add(profile.Judgment/1000,'Avoiding escalation');
+  }
   if(k==='trade'){add(o/70,o>=0?'They like you':'They do not trust you');const c=['f','n','m','g'].reduce((s,q)=>s+Math.min(Math.max(0,B.ec.need[q]-B.ec.prod[q]),Math.max(0,this.n(a).ec.prod[q]-this.n(a).ec.need[q]))*D.VAL[q],0)/Math.max(1,B.ec.gdp);add(C(c*9,0,.45),'You sell what they lack');add((t.opn-.5)*.6,t.opn>.5?'Open-minded leader':'Suspicious leader');add(-(this.L(B,'trade')-2)*.18,this.L(B,'trade')>2?'Protectionist laws':'Free-trade laws');add(.06,'Trade pays');if(p.t>50)add(-.35,'Tension is high');if(this.isNeu(a))add(.1,'Neutral ports stay open')}
   if(k==='nap'){add((o+12)/85,o>-12?'Workable relations':'Bad blood');add(C((this.threat(b,a)-.9)*.4,-.2,.4),'Your army worries them');add((t.cau-.4)*.5,'Cautious leader');if(B.goal.k==='reclaim'&&S.R[B.goal.r].owner===a)add(-.55,`They want ${S.R[B.goal.r].nm}`)}
   if(k==='ally'){add((o-42)/55,o>42?'Warm relations':'Not close enough yet');const foe=this.live().filter(n=>n.i!==a&&n.i!==b&&S.O[b][n.i]<-35&&S.O[a][n.i]<-25);add(foe.length*.22,'Shared rivals');{const v=C(this.pow(a)/Math.max(1,this.pow(b))-.8,-.3,.35);add(v,v>0?'Your army would protect them':'Your army is too small to help them')}add((B.goal.k==='bloc'?.2:0),'They want allies');add(-this.allies(b).length*.14,'Already allied');if(this.atWar(a)&&!this.war(a,b))add(-.4,'You are at war');add((this.n(a).rep-60)/90,this.n(a).rep>=60?'You keep your word':'You have broken your word');if(this.isNeu(a)||this.isNeu(b))add(-1.5,this.isNeu(b)?'They are neutral':'You are neutral')}

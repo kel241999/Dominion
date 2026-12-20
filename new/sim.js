@@ -33,7 +33,7 @@ class Sim{
   /* ---- history and news ---- */
   hist(t,n,h,o={}){const e={d:this.S.day,t,n:[].concat(n),h,r:o.r??-1};if(o.s)e.s=o.s;if(o.k)e.k=1;this.S.hist.push(e);if(this.S.hist.length>2200){const i=this.S.hist.findIndex(x=>!x.k);this.S.hist.splice(i<0?0:i,1)}return e}
   news(t,n,h,b,o={}){const e={id:this.S.uid++,d:this.S.day,t,n:[].concat(n),h,b:[].concat(b).filter(Boolean),r:o.r??-1,i:o.i||1};this.S.news.unshift(e);if(this.S.news.length>140)this.S.news.length=140;if(o.hist!==false)this.hist(t,n,o.hh||h,{r:o.r,k:e.i>1,s:e.b[0]});this.emit('news',e);return e}
-  mem(a,b,k,w,x,half=96){const M=this.S.N[a].mem;M.push({d:this.S.day,a:b,k,w,x,h:half});if(M.length>60){let j=0,m=1e9;M.forEach((e,i)=>{const v=Math.abs(this.memW(e));if(v<m){m=v;j=i}});M.splice(j,1)}}
+  mem(a,b,k,w,x,half=96){const M=this.S.N[a].mem;M.push({d:this.S.day,a:b,k,w,x,h:half,witness:this.S.N[a].leader?.nm});if(M.length>60){let j=0,m=1e9;M.forEach((e,i)=>{const v=Math.abs(this.memW(e));if(v<m){m=v;j=i}});M.splice(j,1)}}
   memW(e){return e.w*Math.pow(.5,(this.S.day-e.d)/30/e.h)}
   memOf(a,b){let s=0;for(const e of this.S.N[a].mem)if(e.a===b)s+=this.memW(e);return s}
   mod(n,k,v,mo,x){n.mods.push({k,v,u:this.S.day+mo*30,x})}
