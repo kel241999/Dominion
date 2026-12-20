@@ -2327,6 +2327,51 @@ M.warMonth=function(){const S=this.S;
 };
 M.endWish=function(w,i){const s=w.A.includes(i)?'A':'B',n=this.n(i),sc=s==='A'?w.ws:-w.ws,t=n.leader.t,held=this.S.R[w.goal].ctrl===i;return n.wear/95-.06+Math.max(0,-sc)/72+(n.stab<35?.14:0)+(n.ec.debt>n.ec.gdp*1.2?.1:0)+(w.press||0)+(s==='A'&&held&&sc>8?.34:0)-t.agg*.26-(sc>22&&!held&&s==='A'?.14:0)+(n.nextEl&&n.nextEl-this.S.day<240&&n.appr<48?.1:0)+(D.GOV[n.gov].demo&&(n._cab||{}).hawk<-.1?.14:0)};
 /* what a side would ask for, given the score */
+/* Occupation is reversible until the player accepts capitulation. */
+M.conquest=function(w,b){
+ const S=this.S,i=S.me?.n;
+ if(!w||!S.wars.includes(w)||w.civil||!this.n(b)?.alive||S.me?.office!=='head'||this.war(i,b)!==w)return null;
+ const lands=this.own(b),held=lands.filter(x=>x.ctrl===i).length;
+ if(!lands.length)return null;
+ const side=w.A.includes(b)?'A':'B',last=w[side].length===1;
+ let reason='';
+ if(held!==lands.length)reason='Occupy every region yourself';
+ else if(w.cf||w.unEnd)reason='Ceasefire in effect';
+ else if(S.wars.some(z=>z!==w&&(z.A.includes(b)||z.B.includes(b))))reason='Their other war must end first';
+ else if(w.world&&last)reason='Settle the final borders by treaty';
+ return {lands,held,side,last,reason};
+};
+M.annex=function(w,b){
+ const q=this.conquest(w,b);
+ if(!q||q.reason)return false;
+ const S=this.S,i=S.me.n,n=this.n(b),win=q.side==='A'?'B':'A';
+ const cede=q.lands.sort((x,y)=>(x.id===n.cap)-(y.id===n.cap)).map(x=>[x.id,i]);
+ const abroad=S.armies.filter(a=>a.n===b&&a.u.length&&S.R[a.r].owner!==b).length;
+ S.dec=S.dec.filter(d=>d.w!==w.id||d.k!=='peace');
+ if(q.last){
+  this.endWar(w,{win,cede},true);
+ }else{
+  // Keep the other belligerents fighting, including a successor coalition leader.
+  w[q.side]=w[q.side].filter(id=>id!==b);
+  for(const f of S.fights.slice()){
+   if(f.an===b||f.bn===b){
+    for(const id of [...f.A,...f.B]){const a=this.army(id);if(a)a.f=0}
+    S.fights=S.fights.filter(z=>z!==f);
+   }else for(const side of ['A','B'])f[side]=f[side].filter(id=>this.army(id)?.n!==b);
+  }
+  for(const x of S.R){
+   if(x.ctrl===b){x.ctrl=x.owner;x.sg=null;x.gd=0}
+   if(x.sg?.n===b)x.sg=null;
+  }
+  for(const [r] of cede)this.cede(S.R[r],i,b);
+ }
+ n.tq=[];n.queue=[];
+ this.news('terr',[i,b],this.n(i).name+' annexes '+n.name,[
+  'All '+cede.length+' regions are now under permanent rule. The former government has fallen.',
+  abroad?abroad+' formations abroad surrendered and disbanded.':'Remaining forces surrendered.'
+ ],{i:3,r:n.cap});
+ this.emit('map');return true;
+};
 M.terms=function(w,win){const S=this.S,s=win==='A'?w.ws:-w.ws,me=w[win],th=w[win==='A'?'B':'A'],P0=me[0],k=s<13?0:s<48?1:s<76?2:3;
   const c=S.R.filter(x=>th.includes(x.owner)&&(me.includes(x.ctrl)||x.id===w.goal||x.core===P0)).map(x=>[x,(x.core===P0?3:0)+(x.id===w.goal&&win==='A'?2.5:0)+(me.includes(x.ctrl)?2:0)+(x.res?.7:0)-(x.id===this.n(x.owner).cap&&s<80?9:0)]).filter(z=>z[1]>(s>58?1.5:2.4)).sort((a,b)=>b[1]-a[1]).slice(0,k).map(z=>[z[0].id,me.includes(z[0].ctrl)&&z[0].ctrl!==P0&&z[0].core!==P0?z[0].ctrl:P0]);
   return{win,cede:c,rep:s>30?Math.round(this.n(th[0]).ec.gdp*.012*(s/60)*10)/10:0}};
@@ -9442,10 +9487,16 @@ U.mSmall=function({ty,d}){const s=U.sim,n=my(),c=s.G.land[d.r],L=S().armies.filt
 /* ---------- other nations ---------- */
 const feel=o=>o>60?'Devoted':o>30?'Friendly':o>8?'Warm':o>-12?'Neutral':o>-35?'Cold':o>-65?'Hostile':'Hateful';
 const chipset=st=>st.length?`<div class="chips" style="margin-top:12px">${st.map(([t,c])=>`<span class="chip ${c}" style="min-height:32px">${t}</span>`).join('')}</div>`:'';
-U.nation=function(i){const s=U.sim;U.open(()=>{const b=S().N[i],m=me(),o=m&&m.n!==i,v=o?m.n:i,p=o?s.P(m.n,i):null,q=s.sure(v,i),E=(k,val,f)=>rng(s.est(v,i,val,k),f),op=o?S().O[i][m.n]:0,T=D.TRAIT[b.leader.k];if(!b.alive)return{pre:fl(b),t:esc(b.name),s:'No longer exists',b:`<p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`};
+U.nation=function(i){const s=U.sim;U.open(()=>{const b=S().N[i],m=me(),o=m&&m.n!==i,v=o?m.n:i,p=o?s.P(m.n,i):null,q=s.sure(v,i),E=(k,val,f)=>rng(s.est(v,i,val,k),f),strength=()=>{
+    // Exclude the baseline used to keep power ratios finite.
+    const power=Math.max(0,s.pow(i)-1);
+    if(!power)return 'No field army';
+    const est=s.est(v,i,power,'pow'),fmt=x=>Math.round(x)||'&lt;1';
+    return est.ok||fmt(est.lo)===fmt(est.hi)?fmt(est.mid):rng(est,fmt);
+  },op=o?S().O[i][m.n]:0,T=D.TRAIT[b.leader.k];if(!b.alive)return{pre:fl(b),t:esc(b.name),s:'No longer exists',b:`<p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`};
   const st=[];if(o){if(p.nuclear)st.push(p.nuclear.mode==='trust'?['Nuclear ally · Trust 100','ok']:['Nuclear tension 100','bad']);if(s.war(m.n,i))st.push(['At war','bad']);if(p.al)st.push(['Alliance','ok']);if(p.tr)st.push(['Trade pact','ok']);if(p.na>S().day)st.push([`No-attack pact to ${s.year(p.na)}`,'ok']);if(p.tu>S().day)st.push([`Truce to ${s.year(p.tu)}`,'']);if(p.sa)st.push(['Sanctions','bad']);if(p.cr)st.push(['Ultimatum running','bad'])}if(b.neu>S().day)st.push([`Neutral to ${s.year(b.neu)}`,'']);
   const mm=o?b.mem.filter(e=>e.a===m.n&&Math.abs(s.memW(e))>2.5).sort((x,y)=>Math.abs(s.memW(y))-Math.abs(s.memW(x))).slice(0,5):[];
-  return{pre:fl(b),t:esc(b.name),s:esc(b.long),b:`<div class="row"><div class="face">${D.face(b.leader.nm,b.parties[b.pm].c,b.gov==='junta')}</div><div class="g"><b>${esc(b.leader.nm)}</b><div style="font-size:14px;color:var(--dim)">${D.GOV[b.gov].head}, ${s.age(s.vital(b))}, ${T.n.replace('The ','the ').toLowerCase()}. ${esc(s.govName(b))}</div><div style="font-size:14px;color:var(--dim)">Next in line: ${esc(s.succession(b)[0].p.nm)}, ${s.age(s.succession(b)[0].p)}</div></div></div>${s.characterPanel(b,o?m.n:null,esc)}<p style="margin-top:10px;font-size:15px;color:var(--soft)">Goal: ${!o||q>42?esc(s.goalText(b))+'.':'unknown. Learn more about them to find out.'}</p>${o?`<div style="display:grid;gap:9px;margin-top:14px;font-size:14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">They are ${feel(op).toLowerCase()}</span>${bar((op+100)/2,op<-20?'var(--war)':op>20?'var(--ok)':'','flex:1')}</div><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">Tension ${Math.round(p.t)}</span>${bar(p.t,p.t>55?'var(--war)':'var(--gold)','flex:1')}</div></div>${chipset(st)}<h3>Deal with them</h3>${U.contacts(b)}<div class="bc2">${U.dipActs(i).map(a=>`<button data-a="dip:${a.k}:${i}" class="${a.off?'off':''}"><b>${a.t}</b><span>${esc(a.s)}</span><em>${a.c||''}</em></button>`).join('')}</div>`:''}${o?'':chipset(st)}<h3>${o?`Best estimates, ${pct(q)} certain`:'The numbers'}</h3><div class="kp"><div><span>Economy</span><b style="font-size:22px">${E('gdp',b.ec.gdp,D.money)}</b></div><div><span>Army</span><b style="font-size:22px">${E('pow',s.pow(i),v=>Math.round(v))}</b></div><div><span>People</span><b style="font-size:22px">${s.pop(i).toFixed(0)}M</b></div><div><span>Happiness</span><b style="font-size:22px">${E('hap',b.hap,v=>Math.round(v))}</b></div><div><span>Stability</span><b style="font-size:22px">${E('stab',b.stab,v=>Math.round(v))}</b></div><div><span>Trusted</span><b style="font-size:22px">${Math.round(b.rep)} of 100</b></div></div>${mm.length?`<h3>What they remember about you</h3><div class="card">${mm.map(e=>`<div class="li" style="min-height:42px">${ic(e.w<0?'minus':'plus',e.w<0?'bad':'ok')}<div class="g"><b style="font-weight:500">${esc(cap(e.x))}</b></div></div>`).join('')}</div>`:''}<h3>Their politics</h3><div class="card">${b.parties.filter(p=>p.seats).sort((x,y)=>y.seats-x.seats).map(p=>`<div class="li" style="min-height:42px"><i class="pdot" style="background:${p.c}"></i><div class="g"><b>${esc(p.nm)}</b><span>${D.IDEO[p.id].n}</span></div><div class="r">${p.seats}</div></div>`).join('')}</div><h3>Their story</h3><p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`,f:`<button class="btn" data-a="seen:${i}">${ic('pin')}Show on the map</button>`}})};
+  return{pre:fl(b),t:esc(b.name),s:esc(b.long),b:`<div class="row"><div class="face">${D.face(b.leader.nm,b.parties[b.pm].c,b.gov==='junta')}</div><div class="g"><b>${esc(b.leader.nm)}</b><div style="font-size:14px;color:var(--dim)">${D.GOV[b.gov].head}, ${s.age(s.vital(b))}, ${T.n.replace('The ','the ').toLowerCase()}. ${esc(s.govName(b))}</div><div style="font-size:14px;color:var(--dim)">Next in line: ${esc(s.succession(b)[0].p.nm)}, ${s.age(s.succession(b)[0].p)}</div></div></div>${s.characterPanel(b,o?m.n:null,esc)}<p style="margin-top:10px;font-size:15px;color:var(--soft)">Goal: ${!o||q>42?esc(s.goalText(b))+'.':'unknown. Learn more about them to find out.'}</p>${o?`<div style="display:grid;gap:9px;margin-top:14px;font-size:14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">They are ${feel(op).toLowerCase()}</span>${bar((op+100)/2,op<-20?'var(--war)':op>20?'var(--ok)':'','flex:1')}</div><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">Tension ${Math.round(p.t)}</span>${bar(p.t,p.t>55?'var(--war)':'var(--gold)','flex:1')}</div></div>${chipset(st)}<h3>Deal with them</h3>${U.contacts(b)}<div class="bc2">${U.dipActs(i).map(a=>`<button data-a="dip:${a.k}:${i}" class="${a.off?'off':''}"><b>${a.t}</b><span>${esc(a.s)}</span><em>${a.c||''}</em></button>`).join('')}</div>`:''}${o?'':chipset(st)}<h3>${o?`Best estimates, ${pct(q)} certain`:'The numbers'}</h3><div class="kp"><div><span>Economy</span><b style="font-size:22px">${E('gdp',b.ec.gdp,D.money)}</b></div><div><span>Army strength</span><b style="font-size:22px">${strength()}</b></div><div><span>People</span><b style="font-size:22px">${s.pop(i).toFixed(0)}M</b></div><div><span>Happiness</span><b style="font-size:22px">${E('hap',b.hap,v=>Math.round(v))}</b></div><div><span>Stability</span><b style="font-size:22px">${E('stab',b.stab,v=>Math.round(v))}</b></div><div><span>Trusted</span><b style="font-size:22px">${Math.round(b.rep)} of 100</b></div></div>${mm.length?`<h3>What they remember about you</h3><div class="card">${mm.map(e=>`<div class="li" style="min-height:42px">${ic(e.w<0?'minus':'plus',e.w<0?'bad':'ok')}<div class="g"><b style="font-weight:500">${esc(cap(e.x))}</b></div></div>`).join('')}</div>`:''}<h3>Their politics</h3><div class="card">${b.parties.filter(p=>p.seats).sort((x,y)=>y.seats-x.seats).map(p=>`<div class="li" style="min-height:42px"><i class="pdot" style="background:${p.c}"></i><div class="g"><b>${esc(p.nm)}</b><span>${D.IDEO[p.id].n}</span></div><div class="r">${p.seats}</div></div>`).join('')}</div><h3>Their story</h3><p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`,f:`<button class="btn" data-a="seen:${i}">${ic('pin')}Show on the map</button>`}})};
 ACT.seen=i=>{U.go('world');U.map.nation(+i)};
 U.dipActs=function(i){const s=U.sim,m=me(),n=my(),b=S().N[i],p=s.P(n.i,i),o=[],war=s.war(n.i,i),cd=k=>(m.dc||{})[k+i]>S().day,A=(k,t,x,c,off)=>o.push({k,t,s:x,c,off});if(war){A('peace','Offer peace','Set terms and see if they bite','',w0(war,n.i));return o}
   const odds=k=>{const w=s.want(i,n.i,k);const q=w.R.find(x=>w.p>.5?x[0]>0:x[0]<0)||w.R[0];return[w.p,`${w.p>.8?'Very likely':w.p>.55?'Likely':w.p>.35?'Uncertain':w.p>.15?'Unlikely':'No chance'}. ${q?q[1]:''}`]},L=k=>cd(k)?'You asked recently':null;
@@ -12938,6 +12989,13 @@ function confirm(act,t,detail){
 A.hz=args=>{
  if(!head())return;
  const [k,id,ok]=Array.isArray(args)?args:[args],s=U.sim,n=s.me,h=n.hz,w=s.S.wars.find(w=>w.id===+id);
+ if(k==='annex'){
+  const b=+ok,q=s.conquest(w,b);
+  if(!q||q.reason)return done(q?.reason||'Occupation changed');
+  if(args[3]!=='yes')return confirm('annex:'+id+':'+b,'Annex '+s.n(b).name+'?',
+   'All '+q.held+' regions will become yours. Their government falls and all remaining forces surrender, including units abroad. '+(q.last?'This ends the war.':'The other countries keep fighting.'));
+  return done(s.annex(w,b)?'Annexation complete':'Occupation changed');
+ }
  if(!ok){
   if(k==='test')return confirm(k+':'+id,'Certify the arsenal','Consume one weapon and publicly reveal the program. '+(s.testGround(n,s.n(+id))?.nm||'The site')+' will suffer five years of fallout, heavy damage and higher pollution.');
   if(k==='cartel'&&id==='war')return confirm('cartel:war','Begin a domestic war','Spend $1B. The cartel will seize states and troops. You can lose the government or permanently divide the country.');
@@ -13055,6 +13113,11 @@ P.mil_wars=()=>{
   ${s.worldLands(w).map(x=>row(E(x.nm),'→ '+E(s.n(x.ctrl).name))).join('')}
   ${order('council:'+w.id,S.council.cur?'Council in session':'Call UN ceasefire vote',!!w.unEnd||!!S.council.cur||w.petition>S.day)}
   ${head()&&mine?button('peace:'+w.id,'Negotiate borders'):''}`:''}
+  ${mine&&head()?w[w.A.includes(n.i)?'B':'A'].map(b=>{
+   const q=s.conquest(w,b);if(!q)return '';
+   const name=E(s.n(b).name);
+   return row(name+' · occupied',q.held+' / '+q.lands.length)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
+  }).join(''):''}
   ${mine&&!w.cf?s.allies(n.i).filter(i=>!s.atWar(i)).map(i=>order('summon:'+w.id+':'+i,'Call '+E(s.n(i).name)+' · 5 influence',S.me?.pc<5)).join(''):''}
   ${mine||w.cf?'':order('joinA:'+w.id,'Join '+E(s.n(w.A[0]).name))+order('joinB:'+w.id,'Join '+E(s.n(w.B[0]).name))}`);
  }).join('');

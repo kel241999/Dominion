@@ -22,6 +22,13 @@ function confirm(act,t,detail){
 A.hz=args=>{
  if(!head())return;
  const [k,id,ok]=Array.isArray(args)?args:[args],s=U.sim,n=s.me,h=n.hz,w=s.S.wars.find(w=>w.id===+id);
+ if(k==='annex'){
+  const b=+ok,q=s.conquest(w,b);
+  if(!q||q.reason)return done(q?.reason||'Occupation changed');
+  if(args[3]!=='yes')return confirm('annex:'+id+':'+b,'Annex '+s.n(b).name+'?',
+   'All '+q.held+' regions will become yours. Their government falls and all remaining forces surrender, including units abroad. '+(q.last?'This ends the war.':'The other countries keep fighting.'));
+  return done(s.annex(w,b)?'Annexation complete':'Occupation changed');
+ }
  if(!ok){
   if(k==='test')return confirm(k+':'+id,'Certify the arsenal','Consume one weapon and publicly reveal the program. '+(s.testGround(n,s.n(+id))?.nm||'The site')+' will suffer five years of fallout, heavy damage and higher pollution.');
   if(k==='cartel'&&id==='war')return confirm('cartel:war','Begin a domestic war','Spend $1B. The cartel will seize states and troops. You can lose the government or permanently divide the country.');
@@ -139,6 +146,11 @@ P.mil_wars=()=>{
   ${s.worldLands(w).map(x=>row(E(x.nm),'→ '+E(s.n(x.ctrl).name))).join('')}
   ${order('council:'+w.id,S.council.cur?'Council in session':'Call UN ceasefire vote',!!w.unEnd||!!S.council.cur||w.petition>S.day)}
   ${head()&&mine?button('peace:'+w.id,'Negotiate borders'):''}`:''}
+  ${mine&&head()?w[w.A.includes(n.i)?'B':'A'].map(b=>{
+   const q=s.conquest(w,b);if(!q)return '';
+   const name=E(s.n(b).name);
+   return row(name+' · occupied',q.held+' / '+q.lands.length)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
+  }).join(''):''}
   ${mine&&!w.cf?s.allies(n.i).filter(i=>!s.atWar(i)).map(i=>order('summon:'+w.id+':'+i,'Call '+E(s.n(i).name)+' · 5 influence',S.me?.pc<5)).join(''):''}
   ${mine||w.cf?'':order('joinA:'+w.id,'Join '+E(s.n(w.A[0]).name))+order('joinB:'+w.id,'Join '+E(s.n(w.B[0]).name))}`);
  }).join('');

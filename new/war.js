@@ -305,6 +305,51 @@ M.warMonth=function(){const S=this.S;
 };
 M.endWish=function(w,i){const s=w.A.includes(i)?'A':'B',n=this.n(i),sc=s==='A'?w.ws:-w.ws,t=n.leader.t,held=this.S.R[w.goal].ctrl===i;return n.wear/95-.06+Math.max(0,-sc)/72+(n.stab<35?.14:0)+(n.ec.debt>n.ec.gdp*1.2?.1:0)+(w.press||0)+(s==='A'&&held&&sc>8?.34:0)-t.agg*.26-(sc>22&&!held&&s==='A'?.14:0)+(n.nextEl&&n.nextEl-this.S.day<240&&n.appr<48?.1:0)+(D.GOV[n.gov].demo&&(n._cab||{}).hawk<-.1?.14:0)};
 /* what a side would ask for, given the score */
+/* Occupation is reversible until the player accepts capitulation. */
+M.conquest=function(w,b){
+ const S=this.S,i=S.me?.n;
+ if(!w||!S.wars.includes(w)||w.civil||!this.n(b)?.alive||S.me?.office!=='head'||this.war(i,b)!==w)return null;
+ const lands=this.own(b),held=lands.filter(x=>x.ctrl===i).length;
+ if(!lands.length)return null;
+ const side=w.A.includes(b)?'A':'B',last=w[side].length===1;
+ let reason='';
+ if(held!==lands.length)reason='Occupy every region yourself';
+ else if(w.cf||w.unEnd)reason='Ceasefire in effect';
+ else if(S.wars.some(z=>z!==w&&(z.A.includes(b)||z.B.includes(b))))reason='Their other war must end first';
+ else if(w.world&&last)reason='Settle the final borders by treaty';
+ return {lands,held,side,last,reason};
+};
+M.annex=function(w,b){
+ const q=this.conquest(w,b);
+ if(!q||q.reason)return false;
+ const S=this.S,i=S.me.n,n=this.n(b),win=q.side==='A'?'B':'A';
+ const cede=q.lands.sort((x,y)=>(x.id===n.cap)-(y.id===n.cap)).map(x=>[x.id,i]);
+ const abroad=S.armies.filter(a=>a.n===b&&a.u.length&&S.R[a.r].owner!==b).length;
+ S.dec=S.dec.filter(d=>d.w!==w.id||d.k!=='peace');
+ if(q.last){
+  this.endWar(w,{win,cede},true);
+ }else{
+  // Keep the other belligerents fighting, including a successor coalition leader.
+  w[q.side]=w[q.side].filter(id=>id!==b);
+  for(const f of S.fights.slice()){
+   if(f.an===b||f.bn===b){
+    for(const id of [...f.A,...f.B]){const a=this.army(id);if(a)a.f=0}
+    S.fights=S.fights.filter(z=>z!==f);
+   }else for(const side of ['A','B'])f[side]=f[side].filter(id=>this.army(id)?.n!==b);
+  }
+  for(const x of S.R){
+   if(x.ctrl===b){x.ctrl=x.owner;x.sg=null;x.gd=0}
+   if(x.sg?.n===b)x.sg=null;
+  }
+  for(const [r] of cede)this.cede(S.R[r],i,b);
+ }
+ n.tq=[];n.queue=[];
+ this.news('terr',[i,b],this.n(i).name+' annexes '+n.name,[
+  'All '+cede.length+' regions are now under permanent rule. The former government has fallen.',
+  abroad?abroad+' formations abroad surrendered and disbanded.':'Remaining forces surrendered.'
+ ],{i:3,r:n.cap});
+ this.emit('map');return true;
+};
 M.terms=function(w,win){const S=this.S,s=win==='A'?w.ws:-w.ws,me=w[win],th=w[win==='A'?'B':'A'],P0=me[0],k=s<13?0:s<48?1:s<76?2:3;
   const c=S.R.filter(x=>th.includes(x.owner)&&(me.includes(x.ctrl)||x.id===w.goal||x.core===P0)).map(x=>[x,(x.core===P0?3:0)+(x.id===w.goal&&win==='A'?2.5:0)+(me.includes(x.ctrl)?2:0)+(x.res?.7:0)-(x.id===this.n(x.owner).cap&&s<80?9:0)]).filter(z=>z[1]>(s>58?1.5:2.4)).sort((a,b)=>b[1]-a[1]).slice(0,k).map(z=>[z[0].id,me.includes(z[0].ctrl)&&z[0].ctrl!==P0&&z[0].core!==P0?z[0].ctrl:P0]);
   return{win,cede:c,rep:s>30?Math.round(this.n(th[0]).ec.gdp*.012*(s/60)*10)/10:0}};
