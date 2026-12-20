@@ -43,3 +43,20 @@ for(const mode of ['regional','world','defender']){
  s.declare(2,1,['border']);assert(!s.annex(w,1));
  console.log('World treaty, office and simultaneous war safeguards passed');
 }
+{
+ const U=D.ui,s=U.sim=D.newGame({seed:'annex',me:0,shape:6});
+ s.declare(0,1,['border']);
+ const w=s.war(0,1),lands=s.own(1);
+ for(const x of lands)x.ctrl=0;
+ lands[0].ctrl=2;
+ const html=U.occupation(w,true);
+ assert(html.includes(lands[0].nm+' · held by '+s.n(2).name));
+ assert(!html.includes('hz:annex:'));
+ lands[0].ctrl=0;
+ assert(U.occupation(w,true).includes('hz:annex:'+w.id+':1'));
+ const ui=require('fs').readFileSync(__dirname+'/../new/ui.js','utf8');
+ const render=new Function('U','S','me','fl','cap','esc','D','const PN={};'+ui.slice(ui.indexOf('PN.mil_wars='),ui.indexOf('PN.mil_lab='))+';return PN.mil_wars()');
+ const panel=render(U,()=>s.S,()=>s.S.me,()=>'',String,String,D);
+ assert(panel.includes('You occupy 5 / 5')&&panel.indexOf('hz:annex:')<panel.indexOf('Offer peace terms'));
+ console.log('War card shows missing regions, controllers and annex action');
+}

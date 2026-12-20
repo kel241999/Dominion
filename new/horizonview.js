@@ -136,6 +136,22 @@ U.returnClauses=w=>{
  return `<h3>Return occupied states</h3><p class="say">By default the current holder keeps every occupied state. Select exceptions to return them to their former owner.</p>
  <div class="chips">${s.worldLands(w).map(x=>`<button class="chip ${U.pt.cede.some(c=>c[0]===x.id)?'on':''}" data-a="pt:${x.id}:${x.owner}">${E(x.nm)} → ${E(s.n(x.owner).name)}</button>`).join('')}</div>`;
 };
+U.occupation=(w,detail=false)=>{
+ if(w.civil||!head())return '';
+ const s=U.sim,i=view().i;
+ return w[w.A.includes(i)?'B':'A'].map(b=>{
+  const q=s.conquest(w,b);if(!q)return '';
+  const name=E(s.n(b).name),total=q.lands.length;
+  if(!detail)return row(name+' · occupied',q.held+' / '+total)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
+  const pending=q.lands.filter(x=>x.ctrl!==i).map(x=>E(x.nm)+' · held by '+E(s.n(x.ctrl).name)+(x.sg?.n===i?' · siege underway':''));
+  const reason=q.reason==='Their other war must end first'?q.reason+' ('+s.S.wars.filter(z=>z!==w&&(z.A.includes(b)||z.B.includes(b))).map(z=>E(z.nm)).join(', ')+')':q.reason;
+  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #84bbce44">
+   <b>${name} · You occupy ${q.held} / ${total}</b>
+   ${reason?`<p style="font-size:15px;color:var(--soft);margin:6px 0">${reason}</p>`:order('annex:'+w.id+':'+b,'Annex '+name,false,'pri')}
+   ${pending.length?`<details ${pending.length<4?'open':''}><summary>Regions still needed (${pending.length})</summary><div style="font-size:15px;line-height:1.5">${pending.join('<br>')}</div></details>`:''}
+  </div>`;
+ }).join('');
+};
 const wars=P.mil_wars;
 P.mil_wars=()=>{
  const s=U.sim,n=view(),S=s.S;
@@ -146,11 +162,7 @@ P.mil_wars=()=>{
   ${s.worldLands(w).map(x=>row(E(x.nm),'→ '+E(s.n(x.ctrl).name))).join('')}
   ${order('council:'+w.id,S.council.cur?'Council in session':'Call UN ceasefire vote',!!w.unEnd||!!S.council.cur||w.petition>S.day)}
   ${head()&&mine?button('peace:'+w.id,'Negotiate borders'):''}`:''}
-  ${mine&&head()?w[w.A.includes(n.i)?'B':'A'].map(b=>{
-   const q=s.conquest(w,b);if(!q)return '';
-   const name=E(s.n(b).name);
-   return row(name+' · occupied',q.held+' / '+q.lands.length)+(q.reason?'<p>'+q.reason+'</p>':order('annex:'+w.id+':'+b,'Annex '+name,false,'pri'));
-  }).join(''):''}
+  ${mine?U.occupation(w):''}
   ${mine&&!w.cf?s.allies(n.i).filter(i=>!s.atWar(i)).map(i=>order('summon:'+w.id+':'+i,'Call '+E(s.n(i).name)+' · 5 influence',S.me?.pc<5)).join(''):''}
   ${mine||w.cf?'':order('joinA:'+w.id,'Join '+E(s.n(w.A[0]).name))+order('joinB:'+w.id,'Join '+E(s.n(w.B[0]).name))}`);
  }).join('');
