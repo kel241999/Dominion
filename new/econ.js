@@ -16,12 +16,12 @@ M.market=function(dry){
     if(n.reactor)e.prod.n+=1.25*k.n;
     e.need.f=n._p*(.9+.1*w);e.need.n=n._p*.45*Math.sqrt(w)+n._f*1.1*(1-.045*(g-2));e.need.m=n._f*.75+n.mil.plants*.8+n.queue.length*.35;e.need.g=n._p*.5*Math.pow(w,.92)*C(e.D,.7,1.15)}
   if(dry)return;
-  const F=N.map(()=>N.map(()=>0));
+  const F=N.map(()=>N.map(()=>0)),delivery=S.wars.length&&this.shipping?this.shipping():()=>1;
   for(const c of CK){
     const sur=N.map(n=>Math.max(0,n.ec.prod[c]-n.ec.need[c])),def=N.map(n=>Math.max(0,n.ec.need[c]-n.ec.prod[c])),s0=sur.slice(),got=N.map(()=>0),sold=N.map(()=>0),used=N.map(()=>N.map(()=>0));
     for(let it=0;it<3;it++){const claim=N.map(()=>N.map(()=>0)),tot=N.map(()=>0);
       for(let i=0;i<S.N.length;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=this.access(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<S.N.length;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
-      for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v;def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
+      for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v*delivery(i,j);def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
       for(let j=0;j<S.N.length;j++)sur[j]=s0[j]-sold[j]}
     let P=0,Q=0;
     N.forEach((n,i)=>{const e=n.ec;e.imp[c]=got[i];e.exv[c]=sold[i];P+=e.prod[c];Q+=e.need[c];let have=e.prod[c]-sold[i]+got[i],need=e.need[c];

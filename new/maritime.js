@@ -195,7 +195,17 @@ M.seaSupply=function(w,i){
  const cargo=1+.32*scale*edge,food=C(this.n(i).ec.sat.f*(1+.24*scale*edge),.5,1.24);
  return {edge,cargo,food,factor:1+(cargo-1)*.38+(food-1)*.28};
 };
-D.convoyText=q=>'Cargo '+Math.round(q.cargo*100)+'% · Rations '+Math.round(q.food*100)+'%';
+// Use the worst active sea lane once per nation, even in multiple wars.
+M.shipping=function(){
+ const risk=this.S.N.map(n=>{
+   const wars=this.warsOf(n.i).filter(w=>!w.civil);
+   if(!wars.length||!this.coastal(n.i))return 1;
+   return Math.min(...wars.map(w=>this.seaSupply(w,n.i).cargo));
+ });
+ const ports=this.S.N.map(n=>this.coastal(n.i)),neighbors=this.S.N.map(n=>new Set(this.neigh(n.i)));
+ return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b]);
+};
+D.convoyText=q=>'Front supply '+Math.round(q.cargo*100)+'% · Overseas delivery up to '+Math.round(Math.min(1,q.cargo)*100)+'% · Rations '+Math.round(q.food*100)+'%';
 M.frontSupply=function(f,i){
  const w=this.war(f.an,f.bn);return w&&!w.civil?this.seaSupply(w,i):null;
 };

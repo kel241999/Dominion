@@ -1305,12 +1305,12 @@ M.market=function(dry){
     if(n.reactor)e.prod.n+=1.25*k.n;
     e.need.f=n._p*(.9+.1*w);e.need.n=n._p*.45*Math.sqrt(w)+n._f*1.1*(1-.045*(g-2));e.need.m=n._f*.75+n.mil.plants*.8+n.queue.length*.35;e.need.g=n._p*.5*Math.pow(w,.92)*C(e.D,.7,1.15)}
   if(dry)return;
-  const F=N.map(()=>N.map(()=>0));
+  const F=N.map(()=>N.map(()=>0)),delivery=S.wars.length&&this.shipping?this.shipping():()=>1;
   for(const c of CK){
     const sur=N.map(n=>Math.max(0,n.ec.prod[c]-n.ec.need[c])),def=N.map(n=>Math.max(0,n.ec.need[c]-n.ec.prod[c])),s0=sur.slice(),got=N.map(()=>0),sold=N.map(()=>0),used=N.map(()=>N.map(()=>0));
     for(let it=0;it<3;it++){const claim=N.map(()=>N.map(()=>0)),tot=N.map(()=>0);
       for(let i=0;i<S.N.length;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=this.access(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<S.N.length;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
-      for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v;def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
+      for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v*delivery(i,j);def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
       for(let j=0;j<S.N.length;j++)sur[j]=s0[j]-sold[j]}
     let P=0,Q=0;
     N.forEach((n,i)=>{const e=n.ec;e.imp[c]=got[i];e.exv[c]=sold[i];P+=e.prod[c];Q+=e.need[c];let have=e.prod[c]-sold[i]+got[i],need=e.need[c];
@@ -1794,7 +1794,7 @@ M.payMilitaryAid=function(n,i,repeat){
   const entry=book[i]??={},cost=entry.cost||n.ec.gdp*.0035;
   if(!n.alive||!b?.alive||a===i||this.war(a,i)||!(cost>0)||!(n.ec.tre>=cost)||entry.month===month)return false;
   n.ec.tre-=cost;
-  b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10);
+  b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10)*(this.shipping?this.shipping()(a,i):1);
   this.op(i,a,4);
   const pair=this.P(a,i);
   pair.t=Math.max(0,pair.t-6);
@@ -4005,7 +4005,7 @@ class Battle{
     for(const[kx,ky,R]of keep)for(let y=0;y<GY;y++)for(let x=0;x<GX;x++)if(hyp(x*G+10-kx,y*G+10-ky)<R&&[1,2,7,6].includes(g[y*GX+x]))g[y*GX+x]=0;this.houses=this.houses.filter(h=>!keep.some(k=>hyp(h[0]-k[0],h[1]-k[1])<k[2]));
     this.deco=[];const q=new D.Rng('dec'+c.seed);for(let y=0;y<GY;y++)for(let x=0;x<GX;x++){const v=g[y*GX+x],cx=x*G+10,cy=y*G+10;if(v===1)for(let k=0;k<2;k++)this.deco.push(['t',cx+q.r(-9,9),cy+q.r(-9,9),q.r(8,13),q.i(0,2)]);else if(v===7)this.deco.push(['r',cx,cy,q.r(8,11),q.i(0,2)]);else if(v===6&&q.chance(.5))this.deco.push(['m',cx,cy,q.r(6,10),0]);else if(v===0&&q.chance(.035))this.deco.push(['b',cx,cy,q.r(4,7),q.i(0,2)])}
   }
-  ok(x,y,k){const v=this.cell(x,y);return (v!==3||k==='swim')&&v!==7}
+  ok(x,y,k){const v=this.cell(x,y);return (v!==3||k==='swim'||k==='foot')&&v!==7}
   /* ---- objectives ---- */
   init_city(){this.core={x:260,y:762,hp:100,mx:100};this.supply=[470,0];this.wv=this.waves(this.c.big?7:6);this.zone=(x,y)=>y>250&&y<H-14;this.tmax=330;this.stance=['def','adv']}
   init_fort(){this.core={x:260,y:600,hp:100,mx:100,fort:1};this.supply=[520,0];this.left=this.c.len||120;this.wv=this.waves(7);this.zone=(x,y)=>hyp(x-260,y-600)<255&&y<H-14;this.tmax=400;for(const[x,y]of[[200,545],[320,545],[190,640],[330,640]])this.set(x,y,0)}
@@ -4095,7 +4095,7 @@ class Battle{
     return true;
   }
   /* ---- pathing on the grid ---- */
-  wt(v,k){return k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2,99,1.9][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2,99,2.1][v]:[1,1.15,1.2,0,1.05,.85,1.5,99,1.25][v]}
+  wt(v,k){return v===3&&k==='foot'?2.8:k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2,99,1.9][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2,99,2.1][v]:[1,1.15,1.2,0,1.05,.85,1.5,99,1.25][v]}
   field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>24)this.flow={};return this.flow[key]=d}
   find(ax,ay,bx,by,k){const f=this.field(bx,by,k),P=[];let x=Math.floor(ax/G),y=Math.floor(ay/G);for(let i=0;i<90;i++){let b=f[y*GX+x],nx=x,ny=y;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const vx=x+a,vy=y+c;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=f[vy*GX+vx];if(v<b){b=v;nx=vx;ny=vy}}if(nx===x&&ny===y)break;x=nx;y=ny;P.push([x*G+10,y*G+10])}if(P.length)P[P.length-1]=[bx,by];else P.push([bx,by]);return P.filter((p,i)=>i%2||i===P.length-1)}
   start(){if(this.phase!=='deploy')return;D.squads.start(this);this.phase='fight';this.emit('start');if(this.c.me!==0||this.c.auto0)this.order(0,this.stance[0]);if(this.c.drill)for(const u of this.units.filter(u=>u.drill))this.hurt(u,u.mx*4,1,null)}
@@ -4285,7 +4285,7 @@ D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[
    ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
-  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river&&f.id%2===0,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
+  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== urban.js ==== Buildings, carriers, grenades and rockets on the tactical field.
@@ -9042,7 +9042,23 @@ class BattleView{
     const GX=26,G=20;for(let i=0;i<b.g.length;i++){const v=b.g[i],x=(i%GX)*G+10,y=Math.floor(i/GX)*G+10;if(v===2){const X=x+r.r(-8,8),Y=y+r.r(-8,8),R=r.r(26,38),k=g.createRadialGradient(X-R*.3,Y-R*.35,2,X,Y,R);k.addColorStop(0,'rgba(255,246,208,.19)');k.addColorStop(.6,'rgba(170,144,90,.06)');k.addColorStop(.86,'rgba(64,46,20,.075)');k.addColorStop(1,'rgba(64,46,20,0)');g.fillStyle=k;g.fillRect(X-R,Y-R,R*2,R*2)}else if(v===1){g.fillStyle='rgba(24,46,24,.2)';g.beginPath();g.arc(x,y,15,0,TAU);g.fill()}else if(v===6){g.fillStyle='rgba(44,92,92,.42)';g.beginPath();g.ellipse(x,y,13,8,r.r(0,3),0,TAU);g.fill();g.fillStyle='rgba(190,230,222,.22)';g.beginPath();g.ellipse(x-2,y-2,6,2.500,0,0,TAU);g.fill()}else if(v===4){g.fillStyle='rgba(226,214,186,.3)';g.fillRect(x-12,y-12,24,24)}}
     if(b.c.terr==='farm'||b.c.terr==='plains')for(let i=0;i<5;i++){const x=r.r(40,W-40),y=r.r(60,H-60);if(b.cell(x,y)!==0)continue;g.save();g.translate(x,y);g.rotate(r.r(-.4,.4));const w=r.r(50,84),h=r.r(36,58);g.fillStyle=r.pick(['rgba(206,178,86,.55)','rgba(120,150,66,.5)','rgba(158,118,68,.5)']);g.fillRect(-w/2,-h/2,w,h);g.strokeStyle='rgba(60,50,16,.25)';g.lineWidth=1.600;g.beginPath();for(let k=-w/2+4;k<w/2;k+=6){g.moveTo(k,-h/2+2);g.lineTo(k,h/2-2)}g.stroke();g.restore()}
     const ln=(P,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
-    if(b.river){ln(b.river,52,D.rgba('#cdbb8a',.75));ln(b.river,42,'#2b6d79');ln(b.river,34,'#3a8896');g.setLineDash([16,26]);ln(b.river,2.500,'rgba(220,245,245,.4)');g.setLineDash([])}
+    // Bake bank shadows and broken highlights into the terrain once.
+    const light=g.createLinearGradient(0,0,W,H);
+    light.addColorStop(0,'rgba(255,223,159,.09)');light.addColorStop(1,'rgba(19,39,51,.12)');
+    g.fillStyle=light;g.fillRect(0,0,W,H);
+    if(b.river){
+      const R=b.river,water=new D.Rng('current'+b.c.seed);
+      ln(R,57,'#28392766');ln(R,51,'#948969');ln(R,46,'#b4ab86');
+      ln(R,43,'#628e80');ln(R,36,'#397679');ln(R,24,'#265e69');
+      ln(R.map(([x,y])=>[x,y-19]),3,'#173c41aa');
+      for(let j=1;j<R.length;j++){
+        const [x,y]=R[j-1],dy=R[j][1]-y;
+        for(let k=0;k<8;k++){
+          const t=water.f(),a=x+20*t,h=y+dy*t+water.r(-17,17),d=water.r(2,9);
+          ln([[a,h],[a+d,h+dy*d/20]],water.r(.5,1.4),k%3?'#cdf5e645':'#112f3c45');
+        }
+      }
+    }
     for(const L of b.lanes){
       ln(L.pts,26,'#363d3dbd');ln(L.pts,22,'#b3bfba');ln(L.pts,19,'#535e64');
       g.setLineDash([7,9]);ln(L.pts,1.3,'#ffdd8c');g.setLineDash([]);
@@ -14263,7 +14279,17 @@ M.seaSupply=function(w,i){
  const cargo=1+.32*scale*edge,food=C(this.n(i).ec.sat.f*(1+.24*scale*edge),.5,1.24);
  return {edge,cargo,food,factor:1+(cargo-1)*.38+(food-1)*.28};
 };
-D.convoyText=q=>'Cargo '+Math.round(q.cargo*100)+'% · Rations '+Math.round(q.food*100)+'%';
+// Use the worst active sea lane once per nation, even in multiple wars.
+M.shipping=function(){
+ const risk=this.S.N.map(n=>{
+   const wars=this.warsOf(n.i).filter(w=>!w.civil);
+   if(!wars.length||!this.coastal(n.i))return 1;
+   return Math.min(...wars.map(w=>this.seaSupply(w,n.i).cargo));
+ });
+ const ports=this.S.N.map(n=>this.coastal(n.i)),neighbors=this.S.N.map(n=>new Set(this.neigh(n.i)));
+ return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b]);
+};
+D.convoyText=q=>'Front supply '+Math.round(q.cargo*100)+'% · Overseas delivery up to '+Math.round(Math.min(1,q.cargo)*100)+'% · Rations '+Math.round(q.food*100)+'%';
 M.frontSupply=function(f,i){
  const w=this.war(f.an,f.bn);return w&&!w.civil?this.seaSupply(w,i):null;
 };

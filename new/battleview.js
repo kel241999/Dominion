@@ -45,7 +45,23 @@ class BattleView{
     const GX=26,G=20;for(let i=0;i<b.g.length;i++){const v=b.g[i],x=(i%GX)*G+10,y=Math.floor(i/GX)*G+10;if(v===2){const X=x+r.r(-8,8),Y=y+r.r(-8,8),R=r.r(26,38),k=g.createRadialGradient(X-R*.3,Y-R*.35,2,X,Y,R);k.addColorStop(0,'rgba(255,246,208,.19)');k.addColorStop(.6,'rgba(170,144,90,.06)');k.addColorStop(.86,'rgba(64,46,20,.075)');k.addColorStop(1,'rgba(64,46,20,0)');g.fillStyle=k;g.fillRect(X-R,Y-R,R*2,R*2)}else if(v===1){g.fillStyle='rgba(24,46,24,.2)';g.beginPath();g.arc(x,y,15,0,TAU);g.fill()}else if(v===6){g.fillStyle='rgba(44,92,92,.42)';g.beginPath();g.ellipse(x,y,13,8,r.r(0,3),0,TAU);g.fill();g.fillStyle='rgba(190,230,222,.22)';g.beginPath();g.ellipse(x-2,y-2,6,2.500,0,0,TAU);g.fill()}else if(v===4){g.fillStyle='rgba(226,214,186,.3)';g.fillRect(x-12,y-12,24,24)}}
     if(b.c.terr==='farm'||b.c.terr==='plains')for(let i=0;i<5;i++){const x=r.r(40,W-40),y=r.r(60,H-60);if(b.cell(x,y)!==0)continue;g.save();g.translate(x,y);g.rotate(r.r(-.4,.4));const w=r.r(50,84),h=r.r(36,58);g.fillStyle=r.pick(['rgba(206,178,86,.55)','rgba(120,150,66,.5)','rgba(158,118,68,.5)']);g.fillRect(-w/2,-h/2,w,h);g.strokeStyle='rgba(60,50,16,.25)';g.lineWidth=1.600;g.beginPath();for(let k=-w/2+4;k<w/2;k+=6){g.moveTo(k,-h/2+2);g.lineTo(k,h/2-2)}g.stroke();g.restore()}
     const ln=(P,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
-    if(b.river){ln(b.river,52,D.rgba('#cdbb8a',.75));ln(b.river,42,'#2b6d79');ln(b.river,34,'#3a8896');g.setLineDash([16,26]);ln(b.river,2.500,'rgba(220,245,245,.4)');g.setLineDash([])}
+    // Bake bank shadows and broken highlights into the terrain once.
+    const light=g.createLinearGradient(0,0,W,H);
+    light.addColorStop(0,'rgba(255,223,159,.09)');light.addColorStop(1,'rgba(19,39,51,.12)');
+    g.fillStyle=light;g.fillRect(0,0,W,H);
+    if(b.river){
+      const R=b.river,water=new D.Rng('current'+b.c.seed);
+      ln(R,57,'#28392766');ln(R,51,'#948969');ln(R,46,'#b4ab86');
+      ln(R,43,'#628e80');ln(R,36,'#397679');ln(R,24,'#265e69');
+      ln(R.map(([x,y])=>[x,y-19]),3,'#173c41aa');
+      for(let j=1;j<R.length;j++){
+        const [x,y]=R[j-1],dy=R[j][1]-y;
+        for(let k=0;k<8;k++){
+          const t=water.f(),a=x+20*t,h=y+dy*t+water.r(-17,17),d=water.r(2,9);
+          ln([[a,h],[a+d,h+dy*d/20]],water.r(.5,1.4),k%3?'#cdf5e645':'#112f3c45');
+        }
+      }
+    }
     for(const L of b.lanes){
       ln(L.pts,26,'#363d3dbd');ln(L.pts,22,'#b3bfba');ln(L.pts,19,'#535e64');
       g.setLineDash([7,9]);ln(L.pts,1.3,'#ffdd8c');g.setLineDash([]);

@@ -77,7 +77,7 @@ M.payMilitaryAid=function(n,i,repeat){
   const entry=book[i]??={},cost=entry.cost||n.ec.gdp*.0035;
   if(!n.alive||!b?.alive||a===i||this.war(a,i)||!(cost>0)||!(n.ec.tre>=cost)||entry.month===month)return false;
   n.ec.tre-=cost;
-  b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10);
+  b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10)*(this.shipping?this.shipping()(a,i):1);
   this.op(i,a,4);
   const pair=this.P(a,i);
   pair.t=Math.max(0,pair.t-6);
