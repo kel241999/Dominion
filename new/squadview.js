@@ -31,7 +31,7 @@ function trench(v,t,preview){
       }
     }
     if(ruin)line(g,0,0,l,0,22,'#2b302bd4');
-    else {line(g,0,-11,l,-11,1.4,v.col[t.s][0]);
+    else {line(g,0,-11,l,-11,1.4,v.col[t.s]?.[0]||'#c9bd9c');
       if(t.hp<100)line(g,0,0,l*t.hp/100,0,2.1,t.hp<40?'#ff855b':'#ffce76')}
   }
   g.restore();

@@ -191,3 +191,47 @@ Open **Government → Overview** for shortcuts to all four screens. Existing cam
 - **Government → Coups** lets a country with more military power or GDP back a takeover in an unstable foreign government. An attempt costs 0.6% of GDP, 15 player influence and 8 reputation. A successful sponsor can direct trade, military spending or Council votes. Control ends after four years, a change of leader, war with the sponsor or loss of the sponsor’s advantage.
 
 Run `python3 build.py` and `node test/congress.js`. The new tests cover invitations, boycotts, coalition payouts, overlapping wars, save reloads, foreign control, roads and the new panel renderers.
+
+## Battles rebuilt · December 21, 2026
+
+Every battle, on land and at sea, now plays in full 3D, on thirteen kinds of ground, with troops that react to fire. Campaign rules, map geography and saves are unchanged. Old campaigns open as they are.
+
+**For players**
+
+- Pinch, double tap or use the round button to move the camera closer. Drag to look around. The pause menu still switches to the classic view, and the game falls back to it by itself when a phone has no WebGL 2 or takes the graphics memory away mid-battle.
+- Thirteen battlegrounds: open country, crossroads village, river crossing, coast, mountain pass, airfield, rail yard, city blocks, hedgerow farms, delta, canyon, timber country and old trench lines. Terrain, coast, river and city on the world map decide which one you get. The card before a fight shows the ground, its strongpoints and your side orders. Quick battle has a battleground picker.
+- Strongpoints change hands when squads stand in the ring. A supply depot adds supply, a radio mast shortens every recharge by a third, a field hospital heals infantry nearby and a gun battery shells the enemy.
+- Two side orders per battle. If you win, each one you finished adds experience and a little strength to the formations that fought.
+- Squads under heavy fire crawl and shoot less. Rally clears it. Walls, hills and thick woods block the view. Armor is strong in front and weak behind. Shots miss more at long range. Vehicles turn before they drive and turrets take time to come round.
+- Fleet battles have modeled ships and aircraft, wakes, missiles, fires and sinking hulls. Orders and rules are the same as before.
+
+**Where it lives**
+
+| Module | Job |
+| --- | --- |
+| `ground.js` | Battleground layouts, strongpoints, side orders. Same seed, same map |
+| `conduct.js` | Line of sight, suppression, armor facing, accuracy, vehicle movement |
+| `gl3.js` | WebGL 2 core: meshes, shadows, light map, surfaces, final picture |
+| `kit3.js`, `land3.js` | Models built from code. Land, painted ground, light of the hour |
+| `field3.js`, `view3.js` | The land battle scene. Camera, touch and overlays |
+| `sea3.js` | Fleet battle scene and view, on top of `maritime.js` rules |
+| `icon3.js`, `groundview.js`, `din.js` | Unit portraits, ground cards, battlefield sound made from numbers |
+
+All models, textures and sounds are generated at start. Nothing is downloaded. The 3D scene only reads the battle, so a fight ends the same way in either view.
+
+Keeping it smooth: copies of a model are drawn together, shadows of things that stand still are drawn once, and the picture moves between the engine's thirty steps a second. On Auto quality a slow phone first gets fewer pixels, then lighter shadows.
+
+**Honest odds.** The new ground and combat rules changed who wins, so `FIT` in `battle.js` was fitted again on 5,600 simulated battles, and `LIE` adds what each battleground is worth. `test/sample.js` had been collecting campaign fights with the odds already applied, which hid the true enemy strength. That is fixed. `node test/calib.js new 8 25` compares the odds on the card with the results.
+
+**Checks**
+
+```sh
+python3 build.py
+node test/battlegrounds.js   # 312 maps, strongpoints, side orders, odds
+node test/conduct.js         # sight, armor, suppression, accuracy, repeatability
+node test/squads.js
+node test/combat-load.js
+```
+
+`test/meridian.js`, `test/frontier.js`, `test/forces3d.js` and `test/atlas.js` stop on `D.fieldMesh is not a function`, and `test/more.js` on a missing module. They did so before this update too: their loader does not include the module they need.
+

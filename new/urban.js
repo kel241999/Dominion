@@ -9,7 +9,7 @@ const foot=u=>u.ar===0&&(u.k==='foot'||u.k==='swim');
 const throwers=['inf','marine',...D.special];
 /* ---------------- buildings ---------------- */
 function build(b){
- if(b.c.endless||b.c.drill)return;
+ if(b.c.endless||b.c.drill||b.terra&&b.terra.k!=='country')return;
  const r=new D.Rng('urban:'+b.c.seed),tr=b.c.terr||'plains',thin=['mount','tundra','marsh'].includes(tr)?.6:1,mine=b.urbanCells=[];
  const town=(cx,cy,n,rad)=>{
   n=Math.max(1,Math.round(n*thin));

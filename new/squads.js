@@ -67,7 +67,7 @@ function blast(b,p){
   const pos={x:p.tx,y:p.ty};
   for(const t of b.trenches)if(t.hp>0&&dist(pos,nearest(pos,t))<=p.spl*.72){
     t.hp=Math.max(0,t.hp-(p.bomb?55:35));
-    if(!t.hp){b.stats[t.s].losses++;b.emit('say',{x:p.tx,y:p.ty,x2:'Trench lost',s:t.s})}
+    if(!t.hp&&b.stats[t.s]){b.stats[t.s].losses++;b.emit('say',{x:p.tx,y:p.ty,x2:'Trench lost',s:t.s})}
   }
 }
 function wreck(b,u){

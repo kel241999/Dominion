@@ -10,7 +10,7 @@ const types={
 const air=u=>u.k==='jet'||u.k==='strike';
 class FleetBattle{
  constructor(seed,sides,auto=false){
-  this.sides=sides;this.r=new D.Rng('fleet/'+seed);this.auto=auto;
+  this.sides=sides;this.seed=seed;this.r=new D.Rng('fleet/'+seed);this.auto=auto;
   this.units=[];this.fx=[];this.time=0;this.tick=0;this.out=null;
   this.orders=sides.map(()=>({focus:null,uav:0,scan:0,strike:0,stance:'line',kills:0,air:0}));
   sides.forEach((f,s)=>{

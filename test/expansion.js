@@ -63,6 +63,8 @@ assert.deepEqual(sim.S.me.rec[0].k,[g.x]);
 sim.newAgenda();assert.equal(sim.S.me.goals.length,5);
 for(const k of ['strike','salvo','pulse','lance','sky']){
   const b=new D.Battle({seed:k,type:'field',terr:'plains',me:0,sides:[0,1].map(()=>({units:D.standArmy()}))});
+  // Weapons alone: no house nearby to fall on anyone.
+  b.houses.length=0;b.hmap.fill(-1);
   const unit=(t,x,y,s=1)=>b.mk(t,s,x,y,{x:0,h:1,i:-1});
   const tank=unit('arm',250,300),air=unit('air',267,310),foot=unit('inf',230,310),ally=unit('arm',260,300,0);
   b.start();assert(!b.ability(k,260,300));b.cd.strike=0;

@@ -109,14 +109,16 @@ D.UPG.rifle=D.UPG.inf;D.UPG.helo=D.UPG.air;
 const SPLIT={rifle:4,helo:2,ifv:2,rpg:3,walker:2,mortar:1,battery:1,patrol:2,marine:3,scout:2,swarm:2,seal:2,delta:2,ranger:2,pathfinder:2,inf:5,rec:3,arm:2,def:2,art:1,sup:1,air:2,med:1};
 /* how heavy the enemy tide is, per battle type. Tuned against test/bat.js */
 const TIDE=D.TIDE={city:.84,fort:1.18,conv:1.25,conq:1.2};
-/* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,000 simulated battles, see test/fit2.py: the odds on the card are the odds on the field */
-const FIT={city:[-1.57,-6.87,1.78,-1.7,-1.49,.21],fort:[-2.48,-6,1.36,-.69,-.2,.12],conq:[-.04,-6.91,2.89,-2.89,.06,.2],field:[-.91,-2.94,1.14,-1.4,.31,.03],skir:[.03,-4.55,.61,-.5,.29,.08],conv:[.28,-5.42,.24,-.62,.43,.83]};
-D.fair=(ty,o,p0,p1,big,res)=>{const f=FIT[ty];o=C(o,.04,.96);return C(Math.exp((f[0]+f[2]*Math.log(Math.max(.5,p0))+f[3]*Math.log(Math.max(.5,p1))+f[4]*(big?1:0)+f[5]*(res||0)-Math.log(o/(1-o)))/-f[1]),.3,3.4)};
+/* how strong an enemy must be for an ordinary commander to win this often. Fitted on 5,600 simulated battles across every battleground, see test/fit2.py: the odds on the card are the odds on the field */
+const FIT={city:[-2.09,-5.92,1.7,-1.16,-0.89,0.19],fort:[-2.15,-5.01,1.42,-0.79,-0.08,0.25],conq:[-1.66,-5.39,2.43,-2.18,0.26,0.11],field:[-0.81,-2.54,1.12,-1.41,0.05,0.04],skir:[0.17,-5.03,0.54,-0.85,0.26,0.52],conv:[0.36,-5.56,-0.08,-0.52,0.03,1.08]};
+/* the lie of the land: how much each battleground helps (+) or hurts (-) your side, in the order of D.GROUND */
+const LIE={city:[-0.65,0.3,-0.26,0.65,0.68,0.02,0.36,-0.37,0.05,-0.02,-0.01,-0.03,0],fort:[0.07,0.15,-0.11,0.22,0.34,-0.2,-0.07,0,-0.1,-0.01,0.23,0.5,-0.71],conq:[0.2,0.2,0.12,0.22,-0.14,-0.23,-0.25,0.06,-0.09,0.3,-0.09,0,-0.34],field:[-0.39,-0.12,0.22,-0.1,0.23,-0.12,-0.19,0,-0.15,-0.12,-0.17,0.12,0.17],skir:[-0.25,0.11,0.36,0.11,0.26,0.1,0.15,-0.19,0.14,0.15,0.42,-0.99,-0.3],conv:[0.06,-0.44,0.5,0.12,-0.22,-0.06,0.05,0,0.03,0.17,-0.08,-0.17,-0.08]};
+D.fair=(ty,o,p0,p1,big,res,k)=>{const f=FIT[ty],i=k&&D.GROUND?Object.keys(D.GROUND).indexOf(k):-1;o=C(o,.04,.96);return C(Math.exp((f[0]+(LIE[ty][i]||0)+f[2]*Math.log(Math.max(.5,p0))+f[3]*Math.log(Math.max(.5,p1))+f[4]*(big?1:0)+f[5]*(res||0)-Math.log(o/(1-o)))/-f[1]),.3,3.4)};
 class Battle{
   constructor(c){
     this.c=c;this.r=new D.Rng('b:'+c.seed);this.ty=c.type;this.t=0;this.phase='deploy';this.units=[];this.proj=[];this.ev=[];this.zones=[];this.fires=[];this.id=1;this.sel=null;this.stance=['def','adv'];this.kills=[0,0];this.lostN=[0,0];this.spent=[0,0];this.out=null;this.tk=0;
     const P=s=>D.sum(c.sides[s].units.map(u=>D.UNIT[u.t].pw*u.h*(1+u.x/190)))*(1+.055*(c.sides[s].tech||0))*(c.sides[s].ready||1)*(.6+.4*(c.sides[s].mor??1));
-    this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made exactly as strong as they say */const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,c.p0||this.pw[0],this.pw[1],c.big,c.sides[0].res));if(c.hq)this.hard=c.hq;
+    this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made exactly as strong as they say */const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,c.p0||this.pw[0],this.pw[1],c.big,c.sides[0].res,D.groundFor?.(c,this.ty)));if(c.hq)this.hard=c.hq;
     this.supply=[0,0];this.inc=[5,5];this.cd={strike:8,smoke:5,rally:10};this.cd1={strike:28,rally:30};this.warn=[];this.buff=[0,0];
     this.ros=[0,1].map(s=>c.sides[s].units.map(u=>({i:u.i,command:u.command,garrison:u.garrison,t:u.t,x:u.x,h:u.h,s:0,res:0})));
     this.resv=[c.sides[0].res||0,c.sides[1].res||0];
@@ -234,8 +236,8 @@ class Battle{
     return true;
   }
   /* ---- pathing on the grid ---- */
-  wt(v,k){return v===3&&k==='foot'?2.8:k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,1.6,.8,2,99,1.9][v]:k==='whl'?[1,2,1.5,0,1.4,.65,2.2,99,2.1][v]:[1,1.15,1.2,0,1.05,.85,1.5,99,1.25][v]}
-  field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>24)this.flow={};return this.flow[key]=d}
+  wt(v,k){return v===3&&k==='foot'?2.8:k==='swim'&&(v===3||v===6)?1:v===3||v===7?99:k==='trk'?[1,2.2,1.5,0,/* round a house, not through it */5,.8,2,99,1.9][v]:k==='whl'?[1,2,1.5,0,4.4,.65,2.2,99,2.1][v]:[1,1.15,1.2,0,1.05,.85,1.5,99,1.25][v]}
+  field(x,y,k){const key=Math.floor(x/G)+','+Math.floor(y/G)+k;if(this.flow[key])return this.flow[key];const d=new Float32Array(GX*GY).fill(1e9),q=[Math.floor(C(y,0,H-1)/G)*GX+Math.floor(C(x,0,W-1)/G)];d[q[0]]=0;for(let h=0;h<q.length;h++){const u=q[h],ux=u%GX,uy=(u-ux)/GX;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const vx=ux+a,vy=uy+b;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=vy*GX+vx,w=this.wt(this.g[v],k);if(w>50)continue;const c=d[u]+w*(a&&b?1.41:1);if(c<d[v]-1e-4){d[v]=c;q.push(v)}}}if(Object.keys(this.flow).length>96)this.flow={};return this.flow[key]=d}
   find(ax,ay,bx,by,k){const f=this.field(bx,by,k),P=[];let x=Math.floor(ax/G),y=Math.floor(ay/G);for(let i=0;i<90;i++){let b=f[y*GX+x],nx=x,ny=y;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const vx=x+a,vy=y+c;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=f[vy*GX+vx];if(v<b){b=v;nx=vx;ny=vy}}if(nx===x&&ny===y)break;x=nx;y=ny;P.push([x*G+10,y*G+10])}if(P.length)P[P.length-1]=[bx,by];else P.push([bx,by]);return P.filter((p,i)=>i%2||i===P.length-1)}
   start(){if(this.phase!=='deploy')return;D.squads.start(this);this.phase='fight';this.emit('start');if(this.c.me!==0||this.c.auto0)this.order(0,this.stance[0]);if(this.c.drill)for(const u of this.units.filter(u=>u.drill))this.hurt(u,u.mx*4,1,null)}
   goal(s){/* where an advancing side heads */
@@ -245,6 +247,7 @@ class Battle{
     return s?this.core:null}
 }
 function spline(P){const pts=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)];for(let k=0;k<10;k++){const t=k/10,t2=t*t,t3=t2*t,f=q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(3*b[q]-a[q]-3*c[q]+d[q])*t3);pts.push([f(0),f(1)])}}pts.push(P[P.length-1].slice());let L=0;const len=[0];for(let i=1;i<pts.length;i++){L+=hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);len.push(L)}return{pts,len,L}}
+D.spline=spline;
 D.along=(P,s)=>{if(s<=0)return[P.pts[0][0],P.pts[0][1],Math.PI/2];let i=1;while(i<P.len.length-1&&P.len[i]<s)i++;const a=P.pts[i-1],b=P.pts[i],t=(s-P.len[i-1])/Math.max(.01,P.len[i]-P.len[i-1]);return[a[0]+(b[0]-a[0])*Math.min(1,t),a[1]+(b[1]-a[1])*Math.min(1,t),Math.atan2(b[1]-a[1],b[0]-a[0])]};
 const M=Battle.prototype;
 /* ---- one fixed tick ---- */
@@ -306,7 +309,7 @@ M.separate=function(U){
   bins[k].push(u);
  }
 };
-M.spd=function(u){const K=this.sky;if(u.k==='air')return u.sp*(K==='rain'?.8:K==='dust'?.62:1);const v=this.cell(u.x,u.y),w=this.wt(v,u.k);return u.sp*(K==='rain'&&u.k!=='foot'?.86:K==='snow'&&u.k==='foot'?.84:1)*(w>50?.5:1/w)*(u.slw>this.t?.5:1)*(this.buff[u.s]>0?1.15:1)};
+M.spd=function(u){const K=this.sky;if(u.k==='air')return u.sp*(K==='rain'?.8:K==='dust'?.62:1);const v=this.cell(u.x,u.y),w=v===4?1.6:this.wt(v,u.k);return u.sp*(K==='rain'&&u.k!=='foot'?.86:K==='snow'&&u.k==='foot'?.84:1)*(w>50?.5:1/w)*(u.slw>this.t?.5:1)*(this.buff[u.s]>0?1.15:1)};
 M.go=function(u,x,y,dt){const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const v=this.spd(u)*dt;u.a=turn(u.a,Math.atan2(dy,dx),dt*(u.k==='foot'?9:4.5));const k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;if(u.k==='air'||this.ok(nx,ny,u.k)||!this.ok(u.x,u.y,u.k)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y,u.k))u.x=nx;else if(this.ok(u.x,ny,u.k))u.y=ny;u.wk+=v;u.mv=this.t;return d<=v+1};
 const turn=(a,b,m)=>{let d=(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;return a+C(d,-m,m)};D.turn=turn;
 M.unit_=function(u,dt){
@@ -424,5 +427,5 @@ D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[
    ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
-  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
+  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});

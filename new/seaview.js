@@ -83,16 +83,21 @@ class SeaView{
    if(k==='pause'){this.pause=!this.pause;this.started=true}
    else if(k&&b.command(0,k))D.audio.play(k==='strike'?'jet':'tap');
    else if(e.target===this.cv){
-    const box=this.cv.getBoundingClientRect(),x=(e.clientX-box.left)*420/box.width,y=(e.clientY-box.top)*620/box.height;
-    let best,d=36;
-    for(const u of b.units)if(u.s&&u.hp>0&&!flying(u)){
-     const q=Math.hypot(x-u.x,y-u.y);if(q<d){d=q;best=u}
-    }
-    if(best)b.command(0,'focus',best);
+    const best=this.pick(e);
+    if(best&&b.command(0,'focus',best))D.audio.play('tap');
    }
    this.draw();this.hud();
   };
   this.draw();this.hud();
+ }
+ // The enemy hull nearest to a tap on the drawn chart.
+ pick(e){
+  const box=this.cv.getBoundingClientRect(),x=(e.clientX-box.left)*420/box.width,y=(e.clientY-box.top)*620/box.height;
+  let best,d=36;
+  for(const u of this.b.units)if(u.s&&u.hp>0&&!flying(u)){
+   const q=Math.hypot(x-u.x,y-u.y);if(q<d){d=q;best=u}
+  }
+  return best;
  }
  finish(){
   this.pause=true;const b=this.b,o=b.out;
@@ -149,6 +154,7 @@ class SeaView{
   }
  }
 }
+D.SeaView=SeaView;
 U.startFleet=(id,q=null,patrol=false)=>{
  if(U.bv)return;
  const drill=id===undefined,s=U.sim,n=drill?null:s.me,rival=drill?null:s.n(id);
@@ -159,7 +165,7 @@ U.startFleet=(id,q=null,patrol=false)=>{
  const template={ships:4,power:5,deck:true,wings:2,guard:true,seal:true};
  const b=drill?new D.FleetBattle(Date.now(),[{...template,name:'Azure'},{...template,name:'Ember'}]):s.seaFight(n.i,id,false,patrol);
  const host=document.querySelector('#bt');host.classList.add('on');D.audio.mood('battle');
- U.bv=new SeaView(host,b,(result,settle)=>{
+ U.bv=new D.SeaView(host,b,(result,settle)=>{
   if(settle){
    if(drill)return;
    if(patrol)s.skirmish(n,rival,result);else s.naval(n.i,id,q,result);

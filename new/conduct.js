@@ -1,0 +1,86 @@
+/* ==== conduct.js ==== How troops behave under fire: what they can see, how well they shoot, when they get pinned,
+   where armor is thin, and how vehicles move. Runs on the battle clock and its own dice, no drawing. */
+(function(D){'use strict';
+const C=D.clamp,W=520,H=820,G=20,GX=26,GY=41,hyp=Math.hypot,M=D.Battle.prototype,TAU=Math.PI*2;
+const foot=u=>u.ar===0&&u.k!=='air',veh=u=>(u.k==='trk'||u.k==='whl')&&u.t!=='trk',wrap=a=>Math.abs((a+Math.PI*3)%TAU-Math.PI);
+/* suppression: above PRESS people keep their heads down, above PIN they are on the ground */
+const PRESS=36,PIN=70;D.PRESS=PRESS;D.PIN=PIN;
+D.pinned=u=>foot(u)&&(u.sup||0)>PIN;D.pressed=u=>foot(u)&&(u.sup||0)>PRESS;
+/* ---------- line of sight ---------- */
+function veil(b){const g=b.g,L=b.terra,t=b.tall=new Uint8Array(g.length);if(!L)return t;for(let i=0;i<g.length;i++)if(g[i]===7){const x=(i%GX)*G+10,y=Math.floor(i/GX)*G+10;if(L.rock.some(q=>D.groundOval(q,x,y)<1.3)||L.blocks.some(q=>Math.abs(q.x-x)<q.w/2+q.h/2&&Math.abs(q.y-y)<q.w/2+q.h/2))t[i]=1}return t}
+D.sight=function(b,x0,y0,x1,y1){
+  const dx=x1-x0,dy=y1-y0,d=hyp(dx,dy);if(d<36)return true;const g=b.g,t=b.tall||veil(b),n=Math.ceil(d/10),at=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1),high=g[at(x0,y0)]===2;let wood=0,roofs=0;
+  for(let i=1;i<n;i++){const s=i/n*d;if(s<17||d-s<19)continue;const j=at(x0+dx*i/n,y0+dy*i/n),v=g[j];if(t[j])return false;if(v===4&&++roofs>(high?2:0))return false;if(v===1&&(wood+=.5)>(high?5:2.6))return false}
+  return true};
+const pick=M.pick;M.pick=function(u){
+  if(u.arc||u.k==='air')return pick.call(this,u);
+  let b=null,m=1e9;const K=this.sky,on=this.cell(u.x,u.y),rg=u.rg*(on===2?1.14:on===4&&u.ar===0?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
+  for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
+    const inC=v.ar!==3&&this.cell(v.x,v.y)===4,siege=inC&&D.urban?.heavy(u)&&D.urban.houseAt(this,u.x,u.y)!==D.urban.houseAt(this,v.x,v.y);
+    const z=Math.sqrt(d2)-e*46+(inC?(siege?-58:15):0)-(v.t==='rpg'&&u.ar===2?22:0)-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0)-(v===u.tg?12:0);
+    if(z<m&&(v.ar===3||D.sight(this,u.x,u.y,v.x,v.y))){m=z;b=v}}
+  return b};
+/* ---------- shooting: distance, movement, cover and nerves decide what hits ---------- */
+const fire=M.fire;M.fire=function(u,g,d){
+  /* a gun has to point at something before it fires */
+  if(veh(u)&&!u.arc&&wrap(Math.atan2(g.y-u.y,g.x-u.x)-u.ta)>.3){u.cd=.04;return}
+  const men=foot(u)?.62+.38*C(u.hp/u.mx,0,1):1,dm=u.dm,rush=D.pinned(u)?1.75:D.pressed(u)?1.28:1;u.dm=dm*men;
+  if(u.sh||u.k==='air'){fire.call(this,u,g,d);u.dm=dm;u.cd*=rush;return}
+  const r=this.r;u.cd=1/(u.rt*D.fieldRate(this,u)*(1+(u.fb||0)+(this.buff[u.s]>0?.3:0)))*r.r(.88,1.12)*rush;u.fl=this.t;
+  let miss=.03+.15*(d/u.rg)**2+(u.mv===this.t?.07:0)+(rush>1?.06:0);if(g.ar===0&&g.mv!==this.t&&[1,4,8].includes(this.cell(g.x,g.y)))miss+=.04;
+  for(const z of this.zones)if(z.k==='smoke'&&z.s!==u.s&&hyp(z.x-g.x,z.y-g.y)<z.r)miss=Math.max(miss,.58);
+  const hit=!r.chance(miss);this.emit('shot',{x:u.x,y:u.y,tx:g.x+(hit?0:r.r(-15,15)),ty:g.y+(hit?0:r.r(-15,15)),t:u.t,s:u.s,a:u.ta,r:u.r,i:u.id,g:g.id,hit,air:g.k==='air'});
+  if(hit){this.hurt(g,u.dm*u.vs[g.ar]*(d<=u.close?1.3:1),u.s,u);if(u.slow)g.slw=Math.max(g.slw||0,this.t+1);if(u.spl)for(const v of this.units)if(v!==g&&v.s!==u.s&&v.hp>0&&v.ar<3&&hyp(v.x-g.x,v.y-g.y)<u.spl)this.hurt(v,u.dm*u.vs[g.ar]*.6,u.s,u)}
+  else if(foot(g))g.sup=Math.min(100,(g.sup||0)+3.2);
+  u.dm=dm};
+/* ---------- taking fire ---------- */
+const LOUD={def:1.6,ifv:1.5,jug:1.6,walker:1.4,helo:1.4,air:1.4,arm:1.3,art:1.5,mortar:1.5,battery:1.5};
+const hurt=M.hurt;M.hurt=function(v,d,s,u){
+  if(v.hp<=0)return hurt.call(this,v,d,s,u);let k=1;
+  if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust)k=.84}
+  else if(veh(v)&&u&&!this.top&&!this.bust&&v.t!=='def'){/* thick in front, thin behind */
+    const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
+  const h=v.hp;hurt.call(this,v,d*k,s,u);const lost=h-v.hp;
+  if(lost>0&&v.hp>0)v.sup=Math.min(100,(v.sup||0)+lost/v.mx*(foot(v)?118:24)*(this.top?1.5:u?LOUD[u.t]||1:1))};
+const land=M.land;M.land=function(p){this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
+  /* near misses still send people to the ground */
+  const R=p.spl+26;if(p.spl>12)for(const v of this.units)if(v.s!==p.s&&v.hp>0&&foot(v)&&hyp(v.x-p.tx,v.y-p.ty)<R)v.sup=Math.min(100,(v.sup||0)+(p.bomb?34:p.arc?22:p.lob?10:12));this.top=false;this.shotFrom=null};
+const ability=M.ability;M.ability=function(k,x,y,s=0){const ok=ability.call(this,k,x,y,s);if(ok&&k==='rally')for(const u of this.units)if(u.s===s)u.sup=0;return ok};
+/* ---------- moving: vehicles turn before they go, and everything takes a moment to get up to speed ---------- */
+const spd=M.spd;M.spd=function(u){let v=spd.call(this,u);if(foot(u))v*=D.pinned(u)?.16:D.pressed(u)?.64:1;else if(veh(u)&&u.hp<u.mx*.3)v*=.72;return v};
+M.go=function(u,x,y,dt){
+  const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const want=Math.atan2(dy,dx),wheels=veh(u);u.a=D.turn(u.a,want,dt*(u.k==='air'?3.4:u.k==='whl'?3.6:u.k==='trk'?2.8:9));
+  let top=this.spd(u);if(wheels){const off=wrap(want-u.a);top*=off>1.25?.14:off>.55?.55:1}
+  const was=this.t-(u.mv||-9)<.09?u.vel||0:0;u.vel=was+(top-was)*Math.min(1,dt*(wheels?4.2:u.k==='air'?3:11));
+  const v=u.vel*dt,k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;
+  if(u.k==='air'||this.ok(nx,ny,u.k)||!this.ok(u.x,u.y,u.k)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y,u.k))u.x=nx;else if(this.ok(u.x,ny,u.k))u.y=ny;
+  u.wk+=v;u.mv=this.t;return d<=v+1};
+/* some of an advance goes round the side instead of down the middle */
+const drift=M.drift;M.drift=function(u,x,y,dt){
+  if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.id%4;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70;if(Math.abs(u.x-side)>46||d>250)return drift.call(this,u,side,C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30),dt)}}}
+  return drift.call(this,u,x,y,dt)};
+/* turrets take time to come round */
+const TRAV={arm:3.4,jug:2.2,art:1.7,battery:1.8,def:3.6,ifv:5,rec:6,walker:4.4};
+const unit_=M.unit_;M.unit_=function(u,dt){
+  if(u.sup)u.sup=Math.max(0,u.sup-dt*(this.cell(u.x,u.y)===4||D.squads.cover(this,u)==='Trench'?15:9.5));
+  const ta=u.ta,z=u.job!=null?this.sites?.[u.job]:null;
+  if(u.job!=null&&(!z||z.o===u.s||this.t>u.jobT||u.mode==='ret'||u.mode==='move'))u.job=null;
+  if(u.job!=null){/* on the way to take a strongpoint */const m=u.mode;u.mode='job';unit_.call(this,u,dt);if(u.mode==='job')u.mode=m;if(u.hp>0&&!u.assist&&!u.down&&!u.take&&!(u.offline>this.t)&&hyp(z.x-u.x,z.y-u.y)>18+u.id%3*7&&!(u.tg&&(this.tk+u.id*17)%120<46))drift.call(this,u,z.x,z.y,dt)}
+  else unit_.call(this,u,dt);
+  const tr=TRAV[u.t];if(tr)u.ta=D.turn(ta,u.ta,dt*tr);
+  /* a crew that is standing still shows the enemy its front */
+  if(veh(u)&&u.tg&&u.hp>0&&u.mv!==this.t&&u.mode!=='lane'&&!(u.offline>this.t))u.a=D.turn(u.a,Math.atan2(u.tg.y-u.y,u.tg.x-u.x),dt*(u.k==='trk'?1:1.5))};
+/* ---------- commanders go after strongpoints too ---------- */
+function send(b,s){if(!b.sites?.length||b.ty==='skir')return;const free=b.units.filter(u=>u.s===s&&u.hp>u.mx*.45&&u.job==null&&(foot(u)||u.t==='rec'||u.t==='ifv')&&u.k!=='air'&&u.t!=='med'&&(u.mode==='adv'||u.mode==='hunt')&&!u.assist&&!u.down);
+  b.sites.forEach((z,i)=>{if(z.o===s||b.units.some(u=>u.s===s&&u.job===i&&u.hp>0))return;const L=free.filter(u=>u.job==null&&hyp(u.x-z.x,u.y-z.y)<300).sort((p,q)=>hyp(p.x-z.x,p.y-z.y)-hyp(q.x-z.x,q.y-z.y)).slice(0,2);if(free.length>=3)for(const u of L){u.job=i;u.jobT=b.t+34}})}
+const brain=M.brain;M.brain=function(s,dt){brain.call(this,s,dt);const a=this.ai[s];a.st=(a.st??5+s)-dt;if(a.st<=0){a.st=6;send(this,s)}};
+const spawn=M.spawnOne;M.spawnOne=function(q){const e=spawn.call(this,q);
+  if(this.sites?.length&&foot(e)&&this.ty!=='conv'&&e.mode==='lane'&&this.r.chance(.13)){const i=this.r.i(0,this.sites.length-1);if(this.sites[i].o!==1){e.mode='hunt';e.job=i;e.jobT=this.t+70}}
+  /* raiders come from dry land, on a side they could really come from */
+  if(this.ty==='conv'&&e.k!=='air'&&this.terra){for(let i=0;i<8&&(this.cell(C(e.x,8,W-8),e.y)===3||this.cell(C(e.x,8,W-8),e.y)===7);i++){e.x=e.px=this.r.chance(.5)?-14:W+14;e.y=e.py=this.r.r(110,660)}}
+  return e};
+/* the other side starts with a guard on what it owns */
+const start=M.start;M.start=function(){if(this.phase==='deploy'&&this.ty==='conq'&&this.sites)for(const z of this.sites)for(const[t,dx]of[['inf',-16],['def',18]])if(this.ok(z.x+dx,z.y-8,'foot')&&!this.units.some(u=>hyp(u.x-z.x-dx,u.y-z.y+8)<18)){const e=this.mk(t,1,z.x+dx,z.y-8,{i:-1,x:4,h:1},.6*this.hard*D.TIDE.conq);e.pay=Math.round(D.BU[t].c*.3)}veil(this);return start.call(this)};
+/* what a unit is going through, in words */
+D.mood=(b,u)=>D.pinned(u)?'Pinned':D.pressed(u)?'Under fire':'';
+})(globalThis.D=globalThis.D||{});
