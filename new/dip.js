@@ -76,7 +76,7 @@ M.payMilitaryAid=function(n,i,repeat){
   const b=this.n(i),a=n.i,book=n.militaryAid??={},month=Math.floor(this.S.day/30);
   const entry=book[i]??={},cost=entry.cost||n.ec.gdp*.0035;
   if(!n.alive||!b?.alive||a===i||this.war(a,i)||!(cost>0)||!(n.ec.tre>=cost)||entry.month===month)return false;
-  n.ec.tre-=cost;
+  D.payOnce(n,'foreignAid',cost);
   b.mil.arms+=C(cost/Math.max(1,b.ec.gdp)*1200,1,10)*(this.shipping?this.shipping()(a,i):1);
   this.op(i,a,4);
   const pair=this.P(a,i);
@@ -168,7 +168,7 @@ M.breakDeal=function(a,b,k){const p=this.P(a,b),A=this.n(a),B=this.n(b),w=k==='a
   this.news(k==='trade'?'treaty':'betray',[a,b],k==='trade'?`${A.name} Cancels Trade Pact with ${B.name}`:`${A.name} Breaks ${k==='ally'?'Alliance':'Pact'} with ${B.name}`,[`${B.leader.nm} called it ${k==='trade'?'shortsighted':'a betrayal'}. ${k==='trade'?'Exporters on both sides will feel it first.':'Others will remember it the next time '+A.name+' offers its signature.'}`],{i:k==='trade'?1:3,r:B.cap})};
 M.sanction=function(a,b,on){const p=this.P(a,b),A=this.n(a),B=this.n(b);if(on){if(p.sa)return;p.sa=1;p.sb=a;p.tr=0;this.mem(b,a,'sanc',-16,`${A.adj} sanctions`,60);this.news('sanc',[a,b],`${A.name} Imposes Sanctions on ${B.name}`,[`All trade between the two stops this month. ${A.leader.nm} gave one reason: ${this.grudge(a,b).replace(/^anger (that|over) /,'')}.`,`${B.name} will have to find ${B.ec.sat.n<.97?'energy':'buyers'} elsewhere.`],{i:2,r:B.cap})}
   else{if(!p.sa)return;p.sa=0;this.mem(b,a,'deal',6,'sanctions lifted',40);this.news('sanc',[a,b],`Sanctions Lifted Between ${A.name} and ${B.name}`,[`Trucks were lined up at the border before the ink dried.`],{i:1,r:B.cap})}};
-M.aid=function(a,b,v){const A=this.n(a),B=this.n(b);A.ec.tre-=v;B.ec.tre+=v;const k=C(v/B.ec.gdp*1600,4,22);this.mem(b,a,'aid',k,`${A.adj} aid in ${this.year()}`,110);this.op(b,a,k*.6);A.rep=C(A.rep+3,0,100);this.news('aid',[a,b],`${A.name} Sends Aid to ${B.name}`,[`The package is worth ${D.money(v)}. ${B.leader.nm} thanked ${A.name} by name.`],{i:1,r:B.cap})};
+M.aid=function(a,b,v){const A=this.n(a),B=this.n(b);D.payOnce(A,'foreignAid',v);D.payIn(B,'aid',v);const k=C(v/B.ec.gdp*1600,4,22);this.mem(b,a,'aid',k,`${A.adj} aid in ${this.year()}`,110);this.op(b,a,k*.6);A.rep=C(A.rep+3,0,100);this.news('aid',[a,b],`${A.name} Sends Aid to ${B.name}`,[`The package is worth ${D.money(v)}. ${B.leader.nm} thanked ${A.name} by name.`],{i:1,r:B.cap})};
 D.money=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a<.0005)return'0';return s+(a>=1000?(a/1000).toFixed(a>=1e4?1:2)+'T':a>=100?Math.round(a)+'B':a>=1?a.toFixed(1)+'B':Math.round(a*1000)+'M')};
 /* ---- AI foreign office ---- */
 M.foreign=function(n){
@@ -312,7 +312,7 @@ M.councilEnd=function(){const S=this.S,q=S.council.cur;if(!q)return;S.council.cu
     if(q.k==='sanc')for(const[i,v]of V)if(v>0&&i!==q.on&&!this.war(i,q.on)){const p=this.P(i,q.on);if(!p.sa){p.sa=1;p.sb=i;p.tr=0}}
     if(q.k==='peace'&&w){if(w.world&&!w.unEnd){w.unEnd=w.cf=S.day+90;this.holdLines(w)}w.press=(w.press||0)+.35;for(const i of[...w.A,...w.B])this.n(i).wear=C(this.n(i).wear+9,0,100)}
     if(q.k==='talks'&&S.P[q.p].cr){S.P[q.p].cr.ans=this.r.chance(.62)?'med':S.P[q.p].cr.ans}
-    if(q.k==='relief'){const v=on.ec.gdp*.011;on.ec.tre+=v;for(const[i,x]of V)if(x>0&&i!==q.on){this.n(i).ec.tre-=v/Math.max(1,y);this.mem(q.on,i,'aid',7,'the relief vote of '+this.year(),70)}}
+    if(q.k==='relief'){const v=on.ec.gdp*.011;D.payIn(on,'relief',v);for(const[i,x]of V)if(x>0&&i!==q.on){D.payOnce(this.n(i),'relief',v/Math.max(1,y));this.mem(q.on,i,'aid',7,'the relief vote of '+this.year(),70)}}
     if(q.k==='trade')for(const n of this.live()){this.mod(n,'dem',.012,24,'trade accord')}
     if(q.k==='green')for(const[i,v]of V)if(v>0)this.mod(this.n(i),'pol',-.22,48,'clean air compact');
     if(q.k==='arms')on.cap_=S.day+720;if(q.k==='rights'){on.rep-=10;on.pride-=6;for(const[i,v]of V)if(v>0)this.mem(q.on,i,'vote',-5,'the Council vote of '+this.year(),40)}}

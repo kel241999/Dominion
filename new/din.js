@@ -23,6 +23,9 @@ const RECIPE={
  rocket:[1.1,H=>{const a=H.lp(),b=H.hp(),c=H.hp();return t=>{const n=H.rnd();return b(a(n,900+2600*E(t,3)),260)*(E(t,2.6)-E(t,40)*.4)*1.6+c(n,1500)*E(t,60)*.8+Math.sin(TAU*70*t)*E(t,16)*.8}}],
  whizz:[.34,H=>{const a=H.hp(),b=H.lp();return t=>b(a(H.rnd(),1600+2200*t),5200)*Math.exp(-((t-.13)**2)*260)}],
  ping:[.42,H=>t=>Math.sin(TAU*(2600*t-2300*t*t)+2.2*Math.sin(TAU*31*t))*E(t,10)*.7+H.rnd()*E(t,130)],
+ /* under the sea: a sonar's call with its echo, and a charge going off far below */
+ sonar:[1.5,H=>t=>{const p=(t,f,k)=>t<0?0:Math.sin(TAU*f*t)*E(t,k)*Math.min(1,t/.008);return p(t,1420,5)*.8+p(t-.34,1408,5.5)*.24+p(t-.62,1400,6)*.09}],
+ deep:[1.6,H=>{const a=boom(H,{f:30,d:3.4,g:3,top:420,k:14}),b=H.lp();return t=>a(t)+b(H.rnd(),900)*E(t-.18,3.4)*(t>.18?.5:0)}],
  thud:[.4,H=>{const a=H.lp();return t=>a(H.rnd(),600)*E(t,20)*1.6+Math.sin(TAU*72*t)*E(t,19)*.8}],
  fall:[2.6,H=>{const a=H.lp(),b=H.hp(),c=H.lp();let k=0,q=0;return t=>{const n=H.rnd();if(H.rnd()>.9955-.003*E(t-.4,1.2)){k=1;q=.5+.5*H.rnd()}k*=.975;return c(n,130)*(t<.2?t*5:E(t-.2,1.3))*2.6+a(n,900)*E(t-.05,1.9)*.5+b(H.rnd(),500+1500*Math.abs(q))*k*E(t,.9)*.55}}],
  jet:[2.6,H=>{const a=H.lp(),b=H.hp(),c=H.lp();return t=>{const g=Math.exp(-((t-1.02)**2)*3.2),d=t<1.02?1:.62;return(b(a(H.rnd(),2600*d+500),300)*1.3+c(H.rnd(),190)*2.2)*g+Math.sin(TAU*(t<1.02?820*t:836+510*(t-1.02)))*g*.05}}],

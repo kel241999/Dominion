@@ -95,7 +95,7 @@ M.industryMonth=function(){
   h.loans=h.loans.filter(l=>{
    if(l.due>S.day)return true;
    const b=this.n(l.from),qty=Math.min(q[l.k],6),bill=(6-qty)*l.cost;
-   if(b?.alive){q[l.k]-=qty;b.hz.stock[l.k]=Math.min(24,b.hz.stock[l.k]+qty);cash(n,'supplies',bill);b.ec.tre+=bill}
+   if(b?.alive){q[l.k]-=qty;b.hz.stock[l.k]=Math.min(24,b.hz.stock[l.k]+qty);cash(n,'supplies',bill);D.payIn(b,'supplyLoans',bill)}
    return false;
   });
  }
@@ -167,7 +167,7 @@ M.partnerFirm=function(n){
 M.commerce=function(n){
  const h=this.horizon(n),b=h.firms?n:this.partnerFirm(n);
  if(!b||!canLead(this,n)||h.contract>this.S.day||n.ec.tre<.2)return false;
- cash(n,'industry',.2);if(b!==n)b.ec.tre+=.2;
+ cash(n,'industry',.2);if(b!==n)D.payIn(b,'contracts',.2);
  h.contract=this.S.day+360;h.provider=b.i;return true;
 };
 M.businessMonth=function(){
@@ -283,7 +283,7 @@ M.communityMonth=function(n){
  if(h.dirty>20){
   n.corr=C(n.corr+.00003*h.dirty,.02,.95);
   n.coh=C(n.coh-.005*h.dirty,0,100);
-  if(h.cartel>n.appr){n.ec.tre-=n.ec.gdp*h.dirty*.0000009;n.stab=C(n.stab-.13,0,100)}
+  if(h.cartel>n.appr){D.payOnce(n,'cartel',n.ec.gdp*h.dirty*.0000009);n.stab=C(n.stab-.13,0,100)}
  }
  if(!this.isMe(n.i)&&h.cartel>55&&S.mo%6===0)this.cartelOrder(n,this.allies(n.i).length?'aid':'audit');
 };

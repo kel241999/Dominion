@@ -78,6 +78,8 @@ const DR={
  pathfinder(g,c,d,f){squad(g,c,d,f,true);box(g,-7,-2,5,4,1,'#71ede0')},
  seal(g,c,d,f){squad(g,c,d,f,true)},
  delta(g,c,d,f){squad(g,c,d,f,false)},
+ fbi(g,c,d,f){squad(g,c,d,f,false);g.fillStyle='#f2c86b';for(const [x,y] of [[6,-6],[6,6],[-6,-6],[-6,6]])g.fillRect(x-2.6,y-1,5.2,2)},
+ cia(g,c,d,f){squad(g,D.mix(c,'#1a222b',.55),d,f,true)},
  scout(g,c,d){quad(g,0,0,1.15,c,d)},
  swarm(g,c,d){for(const [x,y] of [[9,0],[-7,10],[-7,-10]])quad(g,x,y,.59,c,d)},
  inf(g,c,d,f){const o=[[6,0],[-2,-8],[-3,8],[-10,0]];o.forEach(([x,y],i)=>{const b=Math.sin(f*1.570+i*2)*1.200;man(g,x+b,y,c,d)})},
@@ -104,4 +106,3 @@ D.hasTurret=t=>!!DR[t+'2'];
 const ui=new Map();
 D.unitURI=function(t,c='#5f86d8',d='#2b4587'){const k=t+c;if(ui.has(k))return ui.get(k);const s=document.createElement('canvas');s.width=s.height=132;const g=s.getContext('2d');g.translate(66,66);const z=t==='jug'?1.300:t==='inf'?3.100:t==='art'?2:2.350;g.scale(z,z);g.rotate(-.5);if(t==='art')g.translate(-5,0);if(t==='air')g.translate(5,0);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,3,17,11,0,0,7);g.fill();DR[t](g,c,d,0);if(DR[t+'2'])DR[t+'2'](g,c,d);if(t==='air'){g.rotate(.7);DR.rotor(g)}const u=s.toDataURL();ui.set(k,u);return u};
 })(globalThis.D=globalThis.D||{});
-

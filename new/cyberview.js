@@ -94,7 +94,7 @@ function desk(){
 A.cyberOpen=()=>{if(U.mine())U.open(desk,{page:U.sim.cyberIncoming(U.sim.me)?1:0})};
 A.cyberReports=()=>{if(U.mine())U.open(desk,{page:2})};
 A.cyberTab=v=>{U.sheet.page=+v;U.reSheet(true)};
-U.INP.cyberTarget=v=>{U.sheet.rival=+v;U.reSheet()};
+U.INP.cyberTarget=v=>{if(!U.sheet)return;U.sheet.rival=+v;U.reSheet()};
 A.cyberCIA=()=>{A.bureau('cia');U.reSheet(true)};
 function confirm(title,sub,body,act,label){
  U.modalOpen(`<div class="mt"><span>${sub}</span><h2>${E(title)}</h2></div>

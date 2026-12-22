@@ -46,8 +46,8 @@ M.settleRevenge=function(w,win){
     if(winners.length){
      const total=n.ec.gdp*D.reparationRate,share=total/winners.length;
      const cash=Math.min(total,Math.max(0,n.ec.tre));
-     n.ec.tre-=cash;n.ec.debt+=total-cash;n.ec.shock+=.035;
-     for(const j of winners)this.n(j).ec.tre+=share;
+     D.payOnce(n,'reparations',cash);n.ec.debt+=total-cash;n.ec.shock+=.035;
+     for(const j of winners)D.payIn(this.n(j),'reparations',share);
      const rec={id:w.id,d:S.day,name:w.nm,from:i,winners,share,total,borrowed:total-cash,
        payer:n.name,payees:winners.map(j=>this.n(j).name)};
      const log=S.reparations??=[];log.unshift(rec);log.length=Math.min(log.length,36);

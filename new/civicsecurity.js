@@ -60,7 +60,7 @@ M.civicOrder=function(n,k,i){
  const z=state(n),day=this.S.day,g=z.groups[i],e=n.ec;
  if(k==='pact'){
  const d=donors[i];if(!d||z.debt||day<z.until)return false;
- D.payOnce(n,'civicFunds',-d[2]);z.party=this.S.me?.n===n.i?(this.S.me.party??n.pm):n.pm;
+ D.payIn(n,'civicFunds',d[2]);z.party=this.S.me?.n===n.i?(this.S.me.party??n.pm):n.pm;
  z.sponsor=i;z.until=day+360;z.boost=d[4];z.debt={i,due:day+90};z.notice='';
  }else if(k==='honor'||k==='refuse'){
  if(!z.debt)return false;

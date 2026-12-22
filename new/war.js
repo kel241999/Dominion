@@ -138,7 +138,7 @@ M.genArmies=function(r,nations=this.S.N){for(const n of nations){const tot=C(Mat
   const A=at.map(x=>this.newArmy(n.i,x));us.forEach((t,i)=>A[i%A.length].u.push(this.unit(t,r.i(0,18))));A.forEach(a=>a.au=1);this.divideServices(A)}};
 D.branches={
  special:['Special Operations',1,2,'SEAL raiding boats, Delta Force, Rangers and Pathfinders'],
- navy:['Navy',2,4,'Naval missile batteries, +20% fleet strength and +8% patrol strength'],
+ navy:['Navy',2,4,'Submarines, aircraft carriers and missile batteries. +20% fleet strength, +8% patrol strength'],
  marines:['Marine Corps',2,3,'Infantry, shield Marines, amphibious mortars and fleet escorts. Deployed Marines reduce the sea assault penalty (20% to 5%)'],
  guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations']
 };
@@ -400,7 +400,7 @@ M.endWar=function(w,t,cap){
   for(const f of S.fights.slice())if([...w.A,...w.B].includes(f.an)&&[...w.A,...w.B].includes(f.bn)&&!this.war(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}
   for(const[r,to]of t.cede||[]){const x=S.R[r],from=x.owner;if(from===to)continue;names.push(x.nm);this.cede(x,to,from);this.mem(from,to,'land',-38,`${this.n(to).name} took ${x.nm} in ${this.year()}`,300)}
   for(const x of S.R){x.sg=null;x.gd=0;if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner}
-  if(t.rep&&W&&L){L.ec.tre-=t.rep;W.ec.tre+=t.rep;L.ec.shock+=.01}
+  if(t.rep&&W&&L){D.payOnce(L,'reparations',t.rep);D.payIn(W,'reparations',t.rep);L.ec.shock+=.01}
   for(const i of w.A)for(const j of w.B){const p=this.P(i,j);p.tu=S.day+1800;p.t=50;const k=names.length?8:14;this.mem(i,j,'peace',k,`the peace of ${this.year()}`,90);this.mem(j,i,'peace',k,`the peace of ${this.year()}`,90)}
   for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al)this.goHome(q);
   const cas=D.sum(Object.values(w.cas)),yrs=w.days/360;

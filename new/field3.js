@@ -4,7 +4,7 @@
 const G3=D.G3,L3=D.L3,K=D.K3,SV=D.squadView,C=D.clamp,W=520,H=820,TAU=Math.PI*2,hyp=Math.hypot,{sm}=L3,mix=D.lerp,T=D.BU;
 const wrap=a=>{a=(a+Math.PI)%TAU;return(a<0?a+TAU:a)-Math.PI},ease=(a,b,k)=>a+(b-a)*k,R=Math.random,rr=(a,b)=>a+(b-a)*R(),hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const MS=4.7;/* one metre of soldier in field units */
-const SQUAD={inf:6,rifle:6,marine:6,ranger:5,pathfinder:4,seal:5,delta:5,rpg:4,med:3,patrol:5},KIND={ranger:'special',delta:'special',seal:'special',pathfinder:'sniper',patrol:'special',rpg:'rocket',med:'medic'};
+const SQUAD={inf:6,rifle:6,marine:6,ranger:5,pathfinder:4,seal:5,delta:5,rpg:4,med:3,patrol:5,fbi:5,cia:4},KIND={fbi:'fbi',cia:'cia',ranger:'special',delta:'special',seal:'special',pathfinder:'sniper',patrol:'special',rpg:'rocket',med:'medic'};
 const isFoot=u=>SQUAD[u.t]!==undefined,AIR={air:36,helo:34,scout:30,swarm:27};
 /* where each man of a squad walks: ahead, aside */
 const SLOT=[[5,-3],[1,7],[-3,-10],[-7,3],[-11,-5],[-10,10]];

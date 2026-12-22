@@ -95,7 +95,7 @@ M.tick_=function(){const S=this.S;S.me.pc=C(S.me.pc,0,200)};
 M.chips=function(b,p){const n=this.me,me=this.S.me,o=[];const c=this.bcost(n,'inf')*.55;b.used=b.used||{};const u=b.used[p.i]||(b.used[p.i]={});
   if(!u.lean)o.push({k:'lean',t:'Call in favors',s:`12 influence`,ok:me.pc>=12});if(!u.fund)o.push({k:'fund',t:'Fund their districts',s:D.money(c),ok:n.ec.tre>=c,c});
   const q=p.pri.find(([k,d])=>k!==b.k&&C(n.laws[k].l+d,0,4)!==n.laws[k].l&&!(me.pl||[]).some(z=>z.k===k));if(q&&!u.pledge)o.push({k:'pledge',t:`Promise to ${D.lawSay(q[0],q[1])}`,s:'Within 18 months, or they remember',ok:true,q});return o};
-M.chip=function(b,p,c){const me=this.S.me,n=this.me;b.used[p.i][c.k]=1;if(c.k==='lean'){me.pc-=12;b.deals[p.i]=(b.deals[p.i]||0)+.42}if(c.k==='fund'){n.ec.tre-=c.c;n.corr=C(n.corr+.012,0,1);b.deals[p.i]=(b.deals[p.i]||0)+.6;p.rel+=6}if(c.k==='pledge'){b.deals[p.i]=(b.deals[p.i]||0)+.75;(me.pl=me.pl||[]).push({p:p.i,k:c.q[0],d:c.q[1],f:n.laws[c.q[0]].l,u:this.S.day+540})}};
+M.chip=function(b,p,c){const me=this.S.me,n=this.me;b.used[p.i][c.k]=1;if(c.k==='lean'){me.pc-=12;b.deals[p.i]=(b.deals[p.i]||0)+.42}if(c.k==='fund'){D.payOnce(n,'campaign',c.c);n.corr=C(n.corr+.012,0,1);b.deals[p.i]=(b.deals[p.i]||0)+.6;p.rel+=6}if(c.k==='pledge'){b.deals[p.i]=(b.deals[p.i]||0)+.75;(me.pl=me.pl||[]).push({p:p.i,k:c.q[0],d:c.q[1],f:n.laws[c.q[0]].l,u:this.S.day+540})}};
 /* ---- agenda: five distinct goals per new term ---- */
 M.newAgenda=function(){const S=this.S,me=S.me,n=this.me,e=n.ec,r=this.r,o=[],p=n.parties[me.party];
   const A=(k,w,x,v,b,ex)=>o.push([w,{k,x,v,b,...ex}]);

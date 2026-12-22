@@ -104,7 +104,7 @@ M.executiveMonth=function(n){
   return;
  }
  if(v.k==='hawk'||v.k==='firebrand')n.pride=C(n.pride+2,-80,80);
- else if(v.k==='merchant'||v.k==='planner')n.ec.tre+=n.ec.gdp*.0006;
+ else if(v.k==='merchant'||v.k==='planner')D.payIn(n,'office',n.ec.gdp*.0006);
  else if(v.k==='reformer'||v.k==='idealist')n.coh=C(n.coh+3,0,100);
  else n.stab=C(n.stab+2,0,100);
 };

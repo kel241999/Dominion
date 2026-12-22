@@ -37,7 +37,7 @@ M.buyInput=function(n,k,id,cost){
  if(this.isMe(n.i)&&!this.authorizeTreasury(n))return false;
  const o=this.offerImport(n,k);
  if(!o||o.b.i!==id||o.cost!==cost||n.ec.tre<cost)return false;
- D.payOnce(n,'supplies',cost);o.b.ec.tre+=cost;
+ D.payOnce(n,'supplies',cost);D.payIn(o.b,'exports',cost);
  this.stores(o.b)[k]-=3;this.stores(n)[k]+=3;return true;
 };
 M.partsOutput=function(n){
@@ -110,7 +110,7 @@ M.evacuate=function(n,id,price){
  const x=this.S.R[n.cap],o=this.asylumOptions(n).find(o=>o.b.i===id);
  if(!o||o.cost!==price||price>Math.max(0,n.ec.tre)||n.exile||!this.atWar(n.i)||x.ctrl!==n.i||
    this.isMe(n.i)&&!this.authorizeTreasury(n))return false;
- if(price){D.payOnce(n,'asylumFee',price);o.b.ec.tre+=price}
+ if(price){D.payOnce(n,'asylumFee',price);D.payIn(o.b,'asylumFee',price)}
  n.exile={host:id,name:n.leader.nm};
  for(const f of this.S.fights)for(const side of ['A','B'])if(f[side==='A'?'an':'bn']===n.i)f.command[side]=null;
  this.news('lead',[n.i,id],n.leader.nm+' relocates to '+o.b.name,[price?'Safe passage cost '+D.money(price)+'.':'A close personal friend waived the fee.'],{i:3,hist:true});

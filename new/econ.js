@@ -112,7 +112,7 @@ M.econ=function(n,init){
     if(n.equities)n.equities.paid+=rb['Stock dividends'];
     e.tre+=e.rev-e.exp;e.print=(e.print||0)*.85;
     /* money paid straight from the treasury this month: recruits and building sites */
-    e.ob=e.oq||{};e.oq={};const orders=D.sum(Object.values(e.ob));
+    e.ob=e.oq||{};e.oq={};e.ib=e.iq||{};e.iq={};const orders=D.sum(Object.values(e.ob));
     // Only regular recruitment and construction belong in the spending trend.
     const regular=(e.ob.rec||0)+(e.ob.bld||0);
     e.oa=(e.oa??0)*.6+regular*.4;e.bor=0;e.autoPaid=0;

@@ -1,8 +1,8 @@
 /* Fleet command shares the battle clock, pause gate and save boundary. */
 (function(D){
 'use strict';
-const U=D.ui,A=U.ACT,E=U.esc,colors=['#65f4d9','#ff876c'],labels={ship:'Destroyer',deck:'Carrier',guard:'Coast Guard',seal:'SEAL boat',jet:'Fighter',strike:'Strike jet'};
-const flying=u=>u.k==='jet'||u.k==='strike';
+const U=D.ui,A=U.ACT,E=U.esc,colors=['#65f4d9','#ff876c'],labels={ship:'Destroyer',deck:'Carrier',guard:'Coast Guard',seal:'SEAL boat',jet:'Fighter',strike:'Strike jet',sub:'Submarine'};
+const flying=u=>u.k==='jet'||u.k==='strike',shown=u=>u.k!=='sub'||!u.s||u.vis;
 function line(g,x,y,X,Y,color,width=1){
  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
 }
@@ -30,7 +30,16 @@ function water(){
  return cv;
 }
 function icon(g,u,t,still){
- const color=colors[u.s],jet=flying(u),deck=u.k==='deck',scale=deck?1.37:u.k==='seal'?.57:u.k==='guard'?.82:1;
+ const color=colors[u.s],jet=flying(u),deck=u.k==='deck';
+ if(u.k==='sub'){
+  /* below the surface: a shadow with a bright edge. Up, or found: the hull and its sail */
+  g.save();g.translate(u.x,u.y);g.rotate(u.a);g.globalAlpha=u.vis?1:.62;
+  g.beginPath();g.ellipse(0,0,19,4.6,0,0,Math.PI*2);g.fillStyle=u.vis?'#1b2c3a':'#05202e';g.fill();
+  if(!u.vis)g.setLineDash([3,3]);g.strokeStyle=color;g.lineWidth=1.6;g.stroke();g.setLineDash([]);
+  g.fillStyle=u.vis?'#7d95a3':'#2a5164';g.fillRect(-1,-1.8,8,3.6);line(g,-17,-5,-17,5,color,2);g.restore();
+  const y=u.y-15;g.fillStyle='#001825';g.fillRect(u.x-12,y,24,4);g.fillStyle=color;g.fillRect(u.x-11,y+1,22*u.hp/u.mx,2);return;
+ }
+ const scale=deck?1.37:u.k==='seal'?.57:u.k==='guard'?.82:1;
  g.save();g.translate(u.x,u.y);g.rotate(u.a);g.scale(scale,scale);
  if(jet){
   const a=[17,0,5,3,-5,13,-8,13,-6,3,-13,5,-10,0,-13,-5,-6,-3,-8,-13,-5,-13,5,-3];
@@ -65,7 +74,7 @@ class SeaView{
  constructor(host,b,end,drill,patrol){
   this.b=b;this.end=end;this.acc=0;this.pause=true;this.drill=drill;this.patrol=patrol;
   host.innerHTML=`<div class="ocean">
-    <header><div><small>${drill?'EXERCISE':patrol?'CONVOY RAID':'FLEET ACTION'}</small><b>${E(b.sides[0].name)} vs ${E(b.sides[1].name)}</b></div><button data-sea="pause">Start</button></header>
+    <header><div><small>${drill?'EXERCISE':patrol?'CONVOY RAID':'FLEET ACTION'}${b.form[0]>1.1?' · SHARP CREWS':b.form[0]<.91?' · TIRED CREWS':''}</small><b>${E(b.sides[0].name)} vs ${E(b.sides[1].name)}</b></div><button data-sea="pause">Start</button></header>
     <div class="waters"><canvas width="840" height="1240" aria-label="Fleet battle. Tap an enemy vessel to focus fire."></canvas></div>
     <footer><div class="seaInfo"></div>
     <div class="maneuver"><button data-sea="line">Line</button><button data-sea="push">Press</button><button data-sea="screen">Air defense</button></div>
@@ -73,31 +82,42 @@ class SeaView{
   this.root=host.firstElementChild;this.cv=host.querySelector('canvas');this.g=this.cv.getContext('2d');this.bg=water();
   this.buttons=Object.fromEntries([...host.querySelectorAll('button')].map(el=>[el.dataset.sea,el]));
   this.info=host.querySelector('.seaInfo');
+  this.sel=null;
   this.root.onclick=e=>{
    const k=e.target.closest('button')?.dataset.sea;
    if(b.out){if(k==='pause')end();return}
    if(k==='auto'){
     if(drill)return end();
-    b.auto=true;b.run();this.finish();return;
+    b.auto=true;b.recall(0);b.run();this.finish();return;
    }
    if(k==='pause'){this.pause=!this.pause;this.started=true}
-   else if(k&&b.command(0,k))D.audio.play(k==='strike'?'jet':'tap');
-   else if(e.target===this.cv){
-    const best=this.pick(e);
-    if(best&&b.command(0,'focus',best))D.audio.play('tap');
-   }
+   else if(k){if(b.command(0,k)){D.audio.play(k==='strike'?'jet':'tap');if(['line','push','screen'].includes(k))this.sel=null}}
+   else if(e.target===this.cv)this.tap(this.pick(e));
    this.draw();this.hud();
   };
   this.draw();this.hud();
  }
- // The enemy hull nearest to a tap on the drawn chart.
+ /* What a tap means. An enemy: everyone fires on it, or only the ship you picked. Your own ship: pick it.
+    Open water with a ship picked: go there. */
+ tap(hit){
+  if(!hit)return;
+  const b=this.b,u=hit.u,own=this.sel?.hp>0?this.sel:null;
+  if(u?.s===1){
+   if(own&&b.command(0,'aim',{u:own,v:u})){this.sel=null;this.say=[labels[own.k]+' takes its own target',b.time+3]}
+   else if(!b.command(0,'focus',u))return;
+  }else if(u&&!flying(u))this.sel=own===u?null:u;
+  else if(own&&b.command(0,'go',{u:own,x:hit.x,y:hit.y})){this.sel=null;this.say=[labels[own.k]+' under way',b.time+3]}
+  else return;
+  D.audio.play('tap');
+ }
+ // The hull nearest to a tap on the drawn chart, and the place on the water.
  pick(e){
   const box=this.cv.getBoundingClientRect(),x=(e.clientX-box.left)*420/box.width,y=(e.clientY-box.top)*620/box.height;
-  let best,d=36;
-  for(const u of this.b.units)if(u.s&&u.hp>0&&!flying(u)){
-   const q=Math.hypot(x-u.x,y-u.y);if(q<d){d=q;best=u}
+  let u=null,d=36;
+  for(const v of this.b.units)if(v.hp>0&&!flying(v)&&shown(v)){
+   const q=Math.hypot(x-v.x,y-v.y)+(v.s?0:this.sel&&this.sel!==v?14:5);if(q<d){d=q;u=v}
   }
-  return best;
+  return {u,x,y};
  }
  finish(){
   this.pause=true;const b=this.b,o=b.out;
@@ -105,7 +125,10 @@ class SeaView{
   this.draw();D.audio.play(o.win?'win':'lose');
   this.buttons.pause.textContent='Done';
   this.root.querySelector('header b').textContent=o.win?'Sea victory':'Fleet repelled';
-  this.root.querySelector('footer').innerHTML=`<b>${this.patrol?'Convoy disrupted · '+E(b.sides[o.win?1:0].name):'Ships lost · '+o.la+' friendly / '+o.lb+' enemy'}</b><p>Aircraft downed · ${o.air[0]} friendly kills / ${o.air[1]} enemy kills</p>${o.decks[0]&&!this.drill?'<p>Carrier under repair for 90 days</p>':''}<p>${E(result||'Exercise complete')}</p>`;
+  /* what went down. A campaign battle knows the names, an exercise only the hulls */
+  const words=k=>{const q=[];if(k.dd)q.push(k.dd+' ship'+(k.dd>1?'s':''));if(k.ss)q.push(k.ss+' submarine'+(k.ss>1?'s':''));for(const c of k.cv)q.push('the carrier '+c);return q.length?D.list(q):'nothing'};
+  const ka=o.ka||{dd:o.la,ss:o.subs?.[0]||0,cv:[]},kb=o.kb||{dd:o.lb,ss:o.subs?.[1]||0,cv:[]},hurt=o.decks[0]&&!ka.cv.length&&!this.drill;
+  this.root.querySelector('footer').innerHTML=`<b>${this.patrol?'Convoy disrupted · '+E(b.sides[o.win?1:0].name):'You lost '+E(words(ka))+' · They lost '+E(words(kb))}</b><p>Aircraft downed · you ${o.air[0]}, they ${o.air[1]}</p>${hurt?'<p>Your carrier limps home. 90 days in the yard</p>':''}<p>${E(result||'Exercise complete')}</p>`;
  }
  frame(dt){
   const b=this.b;if(this.pause||b.out)return;
@@ -125,28 +148,35 @@ class SeaView{
    btn[k].textContent=(k==='scan'?'UAV':'Air strike')+(!deck?' • off':wait>0?' '+wait+'s':'');
   }
   const route=scan&&v?.to?' · '+Math.round(v.to.x)+', '+Math.round(v.to.y)+' in '+Math.max(0,(v.to.at-b.tick)/20).toFixed(1)+'s':'';
-  const order={line:'Balanced fire',push:'Close in · +15% vs ships',screen:'Screen · +35% vs aircraft'}[o.stance];
+  const order={line:'Balanced fire',push:'Close in · +15% vs ships',screen:'Screen · +35% vs aircraft, better sonar'}[o.stance];
+  const contact=b.units.some(u=>u.s&&u.k==='sub'&&u.hp>0&&u.vis),mine=b.units.some(u=>!u.s&&u.k==='sub'&&u.hp>0);
+  const note=this.sel?.hp>0?labels[this.sel.k]+' picked · tap the sea to send it, a red ship to attack':this.say&&this.say[1]>t?this.say[0]:contact?'Submarine contact! Destroyers and cutters can hit it':'';
   const totals=[0,0];
   for(const u of b.units)if(!flying(u))totals[u.s]+=u.hp;
   const share=100*totals[0]/Math.max(1,totals[0]+totals[1]);
-  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${90-Math.floor(t)}s · ${v?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${!this.started?'Tap red to focus fire. Most hull HP wins.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
+  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${90-Math.floor(t)}s · ${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
  }
  draw(){
   const b=this.b,g=this.g,t=b.time,o=b.orders[0],focus=b.target(0),still=D.display.reduced;
   g.setTransform(2,0,0,2,0,0);g.drawImage(this.bg,0,0,420,620);
   if(o.uav>t&&b.deck(0)){
    g.setLineDash([6,4]);
-   for(const u of b.units)if(u.s&&u.hp>0&&u.to){
+   for(const u of b.units)if(u.s&&u.hp>0&&u.to&&shown(u)){
     const c=u===focus?'#ffda78':'#c0faff9c';
     line(g,u.x,u.y,u.to.x,u.to.y,c,2);ring(g,u.to.x,u.to.y,7,c,2);
    }
    g.setLineDash([]);
   }
-  for(const layer of [false,true])for(const u of b.units)if(u.hp>0&&flying(u)===layer)icon(g,u,t,still);
-  if(focus)ring(g,focus.x,focus.y,focus.k==='deck'?34:26,'#ffdf8a',2);
+  for(const u of b.units)if(!u.s&&u.hp>0&&u.go){g.setLineDash([4,5]);line(g,u.x,u.y,u.go.x,u.go.y,'#65f4d9aa',1.5);g.setLineDash([]);ring(g,u.go.x,u.go.y,5,'#65f4d9',1.5)}
+  for(const layer of [false,true])for(const u of b.units)if(u.hp>0&&flying(u)===layer&&shown(u))icon(g,u,t,still);
+  if(this.sel?.hp>0)ring(g,this.sel.x,this.sel.y,29,'#ffffff',2);
+  if(focus&&shown(focus))ring(g,focus.x,focus.y,focus.k==='deck'?34:26,'#ffdf8a',2);
   for(const f of b.fx){
    const age=t-f.t;
-   if(age<.18)line(g,f.x,f.y,f.X,f.Y,colors[f.s],f.bomb?4:1.7);
+   if(f.ping){if(age<.8){g.globalAlpha=1-age/.8;ring(g,f.X,f.Y,8+age*46,'#7dfbe0',2);g.globalAlpha=1}continue}
+   if(f.torp){if(age<.7){g.globalAlpha=.8*(1-age/.7);line(g,f.x,f.y,f.x+(f.X-f.x)*Math.min(1,age*2.6),f.y+(f.Y-f.y)*Math.min(1,age*2.6),'#e8ffff',2.4);g.globalAlpha=1}}
+   else if(f.deep){if(age<.5)for(const[a,c]of[[-9,4],[8,-6],[2,9]])ring(g,f.X+a,f.Y+c,3+age*30,'#d9fbff',2);continue}
+   else if(age<.18)line(g,f.x,f.y,f.X,f.Y,colors[f.s],f.bomb?4:1.7);
    if(!f.hit||age>.36&&!f.down)continue;
    g.globalAlpha=1-age/.8;
    ring(g,f.X,f.Y,3+age*(f.down?44:28),f.down?'#ff9556':'#ffdf92',f.down?5:2);
@@ -155,20 +185,22 @@ class SeaView{
  }
 }
 D.SeaView=SeaView;
-U.startFleet=(id,q=null,patrol=false)=>{
+/* id: who to fight. q: the strait they hold shut. call: a battle the war at sea brought about, see navyview.js */
+U.startFleet=(id,q=null,patrol=false,call=null)=>{
  if(U.bv)return;
  const drill=id===undefined,s=U.sim,n=drill?null:s.me,rival=drill?null:s.n(id);
  if(!drill){
-  if(!n||!s.hostile(n,rival)||(!q&&!patrol&&!s.fleetGroup(rival).ships)||(!q&&(!U.mine()||s.S.me.office!=='head'||!s.coastal(n.i)||!s.coastal(id))))return;
-  if(patrol?(!n.corvette||n.patrolDue>s.S.day):(!s.fleetGroup(n).ships||!q&&n.fleetDue>s.S.day))return U.toast('Fleet unavailable');
+  if(!n||!s.hostile(n,rival)||(!q&&!patrol&&!s.fleetGroup(rival).ships&&!s.subs(rival))||(!q&&!call&&(!U.mine()||s.S.me.office!=='head'||!s.coastal(n.i)||!s.coastal(id))))return;
+  if(patrol?(!n.corvette||n.patrolDue>s.S.day):(!s.fleetGroup(n).ships||!q&&!call&&n.fleetDue>s.S.day))return U.toast('Fleet unavailable');
  }
- const template={ships:4,power:5,deck:true,wings:2,guard:true,seal:true};
+ const template={ships:4,power:5,deck:true,wings:2,guard:true,seal:true,subs:3,subPower:4};
  const b=drill?new D.FleetBattle(Date.now(),[{...template,name:'Azure'},{...template,name:'Ember'}]):s.seaFight(n.i,id,false,patrol);
  const host=document.querySelector('#bt');host.classList.add('on');D.audio.mood('battle');
  U.bv=new D.SeaView(host,b,(result,settle)=>{
   if(settle){
    if(drill)return;
-   if(patrol)s.skirmish(n,rival,result);else s.naval(n.i,id,q,result);
+   if(patrol)s.skirmish(n,rival,result);else if(call)s.seaResolve(call,'cmd',result);else s.naval(n.i,id,q,result,{cmd:true});
+   const bt=s.S.me.bt;if(bt&&!patrol)bt[result.win?'w':'l']++;
    const supply=s.seaSupply(s.war(n.i,id),n.i);
    return (q?(result.win?'Blockade lifted · ':'Blockade held · '):'')+D.convoyText(supply);
   }
@@ -178,33 +210,4 @@ U.startFleet=(id,q=null,patrol=false)=>{
 };
 A.seaDrill=()=>U.startFleet();
 A.fleetFight=id=>U.startFleet(+id);
-// Temporarily dock damaged carriers without mutating the world map.
-const drawFleet=D.drawCarriers;
-D.drawCarriers=function(m,g,t){
- const S=m.S;
- if(!S.N.some(n=>n.deckRepair>S.day))return drawFleet(m,g,t);
- const view=Object.create(m);
- view.S={...S,N:S.N.filter(n=>!(n.deckRepair>S.day))};
- return drawFleet(view,g,t);
-};
-function command(){
- const s=U.sim,n=s.me,f=s.fleetGroup(n),wait=(n.fleetDue||0)-s.S.day;
- const wars=s.warsOf(n.i).filter(w=>!w.civil);
- if(!s.coastal(n.i)&&!wars.length)return '';
- return `<section class="ops"><div class="signal">SEA CONTROL</div>
- <div class="console"><b>${f.ships} ships · ${f.wings} fighter wings${f.guard?' · Coast Guard':''}${f.seal?' · SEAL boat':''}</b>
- <p>${f.deck?'Carrier ready · UAV and air strikes':n.deckRepair>s.S.day?'Carrier repairs · '+(n.deckRepair-s.S.day)+' days':'Ready Air Force gunships and SEAL teams join automatically. A carrier adds fighters, UAV and strikes.'}</p>
- ${wars.map(w=>{
-  const supply=s.seaSupply(w,n.i),foes=w.A.includes(n.i)?w.B:w.A;
-  return `<p><b>${E(w.nm)}</b> · ${supply.edge>.2?'Superior':supply.edge<-.2?'Outmatched':'Contested'}<br>${D.convoyText(supply)}</p>`+
-   (s.S.me.office==='head'&&s.coastal(n.i)?foes.filter(i=>s.hostile(n,s.n(i))&&s.coastal(i)&&s.fleetGroup(s.n(i)).ships).map(i=>
-    `<button class="btn" data-a="fleetFight:${i}" ${wait>0||!f.ships?'disabled':''}>${wait>0?'Regroup · '+wait+' days':f.ships?'Engage '+E(s.n(i).name):'Commission warships'}</button>`).join(''):'');
- }).join('')}
- <small>Win battles to protect cargo and rations. Cargo boosts battlefield supply. Food restores morale. Fleet actions take 60 days to regroup.</small></div></section>`;
-}
-for(const tab of ['mil_branches','mil_wars']){
- const prior=U.PN[tab];U.PN[tab]=function(...args){const html=prior.apply(this,args);
-  if(!U.mine())return html;
-  return command()+(tab==='mil_branches'?html.replace('One flagship on coastal patrol. +25% fleet strength with supporting ships.','+25% fleet strength, deck fighters, targeted air strikes and live UAV routes.'):html)};
-}
 })(globalThis.D);

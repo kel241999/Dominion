@@ -235,3 +235,43 @@ node test/combat-load.js
 
 `test/meridian.js`, `test/frontier.js`, `test/forces3d.js` and `test/atlas.js` stop on `D.fieldMesh is not a function`, and `test/more.js` on a missing module. They did so before this update too: their loader does not include the module they need.
 
+
+## Navy, governors and espionage · December 22, 2026
+
+Three systems from a separate copy of the game that had never reached this repository, fitted to the current rules and the 3D fleet battles. Campaigns saved by either version open here.
+
+**For players**
+
+- **Military → Navy.** Warships, submarines and up to two named aircraft carriers. The first carrier unlocks at $1T of GDP, the second at $2T. This replaces the single Fleet carrier project. A campaign that had one keeps it as a ship with a name.
+- **The war at sea.** Each month of a war, submarines raid shipping, the side that rules the sea blockades the other, and the fleets may meet. You take command, leave it to the admirals or stay in port. The card shows honest odds. You can also go looking for a fight, and breaking a closed strait uses the same card.
+- **Submarines in battle.** They stay hidden until a destroyer or cutter hears them or they fire. Only those two can hit them. Their torpedoes go for the carrier first. Yours show as a shadow under the water.
+- **Single-ship orders.** Tap your own ship, then the sea to send it, or a red ship to give it its own target. Line, Press or Air defense calls everyone back.
+- **Carriers can be lost.** One that is knocked out spends 90 days in the yard. One that sails with less than 65% hull and is knocked out goes down. "Keep in port" holds it back. On land a carrier adds 7% to battles on a coast and shortens airstrike cooldowns there.
+- **Government → Leaders.** In a union of states every state has a governor and a House delegation. Both wings buy them with two-year pacts. Governors move their state at election time and can refuse to enforce a law until the capital orders them to.
+- **Military → Intel → Espionage desk.** Eight CIA missions, mole hunts and double agents for the FBI, and a log of every report. Rivals run the same missions against you. In battles on your own ground FBI teams and CIA officers fight beside the army for free.
+- **Economy → Budget** keeps running costs, one-time spending and one-time income apart, and names all of it.
+
+**Where it lives**
+
+| Module | Job |
+| --- | --- |
+| `maritime.js` | Fleet battle rules, now with submarines, two carriers, single-ship orders and what a battle costs a navy |
+| `navy.js`, `navyview.js` | Shipyards, carriers, odds, the monthly war at sea. The Navy screen and the call to battle |
+| `sea3.js`, `seaview.js` | Submarines, torpedoes, sonar and depth charges in 3D and on the drawn chart |
+| `statehouse.js`, `statehouseview.js` | Governors, House delegations, pacts, defiance |
+| `spycraft.js`, `spyview.js` | Missions, moles, double agents. The espionage desk |
+| `agents.js` | FBI and CIA teams in battles on home soil |
+| `accounts.js` | Names for one-time money. `D.payIn` in `frontier.js` books income the way `D.payOnce` books spending |
+
+`fleetPower(n)` counts everything in warships: a submarine is 1.35, a full carrier 7. The odds in `navy.js` were fitted to 6,500 battles between random fleets. Run `node test/seasample.js 6500 > file` to collect new ones after changing the battle rules.
+
+Left out on purpose: the other copy also had its own rules for how a world war starts and ends. This version keeps the rules it already had.
+
+**Checks**
+
+```sh
+python3 build.py
+node test/navy.js         # submarines, orders, odds, carriers, blockades, old campaigns
+node test/statehouse.js   # governors, pacts, votes, defiance
+node test/spycraft.js     # missions, exposure, double agents, home-soil teams
+```

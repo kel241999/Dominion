@@ -1,7 +1,7 @@
 /* ==== icon3.js ==== Portraits of the real 3D models for the unit cards. Taken once per type and color, then kept. */
 (function(D){'use strict';
 const G3=D.G3,K=D.K3,C=D.clamp,TAU=Math.PI*2,seen=new Map(),old=D.forces.icon;let F=null,broken=0;
-const FOOT={inf:'rifle',rifle:'rifle',marine:'rifle',med:'medic',rpg:'rocket',seal:'special',delta:'special',ranger:'special',pathfinder:'sniper',patrol:'special'};
+const FOOT={inf:'rifle',rifle:'rifle',marine:'rifle',med:'medic',rpg:'rocket',seal:'special',delta:'special',ranger:'special',pathfinder:'sniper',patrol:'special',fbi:'fbi',cia:'cia'};
 const AIM=[.32,-.24,-.26,-.16,-.12,0,.02],KNEEL=[1.42,-1.52,-.06,-1.5,-.14,0,.02],lin=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255));
 /* how much of the world fits in the frame: half width, middle height */
 const FIT={arm:[24,9],jug:[42,16],art:[25,11],battery:[21,11],ifv:[20,8.5],rec:[17,7],trk:[20,8.5],sup:[20,10],walker:[17,11],mortar:[12,5],def:[17,5.5],air:[23,8],helo:[23,9],scout:[10,1.5],swarm:[17,3]};

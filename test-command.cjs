@@ -15,7 +15,7 @@ const u=a.u.find(u=>u.trooper);ok(s.replaceStaff(a,u.i)&&a.officer.field===3,'pr
 n.ec.tre=2000;n.nationalAI=true;n.hz.stock.chips=99;
 ok(!s.toggleProject(n,1),'early');s.S.day=40*360;
 for(let i=1;i<4;i++)ok(s.toggleProject(n,i),'project'+i);
-ok(book().projectOps===3.6,'upkeep');ok(U.PN.mil_lab().includes('Orbital civil'),'lab');ok(U.PN.mil_branches().includes('Fleet carrier'),'carrier');
+ok(book().projectOps===3.6,'upkeep');ok(U.PN.mil_lab().includes('Orbital civil'),'lab');ok(U.PN.mil_navy().includes('carrier'),'carrier');
 n.branches={navy:true};n.navy=8;
 const power=s.fleetPower(n);ok(s.toggleProject(n,0),'coast');ok(s.fleetPower(n)>power,'power');
 let drew=false;D.drawCarriers({S:s.S,G:s.G,screen:(x,y)=>{drew=Number.isFinite(x+y);return [x,y]}},document.createElement('canvas').getContext('2d'),0);ok(drew,'map');

@@ -41,6 +41,12 @@ D.payOnce=(n,k,v)=>{
  const e=n.ec,q=e.oq??={};
  e.tre-=v;q[k]=(q[k]||0)+v;
 };
+/* Money that arrives once, outside taxes: aid, reparations, contracts. Shown on its own line. */
+D.payIn=(n,k,v)=>{
+ if(!(v>0))return;
+ const e=n.ec,q=e.iq??={};
+ e.tre+=v;q[k]=(q[k]||0)+v;
+};
 D.cashFloor=e=>e.gdp*.005;
 D.bondRate=e=>Math.max(.5,e.rate*.62+1)/100;
 D.bondInterest=e=>e.debt*D.bondRate(e)/12;
@@ -67,7 +73,7 @@ M.bondOrder=function(n,size){
    Quotes and unrealized changes in share value never enter this ledger. */
 M.cashLedger=function(n,settled=false){
  const e=n.ec,opened=e.openCash??e.tre,closed=e.tre,orders=settled?e.ob:e.oq;
- const rows={'Operating balance':settled?e.rev-e.exp:0,'Orders paid':-D.sum(Object.values(orders||{})),
+ const rows={'Operating balance':settled?e.rev-e.exp:0,'Orders paid':-D.sum(Object.values(orders||{})),'One-time income':D.sum(Object.values((settled?e.ib:e.iq)||{})),
   'Finance minister':e.cabinetCash||0,'Stock trades':e.trades||0,'Bond orders':e.bonds||0,'Automatic loan':settled?Math.max(0,e.bor||0):0,
   'Money printed':settled?Math.max(0,-e.bor||0):0,'Automatic repayment':settled?-(e.autoPaid||0):0};
  rows['Other transfers']=closed-opened-D.sum(Object.values(rows));

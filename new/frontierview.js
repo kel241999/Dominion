@@ -91,15 +91,17 @@ function ledger(title,z){
  ${row('Closing cash',money(z.closed))}</details>`;
 }
 function budget(s,n){
- const e=n.ec,x=s.exchangeIndex(n),rw=s.runway(n),net=rw.net,ob=e.ob||{},orders=e.oq||{},h=U.gapWhy(n);
- const name=k=>U.bookNames[k]||k;
- const xb={...e.xb,...ob},max=Math.max(.001,...Object.values(e.rb),...Object.values(xb));
- const lines=(obj,col)=>Object.entries(obj).filter(([k,v])=>v>0||(k==="Market tax adjustment"&&v<0)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+ const e=n.ec,x=s.exchangeIndex(n),rw=s.runway(n),net=rw.net,ob=e.ob||{},ib=e.ib||{},orders=e.oq||{},income=e.iq||{},h=U.gapWhy(n);
+ const name=k=>U.bookNames[k]||U.incomeNames?.[k]||k;
+ /* running costs, one-time orders and one-time income are kept apart, so a key used by two of them never hides the other */
+ const xb=e.xb||{},paid=D.sum(Object.values(ob)),got=D.sum(Object.values(ib));
+ const max=Math.max(.001,...Object.values(e.rb),...Object.values(xb),...Object.values(ob),...Object.values(ib));
+ const lines=(obj,col)=>Object.entries(obj).filter(([k,v])=>v>.0000005||(k==="Market tax adjustment"&&v<0)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
  `<div class="bookLine">${row(E(name(k)),v<0?sign(v):money(v),v<0?tone(v):"")}<i style="width:${Math.min(100,Math.abs(v)/max*100)}%;background:var(--${v<0?"bad":col})"></i></div>`).join('');
  const limited=e.ban>s.S.day||e.debt>2.1*e.gdp;
  const run=rw.ok?'Monthly income covers regular spending.':(rw.mo<1?'Under one month':rw.mo>120?'Over ten years':rw.mo.toFixed(1)+' months')+' until the treasury reaches its cash floor.';
  const funding=limited?'Lending is suspended. Automatic shortfalls are covered by printing money.':!rw.ok?'Automatic borrowing then covers the gap. Estimated debt in a year is '+Math.round(rw.yr*100)+'% of GDP.':'';
- const last=e.lastCash,actual=e.rev-e.exp-D.sum(Object.values(ob));
+ const last=e.lastCash,actual=e.rev-e.exp-paid+got;
  return `<div class="card bookBlock budgetHero">
  <div class="accountPair">${stat('Treasury',money(e.tre))}${stat('Monthly trend',sign(net),tone(net))}</div>
  <p>${run} ${funding}</p>
@@ -107,15 +109,18 @@ function budget(s,n){
  ${e.bor?row(e.bor>0?'Last automatic loan':'Money printed last month',money(Math.abs(e.bor)),'bad'):''}
  <small>Trend includes the finance minister’s effect, interest, expected dividends and average recruiting and construction. Stock trades and bond principal are separate.</small></div>
  <button class="card marketTease" data-a="openIndex:${n.i}"><span><small>Stock markets</small><b>${E(n.name)} · ${x.price.toFixed(1)}</b></span>${chart(x.h.slice(-13),true)}<b class="${tone(x.move)}">${pc(x.move)}</b></button>
- ${Object.values(orders).length?`<div class="card bookBlock"><b>Paid since last close</b>${Object.entries(orders).map(([k,v])=>row(E(name(k)),money(v))).join('')}</div>`:''}
+ ${Object.values(orders).some(v=>v>0)?`<div class="card bookBlock"><b>Paid since last close</b>${Object.entries(orders).filter(([,v])=>v>0).map(([k,v])=>row(E(name(k)),money(v))).join('')}</div>`:''}
+ ${Object.values(income).some(v=>v>0)?`<div class="card bookBlock"><b>Received since last close</b>${Object.entries(income).filter(([,v])=>v>0).map(([k,v])=>row(E(name(k)),money(v),'ok')).join('')}</div>`:''}
  ${ledger('Cash change this month',s.cashLedger(n))}${ledger('Last month',last)}
  ${bondPanel(s,n)}
  <h3>${last?'Last monthly budget':s.S.day>=30?'Latest budget':'Opening budget'} · ${E(n.cur)}</h3>
- <div class="card bookBlock">${row('Money in',money(e.rev),'ok')+row('Operating costs',money(e.exp))+row('Orders paid',money(D.sum(Object.values(ob))))+row('Budget balance',sign(actual),tone(actual))}
- <small>Excludes transfers, stock trades and debt principal.</small></div>
+ <div class="card bookBlock">${row('Taxes and fees',money(e.rev),'ok')+row('Running costs',money(e.exp))+row('One-time spending',money(paid))+(got>.0000005?row('One-time income',money(got),'ok'):'')+row('Budget balance',sign(actual),tone(actual))}
+ <small>Excludes the finance minister, stock trades, automatic loans and debt principal. Those are in the cash change above.</small></div>
  ${h&&h.top.length&&net<0?`<div class="card bookBlock"><b>What widened the gap</b><small>Change over ${h.mo} months, adjusted for GDP growth</small>${h.top.map(([k,v,r])=>row(E(k)+(r>0?' up':' down'),money(v),'bad')).join('')}</div>`:''}
- <h3>Income · ${money(e.rev)}</h3><div class="card">${lines(e.rb,'ok')}</div>
- <h3>Spending · ${money(e.exp+D.sum(Object.values(ob)))}</h3><div class="card">${lines(xb,'war')}</div>
+ <h3>Taxes and fees · ${money(e.rev)}</h3><div class="card">${lines(e.rb,'ok')}</div>
+ ${got>.0000005?`<h3>One-time income · ${money(got)}</h3><div class="card">${lines(ib,'ok')}</div>`:''}
+ <h3>Running costs · ${money(e.exp)}</h3><div class="card">${lines(xb,'war')}</div>
+ ${paid>.0000005?`<h3>One-time spending · ${money(paid)}</h3><div class="card">${lines(ob,'gold')}</div>`:''}
  ${U.mine()?'<div class="paths">'+button('tab:gov:laws','Tax and spending laws')+button('tab:mil:force','Military budget')+'</div>':''}`;
 }
 function chart(history,mini=false){

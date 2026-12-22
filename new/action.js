@@ -33,28 +33,10 @@ M.escortLock=function(n){
 };
 M.escorts=function(n){
  if(this.escortLock(n)||!this.issue(n,D.orders.corvette))return false;
- n.ec.tre-=n.ec.gdp*.003;
+ D.payOnce(n,'shipyard',n.ec.gdp*.003);
  (n.nq??=[]).push({d:this.S.day+90,k:2,escort:true});return true;
 };
-M.fleetPower=function(n){
- const ships=this.navy(n),escorts=n.escorts||0;
- return (ships+escorts)*D.seaBonus(n)*(1+.05*n.tech.mil)*(ships&&escorts?1.15:1);
-};
-M.naval=function(a,b,q){const r=this.r,A=this.n(a),B=this.n(b),fa=this.navy(A)+(A.escorts||0),fb=this.navy(B)+(B.escorts||0);if(fa<1)return null;
-  let pa=Math.pow(this.fleetPower(A),1.4),pb=Math.pow(this.fleetPower(B)*1.15,1.4),p=pa/(pa+pb),bl=null;
-  if(r.chance(.25)){bl=r.chance(.5)?a:b;p=C(p+(bl===a?-.12:.12),.04,.96)}
-  const win=r.chance(p),la=Math.min(fa,Math.max(win?0:1,Math.round(fa*(win?r.r(.05,.2):r.r(.25,.45))))),lb=Math.min(fb,Math.max(win?1:0,Math.round(fb*(win?r.r(.25,.45):r.r(.05,.2)))));
-  const losses=(n,total,lost)=>{
-   const share=total?Math.round(lost*(n.escorts||0)/total):0;
-   n.escorts=(n.escorts||0)-share;n.navy-=lost-share;
-  };
-  losses(A,fa,la);losses(B,fb,lb);const men=(la+lb)*r.i(180,320);
-  const w=this.war(a,b);if(w){w.cas[a]=(w.cas[a]||0)+la*250;w.cas[b]=(w.cas[b]||0)+lb*250;const sg=w.A.includes(a)?1:-1;w.pt=C((w.pt||0)+sg*(win?4:-3),-45,45)}
-  A.pride=C(A.pride+(win?this.glory(A,5):-4),-80,80);B.pride=C(B.pride+(win?-5:this.glory(B,4)),-80,80);
-  const X=bl!==null&&this.n(bl).adj,BL=bl===null?'':r.pick([`A garbled signal sent half the ${X} squadron to the wrong side of the channel.`,`A ${X} destroyer strayed into its own minefield.`,`${X} gunners fired on one of their own supply ships in the smoke.`]);
-  if(win)this.openStrait(q.l,'quiet');
-  this.news('battle',[a,b],win?r.pick([`${A.adj} Fleet Breaks the Blockade of ${The(q)}`,`Battle of ${The(q)}: ${A.name} Forces the Passage`]):r.pick([`${B.adj} Navy Holds ${The(q)}`,`${A.name} Fails to Force ${The(q)}`]),[`${A.adj} warships tried to force the ${q.nm}. ${win?`${B.name} lost ${D.num(lb)} ship${lb===1?'':'s'} and its gunboats pulled back. The strait is open again.`:`${A.name} lost ${D.num(la)} ship${la===1?'':'s'} before turning back. The blockade stands.`}`,BL||`About ${men.toLocaleString('en-US')} sailors were killed or wounded.`],{i:this.isMe(a)||this.isMe(b)?3:2,r:win?q.a:q.b});
-  return{win,la,lb,bl}};
+/* what a fleet is worth: navy.js. How a battle for a strait is fought: maritime.js */
 M.straitMonth=function(){const S=this.S,r=this.r;S.st=S.st||{};
   for(const q of this.straits()){const z=this.closed(q.l);
     if(z){const c=this.n(z.by);
@@ -65,8 +47,8 @@ M.straitMonth=function(){const S=this.S,r=this.r;S.st=S.st||{};
     else for(const i of this.shores(q)){const n=this.n(i);if(this.isMe(i)||!n.alive)continue;const t=n.leader.t;
       const foes=this.live().filter(b=>b.i!==i&&!this.pal(i,b.i)&&this.coastal(b.i)&&(this.war(i,b.i)||this.P(i,b.i).t>58||S.O[i][b.i]<-45));if(!foes.length)continue;
       const war=foes.filter(b=>this.war(i,b.i));if(r.chance((war.length?.14:.02)*(.5+t.agg)*(S.set.aggr||1))){this.closeStrait(i,q.l,war.length?`${n.name} says no ship bound for ${D.list(war.map(b=>b.name))} will pass.`:`${n.leader.nm} calls it a security measure aimed at ${foes[0].name}.`);break}}}
-  for(const n of this.live()){if(n.nq&&n.nq.length)n.nq=n.nq.filter(o=>{if(S.day>=o.d){if(o.escort)n.escorts=(n.escorts||0)+o.k;else n.navy=this.navy(n)+o.k;if(this.isMe(n.i))this.emit('toast',`${D.cap(D.num(o.k))} new ${o.escort?"Marine escorts":"warships"} join the fleet`);return false}return true});
-    if(!this.isMe(n.i)&&this.straits().some(q=>{const z=this.closed(q.l);return z&&(z.by===n.i||this.war(n.i,z.by))})&&r.chance(.15)&&n.ec.tre>n.ec.gdp/12*.3){if(!n.escorts&&this.escorts(n))continue;n.ec.tre-=n.ec.gdp*.004;n.navy=this.navy(n)+1}}};
+  for(const n of this.live()){if(n.nq&&n.nq.length)n.nq=n.nq.filter(o=>{if(S.day>=o.d){if(o.escort)n.escorts=(n.escorts||0)+o.k;else if(o.t==='ss')n.subs=this.subs(n)+o.k;else n.navy=this.navy(n)+o.k;if(this.isMe(n.i))this.emit('toast',`${D.cap(D.num(o.k))} new ${o.escort?"Marine escorts":o.t==='ss'?"submarines":"warships"} join the fleet`);return false}return true});
+    if(!this.isMe(n.i)&&this.straits().some(q=>{const z=this.closed(q.l);return z&&(z.by===n.i||this.war(n.i,z.by))})&&r.chance(.15)&&n.ec.tre>n.ec.gdp/12*.3){if(!n.escorts&&this.escorts(n))continue;D.payOnce(n,'shipyard',n.ec.gdp*.004);n.navy=this.navy(n)+1}}};
 /* ---- covert work in one region, no war needed ---- */
 M.sabT=function(x){const nm=x.res?D.RES[x.res].toLowerCase():null;return x.mine>=x.nrg&&x.mine>=x.fac*.6?['mine',x.res==='ore'||x.res==='rare'?nm:'mines']:x.nrg>=x.fac*.6?['nrg',['oil','gas','uran'].includes(x.res)?nm:'power station']:['fac','factories']};
 M.flipOdds=function(x){return C(.15+x.unr*.6-.06*x.fort,.08,.7)};
@@ -81,7 +63,7 @@ M.covOps=function(a,rid){const S=this.S,x=S.R[rid],A=this.n(a),G=A.ec.gdp,o=[],t
 M.covert=function(a,rid,k){const S=this.S,r=this.r,x=S.R[rid],A=this.n(a),b=x.owner,B=this.n(b),o=this.covOps(a,rid).find(z=>z.k===k);if(!o||b===a)return{ok:0,msg:'Not possible here'};
   A.cov=A.cov||{};if(A.cov[rid]>S.day)return{ok:0,msg:'Your people there are lying low'};const me=this.isMe(a);
   if(me&&S.me.pc<o.pc)return{ok:0,msg:'Not enough influence'};if(A.ec.tre<o.m)return{ok:0,msg:'Not enough money'};
-  if(me)S.me.pc-=o.pc;A.ec.tre-=o.m;A.cov[rid]=S.day+60;let caught=r.chance(this.covRisk(a,b)+(k==='flip'?.12:0)),msg='';
+  if(me)S.me.pc-=o.pc;D.payOnce(A,'covertOps',o.m);A.cov[rid]=S.day+60;let caught=r.chance(this.covRisk(a,b)+(k==='flip'?.12:0)),msg='';
   if(k==='riot'){x.unr=C(x.unr+.24,0,1);msg=`Leaflets are out in ${x.nm}. Unrest is rising`;if(x.unr>.55&&r.chance(.6)){this.riot(B,x);msg=`Crowds are in the streets of ${x.nm}`}}
   else if(k==='strike'){x.dev=C(x.dev+.14,0,1);x.unr=C(x.unr+.08,0,1);msg=`${x.nm} has stopped working`;this.news('unrest',b,`Strike Shuts Down ${x.nm}`,[`Workers across ${x.nm} walked out this week. Nobody can say who is paying the strike fund.`,'Factories and mines there will produce little until it ends.'],{i:2,r:rid})}
   else if(k==='sab'){const t=this.sabT(x);x[t[0]]*=.78;x.dev=C(x.dev+.08,0,1);msg=`The ${t[1]} in ${x.nm} ${/s$/.test(t[1])?"are":"is"} burning`;this.news('inc',b,r.pick([`Explosion at the ${D.title(t[1])} in ${x.nm}`,`Fire Guts the ${D.title(t[1])} Near ${x.nm}`]),[`Investigators say the blast in ${x.nm} was no accident.`,`Repairs will take years. ${B.name} has promised to find whoever did it.`],{i:2,r:rid})}

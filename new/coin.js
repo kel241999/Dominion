@@ -158,7 +158,7 @@ D.COIN_MOVES={
 M.coinMove=function(k){
   const m=this.S.me,n=this.me,o=D.COIN_MOVES[k];
   if(!o||m.office!=='head'||this.zoneOf(n.i)||(n.fx.wait||0)>this.S.day||n.ec.tre<o.c(n))return false;
-  n.ec.tre-=o.c(n);n.fx.wait=this.S.day+180;n.fx.push=C((n.fx.push||0)+(k==='defend'?.16:-.16),-.4,.4);
+  D.payOnce(n,'currency',o.c(n));n.fx.wait=this.S.day+180;n.fx.push=C((n.fx.push||0)+(k==='defend'?.16:-.16),-.4,.4);
   n.fx.v=+(n.fx.v*(k==='defend'?1.03:.97)).toFixed(4);
   if(k==='slide')for(const b of this.live())if(b!==n&&this.P(n.i,b.i).tr)this.op(b.i,n.i,-1.5);
   this.news('econ',n.i,k==='defend'?`Central Bank Steps In to Defend the ${D.cap(n.cur)}`:`${n.name} Lets the ${D.cap(n.cur)} Fall`,[k==='defend'?'Traders who bet against it had a very bad morning.':'Exporters are cheering. Anyone booking a holiday abroad is not.'],{r:n.cap});

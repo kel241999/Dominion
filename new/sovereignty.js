@@ -19,7 +19,7 @@ M.reviewOrder=function(k,i){
  const {cap,embargo,votes,yes,need,power}=this.review(),q=S.council.cur;
  const spend=(pc,cash=0)=>{
   if(m.pc<pc||(cash&&n.ec.tre<cash))return false;
-  m.pc-=pc;n.ec.tre-=cash;return true;
+  m.pc-=pc;if(cash)D.payOnce(n,'lobbying',cash);return true;
  };
  const lift=()=>{n.cap_=0;for(const b of embargo)this.sanction(b.i,n.i,false)};
  let msg;
