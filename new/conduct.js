@@ -79,8 +79,8 @@ const spawn=M.spawnOne;M.spawnOne=function(q){const e=spawn.call(this,q);
   /* raiders come from dry land, on a side they could really come from */
   if(this.ty==='conv'&&e.k!=='air'&&this.terra){for(let i=0;i<8&&(this.cell(C(e.x,8,W-8),e.y)===3||this.cell(C(e.x,8,W-8),e.y)===7);i++){e.x=e.px=this.r.chance(.5)?-14:W+14;e.y=e.py=this.r.r(110,660)}}
   return e};
-/* the other side starts with a guard on what it owns */
-const start=M.start;M.start=function(){if(this.phase==='deploy'&&this.ty==='conq'&&this.sites)for(const z of this.sites)for(const[t,dx]of[['inf',-16],['def',18]])if(this.ok(z.x+dx,z.y-8,'foot')&&!this.units.some(u=>hyp(u.x-z.x-dx,u.y-z.y+8)<18)){const e=this.mk(t,1,z.x+dx,z.y-8,{i:-1,x:4,h:1},.6*this.hard*D.TIDE.conq);e.pay=Math.round(D.BU[t].c*.3)}veil(this);return start.call(this)};
+/* the other side posts a guard on what it owns: squads out of the army it has, never extra ones */
+const start=M.start;M.start=function(){if(this.phase==='deploy'&&this.ty==='conq'&&this.sites){const n=this.units.filter(u=>u.s===1).length;for(const z of this.sites)for(const dx of n>=10?[-16,18]:n>=6?[0]:[]){const x=z.x+dx,y=z.y-8,u=this.units.filter(u=>u.s===1&&u.k!=='air'&&!u.arc&&!u.guard&&this.ok(x,y,u.k)).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];if(u&&!this.units.some(o=>o!==u&&hyp(o.x-x,o.y-y)<18)){u.x=u.px=x;u.y=u.py=y;u.guard=1}}}veil(this);return start.call(this)};
 /* what a unit is going through, in words */
 D.mood=(b,u)=>D.pinned(u)?'Pinned':D.pressed(u)?'Under fire':'';
 })(globalThis.D=globalThis.D||{});

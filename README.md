@@ -275,3 +275,36 @@ node test/navy.js         # submarines, orders, odds, carriers, blockades, old c
 node test/statehouse.js   # governors, pacts, votes, defiance
 node test/spycraft.js     # missions, exposure, double agents, home-soil teams
 ```
+
+## Fair fights and half speed · December 22, 2026
+
+The other side now fights with the army it really has. Before this, an even conquest put about 45 enemy squads against 15 of yours, and an even attack on a city about 87, because waves and reinforcements were made out of nothing. Campaign saves are unchanged.
+
+**For players**
+
+- **No endless waves.** Everyone you face comes from the enemy's own formations, up to six reserves (the same rule as yours) and one relief column if they have an army next door. When they are gone, they are gone. A fort is won early if the attackers run out. Last stand is still endless, on purpose.
+- **You can see how many are left.** The line under the title counts enemy squads during the fight, reserves included. Reserves are announced when they come up.
+- **Conquest.** Defenders are dug in from the start, guards on strongpoints are part of the same army, and a lost sector's survivors pull back to the next one. A little more time per sector.
+- **Open field.** Both sides start on Advance. A command post only loses morale to a force that outnumbers its guard, and troops on Hold go to a fight close to their post.
+- **Odds.** Their squads are close to yours in strength. Taking command yourself is worth a bit more than the odds on the card.
+- **Half speed.** ½x sits next to 1x on the world map, 2.5 days a second instead of 5. The speed button in a battle goes 1x, ½x, 2x, 3x.
+
+**Where it lives**
+
+`battle.js`: `waves` and `dug` build the enemy from the army on the card, `callUp` sends the reserves, `fallBack` moves survivors, `foes` counts who is left. `D.fair` sets how strong each enemy squad is so the odds on the card come true: `FAIR.you` for a player giving the orders, `FAIR.gen` for battles you only watch. Never outside 0.55 to 1.5 times your own squads when you command.
+
+**Checks**
+
+```sh
+python3 build.py
+node test/fair.js 6 40 40        # real enemy numbers, odds against results for every battle type
+```
+
+`test/casual.js` is the relaxed player all of this is measured with: a card every few seconds, no perfect timing. After changing battle rules, collect new battles and fit again:
+
+```sh
+node test/fairsample.js camp a 0 9 50 && node test/fairsample.js quick a 0 1500
+python3 test/fairfit.py          # prints FAIR and LIE for battle.js
+```
+
+These replace `test/sample.js`, `test/sampq.js` and `test/fit2.py`.

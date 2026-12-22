@@ -377,3 +377,9 @@ body{font-variant-numeric:tabular-nums}
 .seatable{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;font-size:15px;align-items:center}
 .seatable b{font:600 17px/1.1 var(--c);text-align:right;color:var(--ink)}.seatable span{color:var(--soft)}
 .s3 .seaInfo span{min-height:2.6em;line-height:1.3}
+/* the count of enemies left sits under the title; where that line is hidden it joins the meters */
+.bw.foe{display:none}
+@media (max-height:740px) and (orientation:portrait){.bw.foe{display:flex}.bw.wide+.foe{display:none}}
+@media (orientation:landscape) and (max-height:560px){.bw.foe{display:flex}}
+/* six speeds on a narrow phone */
+@media (max-width:430px) and (orientation:portrait){.spd button{width:40px}.spd b{min-width:0;padding:0 9px;font-size:16px}}
