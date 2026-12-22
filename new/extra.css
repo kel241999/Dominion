@@ -383,3 +383,10 @@ body{font-variant-numeric:tabular-nums}
 @media (orientation:landscape) and (max-height:560px){.bw.foe{display:flex}}
 /* six speeds on a narrow phone */
 @media (max-width:430px) and (orientation:portrait){.spd button{width:40px}.spd b{min-width:0;padding:0 9px;font-size:16px}}
+
+/* Unit transfers and naval deployment */
+.us .unitpick{display:grid;place-items:center;min-height:44px;min-width:40px;border-radius:9px}
+.us .unitpick:active,.us .unitpick:focus-visible{background:var(--ok)}
+.manifest[aria-pressed=true],.manifest[aria-pressed=true] span{color:var(--ok)}
+.manifest[disabled]{opacity:.6}
+.manifest .g{min-width:0;overflow-wrap:anywhere}

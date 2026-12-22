@@ -113,6 +113,27 @@ M.canMoveThrough=function(a,r){
  return this.canDeploy(a,r)||this.S.R[r].ctrl===a.n&&!this.S.fights.some(f=>f.r===r)&&
   !this.S.armies.some(b=>b.r===r&&b.u.length&&this.war(a.n,b.n));
 };
+/* Keep the actual unit (including health, medals and experience) on the roster. */
+M.transferLock=function(a,u,b){
+ if(!a||!this.isMe(a.n)||!u||!a.u.includes(u))return 'Unit unavailable';
+ if(a.f||a.mv)return a.f?'In battle':'Halt this squad first';
+ if(!b||a===b||b.n!==a.n||!b.u.length||D.corps(b)!==D.service(u.t))return 'Choose another squad in this branch';
+ if(b.f||b.mv)return b.f?'In battle':'On the move';
+ if(b.u.length>=12)return 'Full';
+ if(b.r!==a.r&&!this.path(a,b.r))return 'No open route';
+ return '';
+};
+M.transferUnit=function(from,uid,to){
+ const a=this.army(from),b=this.army(to),u=a?.u.find(v=>v.i===uid);
+ if(this.transferLock(a,u,b))return false;
+ a.u.splice(a.u.indexOf(u),1);
+ b.u.push(u);
+ if(!a.u.length){
+  this.retireOfficer(a,true);
+  this.S.armies=this.S.armies.filter(v=>v!==a);
+ }
+ return true;
+};
 M.wings=function(a){
  if(a.f||a.mv||!a.u.length)return [];
  const k=D.corps(a);
@@ -182,7 +203,7 @@ M.holdLines=function(w){const S=this.S,P=[...w.A,...w.B],hold=(a,b)=>P.includes(
   for(const x of S.R)if(x.sg&&hold(x.sg.n,x.ctrl))x.sg=null;
   for(const a of S.armies)if(P.includes(a.n)&&a.mv&&a.mv.p.some(r=>{const c=S.R[r].ctrl;return c!==a.n&&hold(a.n,c)}))a.mv=null};
 M.path=function(a,to){return D.route(this.G,a.r,to,(u,v,e)=>{const c=this.S.R[v].ctrl;if(c===a.n)return this.stepDays(a,u,e);if(this.war(a.n,c))return this.cfire(a.n,c)?Infinity:this.stepDays(a,u,e)*1.6+(v===to?0:9);if(this.P(a.n,c).al)return this.stepDays(a,u,e)*1.1;return Infinity})};
-M.order=function(a,to){if(a.f)return false;const p=this.path(a,to);if(!p||!p.length)return false;const e=this.G.adj[a.r].find(x=>x.r===p[0]),d=this.stepDays(a,a.r,e);if(a.mv&&a.mv.p[0]===p[0])a.mv.p=p;else a.mv={p,left:d,tot:d};return true};
+M.order=function(a,to){if(a.f||a.mv?.cv)return false;const p=this.path(a,to);if(!p||!p.length)return false;const e=this.G.adj[a.r].find(x=>x.r===p[0]),d=this.stepDays(a,a.r,e);if(a.mv&&a.mv.p[0]===p[0])a.mv.p=p;else a.mv={p,left:d,tot:d};return true};
 M.goHome=function(a){const S=this.S,own=S.R.filter(x=>x.ctrl===a.n&&x.owner===a.n);a.mv=null;a.f=0;if(!own.length){a.u=[];return}const c=this.G.land[a.r];own.sort((x,y)=>D.dist(this.G.land[x.id].x,this.G.land[x.id].y,c.x,c.y)-D.dist(this.G.land[y.id].x,this.G.land[y.id].y,c.x,c.y));a.r=own[0].id;a.cd=Math.max(a.cd,10)};
 M.foes=function(i,r){return this.S.armies.filter(b=>b.r===r&&b.n!==i&&b.u.length&&this.canDeploy(b,r,i)&&this.war(i,b.n)&&!this.cfire(i,b.n))};
 M.armiesDay=function(){
@@ -192,7 +213,8 @@ M.armiesDay=function(){
   for(const a of S.armies.slice()){if(!a.u.length||a.f)continue;if(a.cd>0)a.cd--;
     const rate=rates[a.n]??=(this.n(a.n).rationRate!=null&&this.atWar(a.n)?this.n(a.n).rationRate:1);
     a.mor=Math.min(1,a.mor+.0035*rate);
-    if(a.mv&&--a.mv.left<=0){const to=a.mv.p.shift();if(!this.canMoveThrough(a,to)||!this.canEnter(a.n,to,a.r)){a.mv=null;continue}const from=a.r;a.r=to;if(this.canDeploy(a,to))this.arrive(a,from);
+    if(a.mv?.cv)this.checkTransport(a);
+    if(a.mv&&--a.mv.left<=0){const to=a.mv.p.shift();if(!a.mv.cv&&(!this.canMoveThrough(a,to)||!this.canEnter(a.n,to,a.r))){a.mv=null;continue}const from=a.r;a.r=to;if(this.canDeploy(a,to))this.arrive(a,from);
       if(a.mv&&!a.f&&a.mv.p.length){const e=this.G.adj[a.r].find(x=>x.r===a.mv.p[0]);if(S.R[a.r].sg){a.mv=null}else a.mv.tot=a.mv.left=this.stepDays(a,a.r,e)}else if(!a.f)a.mv=null}}
   for(const x of S.R)if(x.sg){const h=S.armies.filter(a=>a.r===x.id&&a.u.length&&this.canDeploy(a,x.id)&&!this.war(a.n,x.sg.n)&&this.war(a.n,x.ctrl));if(!h.length||this.cfire(x.sg.n,x.ctrl))x.sg=null;else if(!h.some(a=>a.f)&&--x.sg.d<=0)this.capture(x,x.sg.n)}
   for(const f of S.fights.slice())if(!f.w&&S.day>=f.e){if(this.cfire(f.an,f.bn)){const w=this.war(f.an,f.bn);if(w)this.holdLines(w)}else this.auto(f)}

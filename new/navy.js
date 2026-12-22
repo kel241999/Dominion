@@ -28,6 +28,51 @@ M.addCarrier=function(n,nm,o={}){n.cvN=(n.cvN||0)+1;const c={id:n.cvN,nm,hp:1,ai
 /* fit to sail: not in dry dock, not ordered to stay in port */
 M.cvUp=function(n,c){return !c.stay&&(c.fix?c.fix<=this.S.day:c.hp>.1)};
 M.cvReady=function(n){return this.navy(n)+(n.escorts||0)>0?Math.min(2,this.carriers(n).filter(c=>this.cvUp(n,c)).length):0};
+/* Carrier orders live in the normal movement record. A halted or destroyed
+   squad releases its space without maintaining a second roster in saves. */
+M.cvPassengers=function(n,c){
+ return this.S.armies.filter(a=>a.n===n.i&&a.mv?.cv===c.id&&a.u.length);
+};
+M.transportDeck=function(n){
+ if(!this.carrierReady(n))return null;
+ return this.carriers(n).find(c=>this.cvUp(n,c)&&!this.cvPassengers(n,c).length);
+};
+M.landingAllowed=function(a,to){
+ const x=this.S.R[to];
+ if(!x||a.r===to||!this.canDeploy(a,to)||this.cfire(a.n,x.ctrl))return false;
+ if(!this.pal(a.n,x.ctrl)&&!this.war(a.n,x.ctrl))return false;
+ const f=this.S.fights.find(f=>f.r===to);
+ if(!f)return true;
+ const [lead,foe]=this.war(a.n,f.an)?[f.bn,f.an]:[f.an,f.bn];
+ return this.canDeploy(a,to,foe)&&!this.cfire(a.n,foe)&&
+  (a.n===lead||(this.jointReady(lead,a.n)&&this.war(a.n,foe)===this.war(lead,foe)));
+};
+M.transportReady=function(a,to){
+ return !!(a&&this.isMe(a.n)&&a.u.length&&!a.f&&!a.mv&&this.landingAllowed(a,to));
+};
+M.transportDays=function(a,to){
+ const p=this.G.land[a.r],q=this.G.land[to];
+ return 3+Math.ceil(D.dist(p.x,p.y,q.x,q.y)/100);
+};
+M.sendCarrier=function(ids,to,deckId){
+ if(!Array.isArray(ids)||ids.length<1||ids.length>2||new Set(ids).size!==ids.length)return false;
+ const group=ids.map(id=>this.army(id));
+ if(!group.every(a=>this.transportReady(a,to))||group.every(a=>this.path(a,to)))return false;
+ const c=this.transportDeck(this.me);
+ if(!c||c.id!==deckId)return false;
+ const days=Math.max(...group.map(a=>this.transportDays(a,to)));
+ for(const a of group){
+  a.au=0;
+  a.mv={cv:c.id,p:[to],left:days,tot:days};
+ }
+ return true;
+};
+M.checkTransport=function(a){
+ const n=this.n(a.n),c=this.carriers(n).find(c=>c.id===a.mv.cv);
+ if(c&&this.cvUp(n,c)&&this.navy(n)+(n.escorts||0)>0&&this.landingAllowed(a,a.mv.p[0]))return;
+ a.mv=null;
+ if(this.isMe(a.n))this.emit('toast',a.nm+' returned · carrier or landing unavailable');
+};
 M.cvSlots=function(n){return D.CV.gdp.filter(g=>n.ec.gdp>=g).length};
 /* what the fleet is worth, counted in warships */
 M.fleetPower=function(n,vs){

@@ -19,15 +19,16 @@ function slots(s,n,head){
  const g=n.ec.gdp,cv=s.carriers(n),cvq=n.cvq||[],d=S().day,lock=s.cvLock(n);
  const slot=i=>{
   const need=D.CV.gdp[i],c=cv[i],b=!c&&cvq[i-cv.length],open=g>=need;let body;
-  if(c){const fix=c.fix>d;
+  if(c){const fix=c.fix>d,passengers=s.cvPassengers(n,c);
    body=`<b>${E(c.nm)} <small>CV-${c.id}</small></b><progress aria-label="Hull" max="1" value="${C(c.hp,0,1)}"></progress><small>Hull ${Math.round(c.hp*100)}% · air wing ${Math.round((c.air??1)*100)}% · ${fix?'in dry dock until '+s.date(c.fix):c.stay?'kept in port':s.atWar(n.i)?'at sea':'on patrol'}</small>
-   ${!fix&&c.hp<.65?'<small class="bad">Damaged. Another beating now could sink it.</small>':''}${head&&!fix?btn('cvStay:'+c.id,c.stay?'Send back to sea':'Keep in port'):''}`}
+   ${!fix&&c.hp<.65?'<small class="bad">Damaged. Another beating now could sink it.</small>':''}${passengers.length?`<small class="ok">${passengers.length}/2 squads en route to ${E(S().R[passengers[0].mv.p[0]].nm)} · ${passengers[0].mv.left} days</small>`:head&&!fix?btn('cvStay:'+c.id,c.stay?'Send back to sea':'Keep in port'):''}`}
   else if(b){const left=Math.max(0,b.due-d);body=`<b>${E(b.nm)} <small>under construction</small></b><progress aria-label="Construction" max="1" value="${C(1-left/(D.CV.months*30),0,1)}"></progress><small>${Math.ceil(left/30)} months left · ready ${s.date(b.due)}</small>`}
   else body=`<b>${open?'Slot open':'Locked'}</b><progress aria-label="GDP toward the threshold" max="1" value="${Math.min(1,g/need)}"></progress><small>${open?'Your economy can carry this carrier.':`Unlocks at ${cash(need)} of GDP. Yours is ${cash(g)}.`}</small>`;
   return `<div class="cvslot ${c?'on':open||b?'':'off'}"><span class="tag">${i?'Second':'First'} carrier · ${cash(need)} GDP</span>${body}</div>`;
  };
  return `<h3>Aircraft carriers</h3><div class="card command"><div class="shiphead">${ship('cv')}<b>A floating airfield</b></div>
  <p class="say">The first carrier unlocks at $1T of GDP and the second at $2T. At sea it brings its own fighters, a drone and air strikes. On land its jets add 7% to every battle on the coast and shorten airstrike cooldowns in battles you command there. ${cash(D.CV.cost)} and ${D.CV.months} months to build, ${cash(D.CV.run)} a month to run.</p>
+ <p class="say">No open road? Tap a region or give marching orders. A carrier with a warship or Marine escort can deploy up to two squads together, even inland.</p>
  ${slot(0)}${slot(1)}
  ${head?btn('cvReview',lock||`Order a carrier · ${cash(D.CV.cost)}`,!!lock,'pri'):''}</div>`;
 }
@@ -70,7 +71,7 @@ A.navyOrder=t=>{const s=U.sim,n=s.me;if(!U.mine()||!D.SHIPYARD[t])return;const y
 A.cvReview=()=>{const s=U.sim,n=s.me;if(!U.mine())return;const lock=s.cvLock(n);if(lock){U.toast(lock);return}
  U.modalOpen(`<div class="mt"><span>Naval command</span><h2>Order an aircraft carrier?</h2></div><div class="mc accounts">${row('Cost',cash(D.CV.cost))+row('Cash after the order',D.money(n.ec.tre-D.CV.cost))+row('In service',s.date(S().day+D.CV.months*30))+row('Running cost',cash(D.CV.run)+' a month')+row('Name',E(s.cvName(n)))}<p>Paid up front. Building continues even if GDP falls later. Neighbors with a coast will notice.</p></div><div class="mf">${btn('mclose','Cancel')}${btn('cvOrder','Order the carrier',false,'pri')}</div>`,'#124458')};
 A.cvOrder=()=>{const s=U.sim,n=s.me;if(U.modal)U.close(true);if(U.mine()&&s.orderCarrier(n)){D.audio.play('build');done('Carrier ordered · ready '+s.date(n.cvq.at(-1).due))}else U.toast(s.cvLock(n)||'Order unavailable')};
-A.cvStay=id=>{const s=U.sim,n=s.me;if(!U.mine()||!s.authorizeTreasury(n))return;const c=s.carriers(n).find(c=>c.id===+id);if(!c)return;c.stay=!c.stay;D.audio.play('tap');done(c.stay?`${c.nm} stays in port`:`${c.nm} rejoins the fleet`)};
+A.cvStay=id=>{const s=U.sim,n=s.me;if(!U.mine()||!s.authorizeTreasury(n))return;const c=s.carriers(n).find(c=>c.id===+id);if(!c||s.cvPassengers(n,c).length)return;c.stay=!c.stay;D.audio.play('tap');done(c.stay?`${c.nm} stays in port`:`${c.nm} rejoins the fleet`)};
 /* ---------------- two fleets meet ---------------- */
 const word=p=>p>.85?'Your admirals expect an easy day':p>.65?'Your admirals like the odds':p>.45?'It could go either way':p>.25?'Your admirals are worried':'Your admirals advise against it';
 let call=null;
