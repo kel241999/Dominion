@@ -7,3 +7,4 @@ test/mysave.jsonl
 *.save.json
 # sample battles for test/fairfit.py, large and quick to make again
 test/fair-*.csv
+__pycache__/
