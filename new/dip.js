@@ -98,7 +98,7 @@ M.dipMonth=function(){
   for(const donor of this.S.N)if(donor.militaryAid)this.renewMilitaryAid(donor);
   const S=this.S,L=this.live(),r=this.r;for(const n of L)n._cab=this.cabinet(n);
   const pass=opinionPass(this,L);
-  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;
+  for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;if(S.wars.length&&this.war(a.i,b.i))S.O[a.i][b.i]=Math.min(S.O[a.i][b.i],-36);
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}
   for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
     const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
@@ -123,7 +123,7 @@ M.casus=function(a,b){
   if(A.appr<40)W.push(['home',(40-A.appr)/100*(.4+t.agg),`a government in trouble at home`]);
   if(A.goal.k==='arms'&&t.agg>.5)W.push(['pride',.1,'a new army looking for a purpose']);
   const win=this.odds(a,b),tr=((S.flow[a]||[])[b]||0)/Math.max(1,A.ec.gdp);
-  X.push(.1,tr*3.4,(1-win)*(.66+t.cau*.75),A.wear/90,A.ec.debt>A.ec.gdp*1.1?.16:0,D.GOV[A.gov].demo?(D.GOV[B.gov].demo?.3:.13):0,p.na>S.day?.22+t.hon*.45:0,p.tu>S.day?1.3:0,p.al?2:0,this.warsOf(a).length*.45,A.stab<35?.14:0,A.rep<35?-.05:.04,this.isNeu(b)?.22:0,this.isNeu(a)?.8:0);
+  X.push(.1,tr*3.4,(1-win)*(.66+t.cau*.75),A.wear/90,A.ec.debt>A.ec.gdp*1.1?.16:0,D.GOV[A.gov].demo?(D.GOV[B.gov].demo?.3:.13):0,p.na>S.day?.22+t.hon*.45:0,p.tu>S.day?1.3:0,p.al?2:0,this.warsOf(a).length*.45,A.stab<35?.14:0,A.rep<35?-.05:.04,this.isNeu(b)?.22:0,this.isNeu(a)?.8:0,Math.max(0,o-15)/60);
   W.sort((x,y)=>y[1]-x[1]);return{v:(D.sum(W.map(x=>x[1]))*S.set.aggr)-D.sum(X),W,win}};
 M.grudge=function(a,b){const m=this.n(a).mem.filter(e=>e.a===b&&e.w<0).sort((x,y)=>this.memW(x)-this.memW(y))[0];if(!m)return'years of bad blood';const q=this.S.N.find(n=>m.x.startsWith(n.name+' '));return(q&&!/^(sanctions|aid|grain)\b/.test(m.x.slice(q.name.length+1))?'anger that ':'anger over ')+m.x};
 M.odds=function(a,b){const f=(i,vs)=>this.pow(i)+D.sum(this.allies(i).filter(k=>k!==vs&&!this.war(k,i)).map(k=>this.pow(k)*.42));const x=f(a,b),y=this.est(a,b,(f(b,a)+D.sum(this.partners(b).filter(j=>j!==a&&!this.P(b,j).al).map(j=>this.pow(j)*.75)))*(this.armed(this.n(b))?1.65:1),'odds').mid*1.12,q=Math.pow(x/Math.max(.5,y),1.7);return q/(1+q)};

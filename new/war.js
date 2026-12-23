@@ -297,22 +297,45 @@ M.capture=function(x,i){const S=this.S,old=x.ctrl,w=this.war(i,old);x.sg=null;x.
   if(w){const sg=w.A.includes(i)?1:-1;w.pt=C((w.pt||0)+sg*2,-45,45)}n.pride=C(n.pride+this.glory(n,2+(x.core===i?6:0)),-80,80);if(!lib){o.pride=C(o.pride-4-(x.id===o.cap?16:0),-80,80);o.stab-=1+(x.id===o.cap?9:0)}
   const cap=x.id===o.cap&&!lib;if(!lib&&old===o.i&&w)this.hitSites(x,cap);
   if(cap&&old===o.i&&w)this.capitalTaken(o,x);this.news('terr',[i,old],lib?`${x.nm} Is Free Again`:cap?`${n.adj} Troops Enter ${x.nm}, Capital of ${o.name}`:this.r.pick([`${x.nm} Falls to ${n.name}`,`${n.name} Takes ${x.nm}`]),[lib?`Residents lined the roads as ${n.adj} columns pushed the occupiers out.`:`${n.adj} forces now control ${x.nm}, home to ${x.pop.toFixed(1)} million people. Many have already fled.`,cap?(o.exile?'The government is operating from '+this.n(o.exile.host).name+'.':'The successor has taken command.'):x.res&&!lib?`With it ${x.res==='rare'?'go':'goes'} the ${D.RES[x.res].toLowerCase()} that ${o.name} relied on.`:''],{i:cap?3:this.isMe(i)||this.isMe(old)?2:1,r:x.id,hist:true});this.emit('map')};
+/* the name of a war inside a sentence: 'Regional war · Mareux' becomes 'the regional war over Mareux' */
+D.warName=w=>/ · /.test(w.nm)?'the '+w.nm[0].toLowerCase()+w.nm.slice(1).replace(' · ',' over '):w.nm;
+/* ---- friends do not fight friends ---- */
+/* War ends a friendship the same day. Opinions used to sink only a little every month, so a country could be at war with you and "devoted" to you for half a year. */
+M.sour=function(from,to,by,top){const S=this.S;if(from===to||!S.O[from])return;S.O[from][to]=C(Math.min(S.O[from][to]-by,top),-100,100)};
+/* Would country i take up arms against foes for the sake of its friends? Not against somebody it likes, unless it likes the friends a good deal more. */
+M.willFight=function(i,foes,friends){const O=this.S.O[i],L=friends.filter(j=>j!==i),f=L.length?Math.max(...L.map(j=>O[j]??0)):0;return foes.every(j=>(O[j]??0)<=30||(O[j]??0)<f-35)};
+/* a member of a bloc that will not fight for it is out of it */
+M.quitPact=function(i,b,foe){const S=this.S,p=this.pactOf(i),n=this.n(i),B=this.n(b);if(!p)return;p.ids=p.ids.filter(j=>j!==i);if(p.ids.length<2)S.compacts=S.compacts.filter(q=>q!==p);this.mem(b,i,'betray',-24,`${n.name} would not fight for us in ${this.year()}`,200);this.op(b,i,-22);n.rep=C(n.rep-6,0,100);
+  this.news('war',[i,b],`${n.name} Refuses to Fight ${this.n(foe).name}`,[`${n.leader.nm} says ${n.name} has no quarrel with ${this.n(foe).name} and is leaving the ${p.name||'pact'}.`,`${B.name} called it a betrayal.`],{i:2,r:n.cap})};
+/* One country leaves a war that goes on without it: its troops go home, what it held goes back, and a truce keeps it out. The two that started the war cannot do this. */
+M.standDown=function(w,i){const S=this.S,s=w.A.includes(i)?'A':w.B.includes(i)?'B':null;if(!s||w[s].length<2||w[s][0]===i||w.world||w.civil)return false;
+  const foe=w[s==='A'?'B':'A'],n=this.n(i),name=j=>this.n(j).name;w[s]=w[s].filter(j=>j!==i);
+  for(const j of foe)if(!this.war(i,j)){const p=this.P(i,j);p.tu=S.day+720;p.t=30;p.cr=null}
+  for(const f of S.fights.slice())if(!this.war(f.an,f.bn)){for(const k of['A','B'])for(const id of f[k]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}else for(const k of['A','B'])for(const id of f[k].slice()){const q=this.army(id);if(q&&q.n===i&&!this.atWar(i)){q.f=0;f[k]=f[k].filter(z=>z!==id)}}
+  for(const x of S.R){if(x.sg&&(x.sg.n===i||x.ctrl===i)&&!this.war(x.sg.n,x.ctrl))x.sg=null;if((x.ctrl===i||x.owner===i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner}
+  for(const q of S.armies)if((q.n===i||foe.includes(q.n)&&S.R[q.r].owner===i)&&S.R[q.r].ctrl!==q.n&&!this.pal(q.n,S.R[q.r].ctrl)&&!this.war(q.n,S.R[q.r].ctrl))this.goHome(q);
+  this.classifyWar(w);this.news('peace',[i,...foe],`${n.name} Pulls Out of the War`,[`"We have no quarrel with ${name(foe[0])}," said ${n.leader.nm}. ${n.adj} troops are on their way home.`,`${name(w[s][0])} fights on ${w[s].length>1?'with fewer friends':'alone'}.`],{i:2,r:n.cap});this.emit('map');return true};
+/* Games saved before this rule: whoever was dragged into a war against a friend goes home, and enemies stop liking each other. */
+M.oldFriends=function(){const S=this.S;for(const w of S.wars.slice())if(!w.civil)for(const s of['A','B'])for(const i of w[s].slice(1)){const foe=w[s==='A'?'B':'A'];
+    if(!this.isMe(i)&&!this.willFight(i,foe,w[s])&&!S.R.some(x=>x.owner===i&&foe.includes(x.ctrl)||x.ctrl===i&&foe.includes(x.owner)))this.standDown(w,i)}
+  for(const w of S.wars)for(const i of w.A)for(const j of w.B){this.sour(i,j,0,-36);this.sour(j,i,0,-36)}};
 /* ---- declaring war ---- */
 M.declare=function(a,b,why,goal){
   const S=this.S,A=this.n(a),B=this.n(b),x=S.R[goal]||S.R[B.cap];if(this.war(a,b))return;S.wn=S.wn||{};const wk=S.wn[x.nm]=(S.wn[x.nm]||0)+1;const nm=`the ${['','','Second ','Third ','Fourth ','Fifth ','Sixth '][wk]??wk+'th '}${x.nm} War`;
   if(this.partners(a).includes(b))S.compacts=S.compacts.filter(p=>!p.ids.includes(a));const w={id:S.uid++,nm,A:[a],B:[b],why,goal:x.id,d:S.day,days:0,pt:0,ws:0,cas:{},bt:0};
   const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);this.revengeEntry(w,a);this.revengeEntry(w,b);for(const y of S.R)y.gd=0;
   A.rep-=9+(hadNap?12:0)+(hadAl?16:0)+(neuB?10:0);this.mem(b,a,'war',-38,`${A.name} started ${nm}`,220);this.mem(a,b,'war',-12,nm,120);if(hadNap||hadAl)this.mem(b,a,'betray',-30,`${A.name} tore up our pact in ${this.year()}`,260);
+  this.sour(b,a,70,-45);this.sour(a,b,40,-36);
   const habit=A.wq||0;
   if(D.GOV[A.gov].demo){if(habit<.6)this.mod(A,'hap',A._cab&&A._cab.hawk>.3?1.5:-1.5,5,'war fever');else{this.mod(A,'hap',-2,6,'another war');this.parPen(A,-.18*Math.min(2.5,habit),'starting another war',30);A.wear=C(A.wear+6*Math.min(2,habit),0,100)}}this.mod(B,'hap',1.5,6,'rally to the flag');A.ec.shock+=.012;B.ec.shock+=.02;
   for(const n of this.live()){if(n===A||n===B)continue;this.op(n.i,a,-7-(S.O[n.i][b]>20?8:0)-(neuB?9:0));if(neuB)this.mem(n.i,a,'war',-7,`${A.name} attacked neutral ${B.name}`,110);if(S.O[n.i][b]>35)this.mem(n.i,a,'war',-8,`${A.name}'s attack on ${B.name}`,80)}
   this.news('war',[a,b],this.r.pick([`${A.name} Declares War on ${B.name}`,`War: ${A.adj} Forces Cross into ${B.name}`]),[`${A.leader.nm} announced the attack before dawn. The causes are no mystery: ${D.list(why)}.`,`${B.leader.nm} has called up reserves and asked allies to honor their word.`,`The stated goal is ${x.nm}. Wars rarely stop at their stated goals.`],{i:3,r:x.id});
   for(const c of this.live()){if(c===A||c===B||this.atWar(c.i)&&this.war(c.i,a))continue;const pb=this.P(b,c.i),pa=this.P(a,c.i);
-    if(this.partners(b).includes(c.i)){this.join(w,c.i,"B");continue}
-    if(pb.al){if(this.isMe(c.i)){S.dec.push({k:'arms',a:b,foe:a,w:w.id});this.emit('decision');continue}const v=c.leader.t.hon*.75+S.O[c.i][b]/170-c.wear/90-(1-this.odds(c.i,a))*.35-(pa.al?.6:0)-(this.atWar(c.i)?.3:0);if(this.jointReady(b,c.i)||v>.33+this.r.r(-.1,.1))this.join(w,c.i,'B');else this.breakDeal(c.i,b,'ally')}
-    else if(pa.al&&!this.isMe(c.i)&&(this.jointReady(a,c.i)&&!this.isNeu(c.i)||S.O[c.i][b]<-20&&c.leader.t.agg+this.r.f()*.4>.75))this.join(w,c.i,'A')}
+    if(this.partners(b).includes(c.i)){if(this.isMe(c.i)||this.willFight(c.i,[a],[b]))this.join(w,c.i,"B");else this.quitPact(c.i,b,a);continue}
+    if(pb.al){if(this.isMe(c.i)){S.dec.push({k:'arms',a:b,foe:a,w:w.id});this.emit('decision');continue}const v=c.leader.t.hon*.75+S.O[c.i][b]/170-c.wear/90-(1-this.odds(c.i,a))*.35-(pa.al?.6:0)-(this.atWar(c.i)?.3:0)-Math.max(0,S.O[c.i][a]-10)/110;if(this.willFight(c.i,[a],[b])&&(this.jointReady(b,c.i)||v>.33+this.r.r(-.1,.1)))this.join(w,c.i,'B');else this.breakDeal(c.i,b,'ally')}
+    else if(pa.al&&!this.isMe(c.i)&&this.willFight(c.i,[b],[a])&&(this.jointReady(a,c.i)&&!this.isNeu(c.i)||S.O[c.i][b]<-20&&c.leader.t.agg+this.r.f()*.4>.75))this.join(w,c.i,'A')}
   this.classifyWar(w);this.emit('war',w);this.emit('map');return w};
-M.join=function(w,i,s){if(w.unEnd)return;const S=this.S,n=this.n(i),foe=w[s==='A'?'B':'A'],fr=w[s];if(foe.includes(i)||fr.includes(i))return;for(const f of foe){const p=this.P(i,f);p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;this.mem(f,i,'war',-18,`${n.name} joined ${w.nm} against us`,140)}for(const f of fr){this.mem(f,i,'aid',16,`${n.name} stood with us in ${w.nm}`,180);this.op(f,i,10)}fr.push(i);this.revengeEntry(w,i);this.classifyWar(w);n.rep=C(n.rep+4,0,100);
+M.join=function(w,i,s){if(w.unEnd)return;const S=this.S,n=this.n(i),foe=w[s==='A'?'B':'A'],fr=w[s];if(foe.includes(i)||fr.includes(i))return;for(const f of foe){const p=this.P(i,f);p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;this.mem(f,i,'war',-18,`${n.name} joined ${w.nm} against us`,140);this.sour(f,i,50,-36);this.sour(i,f,40,-36)}for(const f of fr){this.mem(f,i,'aid',16,`${n.name} stood with us in ${w.nm}`,180);this.op(f,i,10)}fr.push(i);this.revengeEntry(w,i);this.classifyWar(w);n.rep=C(n.rep+4,0,100);
   this.news('war',[i,...fr.filter(x=>x!==i)],`${n.name} Enters ${w.nm}`,[`Honoring its ties to ${this.n(fr[0]).name}, ${n.name} is sending troops. ${this.n(foe[0]).name} now faces ${fr.length} enemies.`],{i:2,r:n.cap})};
 /* ---- each month of war ---- */
 M.rval=function(x){const n=this.n(x.owner);return x.pop+(x.id===n.cap?this.pop(n.i)*.08+1:0)+(x.res?1.5:0)};

@@ -278,6 +278,7 @@ M.modernize=function(){
   this.initializeHorizons();
   this.divideServices(this.S.armies);
   const S=this.S,m=S.me;
+  if(S.wars.length)this.oldFriends();
   for(const n of this.live()){
     if(n.gov==='pres'&&/^Federation of /.test(n.long))n.long=D.GOV.pres.f.replace('%',n.name);
     n.ec.openCash??=n.ec.tre;this.exchangeIndex(n);

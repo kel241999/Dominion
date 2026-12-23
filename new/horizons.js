@@ -402,7 +402,7 @@ M.enterConflict=function(w,side,i){
  if(!n?.alive||!this.S.wars.includes(w)||w.civil||w.cf||!['A','B'].includes(side)||this.isNeu(i)||w.A.includes(i)||w.B.includes(i))return false;
  const foes=w[side==='A'?'B':'A'];
  if(foes.some(j=>this.P(i,j).al||this.P(i,j).tu>this.S.day||this.war(i,j)||this.partners(i).includes(j)))return false;
- if(this.isMe(i)&&!this.authorizeTreasury(n))return false;
+ if(this.isMe(i)?!this.authorizeTreasury(n):!this.willFight(i,foes,w[side]))return false;
  this.join(w,i,side);return true;
 };
 M.callCoalition=function(w,i){
