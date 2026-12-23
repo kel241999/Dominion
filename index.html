@@ -7975,6 +7975,20 @@ D.twilight=(m,g)=>{
 (function(D){
 'use strict';
 const C=D.clamp,rad=Math.PI/180;
+/* The fingers on a map, by number. A phone does not always say that a finger went up: the game was left in the middle of a touch, a call came in,
+   the page around it took over. A finger like that stayed in the list for good, every single finger after it counted as the second one of a pinch,
+   and the map only zoomed and turned instead of moving. So the first finger of a new touch clears what is left from before, and so does leaving
+   the page. down: call it with every new finger, before it is added. It returns true if something was cleared. */
+D.fingers=function(lost){
+  const P=new Map();let last=-Infinity;const now=()=>performance.now(),set=P.set;
+  P.set=function(k,v){last=now();return set.call(P,k,v)};
+  const drop=()=>{if(!P.size)return false;P.clear();lost?.();return true};
+  P.down=ev=>(P.has(ev.pointerId)||ev.isPrimary||ev.pointerType==='mouse'||now()-last>1400)&&drop();
+  P.drop=drop;
+  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
+  if(typeof addEventListener==='function')for(const k of['blur','pagehide'])addEventListener(k,drop);
+  return P;
+};
 class WorldCamera{
   constructor(){
     this.c={x:500,y:700,z:.4};
@@ -8070,7 +8084,7 @@ class WorldCamera{
     this.go(this.c.x,this.c.y,this.c.z,true);this.tt=performance.now();
   }
   input(){
-    const e=this.f,P=new Map();
+    const e=this.f,P=D.fingers();
     let moved=0,multi=false,last=0,lt=-Infinity,vx=0,vy=0,spin=false;
     const at=ev=>{const r=e.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top]};
     const pair=()=>{
@@ -8078,7 +8092,8 @@ class WorldCamera{
       return {len:Math.max(8,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx),mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     };
     e.addEventListener('pointerdown',ev=>{
-      if(!this.S||P.size>=2)return;
+      if(!this.S)return;
+      P.down(ev);if(P.size>=2)return;
       this.tt=last=performance.now();this.an=this.vel=null;vx=vy=0;
       try{e.setPointerCapture(ev.pointerId)}catch{}
       if(!P.size){moved=0;multi=false;spin=D.display.terrain&&(ev.shiftKey||ev.button===2)}
@@ -8086,7 +8101,8 @@ class WorldCamera{
       P.set(ev.pointerId,at(ev));
     });
     e.addEventListener('pointermove',ev=>{
-      const q=P.get(ev.pointerId);if(!q)return;
+      const q=P.get(ev.pointerId);
+      if(!q){/* a finger that is still down after all: it rested for a while before the second one came */if(this.S&&ev.pointerType==='touch'&&ev.buttons&&P.size===1){P.set(ev.pointerId,at(ev));multi=true}return}
       const p=at(ev),prev=P.size===2?pair():null;
       P.set(ev.pointerId,p);
       if(prev){
@@ -11269,9 +11285,9 @@ class View3 extends Old{
     const A=D.orderState(b);const s=A.map(o=>o.st).join();if(s!==this.tasks){this.tasks=s;A.forEach((o,i)=>{const e=L.children[i];if(e)e.className=o.st>0?'y':o.st<0?'x':''})}L.classList.toggle('thin',b.phase==='fight'&&b.t>9)}
   hud(full){super.hud(full);if(!this.on3)return;const S=this.sel,pic=S&&this.root.querySelector('.bs1 img'),src=pic&&D.icon3(S.t,this.col[0]);if(src&&pic.src!==src)pic.src=src;const e=this.root.querySelector('.bs1 span');if(S&&e&&S.s===0){for(const m of[D.mood(this.b,S),D.footing(this.b,S)])if(m&&!e.textContent.includes(m))e.textContent+=' · '+m}const z=this.E('.zoomb');if(z)z.classList.toggle('on',this.scene.cam.tz>1.05)}
   /* ---------- two fingers to pull closer, one to look around ---------- */
-  input(){super.input();const r=this.root,cv=this.cv,A=new Map(),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
+  input(){super.input();const r=this.root,cv=this.cv,A=D.fingers(()=>{this.pinch=null;this.hush=0;this.drag=null}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
     const cancel=()=>{this.drag=null;this.plc=0;this.aim=null;if(!this.abil&&!this.arm)this.hov=null;this.hov=null;this.pen=this.drawing=null};
-    r.addEventListener('pointerdown',e=>{if(!this.on3||e.target!==cv)return;const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.set(e.pointerId,pt(e));if(A.size===2){const[a,b]=[...A.values()];this.pinch={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};cancel();c.quick=1;stop(e)}else if(A.size>2)stop(e)},true);
+    r.addEventListener('pointerdown',e=>{if(!this.on3||e.target!==cv)return;const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.down(e);A.set(e.pointerId,pt(e));if(A.size===2){const[a,b]=[...A.values()];this.pinch={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};cancel();c.quick=1;stop(e)}else if(A.size>2)stop(e)},true);
     r.addEventListener('pointermove',e=>{if(!this.on3||!A.has(e.pointerId))return;const o=A.get(e.pointerId),n=pt(e);A.set(e.pointerId,n);const c=this.scene.cam;if(this.pinch&&A.size>=2){const[a,b]=[...A.values()],d=hyp(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=this.pinch,w=this.scene.Q(...m),q=this.scene.Q(...p.m),z=C(p.z*d/p.d,1,4.6);/* what lies between the fingers stays there */const k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k+(q[0]-w[0]);c.ty+=(w[1]-c.ty)*k+(q[1]-w[1]);c.tz=z;p.m=m;c.quick=1;stop(e);return}
       const g=this.drag;if(g&&!g.u&&!g.t&&c.tz>1.03&&!this.arm&&!this.abil&&!this.digging){if(!g.pan&&hyp(n[0]-g.X,n[1]-g.Y)>9)g.pan=1;if(g.pan){const a=this.scene.Q(...o),b=this.scene.Q(...n);c.tx+=a[0]-b[0];c.ty+=a[1]-b[1];c.quick=1}}},true);
     const up=e=>{if(!A.has(e.pointerId))return;A.delete(e.pointerId);if(!this.on3)return;if(this.pinch){if(A.size<2){this.pinch=null;this.hush=A.size}cancel();stop(e);return}if(this.hush){this.hush=0;cancel();stop(e);return}if(this.drag?.pan){this.drag=null;stop(e);return}
@@ -17401,8 +17417,8 @@ class SeaView3 extends Old{
       if(this.sel===u){const p=flat(r.X,r.Z),w=(SHIP[r.k].L*.62*k+Math.sin(this.t*5))*p[2];g.save();g.strokeStyle='#fff';g.lineWidth=2.4;g.beginPath();g.ellipse(p[0],p[1],w,w*.7,0,0,TAU);g.stroke();g.restore()}}}
   /* a tap finds the nearest hull on the screen, and the spot on the water */
   pick(e){if(!this.on3)return super.pick(e);if(this.moved){this.moved=0;return null}const z=this.cv.getBoundingClientRect(),X=e.clientX-z.left,Y=e.clientY-z.top,S=this.scene;let b=null,m=46;for(const r of S.units.values())if(r.u.hp>0&&!r.fly&&!r.gone&&!secret(r.u)){for(const l of[-.3,0,.3]){const p=S.P(...S.spot(r,SHIP[r.k].L*l,sunk(r)?10:2)),d=hyp(p[0]-X,p[1]-Y)+(r.u.s?0:this.sel&&this.sel!==r.u?18:7);if(d<m){m=d;b=r.u}}}const w=S.Q(X,Y);return{u:b,x:w[0],y:w[1]}}
-  touch(){const cv=this.cv,A=new Map(),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]};cv.style.touchAction='none';
-    cv.addEventListener('pointerdown',e=>{if(!this.on3)return;D.audio.init?.();const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.set(e.pointerId,pt(e));this.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(z){}if(A.size===2){const[a,b]=[...A.values()];this.pin={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};this.moved=1}});
+  touch(){const cv=this.cv,A=D.fingers(()=>{this.pin=null;this.pan=0}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]};cv.style.touchAction='none';
+    cv.addEventListener('pointerdown',e=>{if(!this.on3)return;D.audio.init?.();const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.down(e);A.set(e.pointerId,pt(e));this.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(z){}if(A.size===2){const[a,b]=[...A.values()];this.pin={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};this.moved=1}});
     cv.addEventListener('pointermove',e=>{if(!this.on3||!A.has(e.pointerId))return;const o=A.get(e.pointerId),n=pt(e),c=this.scene.cam,S=this.scene;if(A.size===1){if(!this.pan&&hyp(n[0]-o[0],n[1]-o[1])<8)return;this.pan=1;this.moved=1}A.set(e.pointerId,n);if(this.pin&&A.size>1){const[a,b]=[...A.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=S.Q(...m),q=S.Q(...this.pin.m),z=C(this.pin.z*hyp(a[0]-b[0],a[1]-b[1])/this.pin.d,1,5),k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k+q[0]-w[0];c.ty+=(w[1]-c.ty)*k+q[1]-w[1];c.tz=z;this.pin.m=m;c.quick=1}else if(this.pan&&c.tz>1.02){const a=S.Q(...o),b=S.Q(...n);c.tx+=a[0]-b[0];c.ty+=a[1]-b[1];c.quick=1}});
     const up=e=>{if(!A.delete(e.pointerId))return;if(A.size<2)this.pin=null;if(!A.size){this.pan=0;if(!this.moved&&this.on3){const n=pt(e),l=this.lt;this.lt={t:this.t,n};if(l&&this.t-l.t<.34&&hyp(l.n[0]-n[0],l.n[1]-n[1])<28){this.lt=null;const c=this.scene.cam,w=this.scene.Q(...n);c.quick=0;if(c.tz>1.5)c.tz=1;else{c.tz=2.7;c.tx=w[0];c.ty=w[1]}}}}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
     cv.addEventListener('wheel',e=>{if(!this.on3)return;e.preventDefault();const c=this.scene.cam,z=C(c.tz*Math.exp(-e.deltaY*.0014),1,5),w=this.scene.Q(...pt(e)),k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k;c.ty+=(w[1]-c.ty)*k;c.tz=z;c.quick=0},{passive:false})}

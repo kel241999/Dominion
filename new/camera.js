@@ -3,6 +3,20 @@
 (function(D){
 'use strict';
 const C=D.clamp,rad=Math.PI/180;
+/* The fingers on a map, by number. A phone does not always say that a finger went up: the game was left in the middle of a touch, a call came in,
+   the page around it took over. A finger like that stayed in the list for good, every single finger after it counted as the second one of a pinch,
+   and the map only zoomed and turned instead of moving. So the first finger of a new touch clears what is left from before, and so does leaving
+   the page. down: call it with every new finger, before it is added. It returns true if something was cleared. */
+D.fingers=function(lost){
+  const P=new Map();let last=-Infinity;const now=()=>performance.now(),set=P.set;
+  P.set=function(k,v){last=now();return set.call(P,k,v)};
+  const drop=()=>{if(!P.size)return false;P.clear();lost?.();return true};
+  P.down=ev=>(P.has(ev.pointerId)||ev.isPrimary||ev.pointerType==='mouse'||now()-last>1400)&&drop();
+  P.drop=drop;
+  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
+  if(typeof addEventListener==='function')for(const k of['blur','pagehide'])addEventListener(k,drop);
+  return P;
+};
 class WorldCamera{
   constructor(){
     this.c={x:500,y:700,z:.4};
@@ -98,7 +112,7 @@ class WorldCamera{
     this.go(this.c.x,this.c.y,this.c.z,true);this.tt=performance.now();
   }
   input(){
-    const e=this.f,P=new Map();
+    const e=this.f,P=D.fingers();
     let moved=0,multi=false,last=0,lt=-Infinity,vx=0,vy=0,spin=false;
     const at=ev=>{const r=e.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top]};
     const pair=()=>{
@@ -106,7 +120,8 @@ class WorldCamera{
       return {len:Math.max(8,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx),mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     };
     e.addEventListener('pointerdown',ev=>{
-      if(!this.S||P.size>=2)return;
+      if(!this.S)return;
+      P.down(ev);if(P.size>=2)return;
       this.tt=last=performance.now();this.an=this.vel=null;vx=vy=0;
       try{e.setPointerCapture(ev.pointerId)}catch{}
       if(!P.size){moved=0;multi=false;spin=D.display.terrain&&(ev.shiftKey||ev.button===2)}
@@ -114,7 +129,8 @@ class WorldCamera{
       P.set(ev.pointerId,at(ev));
     });
     e.addEventListener('pointermove',ev=>{
-      const q=P.get(ev.pointerId);if(!q)return;
+      const q=P.get(ev.pointerId);
+      if(!q){/* a finger that is still down after all: it rested for a while before the second one came */if(this.S&&ev.pointerType==='touch'&&ev.buttons&&P.size===1){P.set(ev.pointerId,at(ev));multi=true}return}
       const p=at(ev),prev=P.size===2?pair():null;
       P.set(ev.pointerId,p);
       if(prev){
