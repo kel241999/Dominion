@@ -440,7 +440,7 @@ M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have=
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
-    if(s===1&&T[t].k!=='air'&&!this.ok(x,y,T[t].k))continue;const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
+    if(T[t].k!=='air'&&(s===1&&!this.ok(x,y,T[t].k)||this.cell(x,y)===3))continue;/* nobody is told to wait in deep water */const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
 M.foeStrike=function(){if(this.cd1.strike>0||!this.ros[1].some(u=>u.t==='air'||u.t==='art'))return;const E=this.units.filter(u=>u.s===0&&u.hp>0&&u.ar<3);let b=null,m=1;for(const e of E){const n=E.filter(z=>hyp(z.x-e.x,z.y-e.y)<52).length;if(n>m){m=n;b=e}}if(b){this.cd1.strike=46;this.warn.push({x:b.x,y:b.y,t:2,T:2})}};
 /* a sector is lost: whoever is left there pulls back to the next line, and the badly hurt leave the field */
 M.fallBack=function(){const p=this.posts[this.sec],r=this.r;for(const u of this.units)if(u.s===1&&u.hp>0&&u.sec===this.sec-1&&!u.guard){u.sec=this.sec;if(u.hp<u.mx*.3)u.mode='ret';else{this.move(u,C(p.x+r.r(-90,90),24,W-24),C(p.y+r.r(-40,50),20,H-20))}}};
@@ -465,5 +465,5 @@ D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[
    ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
-  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
+  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(sim.G,c):undefined,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});

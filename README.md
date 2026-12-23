@@ -308,3 +308,39 @@ python3 test/fairfit.py          # prints FAIR and LIE for battle.js
 ```
 
 These replace `test/sample.js`, `test/sampq.js` and `test/fit2.py`.
+
+## The lay of the land · December 23, 2026
+
+The ground you fight on now looks like the region you fight in, there is more water, and the world map got new mountains, hills, lakes and sea. Saves are unchanged. Old campaigns open as they are and get their lakes too.
+
+**For players**
+
+- **Mountains and hills.** Mountain regions put snow-capped peaks along the sides of the field. Hill country has more high ground and it stands taller.
+- **Water.** Brooks, ponds and lakes on most battlegrounds. Every road gets a bridge over a brook, and two shallow fords let vehicles cross elsewhere. Select a vehicle to see them marked.
+- **Lakes on the map.** About a third of the regions hold a lake. A battle there is fought around it.
+- **Focus fire.** Tap an enemy and everyone in reach shoots at it first. Tap it again to let go.
+- **High ground** hits 10% harder on anyone who is not on a hill, on top of the longer reach it already had. **Wading** squads take 15% more and cannot lie down. Shells lose some of their blast in water.
+- The unit card says when a squad has the high ground, is wading, or stands in the trees. The generals no longer park squads in deep water.
+- **World map.** Ridged mountains with snow, rounded hills, shadows, and a sea floor that fades out from the coast without hard bands.
+
+**Where it lives**
+
+| Module | Job |
+| --- | --- |
+| `ground.js` | `relief` adds peaks, hills, brooks, fords, ponds and lakes after a layout is built, with its own dice, so roads and houses stay where they were. `c.relief=false` leaves it out |
+| `geo.js` | `D.lakeOf(G, cell)`: which regions hold a lake, worked out from the seed and never saved |
+| `land3.js`, `gl3.js`, `field3.js` | Peaks (`q.p`), fords, shade in the hollows, the snow line, livelier water |
+| `conduct.js` | `focusOn`, `D.focusOf`, `D.footing`, high ground and wading |
+| `landscape.js`, `atlas.js` | Mountain and hill meshes shaded per corner. `seabed` paints the shelf once per world, `D.paintLakes` serves both maps |
+
+The Blender summit piece is no longer placed on the peaks, because the snow is now part of the mountain. The kit itself is unchanged.
+
+**Odds.** 1,069 battles before and after: results stay as close to the card as they were, so `FAIR` and `LIE` were left alone. `test/fair.js` no longer counts a crew that climbs out of its wreck as a new squad.
+
+**Checks**
+
+```sh
+python3 build.py
+node test/relief.js          # ground by terrain, fords, lakes, high ground, wading, focus fire
+node test/battlegrounds.js
+```

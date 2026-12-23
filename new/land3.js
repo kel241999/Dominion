@@ -31,15 +31,19 @@ L3.MOOD=MOOD;
 L3.shape=function(b){
   const L=b.terra,t=L.tr,N=D.noise('rise'+b.c.seed),NB=D.noise('bm'+b.c.seed),n=NX*NZ,h=new Float32Array(n),mk=new Uint8Array(n*4),wet=new Float32Array(n);
   const flat={downtown:.12,yard:.15,airfield:.14,crossroads:.5}[L.k]??1,am=({plains:4.5,farm:3.4,forest:5,hills:7,mount:7,desert:6,tundra:5,marsh:1.6}[t]||4)*flat,far=({plains:16,farm:13,forest:26,hills:46,mount:120,desert:42,tundra:44,marsh:7}[t]||16)*(L.k==='downtown'||L.k==='yard'?.25:L.k==='pass'?1.5:L.k==='canyon'?1.7:1);
+  /* hill country stands taller than the rest */const lift={hills:2.3,mount:1.7,desert:1.35,forest:1.4,plains:1.35,farm:1.3,tundra:1.35}[t]||1,fords=L.fords||[];
   const keep=[];if(b.core)keep.push([b.core.x,b.core.y,b.core.fort?70:58]);for(const q of b.hq||[])keep.push([q.x,q.y,56]);for(const q of b.sites||[])keep.push([q.x,q.y,34]);for(const q of b.posts||[])keep.push([q.x,q.y,36]);
-  const calm=(x,z)=>{let k=1;for(const q of keep){const d=hyp(x-q[0],z-q[1]);if(d<q[2]*1.7)k=Math.min(k,sm(q[2]*.75,q[2]*1.7,d))}return k};
+  const shore={marsh:.3,forest:.45,farm:.45,plains:.5,hills:.55,mount:.6}[t]??.72,calm=(x,z)=>{let k=1;for(const q of keep){const d=hyp(x-q[0],z-q[1]);if(d<q[2]*1.7)k=Math.min(k,sm(q[2]*.75,q[2]*1.7,d))}return k};
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+i*ST,z=Z0+j*ST,o=j*NX+i,k=calm(x,z);let y=(N.fbm(x*.0062,z*.0062,3)*1.5+N.fbm(x*.021+9,z*.021,2)*.45)*am*(.35+.65*k);
-    let hh=0;for(const q of L.hills){if(Math.abs(x-q.x)>q.rx*1.5+q.ry||Math.abs(z-q.y)>q.rx*1.5+q.ry)continue;const e=D.groundOval(q,x,z);if(e<1.35)hh=Math.max(hh,q.h*(1-sm(.10,1.35,e)))}y+=hh*k;
+    let hh=0;for(const q of L.hills){if(Math.abs(x-q.x)>q.rx*1.5+q.ry||Math.abs(z-q.y)>q.rx*1.5+q.ry)continue;const e=D.groundOval(q,x,z);if(e<1.35)hh=Math.max(hh,q.h*lift*(1-sm(.10,1.35,e)))}y+=hh*k;
     /* the country around the field rises toward the horizon */
     const dx=Math.max(-x,x-W,0),dn=Math.max(-z,0),ds=Math.max(z-H,0),d=hyp(dx,dn);if(d>0&&!L.sea)y+=sm(10,250,d)*(.30+.9*Math.abs(N.fbm(x*.008+20,z*.008,3)*1.8))*far*(1-sm(560,860,z)*.75);if(ds>0)y*=1-sm(0,60,ds)*.7;
-    let ro=0;for(const q of L.rock){const R=Math.max(q.rx,q.ry)*1.5;if(Math.abs(x-q.x)>R||Math.abs(z-q.y)>R)continue;const e=D.groundOval(q,x,z)/(1+NB.n2(x*.03,z*.03)*.2),w=1-sm(.80,1.07,e+N.n2(x*.07,z*.07)*.09);if(w>0){y=Math.max(y,y*(1-w)+w*(q.h*1.12+N.fbm(x*.03+5,z*.03,3)*q.h*.32));ro=Math.max(ro,w)}}
-    const wt=wet[o]=L.wet(x,z)+(L.sea||L.river?0:N.fbm(x*.024+3,z*.024,2)*15);if(wt>-60){y=mix(y,-.1+Math.max(0,y)*.18,sm(-52,-12,wt)*(ro?.5:1));y=mix(y,-9.4,sm(-13,9,wt))}if(wt<-12)y=Math.max(y,-.9);
-    h[o]=y;mk[o*4]=C(ro*1.25,0,1)*255;mk[o*4+1]=C((1-k)*.55+N.n2(x*.018+40,z*.018)*.28,0,1)*255;mk[o*4+2]=C(sm(-19,-6,wt)*(L.sea?1:.72),0,1)*255}
+    let ro=0;for(const q of L.rock){const R=Math.max(q.rx,q.ry)*1.5;if(Math.abs(x-q.x)>R||Math.abs(z-q.y)>R)continue;const e=D.groundOval(q,x,z)/(1+NB.n2(x*.03,z*.03)*.2);
+      if(q.p){/* a mountain: ridges that meet in a summit, gullies between them */if(e<1.1){const u=1-e/1.1,rg=1-Math.abs(N.fbm(x*.017+q.x,z*.017+q.y,3))*2.3,cr=1-Math.abs(N.n2(x*.052+7,z*.052+q.x))*1.5;y=Math.max(y,y*(1-u)+q.h*Math.pow(u,.86)*(.66+.40*rg+.13*cr));ro=Math.max(ro,1-sm(.86,1.06,e))}continue}
+      const w=1-sm(.80,1.07,e+N.n2(x*.07,z*.07)*.09);if(w>0){y=Math.max(y,y*(1-w)+w*(q.h*1.12+N.fbm(x*.03+5,z*.03,3)*q.h*.32));ro=Math.max(ro,w)}}
+    const wt=wet[o]=L.wet(x,z,N.fbm(x*.024+3,z*.024,2)*13);if(wt>-60){y=mix(y,-.1+Math.max(0,y)*.18,sm(-52,-12,wt)*(ro?.5:1));y=mix(y,-9.4,sm(-13,9,wt));for(const f of fords){const d=hyp(x-f.x,z-f.y);if(d<f.r+12)y=mix(Math.max(y,-3.5),y,sm(f.r*.7,f.r+12,d))}}if(wt<-12)y=Math.max(y,-.9);
+    h[o]=y;mk[o*4]=C(ro*1.25,0,1)*255;mk[o*4+1]=C((1-k)*.55+N.n2(x*.018+40,z*.018)*.28,0,1)*255;mk[o*4+2]=C(sm(L.sea?-19:-14,L.sea?-6:-4,wt)*(L.sea?1:shore),0,1)*255}
+  for(const f of fords)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const d=hyp(X0+i*ST-f.x,Z0+j*ST-f.y);if(d<f.r+16&&wet[j*NX+i]>-20)mk[(j*NX+i)*4+2]=Math.max(mk[(j*NX+i)*4+2],255*(1-sm(f.r*.6,f.r+16,d)))}
   /* beaches */for(const q of L.sand)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const o=(j*NX+i)*4,x=X0+i*ST,z=Z0+j*ST;mk[o+2]=Math.max(mk[o+2],255*(1-sm(.62,1.05,hyp((x-q.x)/q.rx,(z-q.y)/q.ry)+N.n2(x*.03,z*.03)*.16)))}
   /* roads: cut and filled to a smooth grade. Over lakes they stand on a bank, over rivers on a bridge */
   const at=(x,z)=>{const u=C((x-X0)/ST,0,NX-1.001),v=C((z-Z0)/ST,0,NZ-1.001),i=u|0,j=v|0,f=u-i,g=v-j,o=j*NX+i;return (h[o]*(1-f)+h[o+1]*f)*(1-g)+(h[o+NX]*(1-f)+h[o+NX+1]*f)*g};
@@ -55,6 +59,8 @@ L3.shape=function(b){
   /* shade under the trees and at the foot of cliffs */
   for(let j=0;j<41;j++)for(let i=0;i<26;i++)if(b.g[j*26+i]===1&&!L.hedges.length){const cx=i*20+10,cz=j*20+10;for(let v=Math.floor((cz-18-Z0)/ST);v<=(cz+18-Z0)/ST;v++)for(let u=Math.floor((cx-18-X0)/ST);u<=(cx+18-X0)/ST;u++){const o=(v*NX+u)*4,d=hyp(X0+u*ST-cx,Z0+v*ST-cz);mk[o+3]=Math.max(mk[o+3],255*(1-sm(8,19,d))*.85)}}
   for(let j=2;j<NZ-2;j++)for(let i=2;i<NX-2;i++){const o=j*NX+i,m=Math.max(h[o-2],h[o+2],h[o-2*NX],h[o+2*NX])-h[o];if(m>7)mk[o*4+3]=Math.max(mk[o*4+3],C((m-7)/22,0,.75)*255)}
+  /* hollows lie in shade, so the ground reads from above */
+  for(let j=6;j<NZ-6;j++)for(let i=6;i<NX-6;i++){const o=j*NX+i;if(wet[o]>-8)continue;const c=(h[o-6]+h[o+6]+h[o-6*NX]+h[o+6*NX]+h[o-4-4*NX]+h[o+4-4*NX]+h[o-4+4*NX]+h[o+4+4*NX])/8-h[o];if(c>.7)mk[o*4+3]=Math.max(mk[o*4+3],C((c-.7)*.085,0,.42)*255)}
   b.at3=at;return{h,mk,wet,at,spans,road:rd}};
 /* roads run on past the edge of the field */
 L3.long=b=>{for(const q of b.terra.roads){if(q.long)continue;const P=q.pts.map(p=>[p[0],p[1]]),ext=(a,c)=>{const d=hyp(a[0]-c[0],a[1]-c[1])||1,ux=(a[0]-c[0])/d,uz=(a[1]-c[1])/d,o=[];if(a[0]>8&&a[0]<W-8&&a[1]>8&&a[1]<H-8)return o;for(let s=14;s<420;s+=14)o.push([a[0]+ux*s,a[1]+uz*s]);return o};const n=P.length,A=ext(P[0],P[Math.min(3,n-1)]).reverse(),B=ext(P[n-1],P[Math.max(0,n-4)]);q.long=[...A,...P,...B]}};
@@ -89,7 +95,7 @@ L3.paint=function(b,q){
   for(let i=0;i<46;i++){const q2=r.pick(L.roads);if(!q2||q2.k==='rail')continue;const p=r.pick(q2.pts);smudge(p[0]+r.r(-8,8),p[1]+r.r(-8,8),r.r(4,11),'#26221e',r.r(.12,.34))}
   for(const e of b.terra.trenches||[]){run(g,[[e[0],e[1]],[e[2],e[3]]],24,D.rgba('#6d563a',.65));run(g,[[e[0],e[1]],[e[2],e[3]]],11,'#2e2418')}
   /* bridges stand clear of the paint */
-  g.globalCompositeOperation='destination-out';for(const s of L.bridges||[]){if(L.k==='timber')break;g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillRect(-s.l/2,-20,s.l,40);g.restore()}
+  g.globalCompositeOperation='destination-out';for(const s of L.bridges||[]){if(L.k==='timber'||L.brook)break;g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillRect(-s.l/2,-20,s.l,40);g.restore()}
   return{pc,kc}};
 /* ---------- everything that stands on it ---------- */
 const HS=1.28,TINT={plains:[128,138,104],farm:[138,142,100],forest:[104,124,96],hills:[136,134,98],mount:[108,124,104],desert:[150,146,104],tundra:[112,124,112],marsh:[112,130,92]};
@@ -107,8 +113,12 @@ L3.stock=function(b,S,at,low){
     else if(k==='b'&&!dry&&r.chance(.6))plant('bush',x,y,s/7,r.r(-10,10))}
   /* boulders under the cliffs */
   for(const q of L.rock)for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),R=1.02+r.r(0,.10),x=q.x+Math.cos(a)*q.rx*R,z=q.y+Math.sin(a)*q.ry*R;if(nearRoad(x,z,5))continue;const c=(EARTH[t]||EARTH.plains)[3].map(v=>Math.sqrt(v)*255);solid.add(M('rock'+(i%3),K.rock[i%3]),x,at(x,z)-1,z,r.r(0,TAU),0,0,r.r(.35,1.05),rgb(c),0,0,r.f())}
-  for(const q of L.hedges){const l=hyp(q[2]-q[0],q[3]-q[1]),a=Math.atan2(q[3]-q[1],q[2]-q[0]),n=Math.max(1,Math.round(l/19));for(let i=0;i<n;i++){const f=(i+.5)/n,x=D.lerp(q[0],q[2],f),z=D.lerp(q[1],q[3],f),e=plant('hedge',x,z,1);if(e){/* turned along the line */solid.L.get(e.ms).n--;const lf=leaf.L.get(e.ml);lf.n--;const y=at(x,z),c=rgb(base,r.r(-12,6)),s=[l/n/20,r.r(.9,1.1),1];e.i=solid.add(e.ms,x,y,z,a,0,0,s,c,0,0,r.f());e.l=leaf.add(e.ml,x,y,z,a,0,0,s,c,0,0,r.f())}}}
+  for(const q of L.hedges){const l=hyp(q[2]-q[0],q[3]-q[1]),a=Math.atan2(q[3]-q[1],q[2]-q[0]),n=Math.max(1,Math.round(l/19));for(let i=0;i<n;i++){const f=(i+.5)/n,x=D.lerp(q[0],q[2],f),z=D.lerp(q[1],q[3],f),e=L.wet(x,z)>-9?null:plant('hedge',x,z,1);if(e){/* turned along the line */solid.L.get(e.ms).n--;const lf=leaf.L.get(e.ml);lf.n--;const y=at(x,z),c=rgb(base,r.r(-12,6)),s=[l/n/20,r.r(.9,1.1),1];e.i=solid.add(e.ms,x,y,z,a,0,0,s,c,0,0,r.f());e.l=leaf.add(e.ml,x,y,z,a,0,0,s,c,0,0,r.f())}}}
   if(L.reeds)for(let i=0;i<220;i++){const x=r.r(-20,W+20),z=r.r(-40,H),w=L.wet(x,z);if(w>-11&&w<3&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,-2.4,z,r.r(0,TAU),0,0,r.r(.8,1.3),rgb([138,134,90]),0,0,r.f())}
+  /* reeds round the ponds, stones in the fords, firs on the lower slopes */
+  if(!dry&&t!=='tundra')for(const q of L.water)if(q.pond)for(let i=0;i<(low?7:t==='mount'?8:20);i++){const a=r.r(0,TAU),x=q.x+Math.cos(a)*q.rx*r.r(.9,1.12),z=q.y+Math.sin(a)*q.ry*r.r(.9,1.12),w=L.wet(x,z);if(w>-9&&w<4&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,Math.max(at(x,z),-2.4),z,r.r(0,TAU),0,0,r.r(.7,1.2),rgb([138,134,90]),0,0,r.f())}
+  for(const f of L.fords||[])for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),d=f.r*r.r(.35,1.15),x=f.x+Math.cos(a)*d,z=f.y+Math.sin(a)*d,v=i%3;solid.add(M('rock'+v,K.rock[v]),x,at(x,z)-.6,z,r.r(0,TAU),0,0,r.r(.14,.34),rgb((EARTH[t]||EARTH.plains)[3].map(v2=>Math.sqrt(v2)*255)),0,0,r.f())}
+  for(const q of L.rock)if(q.p)for(let i=0;i<(low?8:Math.round(q.rx*.34));i++){const a=r.r(0,TAU),e=r.r(.70,1.02),x=q.x+Math.cos(a)*q.rx*e,z=q.y+Math.sin(a)*q.ry*e;if(x<-60||x>W+60||b.cell(x,z)!==7&&x>4&&x<W-4||nearRoad(x,z,7)||at(x,z)>30)continue;plant(r.chance(.72)?'fir':'pine',x,z,r.r(.55,.95),r.r(-12,12))}
   /* woods and houses beyond the edge */
   const NW=D.noise('edge'+b.c.seed),dens={forest:.62,hills:.3,plains:.2,farm:.17,mount:.36,tundra:.2,marsh:.3,desert:.05}[t]*(L.k==='downtown'||L.k==='yard'?.35:L.k==='timber'?1.4:1);
   for(let i=0;i<(low?240:L.k==='timber'?430:600);i++){const x=r.r(-190,710),z=r.r(-290,860);if(x>-14&&x<W+14&&z>-12&&z<H+30)continue;if(z>H&&x>-40&&x<W+40)continue;if(NW.n2(x*.012,z*.012)*.5+.5>dens+.26||L.wet(x,z)>-14||nearRoad(x,z,9))continue;plant(wild(),x,z,r.r(.8,1.25),r.r(-14,14))}
@@ -123,7 +133,7 @@ L3.stock=function(b,S,at,low){
   for(const[k,x,z,a,s]of L.props){const y=at(x,z);if(k==='palm'){plant('palm',x,z,1.1*s);continue}if(k==='crater'){(out.craters=out.craters||[]).push([x,z,15*s]);continue}if(k==='snag'){plant('snag',x,z,s);continue}const nm={drums:'drums',crate:'crate',barrier:'barrier',pallet:'pallet',car:'car',hay:'hay',logs:'logs',stump:'stump',hog:'hog',wire:'wire',lander:'lander',pier:'pier',statue:'statue'}[k];if(!nm)continue;const wt=L.wet(x,z);if(wt>-3&&!['lander','pier','hog'].includes(k))continue;if(['drums','crate','pallet','stump','hay','logs'].includes(k)&&nearRoad(x,z,4))continue;solid.add(M('P'+nm,K.P[nm]),x,k==='lander'||k==='pier'?-2.6:y,z,a,0,0,(k==='hog'?.95:k==='wire'?1:1.05)*s,k==='car'?rgb(r.pick(CAR)):rgb([200,200,200]),0,0,r.f())}
   if(L.k==='bocage'||t==='farm')for(const f of L.fields)if(r.chance(.35))solid.add(M('Phay',K.P.hay),f.x+r.r(-20,20),at(f.x,f.y),f.y+r.r(-16,16),r.r(0,3),0,0,1.1,rgb([200,200,200]));
   /* bridges */
-  for(const s of S.spans){const wood=L.k==='timber'||L.k==='delta',m=wood?M('Pplank',K.P.plank):M('Pbridge',K.P.bridge),y=Math.max(at(s.x-s.c*(s.l/2+7),s.y-s.s*(s.l/2+7)),at(s.x+s.c*(s.l/2+7),s.y+s.s*(s.l/2+7)),.2);s.top=y+.6;solid.add(m,s.x,y,s.y,s.a,0,0,[(s.l+12)/100,1,1],rgb([200,200,200]))}
+  for(const s of S.spans){const wood=L.k==='timber'||L.k==='delta'||L.brook,m=wood?M('Pplank',K.P.plank):M('Pbridge',K.P.bridge),y=Math.max(at(s.x-s.c*(s.l/2+7),s.y-s.s*(s.l/2+7)),at(s.x+s.c*(s.l/2+7),s.y+s.s*(s.l/2+7)),.2);s.top=y+.6;solid.add(m,s.x,y,s.y,s.a,0,0,[(s.l+12)/100,1,1],rgb([200,200,200]))}
   /* objectives */
   if(b.core){const{x,y:z}=b.core,y=at(x,z);if(b.core.fort){solid.add(M('keep',K.keep),x,y,z,.39,0,0,1,rgb([200,200,200]));for(let i=0;i<6;i++){const a=-Math.PI/2+i/6*TAU+TAU/12,px=x+Math.cos(a)*80,pz=z+Math.sin(a)*80;solid.add(M('bunker0',K.H.bunker[0].f),px,at(px,pz)-1,pz,a,0,0,.86,rgb([200,200,200]))}for(let i=0;i<30;i++){const a=i/30*TAU,u=Math.abs((((a+Math.PI/2)/(TAU/6))%1+1)%1-.5)*2,R=D.lerp(64,88,u*u*.55+u*.45);if(u>.88)continue;const px=x+Math.cos(a)*R,pz=z+Math.sin(a)*R;solid.add(M('Pbags',K.P.bags),px,at(px,pz)-.4,pz,a+1.571,0,0,1.1,rgb([200,200,200]))}out.flags.push({x:x-7,z:z+5,y:y+19,s:0,k:1.1});out.lamps.push([x,z,150,.6])}
     else{solid.add(M('hall',K.hall),x,y,z,Math.PI,0,0,1,rgb([200,200,200]));out.flags.push({x,z:z+1,y:y+38,s:0,k:.95});for(const q of[-1,1]){plant('elm',x+q*34,z-16,.8);plant('elm',x+q*36,z+8,.75)}out.lamps.push([x,z,140,.8])}}

@@ -45,56 +45,118 @@ class Mesh{
   shadow(x,y,w,d,h){this.shadows.push([x,y,w,d,h])}
   finish(){this.data=new Float32Array(this.data);return this}
 }
-// Borders, waterways and city footprints share zero elevation. Raised ridgelines
-// between them use the actual biome, elevation, and seeded relief of the cell.
-function terrain(c,noise){
+// Borders, waterways and city footprints share zero elevation. Between them the ground rises by the biome, elevation
+// and seeded relief of the cell. Mountains and hills are shaded per corner from their own height function, so a range
+// reads as one body of rock and snow, not as facets.
+const SUN=[-.59,-.39,.71];
+function terrain(c,noise,lake){
   const m=new Mesh(c),mt=c.terr==='mount',hill=c.terr==='hills',rough=mt||hill;
-  const high=mt?25+9*c.el:hill?8+6*c.el:1.7+2*c.el;
-  const peaks=c.dec.slice(0,mt?3:2);
-  const at=(p,f)=>{
-    const x=D.lerp(c.x,p[0],f),y=D.lerp(c.y,p[1],f);
-    if(f>=1||f<.36)return [x,y,0];
-    const n=noise.n2(x*.052,y*.052),ridge=1-Math.abs(noise.n2(x*.034+3,y*.034));
-    let rise=0;
-    for(const a of peaks)rise=Math.max(rise,1-Math.hypot(a.x-x,a.y-y)/21);
-    const rim=C((Math.hypot(x-c.x,y-c.y)-13)*.15,0,1);
-    const shape=rough?.025+ridge*.14+n*.15+rise*.99:.13+ridge*.4+n*.21+rise*.3;
-    const h=high*Math.sin((f-.34)*4.76)*rim*C(shape,0,1.13);
-    return [x,y,Math.max(0,h)];
-  };
-  const fs=rough?[.34,.47,.61,.75,.88,1]:[.34,.68,1];
-  const cols=c.poly.map(p=>fs.map(f=>at(p,f))),center=[c.x,c.y,0];
-  const ground=(p,q,s)=>{
-    const h=(p[2]+q[2]+s[2])/3;
-    const ice=mt?C((h-17-6*c.temp)*.25,0,1):0;
-    const rock=mt?C((h-3)*.07,0,.81):0;
-    const base=mix(0xffffff,0x979399,rock);
-    m.face(p,q,s,mix(base,0xf2faff,ice),1-Math.max(rock,ice),.924);
-  };
-  for(let i=0;i<cols.length;i++){
-    const a=cols[i],b=cols[(i+1)%cols.length];
-    ground(center,a[0],b[0]);
-    for(let j=1;j<fs.length;j++){
-      ground(a[j-1],a[j],b[j]);ground(a[j-1],b[j],b[j-1]);
+  const r=new D.Rng('range'+c.id),tops=[];
+  if(rough){
+    // Summits stand in a ring around the town, spread out so that each one has its own flanks.
+    const n=mt?6:7,a0=r.r(0,tau);
+    for(let i=0;i<n;i++){
+      let best=null,m2=-1;
+      for(let k=0;k<7;k++){
+        const a=a0+(i+r.r(-.32,.32))*tau/n,d=r.r(mt?20:19,mt?33:36),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d;
+        if(!D.inPoly(c.poly,x,y))continue;
+        let g=1e9;for(const p of c.poly)g=Math.min(g,Math.hypot(p[0]-x,p[1]-y));
+        if(g>m2){m2=g;best=[x,y]}
+      }
+      if(best)tops.push({x:best[0],y:best[1],R:C(m2*(mt?1.5:1.7),mt?11:12,mt?24:25),h:r.r(.74,1.06)});
     }
   }
-
-  if (mt) {
-    // Anchor the snow cap at the highest actual terrain vertex.
-    let top = center;
-    for (const col of cols) for (const p of col) if (p[2]>top[2]) top=p;
-    if (top[2]>12) D.fieldMesh(m,'peak',0,0,...top,5,5,6);
+  const high=mt?25+7*c.el:hill?8.5+4*c.el:1.7+2*c.el,snow=mt?high*C(.50+(c.temp-.35)*.42,.30,.80):1e9;
+  const edge=(x,y)=>{// how far inside the cell, 0 at the border. The border's points lie close enough together to stand for its lines
+    let g=1e9;for(const p of c.poly){const dx=p[0]-x,dy=p[1]-y,d=dx*dx+dy*dy;if(d<g)g=d}
+    return Math.sqrt(g);
+  };
+  const wet=(x,y)=>lake?C((Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)-1.15)*2.2,0,1):1;
+  const height=(x,y,rim)=>{
+    if(!rough){
+      const n=noise.n2(x*.052,y*.052),ridge=1-Math.abs(noise.n2(x*.034+3,y*.034));
+      return high*C(.13+ridge*.4+n*.21,0,1.13)*rim*wet(x,y);
+    }
+    let v=0,w=0;
+    for(const p of tops){
+      const d=Math.hypot(p.x-x,p.y-y)/p.R;if(d>=1)continue;
+      const k=mt?Math.pow(1-d,1.12):(1-d*d)**2;v=Math.max(v,k*p.h);w+=k*k;
+    }
+    if(mt){// gullies cut the flanks and leave ridges standing
+      const g=Math.abs(noise.n2(x*.115+9,y*.115)),g2=Math.abs(noise.n2(x*.25,y*.25+4));
+      v=Math.min(1.1,v+w*.10)*(1.10-.36*g-.17*g2)+.05*(1-g);
+    }else v=v*(.92+.16*noise.n2(x*.07,y*.07));
+    return Math.max(0,high*v*rim*wet(x,y));
+  };
+  const rimAt=(x,y,e)=>C((Math.hypot(x-c.x,y-c.y)-12.5)/(rough?6:7),0,1)*C(e/(rough?7:9),0,1);
+  if(!rough){
+    const fs=[.34,.68,1],cols=c.poly.map(p=>fs.map(f=>{
+      const x=D.lerp(c.x,p[0],f),y=D.lerp(c.y,p[1],f);
+      return [x,y,f===1||f<.36?0:height(x,y,C((Math.hypot(x-c.x,y-c.y)-13)*.15,0,1))];
+    })),center=[c.x,c.y,0];
+    for(let i=0;i<cols.length;i++){
+      const a=cols[i],b=cols[(i+1)%cols.length];m.face(center,a[0],b[0],0xffffff,1,.924);
+      for(let k=1;k<fs.length;k++){m.face(a[k-1],a[k],b[k],0xffffff,1,.924);m.face(a[k-1],b[k],b[k-1],0xffffff,1,.924)}
+    }
+    return m.finish();
   }
+  // Even spokes inside, the true border outside. The last strip joins the two.
+  const P=c.poly,N=P.length,S=mt?52:38,K=mt?12:9,rays=[],ang=P.map(p=>Math.atan2(p[1]-c.y,p[0]-c.x));
+  const reach=a=>{// distance to the border along a direction
+    const dx=Math.cos(a),dy=Math.sin(a);let t=1e9;
+    for(let i=0,j=N-1;i<N;j=i++){
+      const ax=P[j][0]-c.x,ay=P[j][1]-c.y,ex=P[i][0]-P[j][0],ey=P[i][1]-P[j][1],q=dx*ey-dy*ex;if(Math.abs(q)<1e-9)continue;
+      const u=(ax*ey-ay*ex)/q,v=(ax*dy-ay*dx)/q;if(u>0&&v>=0&&v<=1)t=Math.min(t,u);
+    }return t>1e8?30:t;
+  };
+  const vert=(x,y,z,E=edge(x,y))=>{// light and color of one corner
+    const e=.9,q=(u,v)=>height(u,v,rimAt(u,v,E));
+    let nx=q(x-e,y)-q(x+e,y),ny=q(x,y-e)-q(x,y+e),nz=2*e;const mag=Math.hypot(nx,ny,nz);nx/=mag;ny/=mag;nz/=mag;
+    const dot=SUN[0]*nx+SUN[1]*ny+SUN[2]*nz,s=.60+.62*dot+.06*nz,blue=(1-C(s,0,1))*.15,n=noise.n2(x*.19+5,y*.19);
+    let R=1,G=1,B=1,tex=1;
+    if(mt){
+      const rock=C((z-2.2)*.2,0,.93)*C(1.25-nz*.42,0,1),n2=noise.n2(x*.55,y*.55+8),strata=.95+.09*Math.sin(z*.9+n*3)+.09*n2,ice=C((z-snow+n*5+n2*2.2)*.42,0,1)*C((nz-.10)*3.2,.30,1);
+      const f=[.70*strata+n*.03,.66*strata+n*.025,.615*strata];
+      R=D.lerp(1,f[0],rock);G=D.lerp(1,f[1],rock);B=D.lerp(1,f[2],rock);tex=1-rock;
+      R=D.lerp(R,.97,ice);G=D.lerp(G,1,ice);B=D.lerp(B,1.05,ice);tex*=1-ice;
+    }else{// grass that dries out toward the top
+      const t=C(z/high,0,1);R=1+.16*t;G=1+.09*t;B=1-.13*t;tex=1-.12*t;
+    }
+    return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];
+  };
+  const add=(a,b,d)=>m.data.push(...a,...b,...d);
+  for(let i=0;i<S;i++){
+    const a=-Math.PI+(i+.5)*tau/S,L=reach(a),ray=[];
+    for(let k=0;k<K;k++){
+      const f=D.lerp(11/L,.965,Math.pow(k/(K-1),.92)),x=c.x+Math.cos(a)*L*f,y=c.y+Math.sin(a)*L*f;
+      const E=edge(x,y);ray.push(vert(x,y,k?height(x,y,rimAt(x,y,E)):0,E));
+    }
+    rays.push({a,ray});
+  }
+  const hub=vert(c.x,c.y,0);
+  for(let i=0;i<S;i++){
+    const A=rays[i].ray,B=rays[(i+1)%S].ray;add(hub,A[0],B[0]);
+    for(let k=1;k<K;k++){add(A[k-1],A[k],B[k]);add(A[k-1],B[k],B[k-1])}
+  }
+  // Walk the border and the outer ring together, always taking the shorter step.
+  const rim=P.map(p=>vert(p[0],p[1],0,0)),order=[...ang.keys()].sort((x,y)=>ang[x]-ang[y]),outer=rays.map(q=>q.ray[K-1]);
+  let u=0,v=0;const turn=(k,L,n)=>L(k%n)+Math.floor(k/n)*tau,ao=k=>turn(k,i=>rays[i].a,S),ap=k=>turn(k,i=>ang[order[i]],N);
+  while(u<S||v<N){
+    if(v>=N||u<S&&ao(u+1)<ap(v+1)){add(outer[u%S],outer[(u+1)%S],rim[order[v%N]]);u++}
+    else{add(rim[order[v%N]],rim[order[(v+1)%N]],outer[u%S]);v++}
+  }
+  // Long soft shadows on the plate, away from the light.
+  m.tops=tops.map(p=>({...p,h:p.h*high}));
   return m.finish();
 }
-function trees(c,rng){
+function trees(c,rng,lake){
   const m=new Mesh(c),forest=c.terr==='forest';
   if(forest||['marsh','plains','farm','tundra','hills'].includes(c.terr)){
     for(const p of c.dec){
       const n=forest?6:c.terr==='tundra'?1:2;
       for(let i=0;i<n;i++){
         const x=p.x+rng.r(-6,6),y=p.y+rng.r(-6,6);
-        if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y))continue;
+        if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y)||lake&&Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)<1.3)continue;
         const h=rng.r(5,10)*p.s,w=h*.27;
         const color=rng.pick([0x165943,0x296950,0x387b48,0x568b52,0x245948]);
         m.round(x,y,0,[[w,.1],[w*.86,h*.45],[0,h]],color,5);
@@ -210,7 +272,7 @@ class Landscape{
   region(c,x,capital){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
-    if(!tile)this.cells[c.r]=tile={land:terrain(c,this.noise),trees:trees(c,rng('trees'))};
+    if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
     const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
     if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}

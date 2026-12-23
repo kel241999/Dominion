@@ -167,6 +167,18 @@ function pick(m,x,y){
 D.atlasPick=pick;
 const biomes={forest:'#367557',plains:'#83a459',farm:'#b1ad62',hills:'#93a275',desert:'#e0b479',mount:'#82917e',marsh:'#488876',tundra:'#cddedc'};
 function stroke(g,p,color,w){g.strokeStyle=color;g.lineWidth=w;g.stroke(p)}
+// Lakes: a pale bank, clear shallows, deep middle. Both maps show the same ones, and a battle there is fought around it.
+D.paintLakes=function(g,G){
+  for(const c of G.land){
+    const k=D.lakeOf(G,c);if(!k)continue;
+    const ring=f=>{const p=new Path2D(),n=k.w.length,q=i=>{const a=i/n*Math.PI*2,w=k.w[(i+n)%n]*f,x=Math.cos(a)*k.rx*w,y=Math.sin(a)*k.ry*w;return [k.x+x*Math.cos(k.a)-y*Math.sin(k.a),k.y+x*Math.sin(k.a)+y*Math.cos(k.a)]};
+      for(let i=0;i<n;i++){const a=q(i),b=q(i+1),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!i)p.moveTo(...m);const d=q(i+2),e=[(b[0]+d[0])/2,(b[1]+d[1])/2];p.quadraticCurveTo(b[0],b[1],e[0],e[1])}p.closePath();return p};
+    const icy=c.terr==='tundra',swamp=c.terr==='marsh',full=ring(1);
+    stroke(g,full,swamp?'#2f5a4d88':'#e9dcb48c',3);g.fillStyle=icy?'#8fc3d6':swamp?'#3f8f88':'#3fb0c9';g.fill(full);
+    g.fillStyle=icy?'#6aa6c2':swamp?'#2f7a78':'#2489ad';g.fill(ring(.72));g.save();g.clip(full);g.strokeStyle='#d9f7ff70';g.lineWidth=.9;for(let i=0;i<3;i++){const y=k.y+(i-1)*k.ry*.52,w=k.rx*(.5-.12*Math.abs(i-1)),x=k.x-k.rx*.12+i*1.3;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.3,y-1,x+w*.5,y);g.stroke()}g.restore();
+    stroke(g,full,'#0f3d5266',.8);
+  }
+};
 function plate(m,s,detail,close){
   const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';
   const w=D.display.quality==='Low'?1024:2048,off=80,scale=w/(Math.max(G.W,G.H)+off*2);
@@ -206,6 +218,7 @@ function plate(m,s,detail,close){
     g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.75:.37;
     g.fillStyle=g.createPattern(D.relief(),'repeat');g.fillRect(-off,-off,G.W+160,G.H+160);g.restore();
   }
+  D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
   for(const e of m.ed){
     if(e.a<0||e.b<0)continue;
@@ -221,6 +234,15 @@ function plate(m,s,detail,close){
   }
   stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
   stroke(g,m.coast,'#fae7b9d6',2.4);
+  // Mountains and hills throw their shadow to the south-east.
+  for(const c of G.land){
+    const T=s.cells[c.r]?.land.tops;if(!T)continue;
+    for(const p of T){
+      const dx=p.h*.74,dy=p.h*.49,R=p.R*.62,k=g.createRadialGradient(p.x+dx*.45,p.y+dy*.45,R*.2,p.x+dx*.45,p.y+dy*.45,R+p.h*.5);
+      k.addColorStop(0,c.terr==='mount'?'#07182a6e':'#0a1c2538');k.addColorStop(1,'#07182a00');
+      g.fillStyle=k;g.beginPath();g.ellipse(p.x+dx*.45,p.y+dy*.45,R+p.h*.5,R*.8+p.h*.3,.58,0,Math.PI*2);g.fill();
+    }
+  }
   if(detail){
     for(const c of G.land){
       const t=s.cells[c.r],a=S.R[c.r];
@@ -230,7 +252,7 @@ function plate(m,s,detail,close){
       for(let k=-11;k<=11;k+=4.4)if(Math.abs(k)<d){
         g.fillRect(c.x+k,c.y-d,.55,2*d);g.fillRect(c.x-d,c.y+k,2*d,.55);
       }
-      for(const mesh of [t.trees,t.city])for(const [x,y,w,b,h] of mesh.shadows){
+      for(const mesh of D.display.quality==='Low'&&!close?[t.city]:[t.trees,t.city])for(const [x,y,w,b,h] of mesh.shadows){
         const dx=h*.77,dy=h*.49;g.fillStyle='#051b2d56';
         g.beginPath();g.moveTo(x-w,y-b);g.lineTo(x+w,y-b);g.lineTo(x+w+dx,y-b+dy);g.lineTo(x+w+dx,y+b+dy);
         g.lineTo(x-w+dx,y+b+dy);g.lineTo(x-w,y+b);g.closePath();g.fill();
@@ -239,18 +261,37 @@ function plate(m,s,detail,close){
   }
   s.tex={w,off,scale,canvas};
 }
+// The sea floor, painted once per world: shelves fade out from every coast without steps, with long swells on top.
+function seabed(m,s){
+  const {G}=m,low=D.display.quality==='Low',N=low?768:1280,off=300,scale=N/(Math.max(G.W,G.H)+off*2),c=document.createElement('canvas');c.width=c.height=N;
+  const g=c.getContext('2d');g.scale(scale,scale);g.translate(off,off);g.lineJoin=g.lineCap='round';
+  const n=low?16:30;for(let i=0;i<n;i++){const t=i/(n-1),w=210*Math.pow(1-t,1.65)+5;g.strokeStyle=D.rgba(D.mix('#1d6f95','#62e0d6',Math.pow(t,1.5)),(.034+.10*t*t)*30/n);g.lineWidth=w;g.stroke(m.coast)}
+  // Broad darker and lighter patches keep the open water from being one flat color.
+  const r=new D.Rng('seabed'+G.seed);for(let i=0;i<90;i++){const x=r.r(-off,G.W+off),y=r.r(-off,G.H+off),R=r.r(60,210),k=g.createRadialGradient(x,y,0,x,y,R),q=r.chance(.5)?'#02101f':'#2f86ad';k.addColorStop(0,D.rgba(q,.13));k.addColorStop(1,D.rgba(q,0));g.fillStyle=k;g.fillRect(x-R,y-R,R*2,R*2)}
+  s.sea={c,off,size:N/scale};
+}
+let swell;
+function waves(){// a tile of short crests
+  if(swell)return swell;const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),r=new D.Rng('swell');g.lineCap='round';
+  for(let i=0;i<150;i++){const x=r.r(0,S),y=r.r(0,S),l=r.r(5,15),k=r.chance(.62);g.strokeStyle=k?`rgba(190,240,250,${r.r(.05,.17)})`:`rgba(2,20,40,${r.r(.05,.15)})`;g.lineWidth=r.r(.7,1.5);
+    for(const a of [-S,0,S])for(const b of [-S,0,S])if(x+a>-20&&x+a<S+20&&y+b>-8&&y+b<S+8){g.beginPath();g.moveTo(x+a-l,y+b);g.quadraticCurveTo(x+a-l*.4,y+b-2.4,x+a,y+b);g.quadraticCurveTo(x+a+l*.4,y+b-2.4,x+a+l,y+b);g.stroke()}}
+  return swell=c;
+}
 function ocean(m,g){
+  const s=m.scene;if(!s.sea)seabed(m,s);
   const {w,h,d,G}=m;
   g.setTransform(d,0,0,d,0,0);
   const sea=g.createRadialGradient(.48*w,.38*h,0,.48*w,.44*h,Math.max(w,h)*.84);
-  sea.addColorStop(0,'#165677');sea.addColorStop(.56,'#0a3556');sea.addColorStop(1,'#041427');
+  sea.addColorStop(0,'#17597c');sea.addColorStop(.56,'#0b3a5e');sea.addColorStop(1,'#05182d');
   g.fillStyle=sea;g.fillRect(0,0,w,h);
   m.plane(g,-8);g.lineJoin=g.lineCap='round';
   const grid=new Path2D();
   for(let i=-3000;i<5000;i+=100){grid.moveTo(i,-3000);grid.lineTo(i,5000);grid.moveTo(-3000,i);grid.lineTo(5000,i)}
   stroke(g,grid,'#95cbea15',.7/m.c.z);
-  for(const [size,col] of [[145,'#267a9533'],[90,'#298ca545'],[53,'#32a5b84d'],[29,'#35c8ca78'],[14,'#5ce1d293'],[6,'#d0fff1b8']])stroke(g,m.coast,col,size);
-  stroke(g,m.coast,'#bae9e916',36);
+  g.imageSmoothingQuality='high';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
+  if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=g.createPattern(waves(),'repeat');g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
+  // Surf: a soft wash, then the bright line where it breaks.
+  stroke(g,m.coast,'#8ff0e02e',17);stroke(g,m.coast,'#c9fff24d',8.5);stroke(g,m.coast,'#ecfffa9c',4);
   // Sea cliffs are vertical walls between the waterline and the rim of each island.
   for(const e of m.ed){
     if(e.a>=0&&e.b>=0)continue;

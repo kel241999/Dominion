@@ -12,7 +12,11 @@ D.sight=function(b,x0,y0,x1,y1){
   const dx=x1-x0,dy=y1-y0,d=hyp(dx,dy);if(d<36)return true;const g=b.g,t=b.tall||veil(b),n=Math.ceil(d/10),at=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1),high=g[at(x0,y0)]===2;let wood=0,roofs=0;
   for(let i=1;i<n;i++){const s=i/n*d;if(s<17||d-s<19)continue;const j=at(x0+dx*i/n,y0+dy*i/n),v=g[j];if(t[j])return false;if(v===4&&++roofs>(high?2:0))return false;if(v===1&&(wood+=.5)>(high?5:2.6))return false}
   return true};
+/* a marked enemy: everyone who can see and hurt it shoots at it first */
+M.focusOn=function(v,s=0){if(!v||v.hp<=0||v.s===s)return false;const F=this.focus=this.focus||[null,null];if(F[s]===v){F[s]=null;return false}F[s]=v;for(const u of this.units)if(u.s===s)u.think=0;return true};
+D.focusOf=(b,s=0)=>{const v=b.focus?.[s];return v&&v.hp>0&&!v.gone&&!v.down?v:null};
 const pick=M.pick;M.pick=function(u){
+  const F=this.focus&&D.focusOf(this,u.s);if(F&&u.vs[F.ar]>.24&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
   if(u.arc||u.k==='air')return pick.call(this,u);
   let b=null,m=1e9;const K=this.sky,on=this.cell(u.x,u.y),rg=u.rg*(on===2?1.14:on===4&&u.ar===0?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
@@ -37,12 +41,15 @@ const fire=M.fire;M.fire=function(u,g,d){
 const LOUD={def:1.6,ifv:1.5,jug:1.6,walker:1.4,helo:1.4,air:1.4,arm:1.3,art:1.5,mortar:1.5,battery:1.5};
 const hurt=M.hurt;M.hurt=function(v,d,s,u){
   if(v.hp<=0)return hurt.call(this,v,d,s,u);let k=1;
-  if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust)k=.84}
+  const wade=v.k!=='air'&&this.cell(v.x,v.y)===3;
+  /* nowhere to lie down in a river, and a shot from a hilltop comes in clean */
+  if(wade)k*=1.15;if(u&&u.k!=='air'&&v.k!=='air'&&!this.top&&!u.arc&&this.cell(u.x,u.y)===2&&this.cell(v.x,v.y)!==2)k*=1.1;
+  if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust&&!wade)k*=.84}
   else if(veh(v)&&u&&!this.top&&!this.bust&&v.t!=='def'){/* thick in front, thin behind */
-    const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
+    const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k*=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
   const h=v.hp;hurt.call(this,v,d*k,s,u);const lost=h-v.hp;
   if(lost>0&&v.hp>0)v.sup=Math.min(100,(v.sup||0)+lost/v.mx*(foot(v)?118:24)*(this.top?1.5:u?LOUD[u.t]||1:1))};
-const land=M.land;M.land=function(p){this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
+const land=M.land;M.land=function(p){/* water swallows part of a blast */if(p.spl>12&&!p.air&&this.cell(p.tx,p.ty)===3)p={...p,spl:p.spl*.85,dm:p.dm*.88};this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
   /* near misses still send people to the ground */
   const R=p.spl+26;if(p.spl>12)for(const v of this.units)if(v.s!==p.s&&v.hp>0&&foot(v)&&hyp(v.x-p.tx,v.y-p.ty)<R)v.sup=Math.min(100,(v.sup||0)+(p.bomb?34:p.arc?22:p.lob?10:12));this.top=false;this.shotFrom=null};
 const ability=M.ability;M.ability=function(k,x,y,s=0){const ok=ability.call(this,k,x,y,s);if(ok&&k==='rally')for(const u of this.units)if(u.s===s)u.sup=0;return ok};
@@ -201,4 +208,6 @@ const spawn=M.spawnOne;M.spawnOne=function(q){const e=spawn.call(this,q);
 const start=M.start;M.start=function(){if(this.phase==='deploy'&&this.ty==='conq'&&this.sites){const n=this.units.filter(u=>u.s===1).length;for(const z of this.sites)for(const dx of n>=10?[-16,18]:n>=6?[0]:[]){const x=z.x+dx,y=z.y-8,u=this.units.filter(u=>u.s===1&&u.k!=='air'&&!u.arc&&!u.guard&&this.ok(x,y,u.k)).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];if(u&&!this.units.some(o=>o!==u&&hyp(o.x-x,o.y-y)<18)){u.x=u.px=x;u.y=u.py=y;u.guard=1}}}veil(this);return start.call(this)};
 /* what a unit is going through, in words */
 D.mood=(b,u)=>D.pinned(u)?'Pinned':D.pressed(u)?'Under fire':'';
+/* what the ground does for it right now */
+D.footing=(b,u)=>{if(u.k==='air')return'';const v=b.cell(u.x,u.y);return v===2?'High ground':v===3?'Wading':v===6?(b.terra?.fords?.some(f=>hyp(f.x-u.x,f.y-u.y)<f.r)?'In the ford':'Soft ground'):v===1?'In the trees':''};
 })(globalThis.D=globalThis.D||{});

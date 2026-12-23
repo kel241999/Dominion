@@ -30,8 +30,8 @@ class Box{
   block(k,x,y,w,h,a=0,o={}){this.L.blocks.push({k,x:this.X(x),y,w,h,a:this.flip?-a:a,...o})}
   /* buildings: cover for infantry, and they can be brought down */
   house(x,y,w,h,a=0,st='home',o={}){x=o.raw?x:this.X(x);if(x<16||x>W-16||y<16||y>H-12||this.b.houses.length>=88)return null;if(this.b.houses.some(q=>hyp(q[0]-x,q[1]-y)<(o.gap||25)))return null;if(this.wet(x,y)>-6||this.L.roads.some(q=>q.k!=='trail'&&near(q.pts,x,y)<q.w/2+7)||this.L.rock.some(q=>oval(q,x,y)<1.15))return null;if(this.end&&hyp(x-this.end[0],y-this.end[1])<(this.fort?106:60))return null;const q=[x,y,w,h,o.k??this.r.i(0,3),this.flip&&!o.raw?-a:a];q.st=st;q.tall=o.tall||0;this.b.houses.push(q);return q}
-  /* how far inside water a point is: above zero is wet */
-  wet(x,y){let m=-1e9;const s=this.L.sea;if(s)m=(s.side==='n'?s.at(x)-y:s.side==='w'?s.at(y)-x:x-(W-s.at(y)));for(const q of this.L.water)m=Math.max(m,q.pts?q.w-near(q.pts,x,y):(1-oval(q,x,y))*Math.min(q.rx,q.ry));return m}
+  /* how far inside water a point is: above zero is wet. j bends the shore of ponds and lakes, for the eye only */
+  wet(x,y,j=0){let m=-1e9;const s=this.L.sea;if(s)m=(s.side==='n'?s.at(x)-y:s.side==='w'?s.at(y)-x:x-(W-s.at(y)));for(const q of this.L.water)m=Math.max(m,q.pts?q.w-near(q.pts,x,y):(1-oval(q,x,y))*Math.min(q.rx,q.ry)+j);return m}
   /* houses in a row along a road */
   row(pts,off,step,st,p=.8,o={}){const S=pts.L?pts:{...D.spline(pts)};for(let s=o.from??20;s<S.L-(o.to??20);s+=step+this.r.r(-3,5)){const[x,y,a]=D.along(S,s);for(const k of o.side?[o.side]:[-1,1])if(this.r.chance(p)&&y>14&&y<H-10){const f=off+this.r.r(-2,3);this.house(x+Math.cos(a+1.571*k)*f,y+Math.sin(a+1.571*k)*f,this.r.i(15,20),this.r.i(13,17),a+(this.r.chance(.5)?1.571:0),st,{raw:1,...o})}}}
   scatter(n,f){for(let i=0;i<n;i++)f(this.r.r(24,W-24),this.r.r(30,H-30),i)}
@@ -118,6 +118,36 @@ const LAY={
    for(const[x,y]of[[r.r(60,180),cy-34],[r.r(330,460),cy+30]])o.house(x,y,19,16,0,'bunker');for(let i=0;i<26;i++)o.prop('crater',r.r(30,490),cy+r.r(-170,170),0,r.r(.7,1.5));for(let i=0;i<20;i++)o.prop('snag',r.r(30,490),cy+r.r(-160,160),0,r.r(.8,1.2));for(let i=0;i<8;i++)o.prop('wire',r.r(60,460),cy+r.pick([-66,66])+r.r(-14,14),r.r(-.2,.2));wild(o,.45)}}
 };
 D.GROUND=LAY;
+/* ---------- the region shows on the field ----------
+   Mountains crowd in from the sides of a mountain region, hill country rolls, and water lies in the low ground almost
+   everywhere. It fills what the layout left open, with dice of its own: roads, houses and strongpoints stay where they were. */
+const WET={plains:[.45,1.4],farm:[.45,1.6],forest:[.45,1.6],hills:[.45,1.3],mount:[.42,1],tundra:[.28,1.6],marsh:[0,2.4],desert:[0,.5]};/* chance of a brook, how many ponds */
+const BROOK={country:1,crossroads:1,ridge:1,pass:.8,bocage:.7};
+function relief(o){
+  const b=o.b,L=o.L,t=o.tr,c=b.c,ty=b.ty;L.fords=[];if(c.drill||c.relief===false)return;
+  const r=new D.Rng('relief:'+c.seed),K=[],keep=(x,y,R)=>K.push([x,y,R]),[pb,pn]=WET[t]||[0,0];
+  if(o.end)keep(o.end[0],o.end[1],o.fort?118:68);if(ty==='field'){keep(260,782,76);keep(260,38,76)}
+  if(ty==='skir')for(const x of[112,260,408])keep(x,410,66);
+  if(ty==='conq')for(const[y,w]of[[572,70],[345,90],[118,1]])for(const x of[260-w,260,260+w])keep(x,y,64);
+  for(const[x,y]of SPOT[ty]||[]){keep(x,y,58);keep(W-x,y,58)}
+  /* the free space around a point */
+  const line=q=>[[q[0],q[1]],[q[2],q[3]]],gap=(x,y,rocks=1)=>{let m=-o.wet(x,y)-10;for(const q of K)m=Math.min(m,hyp(x-q[0],y-q[1])-q[2]);for(const q of L.roads)m=Math.min(m,near(q.pts,x,y)-q.w/2-7);for(const q of L.blocks)m=Math.min(m,hyp(x-q.x,y-q.y)-Math.max(q.w,q.h)*.6-5);for(const h of b.houses)m=Math.min(m,hyp(x-h[0],y-h[1])-20);for(const q of L.hedges)m=Math.min(m,near(line(q),x,y)-9);for(const q of L.trenches||[])m=Math.min(m,near(line(q),x,y)-24);if(rocks)for(const q of L.rock)m=Math.min(m,(oval(q,x,y)-1.1)*Math.min(q.rx,q.ry));return m};
+  const best=(n,f,rocks,ok)=>{let m=0,B=null;for(let i=0;i<n;i++){const[x,y]=f(),g=gap(x,y,rocks);if(g>m&&(!ok||ok(x,y))){m=g;B=[x,y]}}return B&&[...B,m]};
+  /* a brook people can wade, with a bridge on every road and two shallow fords for wheels and tracks */
+  let st=L.water.find(q=>q.pts&&q.w<14);
+  if(!L.sea&&!L.water.some(q=>q.pts)&&r.chance(c.river===true?1:c.river===false?pb*.4:pb)&&r.chance(BROOK[L.k]||0)){
+    const three=ty==='skir'&&b.lanes.length>2,y0=three?r.r(388,424):ty==='conq'?458:ty==='fort'?r.r(268,300):ty==='city'?r.r(296,336):r.pick([336,484])+r.r(-10,10),p=r.r(0,6),A=r.r(7,14),P=[];for(let x=-34;x<=560;x+=54)P.push([x,y0+Math.sin(x*.012+p)*A+r.r(-5,5)]);
+    st={pts:P,w:r.r(8,10.5)};L.water.push(st);L.brook=1;b.houses=b.houses.filter(h=>near(P,h[0],h[1])>st.w+17)}
+  if(st){const S=D.spline(st.pts);for(let i=0;i<2;i++){let m=22,F=null;for(let q=0;q<18;q++){const p=D.along(S,S.L*r.r(.1,.9));let g=Math.min(p[0]-30,W-30-p[0]);for(const z of L.roads)g=Math.min(g,near(z.pts,p[0],p[1])-z.w/2);for(const f of L.fords)g=Math.min(g,hyp(f.x-p[0],f.y-p[1])*.5);for(const z of L.rock)g=Math.min(g,(oval(z,p[0],p[1])-1.2)*Math.min(z.rx,z.ry));if(g>m){m=g;F=p}}if(F)L.fords.push({x:F[0],y:F[1],r:25,a:F[2]})}}
+  if(t==='mount'){L.snow=36;/* every cliff becomes a crag */for(const q of L.rock){q.p=1;q.h*=1.3}
+    const n=L.rock.length>4?1:ty==='conv'?2:3,far=(x,y)=>!L.rock.some(q=>hyp(q.x-x,q.y-y)<Math.max(q.rx,q.ry)*.9);
+    for(const s of[0,1])for(let i=0;i<n;i++){const B=best(36,()=>{const x=r.r(-34,62);return[s?W-x:x,r.r(10,800)]},0,far);if(B&&B[2]>28){const R=Math.min(B[2],100)*.94;L.rock.push({x:B[0],y:B[1],rx:R,ry:R*r.r(1.02,1.2),h:R*r.r(.82,1)+(B[1]<430?10:0),a:r.r(-.4,.4),p:1})}}
+    for(let i=0;i<2;i++){const B=best(24,()=>[r.r(110,410),i?r.r(450,690):r.r(90,330)],1);if(B&&B[2]>20){const R=Math.min(B[2],42)*.9;L.rock.push({x:B[0],y:B[1],rx:R,ry:R*r.r(.9,1.1),h:R*r.r(.72,.9),a:r.r(-.6,.6),p:1})}}}
+  if(t==='hills'||t==='mount')for(let i=0;i<(t==='hills'?6:2);i++)L.hills.push({x:r.r(30,490),y:r.r(110,710),rx:r.r(66,112),ry:r.r(46,76),h:r.r(12,17),a:r.r(-.7,.7)});
+  if(L.k==='downtown'){for(const p of L.pads)if(p.k==='lawn'&&r.chance(.75))L.water.push({x:p.x,y:p.y,rx:Math.min(26,p.w*.3),ry:Math.min(26,p.h*.27),a:0,pond:1});return}
+  /* one lake where the map shows one, and ponds */
+  const lake=c.lake??r.chance({desert:0,marsh:.1}[t]??.25),pool=(R0,R1)=>{const B=best(R1>50?60:22,()=>[r.r(4,516),r.r(70,700)],1);if(!B||B[2]<R0)return 0;const R=Math.min(B[2],R1);L.water.push({x:B[0],y:B[1],rx:R*r.r(1,1.22),ry:R*r.r(.84,1),a:r.r(-.5,.5),pond:1});return R};
+  if(lake&&!L.sea)L.lake=pool(26,84)>40;for(let i=0,n=Math.floor(pn)+(r.chance(pn%1)?1:0);i<n;i++)pool(15,r.r(22,38))}
 /* which layouts suit which terrain */
 const FITS={plains:{crossroads:3,airfield:2,yard:2,river:2,ridge:2,bocage:1,country:1},farm:{bocage:4,crossroads:3,river:2,ridge:1,country:1,airfield:.7},forest:{timber:5,river:2,ridge:1.5,crossroads:1,pass:.8},hills:{ridge:4,pass:2,river:2,crossroads:1.4,timber:1,yard:1},mount:{pass:5,ridge:2,river:1.4,airfield:.6,crossroads:.7},desert:{canyon:4.5,airfield:2,yard:2.4,crossroads:1.6,ridge:1.2},tundra:{airfield:2,pass:2,ridge:2,yard:2,timber:2,river:1.6,crossroads:1},marsh:{delta:5,river:2,timber:1.2,coast:1}};
 D.groundFor=function(c,ty){if(c.drill)return'country';if(c.ground&&LAY[c.ground])return c.ground;const r=new D.Rng('ground:'+c.seed+ty),t=c.terr||'plains',w={...(FITS[t]||FITS.plains)};
@@ -129,13 +159,13 @@ D.groundName=function(c,ty){const k=D.groundFor(c,ty),r=new D.Rng('name:'+c.seed
 M.map=function(){
   const c=this.c,r=this.r,k=this.ground=D.groundFor(c,this.ty),o=new Box(this,r),g=this.g=new Uint8Array(GX*GY),L=this.terra,tr=o.tr,N=D.noise('bm'+c.seed);
   L.k=k;L.n=new D.Rng('name:'+c.seed).pick(LAY[k].n);L.where=c.place||'';L.s=LAY[k].s;L.tr=tr;L.flip=o.flip;this.town=()=>{};
-  LAY[k].build(o);const at=(x,y)=>{const a=Math.floor(x/G),b=Math.floor(y/G);return a<0||b<0||a>=GX||b>=GY?-1:b*GX+a};
+  LAY[k].build(o);relief(o);const at=(x,y)=>{const a=Math.floor(x/G),b=Math.floor(y/G);return a<0||b<0||a>=GX||b>=GY?-1:b*GX+a};
   for(let y=0;y<GY;y++)for(let x=0;x<GX;x++){const X=x*G+10,Y=y*G+10,i=y*GX+x;let v=0;
     if(L.hills.some(q=>oval(q,X,Y)<.74))v=2;
     if(L.woods.some(q=>oval(q,X,Y)<1&&N.n2(X*.055+3,Y*.055)*.5+.5<q.d)&&!(L.clear||[]).some(q=>hyp(q[0]-X,q[1]-Y)<q[2]))v=1;
     if(tr==='marsh'&&!v&&N.n2(x*.22+70,y*.22)>.05)v=6;
     if(L.rock.some(q=>oval(q,X,Y)<1+N.n2(X*.03,Y*.03)*.2))v=7;
-    const w=o.wet(X,Y);if(w>-3)v=3;else if(w>-14&&v===7&&!L.rock.length)v=0;g[i]=v}
+    const w=o.wet(X,Y);if(w>-3)v=L.fords.some(f=>hyp(f.x-X,f.y-Y)<f.r)?6:3;else if(w>-14&&v===7&&!L.rock.length)v=0;g[i]=v}
   for(let i=0;i<(L.stones||0);i++){const j=at(r.r(20,W-20),r.r(40,H-40));if(j>=0&&g[j]===0)g[j]=7}
   for(const q of L.hedges){const n=Math.ceil(hyp(q[2]-q[0],q[3]-q[1])/8);for(let i=0;i<=n;i++){const j=at(D.lerp(q[0],q[2],i/n),D.lerp(q[1],q[3],i/n));if(j>=0&&g[j]!==3)g[j]=1}}
   /* roads run over everything. Where a proper road meets water there is a bridge */
@@ -145,7 +175,7 @@ M.map=function(){
   this.bridges=this.bridges.filter((p,i,a)=>!a.some((q,j)=>j<i&&hyp(p[0]-q[0],p[1]-q[1])<20));
   for(const q of L.blocks){const c=Math.cos(q.a),s=Math.sin(q.a);for(let a=-q.w/2+3;a<=q.w/2-3;a+=6)for(let b=-q.h/2+3;b<=q.h/2-3;b+=6){const j=at(q.x+a*c-b*s,q.y+a*s+b*c);if(j>=0&&g[j]!==5&&g[j]!==3)g[j]=7}}
   this.houses=this.houses.filter(h=>{const j=at(h[0],h[1]);if(j<0||g[j]===3||g[j]===5||g[j]===7)return false;g[j]=4;return true});
-  L.wet=(x,y)=>o.wet(x,y);this.pathways=o;
+  L.wet=(x,y,j)=>o.wet(x,y,j);this.pathways=o;
 };
 M.span=function([a,b]){const dx=b[0]-a[0],dy=b[1]-a[1],len=C(hyp(dx,dy)+16,40,110);this.bridges.push([(a[0]+b[0])/2,(a[1]+b[1])/2-len/2+8,len,Math.atan2(dx,Math.max(8,Math.abs(dy)))*(dy<0?-1:1)]);(this.terra.bridges=this.terra.bridges||[]).push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,l:hyp(dx,dy)+20,a:Math.atan2(dy,dx)})};
 /* ---------- nobody may be walled in ---------- */

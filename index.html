@@ -1031,6 +1031,13 @@ D.genGeo=function(seed,shapeIn,extension){
   }
   return{seed,shape,W,H,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek,oceans};
 };
+/* some inland regions hold a lake. Worked out from the world's seed whenever it is asked for, so nothing is saved and old
+   campaigns get theirs too. It keeps clear of the city, of roads to the neighbours and of rivers */
+D.lakeOf=function(G,c){
+  if(c.lakeAt!==undefined)return c.lakeAt;c.lakeAt=null;const p={marsh:.8,tundra:.42,hills:.34,mount:.34,forest:.36,farm:.26,plains:.26,desert:.05}[c.terr]||0,r=new D.Rng(G.seed+':lake'+c.id);if(!r.chance(c.coast?p*.55:p))return null;
+  const line=(x,y,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=D.clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-ax-dx*t,y-ay-dy*t)};let best=null,m=7;
+  for(let i=0;i<30;i++){const a=r.r(0,6.283),d=r.r(19,36),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d;if(!inPoly(c.poly,x,y))continue;let g=Math.min(14,Math.hypot(x-c.x,y-c.y)-14,Math.hypot(x-c.x-11,y-c.y+5)-4,Math.hypot(x-c.x+11,y-c.y-5)-4);for(const q of c.poly)g=Math.min(g,Math.hypot(q[0]-x,q[1]-y)-3);for(const e of G.adj[c.r])if(!e.sea){const b=G.land[e.r],u=.64*c.x+.36*b.x,v=.46*c.y+.54*b.y;g=Math.min(g,line(x,y,c.x,c.y,u,v)-2.5,line(x,y,u,v,b.x,b.y)-2.5)}if(g>m){m=g;best={x,y}}}
+  if(best){best.rx=m*1.08;best.ry=m*.78;best.a=r.r(-.6,.6);best.w=[...Array(10)].map(()=>r.r(.8,1.12))}return c.lakeAt=best};
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
 /* A binary heap ordered by distance, then region number, settles regions in the same order as a full scan. */
@@ -4371,7 +4378,7 @@ M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have=
   const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
-    if(s===1&&T[t].k!=='air'&&!this.ok(x,y,T[t].k))continue;const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
+    if(T[t].k!=='air'&&(s===1&&!this.ok(x,y,T[t].k)||this.cell(x,y)===3))continue;/* nobody is told to wait in deep water */const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};
 M.foeStrike=function(){if(this.cd1.strike>0||!this.ros[1].some(u=>u.t==='air'||u.t==='art'))return;const E=this.units.filter(u=>u.s===0&&u.hp>0&&u.ar<3);let b=null,m=1;for(const e of E){const n=E.filter(z=>hyp(z.x-e.x,z.y-e.y)<52).length;if(n>m){m=n;b=e}}if(b){this.cd1.strike=46;this.warn.push({x:b.x,y:b.y,t:2,T:2})}};
 /* a sector is lost: whoever is left there pulls back to the next line, and the badly hurt leave the field */
 M.fallBack=function(){const p=this.posts[this.sec],r=this.r;for(const u of this.units)if(u.s===1&&u.hp>0&&u.sec===this.sec-1&&!u.guard){u.sec=this.sec;if(u.hp<u.mx*.3)u.mode='ret';else{this.move(u,C(p.x+r.r(-90,90),24,W-24),C(p.y+r.r(-40,50),20,H-20))}}};
@@ -4396,7 +4403,7 @@ D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[
    ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
-  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
+  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(sim.G,c):undefined,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== urban.js ==== Buildings, carriers, grenades and rockets on the tactical field.
@@ -4679,8 +4686,8 @@ class Box{
   block(k,x,y,w,h,a=0,o={}){this.L.blocks.push({k,x:this.X(x),y,w,h,a:this.flip?-a:a,...o})}
   /* buildings: cover for infantry, and they can be brought down */
   house(x,y,w,h,a=0,st='home',o={}){x=o.raw?x:this.X(x);if(x<16||x>W-16||y<16||y>H-12||this.b.houses.length>=88)return null;if(this.b.houses.some(q=>hyp(q[0]-x,q[1]-y)<(o.gap||25)))return null;if(this.wet(x,y)>-6||this.L.roads.some(q=>q.k!=='trail'&&near(q.pts,x,y)<q.w/2+7)||this.L.rock.some(q=>oval(q,x,y)<1.15))return null;if(this.end&&hyp(x-this.end[0],y-this.end[1])<(this.fort?106:60))return null;const q=[x,y,w,h,o.k??this.r.i(0,3),this.flip&&!o.raw?-a:a];q.st=st;q.tall=o.tall||0;this.b.houses.push(q);return q}
-  /* how far inside water a point is: above zero is wet */
-  wet(x,y){let m=-1e9;const s=this.L.sea;if(s)m=(s.side==='n'?s.at(x)-y:s.side==='w'?s.at(y)-x:x-(W-s.at(y)));for(const q of this.L.water)m=Math.max(m,q.pts?q.w-near(q.pts,x,y):(1-oval(q,x,y))*Math.min(q.rx,q.ry));return m}
+  /* how far inside water a point is: above zero is wet. j bends the shore of ponds and lakes, for the eye only */
+  wet(x,y,j=0){let m=-1e9;const s=this.L.sea;if(s)m=(s.side==='n'?s.at(x)-y:s.side==='w'?s.at(y)-x:x-(W-s.at(y)));for(const q of this.L.water)m=Math.max(m,q.pts?q.w-near(q.pts,x,y):(1-oval(q,x,y))*Math.min(q.rx,q.ry)+j);return m}
   /* houses in a row along a road */
   row(pts,off,step,st,p=.8,o={}){const S=pts.L?pts:{...D.spline(pts)};for(let s=o.from??20;s<S.L-(o.to??20);s+=step+this.r.r(-3,5)){const[x,y,a]=D.along(S,s);for(const k of o.side?[o.side]:[-1,1])if(this.r.chance(p)&&y>14&&y<H-10){const f=off+this.r.r(-2,3);this.house(x+Math.cos(a+1.571*k)*f,y+Math.sin(a+1.571*k)*f,this.r.i(15,20),this.r.i(13,17),a+(this.r.chance(.5)?1.571:0),st,{raw:1,...o})}}}
   scatter(n,f){for(let i=0;i<n;i++)f(this.r.r(24,W-24),this.r.r(30,H-30),i)}
@@ -4767,6 +4774,36 @@ const LAY={
    for(const[x,y]of[[r.r(60,180),cy-34],[r.r(330,460),cy+30]])o.house(x,y,19,16,0,'bunker');for(let i=0;i<26;i++)o.prop('crater',r.r(30,490),cy+r.r(-170,170),0,r.r(.7,1.5));for(let i=0;i<20;i++)o.prop('snag',r.r(30,490),cy+r.r(-160,160),0,r.r(.8,1.2));for(let i=0;i<8;i++)o.prop('wire',r.r(60,460),cy+r.pick([-66,66])+r.r(-14,14),r.r(-.2,.2));wild(o,.45)}}
 };
 D.GROUND=LAY;
+/* ---------- the region shows on the field ----------
+   Mountains crowd in from the sides of a mountain region, hill country rolls, and water lies in the low ground almost
+   everywhere. It fills what the layout left open, with dice of its own: roads, houses and strongpoints stay where they were. */
+const WET={plains:[.45,1.4],farm:[.45,1.6],forest:[.45,1.6],hills:[.45,1.3],mount:[.42,1],tundra:[.28,1.6],marsh:[0,2.4],desert:[0,.5]};/* chance of a brook, how many ponds */
+const BROOK={country:1,crossroads:1,ridge:1,pass:.8,bocage:.7};
+function relief(o){
+  const b=o.b,L=o.L,t=o.tr,c=b.c,ty=b.ty;L.fords=[];if(c.drill||c.relief===false)return;
+  const r=new D.Rng('relief:'+c.seed),K=[],keep=(x,y,R)=>K.push([x,y,R]),[pb,pn]=WET[t]||[0,0];
+  if(o.end)keep(o.end[0],o.end[1],o.fort?118:68);if(ty==='field'){keep(260,782,76);keep(260,38,76)}
+  if(ty==='skir')for(const x of[112,260,408])keep(x,410,66);
+  if(ty==='conq')for(const[y,w]of[[572,70],[345,90],[118,1]])for(const x of[260-w,260,260+w])keep(x,y,64);
+  for(const[x,y]of SPOT[ty]||[]){keep(x,y,58);keep(W-x,y,58)}
+  /* the free space around a point */
+  const line=q=>[[q[0],q[1]],[q[2],q[3]]],gap=(x,y,rocks=1)=>{let m=-o.wet(x,y)-10;for(const q of K)m=Math.min(m,hyp(x-q[0],y-q[1])-q[2]);for(const q of L.roads)m=Math.min(m,near(q.pts,x,y)-q.w/2-7);for(const q of L.blocks)m=Math.min(m,hyp(x-q.x,y-q.y)-Math.max(q.w,q.h)*.6-5);for(const h of b.houses)m=Math.min(m,hyp(x-h[0],y-h[1])-20);for(const q of L.hedges)m=Math.min(m,near(line(q),x,y)-9);for(const q of L.trenches||[])m=Math.min(m,near(line(q),x,y)-24);if(rocks)for(const q of L.rock)m=Math.min(m,(oval(q,x,y)-1.1)*Math.min(q.rx,q.ry));return m};
+  const best=(n,f,rocks,ok)=>{let m=0,B=null;for(let i=0;i<n;i++){const[x,y]=f(),g=gap(x,y,rocks);if(g>m&&(!ok||ok(x,y))){m=g;B=[x,y]}}return B&&[...B,m]};
+  /* a brook people can wade, with a bridge on every road and two shallow fords for wheels and tracks */
+  let st=L.water.find(q=>q.pts&&q.w<14);
+  if(!L.sea&&!L.water.some(q=>q.pts)&&r.chance(c.river===true?1:c.river===false?pb*.4:pb)&&r.chance(BROOK[L.k]||0)){
+    const three=ty==='skir'&&b.lanes.length>2,y0=three?r.r(388,424):ty==='conq'?458:ty==='fort'?r.r(268,300):ty==='city'?r.r(296,336):r.pick([336,484])+r.r(-10,10),p=r.r(0,6),A=r.r(7,14),P=[];for(let x=-34;x<=560;x+=54)P.push([x,y0+Math.sin(x*.012+p)*A+r.r(-5,5)]);
+    st={pts:P,w:r.r(8,10.5)};L.water.push(st);L.brook=1;b.houses=b.houses.filter(h=>near(P,h[0],h[1])>st.w+17)}
+  if(st){const S=D.spline(st.pts);for(let i=0;i<2;i++){let m=22,F=null;for(let q=0;q<18;q++){const p=D.along(S,S.L*r.r(.1,.9));let g=Math.min(p[0]-30,W-30-p[0]);for(const z of L.roads)g=Math.min(g,near(z.pts,p[0],p[1])-z.w/2);for(const f of L.fords)g=Math.min(g,hyp(f.x-p[0],f.y-p[1])*.5);for(const z of L.rock)g=Math.min(g,(oval(z,p[0],p[1])-1.2)*Math.min(z.rx,z.ry));if(g>m){m=g;F=p}}if(F)L.fords.push({x:F[0],y:F[1],r:25,a:F[2]})}}
+  if(t==='mount'){L.snow=36;/* every cliff becomes a crag */for(const q of L.rock){q.p=1;q.h*=1.3}
+    const n=L.rock.length>4?1:ty==='conv'?2:3,far=(x,y)=>!L.rock.some(q=>hyp(q.x-x,q.y-y)<Math.max(q.rx,q.ry)*.9);
+    for(const s of[0,1])for(let i=0;i<n;i++){const B=best(36,()=>{const x=r.r(-34,62);return[s?W-x:x,r.r(10,800)]},0,far);if(B&&B[2]>28){const R=Math.min(B[2],100)*.94;L.rock.push({x:B[0],y:B[1],rx:R,ry:R*r.r(1.02,1.2),h:R*r.r(.82,1)+(B[1]<430?10:0),a:r.r(-.4,.4),p:1})}}
+    for(let i=0;i<2;i++){const B=best(24,()=>[r.r(110,410),i?r.r(450,690):r.r(90,330)],1);if(B&&B[2]>20){const R=Math.min(B[2],42)*.9;L.rock.push({x:B[0],y:B[1],rx:R,ry:R*r.r(.9,1.1),h:R*r.r(.72,.9),a:r.r(-.6,.6),p:1})}}}
+  if(t==='hills'||t==='mount')for(let i=0;i<(t==='hills'?6:2);i++)L.hills.push({x:r.r(30,490),y:r.r(110,710),rx:r.r(66,112),ry:r.r(46,76),h:r.r(12,17),a:r.r(-.7,.7)});
+  if(L.k==='downtown'){for(const p of L.pads)if(p.k==='lawn'&&r.chance(.75))L.water.push({x:p.x,y:p.y,rx:Math.min(26,p.w*.3),ry:Math.min(26,p.h*.27),a:0,pond:1});return}
+  /* one lake where the map shows one, and ponds */
+  const lake=c.lake??r.chance({desert:0,marsh:.1}[t]??.25),pool=(R0,R1)=>{const B=best(R1>50?60:22,()=>[r.r(4,516),r.r(70,700)],1);if(!B||B[2]<R0)return 0;const R=Math.min(B[2],R1);L.water.push({x:B[0],y:B[1],rx:R*r.r(1,1.22),ry:R*r.r(.84,1),a:r.r(-.5,.5),pond:1});return R};
+  if(lake&&!L.sea)L.lake=pool(26,84)>40;for(let i=0,n=Math.floor(pn)+(r.chance(pn%1)?1:0);i<n;i++)pool(15,r.r(22,38))}
 /* which layouts suit which terrain */
 const FITS={plains:{crossroads:3,airfield:2,yard:2,river:2,ridge:2,bocage:1,country:1},farm:{bocage:4,crossroads:3,river:2,ridge:1,country:1,airfield:.7},forest:{timber:5,river:2,ridge:1.5,crossroads:1,pass:.8},hills:{ridge:4,pass:2,river:2,crossroads:1.4,timber:1,yard:1},mount:{pass:5,ridge:2,river:1.4,airfield:.6,crossroads:.7},desert:{canyon:4.5,airfield:2,yard:2.4,crossroads:1.6,ridge:1.2},tundra:{airfield:2,pass:2,ridge:2,yard:2,timber:2,river:1.6,crossroads:1},marsh:{delta:5,river:2,timber:1.2,coast:1}};
 D.groundFor=function(c,ty){if(c.drill)return'country';if(c.ground&&LAY[c.ground])return c.ground;const r=new D.Rng('ground:'+c.seed+ty),t=c.terr||'plains',w={...(FITS[t]||FITS.plains)};
@@ -4778,13 +4815,13 @@ D.groundName=function(c,ty){const k=D.groundFor(c,ty),r=new D.Rng('name:'+c.seed
 M.map=function(){
   const c=this.c,r=this.r,k=this.ground=D.groundFor(c,this.ty),o=new Box(this,r),g=this.g=new Uint8Array(GX*GY),L=this.terra,tr=o.tr,N=D.noise('bm'+c.seed);
   L.k=k;L.n=new D.Rng('name:'+c.seed).pick(LAY[k].n);L.where=c.place||'';L.s=LAY[k].s;L.tr=tr;L.flip=o.flip;this.town=()=>{};
-  LAY[k].build(o);const at=(x,y)=>{const a=Math.floor(x/G),b=Math.floor(y/G);return a<0||b<0||a>=GX||b>=GY?-1:b*GX+a};
+  LAY[k].build(o);relief(o);const at=(x,y)=>{const a=Math.floor(x/G),b=Math.floor(y/G);return a<0||b<0||a>=GX||b>=GY?-1:b*GX+a};
   for(let y=0;y<GY;y++)for(let x=0;x<GX;x++){const X=x*G+10,Y=y*G+10,i=y*GX+x;let v=0;
     if(L.hills.some(q=>oval(q,X,Y)<.74))v=2;
     if(L.woods.some(q=>oval(q,X,Y)<1&&N.n2(X*.055+3,Y*.055)*.5+.5<q.d)&&!(L.clear||[]).some(q=>hyp(q[0]-X,q[1]-Y)<q[2]))v=1;
     if(tr==='marsh'&&!v&&N.n2(x*.22+70,y*.22)>.05)v=6;
     if(L.rock.some(q=>oval(q,X,Y)<1+N.n2(X*.03,Y*.03)*.2))v=7;
-    const w=o.wet(X,Y);if(w>-3)v=3;else if(w>-14&&v===7&&!L.rock.length)v=0;g[i]=v}
+    const w=o.wet(X,Y);if(w>-3)v=L.fords.some(f=>hyp(f.x-X,f.y-Y)<f.r)?6:3;else if(w>-14&&v===7&&!L.rock.length)v=0;g[i]=v}
   for(let i=0;i<(L.stones||0);i++){const j=at(r.r(20,W-20),r.r(40,H-40));if(j>=0&&g[j]===0)g[j]=7}
   for(const q of L.hedges){const n=Math.ceil(hyp(q[2]-q[0],q[3]-q[1])/8);for(let i=0;i<=n;i++){const j=at(D.lerp(q[0],q[2],i/n),D.lerp(q[1],q[3],i/n));if(j>=0&&g[j]!==3)g[j]=1}}
   /* roads run over everything. Where a proper road meets water there is a bridge */
@@ -4794,7 +4831,7 @@ M.map=function(){
   this.bridges=this.bridges.filter((p,i,a)=>!a.some((q,j)=>j<i&&hyp(p[0]-q[0],p[1]-q[1])<20));
   for(const q of L.blocks){const c=Math.cos(q.a),s=Math.sin(q.a);for(let a=-q.w/2+3;a<=q.w/2-3;a+=6)for(let b=-q.h/2+3;b<=q.h/2-3;b+=6){const j=at(q.x+a*c-b*s,q.y+a*s+b*c);if(j>=0&&g[j]!==5&&g[j]!==3)g[j]=7}}
   this.houses=this.houses.filter(h=>{const j=at(h[0],h[1]);if(j<0||g[j]===3||g[j]===5||g[j]===7)return false;g[j]=4;return true});
-  L.wet=(x,y)=>o.wet(x,y);this.pathways=o;
+  L.wet=(x,y,j)=>o.wet(x,y,j);this.pathways=o;
 };
 M.span=function([a,b]){const dx=b[0]-a[0],dy=b[1]-a[1],len=C(hyp(dx,dy)+16,40,110);this.bridges.push([(a[0]+b[0])/2,(a[1]+b[1])/2-len/2+8,len,Math.atan2(dx,Math.max(8,Math.abs(dy)))*(dy<0?-1:1)]);(this.terra.bridges=this.terra.bridges||[]).push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,l:hyp(dx,dy)+20,a:Math.atan2(dy,dx)})};
 /* ---------- nobody may be walled in ---------- */
@@ -4880,7 +4917,11 @@ D.sight=function(b,x0,y0,x1,y1){
   const dx=x1-x0,dy=y1-y0,d=hyp(dx,dy);if(d<36)return true;const g=b.g,t=b.tall||veil(b),n=Math.ceil(d/10),at=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1),high=g[at(x0,y0)]===2;let wood=0,roofs=0;
   for(let i=1;i<n;i++){const s=i/n*d;if(s<17||d-s<19)continue;const j=at(x0+dx*i/n,y0+dy*i/n),v=g[j];if(t[j])return false;if(v===4&&++roofs>(high?2:0))return false;if(v===1&&(wood+=.5)>(high?5:2.6))return false}
   return true};
+/* a marked enemy: everyone who can see and hurt it shoots at it first */
+M.focusOn=function(v,s=0){if(!v||v.hp<=0||v.s===s)return false;const F=this.focus=this.focus||[null,null];if(F[s]===v){F[s]=null;return false}F[s]=v;for(const u of this.units)if(u.s===s)u.think=0;return true};
+D.focusOf=(b,s=0)=>{const v=b.focus?.[s];return v&&v.hp>0&&!v.gone&&!v.down?v:null};
 const pick=M.pick;M.pick=function(u){
+  const F=this.focus&&D.focusOf(this,u.s);if(F&&u.vs[F.ar]>.24&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
   if(u.arc||u.k==='air')return pick.call(this,u);
   let b=null,m=1e9;const K=this.sky,on=this.cell(u.x,u.y),rg=u.rg*(on===2?1.14:on===4&&u.ar===0?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
@@ -4905,12 +4946,15 @@ const fire=M.fire;M.fire=function(u,g,d){
 const LOUD={def:1.6,ifv:1.5,jug:1.6,walker:1.4,helo:1.4,air:1.4,arm:1.3,art:1.5,mortar:1.5,battery:1.5};
 const hurt=M.hurt;M.hurt=function(v,d,s,u){
   if(v.hp<=0)return hurt.call(this,v,d,s,u);let k=1;
-  if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust)k=.84}
+  const wade=v.k!=='air'&&this.cell(v.x,v.y)===3;
+  /* nowhere to lie down in a river, and a shot from a hilltop comes in clean */
+  if(wade)k*=1.15;if(u&&u.k!=='air'&&v.k!=='air'&&!this.top&&!u.arc&&this.cell(u.x,u.y)===2&&this.cell(v.x,v.y)!==2)k*=1.1;
+  if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust&&!wade)k*=.84}
   else if(veh(v)&&u&&!this.top&&!this.bust&&v.t!=='def'){/* thick in front, thin behind */
-    const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
+    const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k*=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
   const h=v.hp;hurt.call(this,v,d*k,s,u);const lost=h-v.hp;
   if(lost>0&&v.hp>0)v.sup=Math.min(100,(v.sup||0)+lost/v.mx*(foot(v)?118:24)*(this.top?1.5:u?LOUD[u.t]||1:1))};
-const land=M.land;M.land=function(p){this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
+const land=M.land;M.land=function(p){/* water swallows part of a blast */if(p.spl>12&&!p.air&&this.cell(p.tx,p.ty)===3)p={...p,spl:p.spl*.85,dm:p.dm*.88};this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
   /* near misses still send people to the ground */
   const R=p.spl+26;if(p.spl>12)for(const v of this.units)if(v.s!==p.s&&v.hp>0&&foot(v)&&hyp(v.x-p.tx,v.y-p.ty)<R)v.sup=Math.min(100,(v.sup||0)+(p.bomb?34:p.arc?22:p.lob?10:12));this.top=false;this.shotFrom=null};
 const ability=M.ability;M.ability=function(k,x,y,s=0){const ok=ability.call(this,k,x,y,s);if(ok&&k==='rally')for(const u of this.units)if(u.s===s)u.sup=0;return ok};
@@ -5069,6 +5113,8 @@ const spawn=M.spawnOne;M.spawnOne=function(q){const e=spawn.call(this,q);
 const start=M.start;M.start=function(){if(this.phase==='deploy'&&this.ty==='conq'&&this.sites){const n=this.units.filter(u=>u.s===1).length;for(const z of this.sites)for(const dx of n>=10?[-16,18]:n>=6?[0]:[]){const x=z.x+dx,y=z.y-8,u=this.units.filter(u=>u.s===1&&u.k!=='air'&&!u.arc&&!u.guard&&this.ok(x,y,u.k)).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];if(u&&!this.units.some(o=>o!==u&&hyp(o.x-x,o.y-y)<18)){u.x=u.px=x;u.y=u.py=y;u.guard=1}}}veil(this);return start.call(this)};
 /* what a unit is going through, in words */
 D.mood=(b,u)=>D.pinned(u)?'Pinned':D.pressed(u)?'Under fire':'';
+/* what the ground does for it right now */
+D.footing=(b,u)=>{if(u.k==='air')return'';const v=b.cell(u.x,u.y);return v===2?'High ground':v===3?'Wading':v===6?(b.terra?.fords?.some(f=>hyp(f.x-u.x,f.y-u.y)<f.r)?'In the ford':'Soft ground'):v===1?'In the trees':''};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== stand.js ==== */
@@ -8096,56 +8142,118 @@ class Mesh{
   shadow(x,y,w,d,h){this.shadows.push([x,y,w,d,h])}
   finish(){this.data=new Float32Array(this.data);return this}
 }
-// Borders, waterways and city footprints share zero elevation. Raised ridgelines
-// between them use the actual biome, elevation, and seeded relief of the cell.
-function terrain(c,noise){
+// Borders, waterways and city footprints share zero elevation. Between them the ground rises by the biome, elevation
+// and seeded relief of the cell. Mountains and hills are shaded per corner from their own height function, so a range
+// reads as one body of rock and snow, not as facets.
+const SUN=[-.59,-.39,.71];
+function terrain(c,noise,lake){
   const m=new Mesh(c),mt=c.terr==='mount',hill=c.terr==='hills',rough=mt||hill;
-  const high=mt?25+9*c.el:hill?8+6*c.el:1.7+2*c.el;
-  const peaks=c.dec.slice(0,mt?3:2);
-  const at=(p,f)=>{
-    const x=D.lerp(c.x,p[0],f),y=D.lerp(c.y,p[1],f);
-    if(f>=1||f<.36)return [x,y,0];
-    const n=noise.n2(x*.052,y*.052),ridge=1-Math.abs(noise.n2(x*.034+3,y*.034));
-    let rise=0;
-    for(const a of peaks)rise=Math.max(rise,1-Math.hypot(a.x-x,a.y-y)/21);
-    const rim=C((Math.hypot(x-c.x,y-c.y)-13)*.15,0,1);
-    const shape=rough?.025+ridge*.14+n*.15+rise*.99:.13+ridge*.4+n*.21+rise*.3;
-    const h=high*Math.sin((f-.34)*4.76)*rim*C(shape,0,1.13);
-    return [x,y,Math.max(0,h)];
-  };
-  const fs=rough?[.34,.47,.61,.75,.88,1]:[.34,.68,1];
-  const cols=c.poly.map(p=>fs.map(f=>at(p,f))),center=[c.x,c.y,0];
-  const ground=(p,q,s)=>{
-    const h=(p[2]+q[2]+s[2])/3;
-    const ice=mt?C((h-17-6*c.temp)*.25,0,1):0;
-    const rock=mt?C((h-3)*.07,0,.81):0;
-    const base=mix(0xffffff,0x979399,rock);
-    m.face(p,q,s,mix(base,0xf2faff,ice),1-Math.max(rock,ice),.924);
-  };
-  for(let i=0;i<cols.length;i++){
-    const a=cols[i],b=cols[(i+1)%cols.length];
-    ground(center,a[0],b[0]);
-    for(let j=1;j<fs.length;j++){
-      ground(a[j-1],a[j],b[j]);ground(a[j-1],b[j],b[j-1]);
+  const r=new D.Rng('range'+c.id),tops=[];
+  if(rough){
+    // Summits stand in a ring around the town, spread out so that each one has its own flanks.
+    const n=mt?6:7,a0=r.r(0,tau);
+    for(let i=0;i<n;i++){
+      let best=null,m2=-1;
+      for(let k=0;k<7;k++){
+        const a=a0+(i+r.r(-.32,.32))*tau/n,d=r.r(mt?20:19,mt?33:36),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d;
+        if(!D.inPoly(c.poly,x,y))continue;
+        let g=1e9;for(const p of c.poly)g=Math.min(g,Math.hypot(p[0]-x,p[1]-y));
+        if(g>m2){m2=g;best=[x,y]}
+      }
+      if(best)tops.push({x:best[0],y:best[1],R:C(m2*(mt?1.5:1.7),mt?11:12,mt?24:25),h:r.r(.74,1.06)});
     }
   }
-
-  if (mt) {
-    // Anchor the snow cap at the highest actual terrain vertex.
-    let top = center;
-    for (const col of cols) for (const p of col) if (p[2]>top[2]) top=p;
-    if (top[2]>12) D.fieldMesh(m,'peak',0,0,...top,5,5,6);
+  const high=mt?25+7*c.el:hill?8.5+4*c.el:1.7+2*c.el,snow=mt?high*C(.50+(c.temp-.35)*.42,.30,.80):1e9;
+  const edge=(x,y)=>{// how far inside the cell, 0 at the border. The border's points lie close enough together to stand for its lines
+    let g=1e9;for(const p of c.poly){const dx=p[0]-x,dy=p[1]-y,d=dx*dx+dy*dy;if(d<g)g=d}
+    return Math.sqrt(g);
+  };
+  const wet=(x,y)=>lake?C((Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)-1.15)*2.2,0,1):1;
+  const height=(x,y,rim)=>{
+    if(!rough){
+      const n=noise.n2(x*.052,y*.052),ridge=1-Math.abs(noise.n2(x*.034+3,y*.034));
+      return high*C(.13+ridge*.4+n*.21,0,1.13)*rim*wet(x,y);
+    }
+    let v=0,w=0;
+    for(const p of tops){
+      const d=Math.hypot(p.x-x,p.y-y)/p.R;if(d>=1)continue;
+      const k=mt?Math.pow(1-d,1.12):(1-d*d)**2;v=Math.max(v,k*p.h);w+=k*k;
+    }
+    if(mt){// gullies cut the flanks and leave ridges standing
+      const g=Math.abs(noise.n2(x*.115+9,y*.115)),g2=Math.abs(noise.n2(x*.25,y*.25+4));
+      v=Math.min(1.1,v+w*.10)*(1.10-.36*g-.17*g2)+.05*(1-g);
+    }else v=v*(.92+.16*noise.n2(x*.07,y*.07));
+    return Math.max(0,high*v*rim*wet(x,y));
+  };
+  const rimAt=(x,y,e)=>C((Math.hypot(x-c.x,y-c.y)-12.5)/(rough?6:7),0,1)*C(e/(rough?7:9),0,1);
+  if(!rough){
+    const fs=[.34,.68,1],cols=c.poly.map(p=>fs.map(f=>{
+      const x=D.lerp(c.x,p[0],f),y=D.lerp(c.y,p[1],f);
+      return [x,y,f===1||f<.36?0:height(x,y,C((Math.hypot(x-c.x,y-c.y)-13)*.15,0,1))];
+    })),center=[c.x,c.y,0];
+    for(let i=0;i<cols.length;i++){
+      const a=cols[i],b=cols[(i+1)%cols.length];m.face(center,a[0],b[0],0xffffff,1,.924);
+      for(let k=1;k<fs.length;k++){m.face(a[k-1],a[k],b[k],0xffffff,1,.924);m.face(a[k-1],b[k],b[k-1],0xffffff,1,.924)}
+    }
+    return m.finish();
   }
+  // Even spokes inside, the true border outside. The last strip joins the two.
+  const P=c.poly,N=P.length,S=mt?52:38,K=mt?12:9,rays=[],ang=P.map(p=>Math.atan2(p[1]-c.y,p[0]-c.x));
+  const reach=a=>{// distance to the border along a direction
+    const dx=Math.cos(a),dy=Math.sin(a);let t=1e9;
+    for(let i=0,j=N-1;i<N;j=i++){
+      const ax=P[j][0]-c.x,ay=P[j][1]-c.y,ex=P[i][0]-P[j][0],ey=P[i][1]-P[j][1],q=dx*ey-dy*ex;if(Math.abs(q)<1e-9)continue;
+      const u=(ax*ey-ay*ex)/q,v=(ax*dy-ay*dx)/q;if(u>0&&v>=0&&v<=1)t=Math.min(t,u);
+    }return t>1e8?30:t;
+  };
+  const vert=(x,y,z,E=edge(x,y))=>{// light and color of one corner
+    const e=.9,q=(u,v)=>height(u,v,rimAt(u,v,E));
+    let nx=q(x-e,y)-q(x+e,y),ny=q(x,y-e)-q(x,y+e),nz=2*e;const mag=Math.hypot(nx,ny,nz);nx/=mag;ny/=mag;nz/=mag;
+    const dot=SUN[0]*nx+SUN[1]*ny+SUN[2]*nz,s=.60+.62*dot+.06*nz,blue=(1-C(s,0,1))*.15,n=noise.n2(x*.19+5,y*.19);
+    let R=1,G=1,B=1,tex=1;
+    if(mt){
+      const rock=C((z-2.2)*.2,0,.93)*C(1.25-nz*.42,0,1),n2=noise.n2(x*.55,y*.55+8),strata=.95+.09*Math.sin(z*.9+n*3)+.09*n2,ice=C((z-snow+n*5+n2*2.2)*.42,0,1)*C((nz-.10)*3.2,.30,1);
+      const f=[.70*strata+n*.03,.66*strata+n*.025,.615*strata];
+      R=D.lerp(1,f[0],rock);G=D.lerp(1,f[1],rock);B=D.lerp(1,f[2],rock);tex=1-rock;
+      R=D.lerp(R,.97,ice);G=D.lerp(G,1,ice);B=D.lerp(B,1.05,ice);tex*=1-ice;
+    }else{// grass that dries out toward the top
+      const t=C(z/high,0,1);R=1+.16*t;G=1+.09*t;B=1-.13*t;tex=1-.12*t;
+    }
+    return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];
+  };
+  const add=(a,b,d)=>m.data.push(...a,...b,...d);
+  for(let i=0;i<S;i++){
+    const a=-Math.PI+(i+.5)*tau/S,L=reach(a),ray=[];
+    for(let k=0;k<K;k++){
+      const f=D.lerp(11/L,.965,Math.pow(k/(K-1),.92)),x=c.x+Math.cos(a)*L*f,y=c.y+Math.sin(a)*L*f;
+      const E=edge(x,y);ray.push(vert(x,y,k?height(x,y,rimAt(x,y,E)):0,E));
+    }
+    rays.push({a,ray});
+  }
+  const hub=vert(c.x,c.y,0);
+  for(let i=0;i<S;i++){
+    const A=rays[i].ray,B=rays[(i+1)%S].ray;add(hub,A[0],B[0]);
+    for(let k=1;k<K;k++){add(A[k-1],A[k],B[k]);add(A[k-1],B[k],B[k-1])}
+  }
+  // Walk the border and the outer ring together, always taking the shorter step.
+  const rim=P.map(p=>vert(p[0],p[1],0,0)),order=[...ang.keys()].sort((x,y)=>ang[x]-ang[y]),outer=rays.map(q=>q.ray[K-1]);
+  let u=0,v=0;const turn=(k,L,n)=>L(k%n)+Math.floor(k/n)*tau,ao=k=>turn(k,i=>rays[i].a,S),ap=k=>turn(k,i=>ang[order[i]],N);
+  while(u<S||v<N){
+    if(v>=N||u<S&&ao(u+1)<ap(v+1)){add(outer[u%S],outer[(u+1)%S],rim[order[v%N]]);u++}
+    else{add(rim[order[v%N]],rim[order[(v+1)%N]],outer[u%S]);v++}
+  }
+  // Long soft shadows on the plate, away from the light.
+  m.tops=tops.map(p=>({...p,h:p.h*high}));
   return m.finish();
 }
-function trees(c,rng){
+function trees(c,rng,lake){
   const m=new Mesh(c),forest=c.terr==='forest';
   if(forest||['marsh','plains','farm','tundra','hills'].includes(c.terr)){
     for(const p of c.dec){
       const n=forest?6:c.terr==='tundra'?1:2;
       for(let i=0;i<n;i++){
         const x=p.x+rng.r(-6,6),y=p.y+rng.r(-6,6);
-        if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y))continue;
+        if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y)||lake&&Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)<1.3)continue;
         const h=rng.r(5,10)*p.s,w=h*.27;
         const color=rng.pick([0x165943,0x296950,0x387b48,0x568b52,0x245948]);
         m.round(x,y,0,[[w,.1],[w*.86,h*.45],[0,h]],color,5);
@@ -8261,7 +8369,7 @@ class Landscape{
   region(c,x,capital){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
-    if(!tile)this.cells[c.r]=tile={land:terrain(c,this.noise),trees:trees(c,rng('trees'))};
+    if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
     const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
     if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
@@ -8440,6 +8548,18 @@ function pick(m,x,y){
 D.atlasPick=pick;
 const biomes={forest:'#367557',plains:'#83a459',farm:'#b1ad62',hills:'#93a275',desert:'#e0b479',mount:'#82917e',marsh:'#488876',tundra:'#cddedc'};
 function stroke(g,p,color,w){g.strokeStyle=color;g.lineWidth=w;g.stroke(p)}
+// Lakes: a pale bank, clear shallows, deep middle. Both maps show the same ones, and a battle there is fought around it.
+D.paintLakes=function(g,G){
+  for(const c of G.land){
+    const k=D.lakeOf(G,c);if(!k)continue;
+    const ring=f=>{const p=new Path2D(),n=k.w.length,q=i=>{const a=i/n*Math.PI*2,w=k.w[(i+n)%n]*f,x=Math.cos(a)*k.rx*w,y=Math.sin(a)*k.ry*w;return [k.x+x*Math.cos(k.a)-y*Math.sin(k.a),k.y+x*Math.sin(k.a)+y*Math.cos(k.a)]};
+      for(let i=0;i<n;i++){const a=q(i),b=q(i+1),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!i)p.moveTo(...m);const d=q(i+2),e=[(b[0]+d[0])/2,(b[1]+d[1])/2];p.quadraticCurveTo(b[0],b[1],e[0],e[1])}p.closePath();return p};
+    const icy=c.terr==='tundra',swamp=c.terr==='marsh',full=ring(1);
+    stroke(g,full,swamp?'#2f5a4d88':'#e9dcb48c',3);g.fillStyle=icy?'#8fc3d6':swamp?'#3f8f88':'#3fb0c9';g.fill(full);
+    g.fillStyle=icy?'#6aa6c2':swamp?'#2f7a78':'#2489ad';g.fill(ring(.72));g.save();g.clip(full);g.strokeStyle='#d9f7ff70';g.lineWidth=.9;for(let i=0;i<3;i++){const y=k.y+(i-1)*k.ry*.52,w=k.rx*(.5-.12*Math.abs(i-1)),x=k.x-k.rx*.12+i*1.3;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.3,y-1,x+w*.5,y);g.stroke()}g.restore();
+    stroke(g,full,'#0f3d5266',.8);
+  }
+};
 function plate(m,s,detail,close){
   const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';
   const w=D.display.quality==='Low'?1024:2048,off=80,scale=w/(Math.max(G.W,G.H)+off*2);
@@ -8479,6 +8599,7 @@ function plate(m,s,detail,close){
     g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.75:.37;
     g.fillStyle=g.createPattern(D.relief(),'repeat');g.fillRect(-off,-off,G.W+160,G.H+160);g.restore();
   }
+  D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
   for(const e of m.ed){
     if(e.a<0||e.b<0)continue;
@@ -8494,6 +8615,15 @@ function plate(m,s,detail,close){
   }
   stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
   stroke(g,m.coast,'#fae7b9d6',2.4);
+  // Mountains and hills throw their shadow to the south-east.
+  for(const c of G.land){
+    const T=s.cells[c.r]?.land.tops;if(!T)continue;
+    for(const p of T){
+      const dx=p.h*.74,dy=p.h*.49,R=p.R*.62,k=g.createRadialGradient(p.x+dx*.45,p.y+dy*.45,R*.2,p.x+dx*.45,p.y+dy*.45,R+p.h*.5);
+      k.addColorStop(0,c.terr==='mount'?'#07182a6e':'#0a1c2538');k.addColorStop(1,'#07182a00');
+      g.fillStyle=k;g.beginPath();g.ellipse(p.x+dx*.45,p.y+dy*.45,R+p.h*.5,R*.8+p.h*.3,.58,0,Math.PI*2);g.fill();
+    }
+  }
   if(detail){
     for(const c of G.land){
       const t=s.cells[c.r],a=S.R[c.r];
@@ -8503,7 +8633,7 @@ function plate(m,s,detail,close){
       for(let k=-11;k<=11;k+=4.4)if(Math.abs(k)<d){
         g.fillRect(c.x+k,c.y-d,.55,2*d);g.fillRect(c.x-d,c.y+k,2*d,.55);
       }
-      for(const mesh of [t.trees,t.city])for(const [x,y,w,b,h] of mesh.shadows){
+      for(const mesh of D.display.quality==='Low'&&!close?[t.city]:[t.trees,t.city])for(const [x,y,w,b,h] of mesh.shadows){
         const dx=h*.77,dy=h*.49;g.fillStyle='#051b2d56';
         g.beginPath();g.moveTo(x-w,y-b);g.lineTo(x+w,y-b);g.lineTo(x+w+dx,y-b+dy);g.lineTo(x+w+dx,y+b+dy);
         g.lineTo(x-w+dx,y+b+dy);g.lineTo(x-w,y+b);g.closePath();g.fill();
@@ -8512,18 +8642,37 @@ function plate(m,s,detail,close){
   }
   s.tex={w,off,scale,canvas};
 }
+// The sea floor, painted once per world: shelves fade out from every coast without steps, with long swells on top.
+function seabed(m,s){
+  const {G}=m,low=D.display.quality==='Low',N=low?768:1280,off=300,scale=N/(Math.max(G.W,G.H)+off*2),c=document.createElement('canvas');c.width=c.height=N;
+  const g=c.getContext('2d');g.scale(scale,scale);g.translate(off,off);g.lineJoin=g.lineCap='round';
+  const n=low?16:30;for(let i=0;i<n;i++){const t=i/(n-1),w=210*Math.pow(1-t,1.65)+5;g.strokeStyle=D.rgba(D.mix('#1d6f95','#62e0d6',Math.pow(t,1.5)),(.034+.10*t*t)*30/n);g.lineWidth=w;g.stroke(m.coast)}
+  // Broad darker and lighter patches keep the open water from being one flat color.
+  const r=new D.Rng('seabed'+G.seed);for(let i=0;i<90;i++){const x=r.r(-off,G.W+off),y=r.r(-off,G.H+off),R=r.r(60,210),k=g.createRadialGradient(x,y,0,x,y,R),q=r.chance(.5)?'#02101f':'#2f86ad';k.addColorStop(0,D.rgba(q,.13));k.addColorStop(1,D.rgba(q,0));g.fillStyle=k;g.fillRect(x-R,y-R,R*2,R*2)}
+  s.sea={c,off,size:N/scale};
+}
+let swell;
+function waves(){// a tile of short crests
+  if(swell)return swell;const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),r=new D.Rng('swell');g.lineCap='round';
+  for(let i=0;i<150;i++){const x=r.r(0,S),y=r.r(0,S),l=r.r(5,15),k=r.chance(.62);g.strokeStyle=k?`rgba(190,240,250,${r.r(.05,.17)})`:`rgba(2,20,40,${r.r(.05,.15)})`;g.lineWidth=r.r(.7,1.5);
+    for(const a of [-S,0,S])for(const b of [-S,0,S])if(x+a>-20&&x+a<S+20&&y+b>-8&&y+b<S+8){g.beginPath();g.moveTo(x+a-l,y+b);g.quadraticCurveTo(x+a-l*.4,y+b-2.4,x+a,y+b);g.quadraticCurveTo(x+a+l*.4,y+b-2.4,x+a+l,y+b);g.stroke()}}
+  return swell=c;
+}
 function ocean(m,g){
+  const s=m.scene;if(!s.sea)seabed(m,s);
   const {w,h,d,G}=m;
   g.setTransform(d,0,0,d,0,0);
   const sea=g.createRadialGradient(.48*w,.38*h,0,.48*w,.44*h,Math.max(w,h)*.84);
-  sea.addColorStop(0,'#165677');sea.addColorStop(.56,'#0a3556');sea.addColorStop(1,'#041427');
+  sea.addColorStop(0,'#17597c');sea.addColorStop(.56,'#0b3a5e');sea.addColorStop(1,'#05182d');
   g.fillStyle=sea;g.fillRect(0,0,w,h);
   m.plane(g,-8);g.lineJoin=g.lineCap='round';
   const grid=new Path2D();
   for(let i=-3000;i<5000;i+=100){grid.moveTo(i,-3000);grid.lineTo(i,5000);grid.moveTo(-3000,i);grid.lineTo(5000,i)}
   stroke(g,grid,'#95cbea15',.7/m.c.z);
-  for(const [size,col] of [[145,'#267a9533'],[90,'#298ca545'],[53,'#32a5b84d'],[29,'#35c8ca78'],[14,'#5ce1d293'],[6,'#d0fff1b8']])stroke(g,m.coast,col,size);
-  stroke(g,m.coast,'#bae9e916',36);
+  g.imageSmoothingQuality='high';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
+  if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=g.createPattern(waves(),'repeat');g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
+  // Surf: a soft wash, then the bright line where it breaks.
+  stroke(g,m.coast,'#8ff0e02e',17);stroke(g,m.coast,'#c9fff24d',8.5);stroke(g,m.coast,'#ecfffa9c',4);
   // Sea cliffs are vertical walls between the waterline and the rim of each island.
   for(const e of m.ed){
     if(e.a>=0&&e.b>=0)continue;
@@ -9166,7 +9315,7 @@ class MapView extends D.WorldCamera{
     for(const x of R)if(x.fallout>this.S.day){g.fillStyle='rgba(229,124,31,.48)';g.fill(this.p2[x.id])}
     for(const x of R)if(x.dev>.12){g.fillStyle=`rgba(26,18,14,${C(x.dev*.5,0,.4)})`;g.fill(this.p2[x.id])}
     /* scenery */
-    for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}
+    for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}D.paintLakes?.(g,G);
     /* borders: each nation glows inward */
     const by={},reg=new Path2D();for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=R[e.a].owner,b=R[e.b].owner;if(a===b)appendEdge(reg,e);else{appendEdge(by[a]=by[a]||new Path2D(),e);appendEdge(by[b]=by[b]||new Path2D(),e)}}
     g.strokeStyle='rgba(8,24,26,.2)';g.lineWidth=1.3/Math.sqrt(k)/Math.max(.7,z);g.stroke(reg);
@@ -9953,6 +10102,9 @@ class BattleView{
       if(d.u&&d.on){if(b.phase==='deploy'){const z=b.canPlace(d.u.t,d.x,d.y);const same=z==='Too close to another unit'&&b.units.filter(o=>o!==d.u&&o.hp>0&&hyp(o.x-d.x,o.y-d.y)<(d.u.r+o.r)*.82).length===0;if(z&&!same)this.say(z);else{d.u.x=d.u.px=d.x;d.u.y=d.u.py=d.y;D.audio.play('drop')}}else{b.move(d.u,d.x,d.y);D.audio.play('tap');this.fx.push({k:'ring',t:0,T:.4,x:d.x,y:d.y,r:24,c:'#ffffff'})}}
       else if(e.type==='pointerup'){
         const sel=this.sel;
+        /* a tap on an enemy marks it: everyone in reach shoots at it first. Tap it again to let go */
+        if(b.phase==='fight'&&!this.pause&&b.focusOn){let v=null,m=d.u?Math.min(26,hyp(d.u.x-d.x,d.u.y-d.y)-d.u.r*.6):26;/* whoever is closer to the finger */for(const u of b.units)if(u.s===1&&u.hp>0&&!u.down&&u.y>0&&!(u.ls<0)){const q=hyp(u.x-d.x,u.y-d.y)-u.r*.6;if(q<m){m=q;v=u}}
+          if(v){const on=b.focusOn(v);this.say(on?'Focus fire: '+(D.UNIT[v.t]?.n||'target').toLowerCase():'Fire at will');D.audio.play(on?'horn':'tap');this.fx.push({k:'ring',t:0,T:.5,x:v.x,y:v.y,r:34,c:'#ff5a3c'});this.hn=0;return}}
         if(sel&&sel.hp>0&&b.phase==='fight'&&!this.pause&&(D.urban.heavy(sel)||D.urban.shelter(sel))){
           const i=D.urban.nearestHouse(b,d.x,d.y),h=b.houses[i];
           if(h&&(!d.u||hyp(d.u.x-d.x,d.u.y-d.y)>hyp(h[0]-d.x,h[1]-d.y))){
@@ -10005,7 +10157,7 @@ class BattleView{
     p.hidden=false;D.audio.play('open');
   }
   gifts(){const b=this.b,p=this.E('.bpause');this.arm=null;this.abil=null;this.drag=null;p.hidden=false;p.innerHTML=`<div class="bp gf"><h3>Wave ${b.wi+1} is beaten</h3><p>Choose one gift before the next one comes.</p>${b.offer.map(k=>{const g=D.GIFT[k];return`<button class="gft" data-b="gift" data-k="${k}">${D.ic(g[2])}<span><b>${g[0]}</b>${g[1]}</span></button>`}).join('')}</div>`}
-  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field. Drag units to move, tap to upgrade. Before battle, draw trenches for 30 supply each. Either side can use them. The mint mark means cover. Medics carry wounded squads and nearby troops can pull them back. New orders interrupt rescues.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
+  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field. Drag units to move, tap to upgrade. Tap an enemy and everyone in reach shoots at it first. Hills give reach and harder hits, deep water slows and exposes troops. Vehicles cross at bridges and fords. Before battle, draw trenches for 30 supply each. Either side can use them. The mint mark means cover. Medics carry wounded squads and nearby troops can pull them back. New orders interrupt rescues.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
 }
 const jet=g=>{g.beginPath();g.moveTo(30,0);g.lineTo(6,-5);g.lineTo(-8,-24);g.lineTo(-15,-24);g.lineTo(-9,-5);g.lineTo(-22,-4);g.lineTo(-29,-12);g.lineTo(-32,-12);g.lineTo(-28,0);g.lineTo(-32,12);g.lineTo(-29,12);g.lineTo(-22,4);g.lineTo(-9,5);g.lineTo(-15,24);g.lineTo(-8,24);g.lineTo(6,5);g.closePath();g.fill()};
 D.BattleView=BattleView;
@@ -10176,15 +10328,16 @@ const FS_CUT=`precision mediump float;precision mediump sampler2DArray;in vec2 v
 const VS_LAND=`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;out vec3 vW,vN;uniform mat4 uPV;void main(){vW=aP;vN=aN.xyz;gl_Position=uPV*vec4(aP,1.);}`;
 const FS_LAND=`
 in vec3 vW,vN;uniform sampler2D uPaint,uKind,uMask;uniform vec3 uG[5];uniform vec4 uGk;
-/* uG: grass, dry grass, soil, rock, sand.  uGk: how grassy, snow on the ground, crop scale, desert */
+/* uG: grass, dry grass, soil, rock, sand.  uGk: how grassy, snow on the ground, height of the snow line (0 for none), desert */
 void main(){vec2 pu=(vW.xz-uPR.xy)*uPR.zw,hu=(vW.xz-uHR.xy)*uHR.zw;vec4 p=texture(uPaint,pu),k=texture(uKind,pu),m=texture(uMask,hu);if(any(greaterThan(abs(pu-.5),vec2(.5))))p=k=vec4(0.);
- vec3 N=normalize(vN),nn=vec3(0.);float up=N.y;vec2 u=vW.xz*.0245;
+ /* slopes are lit a little steeper than they are: from this high up a hill would not show otherwise */vec3 N=normalize(vN),nn=vec3(0.);float up=N.y;N=normalize(N*vec3(1.7,1.,1.7));vec2 u=vW.xz*.0245;
  vec4 gr=texture(uAlb,vec3(u,0.)),so=texture(uAlb,vec3(u*.8,1.)),far=texture(uAlb,vec3(vW.xz*.0031,10.)),mid=texture(uAlb,vec3(vW.xz*.0117+.3,10.));
- vec3 b;vec2 q=vec2(0.);float br=far.a*.65+mid.a*.35,ro=.95,sp=.015;
+ vec3 b;vec2 q=vec2(0.);float br=far.a*.65+mid.a*.35+clamp(vW.y*.011,-.05,.24),ro=.95,sp=.015;/* tops dry out, hollows stay green */
  vec3 g=mix(uG[0],uG[1],smoothstep(.34,.66,br))*gr.rgb*2.;vec3 s=uG[2]*so.rgb*2.;float d=clamp(m.g+(1.-uGk.x)*.6+smoothstep(.62,.8,mid.a)*.45,0.,1.);d=smoothstep(.0,.34,d-(gr.a*.62));
  b=mix(g,s,d);q=mix(texture(uNrm,vec3(u,0.)).xy,texture(uNrm,vec3(u*.8,1.)).xy,d)*2.-1.;b*=1.-m.a*.42;
  if(uGk.w>.5||m.b>.01){vec4 a=texture(uAlb,vec3(u*.9,3.));float f=max(uGk.w,smoothstep(.15,.5,m.b+a.a*.2-.1));b=mix(b,uG[4]*a.rgb*2.*(.86+.28*br),f);q=mix(q,texture(uNrm,vec3(u*.9,3.)).xy*2.-1.,f);}
  float cr=max(m.r,smoothstep(.86,.70,up));if(cr>.01){vec3 r3;vec4 r=tri(2.,vW,N,.0165,r3),r2=tri(2.,vW,N,.061,nn);float f=smoothstep(.25,.60,cr+r.a*.4-.2);b=mix(b,uG[3]*(r.rgb+r2.rgb)*(.55+.45*smoothstep(-.2,.7,up)),f);nn=(r3+nn*.7)*f;q*=1.-f;}
+ if(uGk.z>.5){/* snow lies above the line, less on steep faces */float f=smoothstep(uGk.z-7.,uGk.z+8.,vW.y+(far.a-.5)*30.+(so.a-.5)*12.)*smoothstep(.36,.66,up+(gr.a-.5)*.22);b=mix(b,vec3(.70,.755,.83),f);ro=mix(ro,.62,f);}
  if(p.a>.004){vec3 c=lin(p.rgb/max(p.a,.004));vec4 a=texture(uAlb,vec3(u*1.3,4.)),pv=texture(uAlb,vec3(u*2.1,14.));vec3 det=so.rgb*2.;det=mix(det,a.rgb*2.,k.r);det=mix(det,pv.rgb*2.,k.b);float e=clamp(p.a*(1.+k.r)+(so.a-.5)*.7*p.a*(1.-p.a)*4.,0.,1.);b=mix(b,c*det,e);
   vec2 q2=mix(texture(uNrm,vec3(u*.8,1.)).xy,texture(uNrm,vec3(u*1.3,4.)).xy,k.r)*2.-1.;q=mix(q,q2*.8,e);ro=mix(ro,.86,k.r*e);}
  if(uGk.y>.01){float f=smoothstep(.62,.86,up+(gr.a-.5)*.25)*uGk.y;f*=1.-smoothstep(.25,.8,p.a)*mix(.45,.82,k.r);f*=1.-m.a*.35;f=smoothstep(.18,.62,f+(so.a-.5)*.5);vec4 a=texture(uAlb,vec3(u*.7,3.));b=mix(b,vec3(.70,.75,.82)*(.8+.4*a.a),f);q=mix(q,(texture(uNrm,vec3(u*.7,3.)).xy*2.-1.)*.55,f);ro=mix(ro,.7,f);sp=mix(sp,.05,f);}
@@ -10200,9 +10353,10 @@ void main(){float h=hgt(vW.xz),dp=uLv-h;if(dp<-.6)discard;float t=uCam.w;vec2 a=
  vec2 n=(texture(uNrm,vec3(a,3.)).xy+texture(uNrm,vec3(b+.3,3.)).xy+texture(uNrm,vec3(a*3.1+t*.02,10.)).xy*.7-1.35);float ch=uWc.w;vec3 N=normalize(vec3(n.x*ch,1.,n.y*ch));
  vec3 V=normalize(uCam.xyz-vW);float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.);vec3 c=mix(uWd.rgb,uWc.rgb,exp(-max(dp,0.)*uWd.w));
  float k=shade(vW,vec3(0.,1.,0.))*cloud(vW);vec3 q=c*(uSkyC.rgb*.9+uSunC.rgb*max(uSun.y,0.)*k*.75)+c*lamp(vW,vec3(0.,1.,0.));
+ /* slow swells of light and dark, so still water is never one flat color */q*=1.+(texture(uAlb,vec3(vW.xz*.013+uFlow*t*.45,10.)).a+texture(uAlb,vec3(vW.zx*.031-uFlow*t*.7,10.)).a-1.)*.42;
  vec3 r=reflect(-V,N);r.y=abs(r.y);q=mix(q,sky(r),fr*.9);vec3 H=normalize(V+uSun.xyz);q+=uSunC.rgb*k*pow(max(dot(N,H),0.),240.)*3.;
- float fo=smoothstep(2.2,.1,dp+sin(dp*3.4-t*1.7+n.x*4.)*.5)*texture(uAlb,vec3(vW.xz*.05+n*.05,1.)).a*1.3;q=mix(q,(uSkyC.rgb+uSunC.rgb*k*.7)*.62,clamp(fo,0.,.75));
- o=vec4(fin(haze(q,vW)),smoothstep(-.6,.5,dp)*mix(.86,1.,smoothstep(0.,3.,dp)));}`;
+ float calm=1.-smoothstep(.22,.30,uWc.w),fo=smoothstep(mix(2.2,1.2,calm),.1,dp+sin(dp*3.4-t*1.7+n.x*4.)*.5)*texture(uAlb,vec3(vW.xz*.05+n*.05,1.)).a*1.3;q=mix(q,(uSkyC.rgb+uSunC.rgb*k*.7)*.62,clamp(fo,0.,mix(.75,.40,calm)));
+ o=vec4(fin(haze(q,vW)),smoothstep(-.6,.5,dp)*mix(mix(.86,.58,calm),1.,smoothstep(0.,3.,dp)));}`;
 /* marks burned and pressed into the painted sheet */
 const VS_MARK=`layout(location=0)in vec2 aP;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;out vec2 vU;flat out vec4 vB;void main(){vU=aP;vB=iB;float c=cos(iA.w),s=sin(iA.w);vec2 q=aP*vec2(iA.z,iB.y>0.?iB.y:iA.z);vec2 w=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+iA.xy;gl_Position=vec4((w-uPR.xy)*uPR.zw*2.-1.,0.,1.);}`;
 const FS_MARK=`precision highp float;in vec2 vU;flat in vec4 vB;layout(location=0)out vec4 o;
@@ -10596,15 +10750,19 @@ L3.MOOD=MOOD;
 L3.shape=function(b){
   const L=b.terra,t=L.tr,N=D.noise('rise'+b.c.seed),NB=D.noise('bm'+b.c.seed),n=NX*NZ,h=new Float32Array(n),mk=new Uint8Array(n*4),wet=new Float32Array(n);
   const flat={downtown:.12,yard:.15,airfield:.14,crossroads:.5}[L.k]??1,am=({plains:4.5,farm:3.4,forest:5,hills:7,mount:7,desert:6,tundra:5,marsh:1.6}[t]||4)*flat,far=({plains:16,farm:13,forest:26,hills:46,mount:120,desert:42,tundra:44,marsh:7}[t]||16)*(L.k==='downtown'||L.k==='yard'?.25:L.k==='pass'?1.5:L.k==='canyon'?1.7:1);
+  /* hill country stands taller than the rest */const lift={hills:2.3,mount:1.7,desert:1.35,forest:1.4,plains:1.35,farm:1.3,tundra:1.35}[t]||1,fords=L.fords||[];
   const keep=[];if(b.core)keep.push([b.core.x,b.core.y,b.core.fort?70:58]);for(const q of b.hq||[])keep.push([q.x,q.y,56]);for(const q of b.sites||[])keep.push([q.x,q.y,34]);for(const q of b.posts||[])keep.push([q.x,q.y,36]);
-  const calm=(x,z)=>{let k=1;for(const q of keep){const d=hyp(x-q[0],z-q[1]);if(d<q[2]*1.7)k=Math.min(k,sm(q[2]*.75,q[2]*1.7,d))}return k};
+  const shore={marsh:.3,forest:.45,farm:.45,plains:.5,hills:.55,mount:.6}[t]??.72,calm=(x,z)=>{let k=1;for(const q of keep){const d=hyp(x-q[0],z-q[1]);if(d<q[2]*1.7)k=Math.min(k,sm(q[2]*.75,q[2]*1.7,d))}return k};
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+i*ST,z=Z0+j*ST,o=j*NX+i,k=calm(x,z);let y=(N.fbm(x*.0062,z*.0062,3)*1.5+N.fbm(x*.021+9,z*.021,2)*.45)*am*(.35+.65*k);
-    let hh=0;for(const q of L.hills){if(Math.abs(x-q.x)>q.rx*1.5+q.ry||Math.abs(z-q.y)>q.rx*1.5+q.ry)continue;const e=D.groundOval(q,x,z);if(e<1.35)hh=Math.max(hh,q.h*(1-sm(.10,1.35,e)))}y+=hh*k;
+    let hh=0;for(const q of L.hills){if(Math.abs(x-q.x)>q.rx*1.5+q.ry||Math.abs(z-q.y)>q.rx*1.5+q.ry)continue;const e=D.groundOval(q,x,z);if(e<1.35)hh=Math.max(hh,q.h*lift*(1-sm(.10,1.35,e)))}y+=hh*k;
     /* the country around the field rises toward the horizon */
     const dx=Math.max(-x,x-W,0),dn=Math.max(-z,0),ds=Math.max(z-H,0),d=hyp(dx,dn);if(d>0&&!L.sea)y+=sm(10,250,d)*(.30+.9*Math.abs(N.fbm(x*.008+20,z*.008,3)*1.8))*far*(1-sm(560,860,z)*.75);if(ds>0)y*=1-sm(0,60,ds)*.7;
-    let ro=0;for(const q of L.rock){const R=Math.max(q.rx,q.ry)*1.5;if(Math.abs(x-q.x)>R||Math.abs(z-q.y)>R)continue;const e=D.groundOval(q,x,z)/(1+NB.n2(x*.03,z*.03)*.2),w=1-sm(.80,1.07,e+N.n2(x*.07,z*.07)*.09);if(w>0){y=Math.max(y,y*(1-w)+w*(q.h*1.12+N.fbm(x*.03+5,z*.03,3)*q.h*.32));ro=Math.max(ro,w)}}
-    const wt=wet[o]=L.wet(x,z)+(L.sea||L.river?0:N.fbm(x*.024+3,z*.024,2)*15);if(wt>-60){y=mix(y,-.1+Math.max(0,y)*.18,sm(-52,-12,wt)*(ro?.5:1));y=mix(y,-9.4,sm(-13,9,wt))}if(wt<-12)y=Math.max(y,-.9);
-    h[o]=y;mk[o*4]=C(ro*1.25,0,1)*255;mk[o*4+1]=C((1-k)*.55+N.n2(x*.018+40,z*.018)*.28,0,1)*255;mk[o*4+2]=C(sm(-19,-6,wt)*(L.sea?1:.72),0,1)*255}
+    let ro=0;for(const q of L.rock){const R=Math.max(q.rx,q.ry)*1.5;if(Math.abs(x-q.x)>R||Math.abs(z-q.y)>R)continue;const e=D.groundOval(q,x,z)/(1+NB.n2(x*.03,z*.03)*.2);
+      if(q.p){/* a mountain: ridges that meet in a summit, gullies between them */if(e<1.1){const u=1-e/1.1,rg=1-Math.abs(N.fbm(x*.017+q.x,z*.017+q.y,3))*2.3,cr=1-Math.abs(N.n2(x*.052+7,z*.052+q.x))*1.5;y=Math.max(y,y*(1-u)+q.h*Math.pow(u,.86)*(.66+.40*rg+.13*cr));ro=Math.max(ro,1-sm(.86,1.06,e))}continue}
+      const w=1-sm(.80,1.07,e+N.n2(x*.07,z*.07)*.09);if(w>0){y=Math.max(y,y*(1-w)+w*(q.h*1.12+N.fbm(x*.03+5,z*.03,3)*q.h*.32));ro=Math.max(ro,w)}}
+    const wt=wet[o]=L.wet(x,z,N.fbm(x*.024+3,z*.024,2)*13);if(wt>-60){y=mix(y,-.1+Math.max(0,y)*.18,sm(-52,-12,wt)*(ro?.5:1));y=mix(y,-9.4,sm(-13,9,wt));for(const f of fords){const d=hyp(x-f.x,z-f.y);if(d<f.r+12)y=mix(Math.max(y,-3.5),y,sm(f.r*.7,f.r+12,d))}}if(wt<-12)y=Math.max(y,-.9);
+    h[o]=y;mk[o*4]=C(ro*1.25,0,1)*255;mk[o*4+1]=C((1-k)*.55+N.n2(x*.018+40,z*.018)*.28,0,1)*255;mk[o*4+2]=C(sm(L.sea?-19:-14,L.sea?-6:-4,wt)*(L.sea?1:shore),0,1)*255}
+  for(const f of fords)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const d=hyp(X0+i*ST-f.x,Z0+j*ST-f.y);if(d<f.r+16&&wet[j*NX+i]>-20)mk[(j*NX+i)*4+2]=Math.max(mk[(j*NX+i)*4+2],255*(1-sm(f.r*.6,f.r+16,d)))}
   /* beaches */for(const q of L.sand)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const o=(j*NX+i)*4,x=X0+i*ST,z=Z0+j*ST;mk[o+2]=Math.max(mk[o+2],255*(1-sm(.62,1.05,hyp((x-q.x)/q.rx,(z-q.y)/q.ry)+N.n2(x*.03,z*.03)*.16)))}
   /* roads: cut and filled to a smooth grade. Over lakes they stand on a bank, over rivers on a bridge */
   const at=(x,z)=>{const u=C((x-X0)/ST,0,NX-1.001),v=C((z-Z0)/ST,0,NZ-1.001),i=u|0,j=v|0,f=u-i,g=v-j,o=j*NX+i;return (h[o]*(1-f)+h[o+1]*f)*(1-g)+(h[o+NX]*(1-f)+h[o+NX+1]*f)*g};
@@ -10620,6 +10778,8 @@ L3.shape=function(b){
   /* shade under the trees and at the foot of cliffs */
   for(let j=0;j<41;j++)for(let i=0;i<26;i++)if(b.g[j*26+i]===1&&!L.hedges.length){const cx=i*20+10,cz=j*20+10;for(let v=Math.floor((cz-18-Z0)/ST);v<=(cz+18-Z0)/ST;v++)for(let u=Math.floor((cx-18-X0)/ST);u<=(cx+18-X0)/ST;u++){const o=(v*NX+u)*4,d=hyp(X0+u*ST-cx,Z0+v*ST-cz);mk[o+3]=Math.max(mk[o+3],255*(1-sm(8,19,d))*.85)}}
   for(let j=2;j<NZ-2;j++)for(let i=2;i<NX-2;i++){const o=j*NX+i,m=Math.max(h[o-2],h[o+2],h[o-2*NX],h[o+2*NX])-h[o];if(m>7)mk[o*4+3]=Math.max(mk[o*4+3],C((m-7)/22,0,.75)*255)}
+  /* hollows lie in shade, so the ground reads from above */
+  for(let j=6;j<NZ-6;j++)for(let i=6;i<NX-6;i++){const o=j*NX+i;if(wet[o]>-8)continue;const c=(h[o-6]+h[o+6]+h[o-6*NX]+h[o+6*NX]+h[o-4-4*NX]+h[o+4-4*NX]+h[o-4+4*NX]+h[o+4+4*NX])/8-h[o];if(c>.7)mk[o*4+3]=Math.max(mk[o*4+3],C((c-.7)*.085,0,.42)*255)}
   b.at3=at;return{h,mk,wet,at,spans,road:rd}};
 /* roads run on past the edge of the field */
 L3.long=b=>{for(const q of b.terra.roads){if(q.long)continue;const P=q.pts.map(p=>[p[0],p[1]]),ext=(a,c)=>{const d=hyp(a[0]-c[0],a[1]-c[1])||1,ux=(a[0]-c[0])/d,uz=(a[1]-c[1])/d,o=[];if(a[0]>8&&a[0]<W-8&&a[1]>8&&a[1]<H-8)return o;for(let s=14;s<420;s+=14)o.push([a[0]+ux*s,a[1]+uz*s]);return o};const n=P.length,A=ext(P[0],P[Math.min(3,n-1)]).reverse(),B=ext(P[n-1],P[Math.max(0,n-4)]);q.long=[...A,...P,...B]}};
@@ -10654,7 +10814,7 @@ L3.paint=function(b,q){
   for(let i=0;i<46;i++){const q2=r.pick(L.roads);if(!q2||q2.k==='rail')continue;const p=r.pick(q2.pts);smudge(p[0]+r.r(-8,8),p[1]+r.r(-8,8),r.r(4,11),'#26221e',r.r(.12,.34))}
   for(const e of b.terra.trenches||[]){run(g,[[e[0],e[1]],[e[2],e[3]]],24,D.rgba('#6d563a',.65));run(g,[[e[0],e[1]],[e[2],e[3]]],11,'#2e2418')}
   /* bridges stand clear of the paint */
-  g.globalCompositeOperation='destination-out';for(const s of L.bridges||[]){if(L.k==='timber')break;g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillRect(-s.l/2,-20,s.l,40);g.restore()}
+  g.globalCompositeOperation='destination-out';for(const s of L.bridges||[]){if(L.k==='timber'||L.brook)break;g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillRect(-s.l/2,-20,s.l,40);g.restore()}
   return{pc,kc}};
 /* ---------- everything that stands on it ---------- */
 const HS=1.28,TINT={plains:[128,138,104],farm:[138,142,100],forest:[104,124,96],hills:[136,134,98],mount:[108,124,104],desert:[150,146,104],tundra:[112,124,112],marsh:[112,130,92]};
@@ -10672,8 +10832,12 @@ L3.stock=function(b,S,at,low){
     else if(k==='b'&&!dry&&r.chance(.6))plant('bush',x,y,s/7,r.r(-10,10))}
   /* boulders under the cliffs */
   for(const q of L.rock)for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),R=1.02+r.r(0,.10),x=q.x+Math.cos(a)*q.rx*R,z=q.y+Math.sin(a)*q.ry*R;if(nearRoad(x,z,5))continue;const c=(EARTH[t]||EARTH.plains)[3].map(v=>Math.sqrt(v)*255);solid.add(M('rock'+(i%3),K.rock[i%3]),x,at(x,z)-1,z,r.r(0,TAU),0,0,r.r(.35,1.05),rgb(c),0,0,r.f())}
-  for(const q of L.hedges){const l=hyp(q[2]-q[0],q[3]-q[1]),a=Math.atan2(q[3]-q[1],q[2]-q[0]),n=Math.max(1,Math.round(l/19));for(let i=0;i<n;i++){const f=(i+.5)/n,x=D.lerp(q[0],q[2],f),z=D.lerp(q[1],q[3],f),e=plant('hedge',x,z,1);if(e){/* turned along the line */solid.L.get(e.ms).n--;const lf=leaf.L.get(e.ml);lf.n--;const y=at(x,z),c=rgb(base,r.r(-12,6)),s=[l/n/20,r.r(.9,1.1),1];e.i=solid.add(e.ms,x,y,z,a,0,0,s,c,0,0,r.f());e.l=leaf.add(e.ml,x,y,z,a,0,0,s,c,0,0,r.f())}}}
+  for(const q of L.hedges){const l=hyp(q[2]-q[0],q[3]-q[1]),a=Math.atan2(q[3]-q[1],q[2]-q[0]),n=Math.max(1,Math.round(l/19));for(let i=0;i<n;i++){const f=(i+.5)/n,x=D.lerp(q[0],q[2],f),z=D.lerp(q[1],q[3],f),e=L.wet(x,z)>-9?null:plant('hedge',x,z,1);if(e){/* turned along the line */solid.L.get(e.ms).n--;const lf=leaf.L.get(e.ml);lf.n--;const y=at(x,z),c=rgb(base,r.r(-12,6)),s=[l/n/20,r.r(.9,1.1),1];e.i=solid.add(e.ms,x,y,z,a,0,0,s,c,0,0,r.f());e.l=leaf.add(e.ml,x,y,z,a,0,0,s,c,0,0,r.f())}}}
   if(L.reeds)for(let i=0;i<220;i++){const x=r.r(-20,W+20),z=r.r(-40,H),w=L.wet(x,z);if(w>-11&&w<3&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,-2.4,z,r.r(0,TAU),0,0,r.r(.8,1.3),rgb([138,134,90]),0,0,r.f())}
+  /* reeds round the ponds, stones in the fords, firs on the lower slopes */
+  if(!dry&&t!=='tundra')for(const q of L.water)if(q.pond)for(let i=0;i<(low?7:t==='mount'?8:20);i++){const a=r.r(0,TAU),x=q.x+Math.cos(a)*q.rx*r.r(.9,1.12),z=q.y+Math.sin(a)*q.ry*r.r(.9,1.12),w=L.wet(x,z);if(w>-9&&w<4&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,Math.max(at(x,z),-2.4),z,r.r(0,TAU),0,0,r.r(.7,1.2),rgb([138,134,90]),0,0,r.f())}
+  for(const f of L.fords||[])for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),d=f.r*r.r(.35,1.15),x=f.x+Math.cos(a)*d,z=f.y+Math.sin(a)*d,v=i%3;solid.add(M('rock'+v,K.rock[v]),x,at(x,z)-.6,z,r.r(0,TAU),0,0,r.r(.14,.34),rgb((EARTH[t]||EARTH.plains)[3].map(v2=>Math.sqrt(v2)*255)),0,0,r.f())}
+  for(const q of L.rock)if(q.p)for(let i=0;i<(low?8:Math.round(q.rx*.34));i++){const a=r.r(0,TAU),e=r.r(.70,1.02),x=q.x+Math.cos(a)*q.rx*e,z=q.y+Math.sin(a)*q.ry*e;if(x<-60||x>W+60||b.cell(x,z)!==7&&x>4&&x<W-4||nearRoad(x,z,7)||at(x,z)>30)continue;plant(r.chance(.72)?'fir':'pine',x,z,r.r(.55,.95),r.r(-12,12))}
   /* woods and houses beyond the edge */
   const NW=D.noise('edge'+b.c.seed),dens={forest:.62,hills:.3,plains:.2,farm:.17,mount:.36,tundra:.2,marsh:.3,desert:.05}[t]*(L.k==='downtown'||L.k==='yard'?.35:L.k==='timber'?1.4:1);
   for(let i=0;i<(low?240:L.k==='timber'?430:600);i++){const x=r.r(-190,710),z=r.r(-290,860);if(x>-14&&x<W+14&&z>-12&&z<H+30)continue;if(z>H&&x>-40&&x<W+40)continue;if(NW.n2(x*.012,z*.012)*.5+.5>dens+.26||L.wet(x,z)>-14||nearRoad(x,z,9))continue;plant(wild(),x,z,r.r(.8,1.25),r.r(-14,14))}
@@ -10688,7 +10852,7 @@ L3.stock=function(b,S,at,low){
   for(const[k,x,z,a,s]of L.props){const y=at(x,z);if(k==='palm'){plant('palm',x,z,1.1*s);continue}if(k==='crater'){(out.craters=out.craters||[]).push([x,z,15*s]);continue}if(k==='snag'){plant('snag',x,z,s);continue}const nm={drums:'drums',crate:'crate',barrier:'barrier',pallet:'pallet',car:'car',hay:'hay',logs:'logs',stump:'stump',hog:'hog',wire:'wire',lander:'lander',pier:'pier',statue:'statue'}[k];if(!nm)continue;const wt=L.wet(x,z);if(wt>-3&&!['lander','pier','hog'].includes(k))continue;if(['drums','crate','pallet','stump','hay','logs'].includes(k)&&nearRoad(x,z,4))continue;solid.add(M('P'+nm,K.P[nm]),x,k==='lander'||k==='pier'?-2.6:y,z,a,0,0,(k==='hog'?.95:k==='wire'?1:1.05)*s,k==='car'?rgb(r.pick(CAR)):rgb([200,200,200]),0,0,r.f())}
   if(L.k==='bocage'||t==='farm')for(const f of L.fields)if(r.chance(.35))solid.add(M('Phay',K.P.hay),f.x+r.r(-20,20),at(f.x,f.y),f.y+r.r(-16,16),r.r(0,3),0,0,1.1,rgb([200,200,200]));
   /* bridges */
-  for(const s of S.spans){const wood=L.k==='timber'||L.k==='delta',m=wood?M('Pplank',K.P.plank):M('Pbridge',K.P.bridge),y=Math.max(at(s.x-s.c*(s.l/2+7),s.y-s.s*(s.l/2+7)),at(s.x+s.c*(s.l/2+7),s.y+s.s*(s.l/2+7)),.2);s.top=y+.6;solid.add(m,s.x,y,s.y,s.a,0,0,[(s.l+12)/100,1,1],rgb([200,200,200]))}
+  for(const s of S.spans){const wood=L.k==='timber'||L.k==='delta'||L.brook,m=wood?M('Pplank',K.P.plank):M('Pbridge',K.P.bridge),y=Math.max(at(s.x-s.c*(s.l/2+7),s.y-s.s*(s.l/2+7)),at(s.x+s.c*(s.l/2+7),s.y+s.s*(s.l/2+7)),.2);s.top=y+.6;solid.add(m,s.x,y,s.y,s.a,0,0,[(s.l+12)/100,1,1],rgb([200,200,200]))}
   /* objectives */
   if(b.core){const{x,y:z}=b.core,y=at(x,z);if(b.core.fort){solid.add(M('keep',K.keep),x,y,z,.39,0,0,1,rgb([200,200,200]));for(let i=0;i<6;i++){const a=-Math.PI/2+i/6*TAU+TAU/12,px=x+Math.cos(a)*80,pz=z+Math.sin(a)*80;solid.add(M('bunker0',K.H.bunker[0].f),px,at(px,pz)-1,pz,a,0,0,.86,rgb([200,200,200]))}for(let i=0;i<30;i++){const a=i/30*TAU,u=Math.abs((((a+Math.PI/2)/(TAU/6))%1+1)%1-.5)*2,R=D.lerp(64,88,u*u*.55+u*.45);if(u>.88)continue;const px=x+Math.cos(a)*R,pz=z+Math.sin(a)*R;solid.add(M('Pbags',K.P.bags),px,at(px,pz)-.4,pz,a+1.571,0,0,1.1,rgb([200,200,200]))}out.flags.push({x:x-7,z:z+5,y:y+19,s:0,k:1.1});out.lamps.push([x,z,150,.6])}
     else{solid.add(M('hall',K.hall),x,y,z,Math.PI,0,0,1,rgb([200,200,200]));out.flags.push({x,z:z+1,y:y+38,s:0,k:.95});for(const q of[-1,1]){plant('elm',x+q*34,z-16,.8);plant('elm',x+q*36,z+8,.75)}out.lamps.push([x,z,140,.8])}}
@@ -10954,10 +11118,10 @@ class Scene{
     if(this.mips>0){this.mips-=.016;if(this.mips<=0){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,this.t.paint);gl.generateMipmap(gl.TEXTURE_2D)}}
     const use=G.scene(w,h,this.low||this.lite?0:D.display.quality==='High'?4:this.res<.8?2:4,m.fog);G.bindAll({glow:this.glow.t,paint:this.t.paint,kind:this.t.kind,mask:this.t.mask,ht:this.t.ht});
     let u=use(P.rigid);st.solid.draw();this.dyn.draw();u=use(P.man);this.men.draw();
-    u=use(P.land);const e=this.earth;gl.uniform3fv(u.uG,[...e[0],...e[1],...e[2],...e[3],...e[4]]);const t=b.terra.tr;gl.uniform4f(u.uGk,t==='desert'?.55:1,this.snow,0,t==='desert'?.80:0);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.land.va[0]);gl.drawElements(gl.TRIANGLES,this.land.n,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);
+    u=use(P.land);const e=this.earth;gl.uniform3fv(u.uG,[...e[0],...e[1],...e[2],...e[3],...e[4]]);const t=b.terra.tr;gl.uniform4f(u.uGk,t==='desert'?.55:1,this.snow,this.snow>.5?0:b.terra.snow||0,t==='desert'?.80:0);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.land.va[0]);gl.drawElements(gl.TRIANGLES,this.land.n,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);
     u=use(P.card);st.leaf.draw();if(c.z>1.7&&!this.low)st.grass.draw();
     gl.enable(gl.BLEND);gl.depthMask(false);
-    if(this.water.on){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);u=use(P.water);const W2={marsh:[[.075,.085,.045],[.022,.034,.024],.26],desert:[[.10,.20,.17],[.020,.085,.095],.24],tundra:[[.12,.19,.22],[.030,.070,.095],.30]}[t]||(b.terra.sea?[[.10,.24,.23],[.012,.060,.090],.30]:[[.085,.13,.095],[.016,.044,.050],.28]);gl.uniform4f(u.uWc,...W2[0],b.terra.sea?.34:.20);gl.uniform4f(u.uWd,...W2[1],W2[2]);gl.uniform1f(u.uLv,-2.2);gl.uniform2f(u.uFlow,b.terra.sea?.006:.016,.004);gl.bindVertexArray(this.water.va[0]);gl.drawArrays(gl.TRIANGLES,0,6);gl.bindVertexArray(null)}
+    if(this.water.on){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);u=use(P.water);const W2=b.terra.sea?[[.10,.25,.24],[.012,.066,.098],.30]:{marsh:[[.095,.115,.060],[.024,.052,.042],.24],desert:[[.12,.24,.20],[.020,.100,.112],.24],tundra:[[.15,.24,.28],[.034,.092,.128],.30],mount:[[.19,.38,.37],[.030,.150,.185],.20]}[t]||[[.12,.21,.17],[.020,.082,.105],.24];gl.uniform4f(u.uWc,...W2[0],b.terra.sea?.34:.20);gl.uniform4f(u.uWd,...W2[1],W2[2]);gl.uniform1f(u.uLv,-2.2);gl.uniform2f(u.uFlow,b.terra.sea?.006:.016,.004);gl.bindVertexArray(this.water.va[0]);gl.drawArrays(gl.TRIANGLES,0,6);gl.bindVertexArray(null)}
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);use(P.disc);fx.discs.draw();
     u=use(P.dot);gl.uniform3fv(u.uR,c.r);gl.uniform3fv(u.uU,c.u);gl.disable(gl.CULL_FACE);fx.pack(c.f,c.e);fx.flock.draw();
     if(b.sky==='rain'||b.sky==='snow'||b.sky==='dust'){u=use(P.fall);const k={rain:0,snow:1,dust:2}[b.sky],hh=[130,120,60][k];gl.uniform4f(u.uBox,c.x,c.y+30,620/Math.sqrt(c.zz),hh);gl.uniform4f(u.uKf,k,...[[210,8,.28],[17,0,1.25],[44,15,.36]][k]);gl.uniform4f(u.uKc,...[[.62,.70,.80,.30],[.92,.95,1,.75],[.95,.74,.46,.26]][k]);gl.uniform3fv(u.uR,c.r);G.full();gl.drawArraysInstanced(gl.TRIANGLES,0,6,this.v.still?0:this.low?260:[900,700,320][k]);gl.bindVertexArray(null)}
@@ -11022,6 +11186,7 @@ class View3 extends Old{
     for(const e of L)this.news(e)}
   news(e){const A=D.audio;if(e.k==='site'){const n=D.SITE[e.site].n;this.say(e.s===0?`${n} taken`:`They took the ${n.toLowerCase()}`);if(e.s===0)this.hint(D.SITE[e.site].s,1);A.play(e.s===0?'goal':'fail')}
     else if(e.k==='rear'&&e.s===0&&!this.watch)this.fx.push({k:'txt',t:0,T:1,x:e.x,y:e.y,x2:'Hit from behind',c:'#ffd08a'});
+    else if(e.k==='start'&&!this.watch&&!D.toldFocus){D.toldFocus=1;this.nx=this.nx||'Tap an enemy and everyone in reach shoots at it first'}
     else if(e.k==='end'&&this.scene)this.scene.cam.end=1}
   frame(dt){if(D.display.combat3d!==!!this.on3&&!this.bad3){this.want3();if(D.display.combat3d&&!this.on3)this.bad3=1}
     if(this.on3&&!G3.ok()){/* the phone took the graphics card away: carry on flat */this.scene=null;this.on3=false;this.root.classList.remove('v3');this.w=0;this.bad3=1;super.paint()}
@@ -11047,6 +11212,9 @@ class View3 extends Old{
     const hold=(x,y,R,o,v,act,busy)=>{const c=o<0?'#f1ecdc':this.col[o][0];g.globalAlpha=act?1:.4;g.fillStyle=D.rgba(c,.10);this.ring(x,y,R,44);g.fill();g.setLineDash([8,7]);g.lineDashOffset=-t*8;g.strokeStyle=D.rgba(c,.85);g.lineWidth=1.8;g.stroke();g.setLineDash([]);if(act&&(Math.abs(v)<1||o<0)){const q=(v+1)/2;g.lineWidth=4;if(q>.01){g.strokeStyle=this.col[0][0];this.arc3(x,y,R+5,-Math.PI/2,-Math.PI/2+TAU*q)}if(q<.99){g.strokeStyle=this.col[1][0];this.arc3(x,y,R+5,-Math.PI/2+TAU*q,Math.PI*1.5)}}g.globalAlpha=1};
     if(b.posts)b.posts.forEach((p,i)=>hold(p.x,p.y,60,p.o,p.v,b.ty!=='conq'||i===b.sec));for(const s of b.sites||[])if(s.post===undefined){const v=s.v;hold(s.x,s.y,s.r,s.o,s.o<0&&Math.abs(v)<.01?0:v,s.o<0?Math.abs(v)>.01||t%1.6<1.2||1:1)}
     const Z=this.sel&&this.sel.hp>0?this.sel:null;if(Z){this.circles(Z);this.targets3(Z);const r=S.units.get(Z.id);if(r){g.strokeStyle='#ffffff';g.lineWidth=2.4;this.ring(r.X,r.Z,Z.r+5+Math.sin(t*5)*.8,30);g.stroke()}}
+    /* the enemy everyone was told to shoot, and where wheels can cross */
+    const F=D.focusOf(b);if(F&&!this.watch){const r=S.units.get(F.id);if(r&&r.X!==undefined){g.strokeStyle='#ff5a3c';g.lineWidth=2.8;const R=F.r+9+Math.sin(t*6)*1.2;for(let i=0;i<4;i++)this.arc3(r.X,r.Z,R,t*.9+i*1.571+.25,t*.9+i*1.571+1.3)}}
+    const wheels=Z||(this.arm&&T[this.arm]);if(wheels&&(wheels.k==='whl'||wheels.k==='trk')&&b.terra.fords?.length){g.setLineDash([5,5]);g.strokeStyle='rgba(150,236,255,.9)';g.lineWidth=2;g.font='700 13px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of b.terra.fords){this.ring(f.x,f.y,f.r,30);g.stroke();const p=P(f.x,f.y,2);g.lineWidth=3;g.setLineDash([]);const c=g.strokeStyle;g.strokeStyle='rgba(6,20,23,.8)';g.strokeText('Ford',p[0],p[1]);g.fillStyle='#dff8ff';g.fillText('Ford',p[0],p[1]);g.strokeStyle=c;g.lineWidth=2;g.setLineDash([5,5])}g.setLineDash([])}
     if(this.drag&&this.drag.u&&this.drag.on){const u=this.drag.u,a=P(u.x,u.y,2),c=P(this.drag.x,this.drag.y,1);g.setLineDash([7,6]);g.lineDashOffset=-t*20;g.strokeStyle='#ffffff';g.lineWidth=2.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.setLineDash([]);this.ring(this.drag.x,this.drag.y,u.r+4,26);g.stroke()}
     if(!this.watch)for(const u of b.units){if(u.hp<=0||u.s!==0)continue;if(!this.plot&&!u.routeStops&&u.mode==='move'&&u===Z&&u.way?.length){const a=P(u.x,u.y,2),e=u.way[u.way.length-1],c=P(e[0],e[1],1);g.setLineDash([3,7]);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.setLineDash([])}}
     if(this.drawing){const q=this.drawing,a=P(q.a.x,q.a.y,2),c=P(q.z.x,q.z.y,2);g.strokeStyle=q.reason?'#ff886a':'#72ffe3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.setLineDash([]);g.fillStyle=g.strokeStyle;for(const p of[a,c]){g.beginPath();g.arc(p[0],p[1],5,0,TAU);g.fill()}}
@@ -11070,7 +11238,7 @@ class View3 extends Old{
   wounded(){const b=this.b,g=this.g;for(const c of b.casualties){const u=c.unit,h=c.helper,p=this.P(u.x,u.y,12),X=p[0],Y=p[1]-12;if(h&&c.stage==='reach'){const a=this.P(u.x,u.y,2),q=this.P(h.x,h.y,2);g.setLineDash([4,5]);g.strokeStyle='#d8ffee';g.lineWidth=1.8;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(q[0],q[1]);g.stroke();g.setLineDash([])}g.fillStyle='rgba(12,28,38,.88)';g.beginPath();g.arc(X,Y,9.5,0,TAU);g.fill();g.strokeStyle=c.stage==='treat'?'#7effd5':'#ffc979';g.lineWidth=2.4;g.beginPath();g.arc(X,Y,9,-TAU/4,TAU*((c.stage==='treat'?c.progress:C((c.until-b.t)/13,0,1))-.25));g.stroke();g.fillStyle=u.s?'#ff937c':'#a1ffe2';g.fillRect(X-1.7,Y-5,3.4,10);g.fillRect(X-5,Y-1.7,10,3.4)}}
   badges(){const M=this.E('.marks3');if(!M)return;const b=this.b;for(const e of M.children){const s=b.sites[+e.dataset.s];if(!s)continue;const p=this.P(s.x,s.y,s.k==='radio'?70:32),o=s.o,k=o<0?'n':o?'t':'u';e.style.transform=`translate(${p[0].toFixed(1)}px,${(p[1]-8).toFixed(1)}px) translate(-50%,-100%)`;if(e.className!==k){e.className=k;e.style.setProperty('--c',o<0?'#e9e3d0':this.col[o][0])}}}
   chores(){const b=this.b,L=this.E('.sidetasks');if(!L||this.watch)return;const A=D.orderState(b);const s=A.map(o=>o.st).join();if(s!==this.tasks){this.tasks=s;A.forEach((o,i)=>{const e=L.children[i];if(e)e.className=o.st>0?'y':o.st<0?'x':''})}L.classList.toggle('thin',b.phase==='fight'&&b.t>9)}
-  hud(full){super.hud(full);if(!this.on3)return;const S=this.sel,pic=S&&this.root.querySelector('.bs1 img'),src=pic&&D.icon3(S.t,this.col[0]);if(src&&pic.src!==src)pic.src=src;const e=this.root.querySelector('.bs1 span');if(S&&e&&S.s===0){const m=D.mood(this.b,S);if(m&&!e.textContent.includes(m))e.textContent+=' · '+m}const z=this.E('.zoomb');if(z)z.classList.toggle('on',this.scene.cam.tz>1.05)}
+  hud(full){super.hud(full);if(!this.on3)return;const S=this.sel,pic=S&&this.root.querySelector('.bs1 img'),src=pic&&D.icon3(S.t,this.col[0]);if(src&&pic.src!==src)pic.src=src;const e=this.root.querySelector('.bs1 span');if(S&&e&&S.s===0){for(const m of[D.mood(this.b,S),D.footing(this.b,S)])if(m&&!e.textContent.includes(m))e.textContent+=' · '+m}const z=this.E('.zoomb');if(z)z.classList.toggle('on',this.scene.cam.tz>1.05)}
   /* ---------- two fingers to pull closer, one to look around ---------- */
   input(){super.input();const r=this.root,cv=this.cv,A=new Map(),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
     const cancel=()=>{this.drag=null;this.plc=0;this.aim=null;if(!this.abil&&!this.arm)this.hov=null;this.hov=null;this.pen=this.drawing=null};
@@ -11532,7 +11700,7 @@ U.applyBattle=function(f,s,o){const n=my(),aw=s==='A'?o.w===0:o.w===1;for(const 
 U.mResult=function({rep,s,f,o}){const n=my(),sim=U.sim,w=(s==='A')===rep.win,x=S().R[rep.r],p=n.parties[me().party],war=sim.war(rep.an,rep.bn),L=rep.lost[s],T=rep.lost[s==='A'?'B':'A'],mom=w?.07:-.07;if(me().office!=='strat')p.mom+=mom;me().bt[w?'w':'l']++;const cnt=q=>q.length?D.list(Object.entries(q.reduce((z,t)=>(z[t]=(z[t]||0)+1,z),{})).map(([k,v])=>`${v} ${D.UNIT[k].n.toLowerCase()}`)):'none';const row=(a,b)=>`<div class="li" style="min-height:44px"><div class="g"><span>${a}</span><b>${b}</b></div></div>`;
   U.modalOpen(`<div class="mt">${ic(w?'flag':'skull','big')}<span>${esc(x.nm)}, ${sim.date()}</span><h2>${w?'Victory':'Defeat'}</h2></div><div class="mc">${o?`<p style="color:var(--ink)">${esc(o.why)}. </p>${U.debrief(o)}`:U.debrief({report:rep.report})}${(rep.landmarks||[]).map(t=>`<p class="bad">${esc(t)}</p>`).join('')}<div style="margin-top:6px">${row('Your side lost',cap(cnt(L)))}${row('Theirs',cap(cnt(T)))}${row('Casualties',`${rep.men[s].toLocaleString('en-US')} on your side, ${rep.men[s==='A'?'B':'A'].toLocaleString('en-US')} theirs`)}${o?row('Resources spent',`${Math.round(o.spent[0])} supply${o.res.length?`, ${o.res.length} reserve units`:''}`):''}${rep.up?row('Promoted',rep.up.slice(0,4).map(([t,r])=>`${D.UNIT[t].n} to ${D.RANK[r].toLowerCase()}`).join(', ')):''}${row('Ground',s==='A'?(w?x.ctrl===n.i?`${esc(x.nm)} is yours`:`The way into ${esc(x.nm)} is open. It falls in days unless relieved`:`${esc(x.nm)} stays in their hands`):w?`${esc(x.nm)} holds`:`${esc(x.nm)} is under siege`)}${row('At home',w?(n.pride>25?'Crowds in the streets. Flags everywhere':'Relief, and a little pride'):(n.wear>45?'Anger. People ask why we are still fighting':'Shock, then questions'))}${row('In politics',`${me().office==='strat'?'The government takes the '+(w?'credit':'blame'):esc(p.nm)+(w?' gains in the polls':' slips in the polls')}. War weariness ${Math.round(n.wear)} of 100${war?`, balance ${sg((war.A.includes(n.i)?1:-1)*war.ws,0)}`:''}`)}</div></div><div class="mf"><button class="btn pri" data-a="mclose">Back to the map</button></div>`,w?'#2c6150':'#5a2f28');U.map.focus(rep.r,2,1);if(!o)A.play(w?'win':'lose')};
 U.mSmall=function({ty,d}){const s=U.sim,n=my(),c=s.G.land[d.r],L=S().armies.filter(a=>a.n===n.i&&a.u.length).sort((a,b)=>D.dist(s.G.land[a.r].x,s.G.land[a.r].y,c.x,c.y)-D.dist(s.G.land[b.r].x,s.G.land[b.r].y,c.x,c.y)),us=(L[0]?L[0].u.slice(0,9):[]).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:s.commandFactor(L[0],u.t)}));while(us.length<5)us.push({i:'m'+us.length,t:['inf','def','inf','rec','arm'][us.length],x:0,h:1});const r=new D.Rng('sm'+S().day),foe=d.a!==undefined?S().N[d.a]:S().N[s.warsOf(n.i).map(w=>w.A.includes(n.i)?w.B[0]:w.A[0])[0]??(n.i+1)%6],th=[];for(let i=0;i<Math.max(5,us.length-1);i++)th.push({i:'e'+i,t:r.weighted(D.UK,k=>({inf:.4,rec:.18,def:.1,arm:.14,art:.06,air:.06,sup:.03,med:.03})[k]),x:r.i(0,20),h:1});
-  const b=new D.Battle({seed:S().seed+'s'+S().day,type:ty,terr:c.terr,coast:!!c.coast,place:S().R[c.r]?.nm,river:!!c.river&&ty==='skir',me:0,hard:1,odds:'pw',sky:D.skyFor(c.terr,new D.Rng('sk'+S().seed+S().day),Math.floor(S().day%360/30)),sides:[{bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],name:n.name,col:n.col,col2:n.col2,tech:n.tech.mil,ready:n.mil.ready,mor:L[0]?L[0].mor:.9,units:us,res:2},{bomber:!!foe.bomber,refits:foe.refits,kit:foe.program?.kit||[],name:foe.name,col:foe.col,col2:foe.col2,tech:foe.tech.mil,ready:foe.mil.ready,mor:.9,units:th,res:3}]});
+  const b=new D.Battle({seed:S().seed+'s'+S().day,type:ty,terr:c.terr,coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(U.sim.G,c):undefined,place:S().R[c.r]?.nm,river:!!c.river&&ty==='skir',me:0,hard:1,odds:'pw',sky:D.skyFor(c.terr,new D.Rng('sk'+S().seed+S().day),Math.floor(S().day%360/30)),sides:[{bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],name:n.name,col:n.col,col2:n.col2,tech:n.tech.mil,ready:n.mil.ready,mor:L[0]?L[0].mor:.9,units:us,res:2},{bomber:!!foe.bomber,refits:foe.refits,kit:foe.program?.kit||[],name:foe.name,col:foe.col,col2:foe.col2,tech:foe.tech.mil,ready:foe.mil.ready,mor:.9,units:th,res:3}]});
   U.battle(b,{quit(){},end(o){U.endBattle();if(L[0])for(const u of L[0].u)if(o.hp[u.i]!==undefined){u.h=Math.max(.15,D.lerp(u.h,o.hp[u.i],.6));u.x=Math.min(140,u.x+(o.xp[u.i]||0))}s.smallBattle(d,o.w===0,ty==='skir'?'skir':'convoy');me().bt[o.w===0?'w':'l']++;U.events(s.drain());U.modalOpen(`<div class="mt">${ic(o.w===0?'flag':'skull','big')}<span>${D.BT[ty].n}</span><h2>${o.w===0?'Victory':'Defeat'}</h2></div><div class="mc"><p style="color:var(--ink)">${esc(o.why)}. </p>${U.debrief(o)}<p>${ty==='skir'?(o.w===0?'The posts are yours again. Pride is up, and so is the tension.':'The posts are lost. Veterans are furious and rivals are laughing.'):o.w===0?'Shells and fuel reached the front. Morale and stores are up.':'The front will run short. Morale is down across the army.'}</p></div><div class="mf"><button class="btn pri" data-a="mclose">Back to the map</button></div>`,o.w===0?'#2c6150':'#5a2f28')}})};
 /* ---------- other nations ---------- */
 const feel=o=>o>60?'Devoted':o>30?'Friendly':o>8?'Warm':o>-12?'Neutral':o>-35?'Cold':o>-65?'Hostile':'Hateful';
@@ -11690,7 +11858,7 @@ D.groundKinds=KIND;
 D.recon=function(b,k=.44,bare){
   const S=L3.shape(b),L=b.terra,E=L3.EARTH[L.tr]||L3.EARTH.plains,q=c=>c.map(v=>Math.pow(v*1.7,1/2.2)*255),[g0,g1,so,ro,sa]=E.map(q),snow=L.tr==='tundra'||b.sky==='snow',N=D.noise('rec'+b.c.seed),w=Math.round(W*k),h=Math.round(H*k),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),{ST,X0,Z0,NX}=L3,sea=L.sea?[58,104,122]:L.tr==='marsh'?[62,78,60]:[64,100,104];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=(x+.5)/k,Z=(y+.5)/k,o=(y*w+x)*4,u=(X-X0)/ST,v0=(Z-Z0)/ST,i0=u|0,j0=v0|0,fu=u-i0,fv=v0-j0,m=(j0*NX+i0)*4,mk=q=>((S.mk[m+q]*(1-fu)+S.mk[m+4+q]*fu)*(1-fv)+(S.mk[m+NX*4+q]*(1-fu)+S.mk[m+NX*4+4+q]*fu)*fv)/255,ht=S.at(X,Z);let col;if(ht<-2.2){const f=C((-2.2-ht)/7,0,1);col=sea.map(v=>v*(1.12-.42*f))}
-    else{const n=C(N.fbm(X*.012,Z*.012,3)+.5,0,1),r=mk(0),s=mk(2),a=mk(3);col=[0,1,2].map(i=>{let v=g0[i]+(g1[i]-g0[i])*n;if(L.tr==='desert')v=v*.3+sa[i]*.7;if(snow)v=v*.16+[214,221,230][i]*.84;v+=(sa[i]-v)*s;v+=((snow?[150,156,166]:ro)[i]-v)*r;return v*(1-a*.36)});const l=C((S.at(X-5,Z-4)-S.at(X+5,Z+4))*.055,-.5,.5);col=col.map(v=>v*(1+l))}
+    else{const n=C(N.fbm(X*.012,Z*.012,3)+.5,0,1),r=mk(0),s=mk(2),a=mk(3);col=[0,1,2].map(i=>{let v=g0[i]+(g1[i]-g0[i])*n;if(L.tr==='desert')v=v*.3+sa[i]*.7;if(snow)v=v*.16+[214,221,230][i]*.84;v+=(sa[i]-v)*s;v+=((snow?[150,156,166]:ro)[i]-v)*r;if(L.snow&&!snow)v+=([226,232,240][i]-v)*C((ht-L.snow+6)/12,0,1);return v*(1-a*.36)});const l=C((S.at(X-5,Z-4)-S.at(X+5,Z+4))*D.lerp(.055,.020,mk(0)),-.42,.34);col=col.map(v=>v*(1+l))}
     im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=255}
   g.putImageData(im,0,0);const p=L3.paint(b,k).pc;g.drawImage(p,X0*k,Z0*k);g.setTransform(k,0,0,k,0,0);
   for(const s of L.bridges||[]){g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillStyle='#a09a8c';g.fillRect(-s.l/2,-11,s.l,22);g.restore()}

@@ -53,7 +53,7 @@ class MapView extends D.WorldCamera{
     for(const x of R)if(x.fallout>this.S.day){g.fillStyle='rgba(229,124,31,.48)';g.fill(this.p2[x.id])}
     for(const x of R)if(x.dev>.12){g.fillStyle=`rgba(26,18,14,${C(x.dev*.5,0,.4)})`;g.fill(this.p2[x.id])}
     /* scenery */
-    for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}
+    for(const v of this.riv){g.strokeStyle='#0e3539';g.lineWidth=5.4;g.stroke(v.p);g.strokeStyle='#4ba3a6';g.lineWidth=3.2;g.stroke(v.p)}D.paintLakes?.(g,G);
     /* borders: each nation glows inward */
     const by={},reg=new Path2D();for(const e of this.ed){if(e.a<0||e.b<0)continue;const a=R[e.a].owner,b=R[e.b].owner;if(a===b)appendEdge(reg,e);else{appendEdge(by[a]=by[a]||new Path2D(),e);appendEdge(by[b]=by[b]||new Path2D(),e)}}
     g.strokeStyle='rgba(8,24,26,.2)';g.lineWidth=1.3/Math.sqrt(k)/Math.max(.7,z);g.stroke(reg);

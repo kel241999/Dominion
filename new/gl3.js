@@ -163,15 +163,16 @@ const FS_CUT=`precision mediump float;precision mediump sampler2DArray;in vec2 v
 const VS_LAND=`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;out vec3 vW,vN;uniform mat4 uPV;void main(){vW=aP;vN=aN.xyz;gl_Position=uPV*vec4(aP,1.);}`;
 const FS_LAND=`
 in vec3 vW,vN;uniform sampler2D uPaint,uKind,uMask;uniform vec3 uG[5];uniform vec4 uGk;
-/* uG: grass, dry grass, soil, rock, sand.  uGk: how grassy, snow on the ground, crop scale, desert */
+/* uG: grass, dry grass, soil, rock, sand.  uGk: how grassy, snow on the ground, height of the snow line (0 for none), desert */
 void main(){vec2 pu=(vW.xz-uPR.xy)*uPR.zw,hu=(vW.xz-uHR.xy)*uHR.zw;vec4 p=texture(uPaint,pu),k=texture(uKind,pu),m=texture(uMask,hu);if(any(greaterThan(abs(pu-.5),vec2(.5))))p=k=vec4(0.);
- vec3 N=normalize(vN),nn=vec3(0.);float up=N.y;vec2 u=vW.xz*.0245;
+ /* slopes are lit a little steeper than they are: from this high up a hill would not show otherwise */vec3 N=normalize(vN),nn=vec3(0.);float up=N.y;N=normalize(N*vec3(1.7,1.,1.7));vec2 u=vW.xz*.0245;
  vec4 gr=texture(uAlb,vec3(u,0.)),so=texture(uAlb,vec3(u*.8,1.)),far=texture(uAlb,vec3(vW.xz*.0031,10.)),mid=texture(uAlb,vec3(vW.xz*.0117+.3,10.));
- vec3 b;vec2 q=vec2(0.);float br=far.a*.65+mid.a*.35,ro=.95,sp=.015;
+ vec3 b;vec2 q=vec2(0.);float br=far.a*.65+mid.a*.35+clamp(vW.y*.011,-.05,.24),ro=.95,sp=.015;/* tops dry out, hollows stay green */
  vec3 g=mix(uG[0],uG[1],smoothstep(.34,.66,br))*gr.rgb*2.;vec3 s=uG[2]*so.rgb*2.;float d=clamp(m.g+(1.-uGk.x)*.6+smoothstep(.62,.8,mid.a)*.45,0.,1.);d=smoothstep(.0,.34,d-(gr.a*.62));
  b=mix(g,s,d);q=mix(texture(uNrm,vec3(u,0.)).xy,texture(uNrm,vec3(u*.8,1.)).xy,d)*2.-1.;b*=1.-m.a*.42;
  if(uGk.w>.5||m.b>.01){vec4 a=texture(uAlb,vec3(u*.9,3.));float f=max(uGk.w,smoothstep(.15,.5,m.b+a.a*.2-.1));b=mix(b,uG[4]*a.rgb*2.*(.86+.28*br),f);q=mix(q,texture(uNrm,vec3(u*.9,3.)).xy*2.-1.,f);}
  float cr=max(m.r,smoothstep(.86,.70,up));if(cr>.01){vec3 r3;vec4 r=tri(2.,vW,N,.0165,r3),r2=tri(2.,vW,N,.061,nn);float f=smoothstep(.25,.60,cr+r.a*.4-.2);b=mix(b,uG[3]*(r.rgb+r2.rgb)*(.55+.45*smoothstep(-.2,.7,up)),f);nn=(r3+nn*.7)*f;q*=1.-f;}
+ if(uGk.z>.5){/* snow lies above the line, less on steep faces */float f=smoothstep(uGk.z-7.,uGk.z+8.,vW.y+(far.a-.5)*30.+(so.a-.5)*12.)*smoothstep(.36,.66,up+(gr.a-.5)*.22);b=mix(b,vec3(.70,.755,.83),f);ro=mix(ro,.62,f);}
  if(p.a>.004){vec3 c=lin(p.rgb/max(p.a,.004));vec4 a=texture(uAlb,vec3(u*1.3,4.)),pv=texture(uAlb,vec3(u*2.1,14.));vec3 det=so.rgb*2.;det=mix(det,a.rgb*2.,k.r);det=mix(det,pv.rgb*2.,k.b);float e=clamp(p.a*(1.+k.r)+(so.a-.5)*.7*p.a*(1.-p.a)*4.,0.,1.);b=mix(b,c*det,e);
   vec2 q2=mix(texture(uNrm,vec3(u*.8,1.)).xy,texture(uNrm,vec3(u*1.3,4.)).xy,k.r)*2.-1.;q=mix(q,q2*.8,e);ro=mix(ro,.86,k.r*e);}
  if(uGk.y>.01){float f=smoothstep(.62,.86,up+(gr.a-.5)*.25)*uGk.y;f*=1.-smoothstep(.25,.8,p.a)*mix(.45,.82,k.r);f*=1.-m.a*.35;f=smoothstep(.18,.62,f+(so.a-.5)*.5);vec4 a=texture(uAlb,vec3(u*.7,3.));b=mix(b,vec3(.70,.75,.82)*(.8+.4*a.a),f);q=mix(q,(texture(uNrm,vec3(u*.7,3.)).xy*2.-1.)*.55,f);ro=mix(ro,.7,f);sp=mix(sp,.05,f);}
@@ -187,9 +188,10 @@ void main(){float h=hgt(vW.xz),dp=uLv-h;if(dp<-.6)discard;float t=uCam.w;vec2 a=
  vec2 n=(texture(uNrm,vec3(a,3.)).xy+texture(uNrm,vec3(b+.3,3.)).xy+texture(uNrm,vec3(a*3.1+t*.02,10.)).xy*.7-1.35);float ch=uWc.w;vec3 N=normalize(vec3(n.x*ch,1.,n.y*ch));
  vec3 V=normalize(uCam.xyz-vW);float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.);vec3 c=mix(uWd.rgb,uWc.rgb,exp(-max(dp,0.)*uWd.w));
  float k=shade(vW,vec3(0.,1.,0.))*cloud(vW);vec3 q=c*(uSkyC.rgb*.9+uSunC.rgb*max(uSun.y,0.)*k*.75)+c*lamp(vW,vec3(0.,1.,0.));
+ /* slow swells of light and dark, so still water is never one flat color */q*=1.+(texture(uAlb,vec3(vW.xz*.013+uFlow*t*.45,10.)).a+texture(uAlb,vec3(vW.zx*.031-uFlow*t*.7,10.)).a-1.)*.42;
  vec3 r=reflect(-V,N);r.y=abs(r.y);q=mix(q,sky(r),fr*.9);vec3 H=normalize(V+uSun.xyz);q+=uSunC.rgb*k*pow(max(dot(N,H),0.),240.)*3.;
- float fo=smoothstep(2.2,.1,dp+sin(dp*3.4-t*1.7+n.x*4.)*.5)*texture(uAlb,vec3(vW.xz*.05+n*.05,1.)).a*1.3;q=mix(q,(uSkyC.rgb+uSunC.rgb*k*.7)*.62,clamp(fo,0.,.75));
- o=vec4(fin(haze(q,vW)),smoothstep(-.6,.5,dp)*mix(.86,1.,smoothstep(0.,3.,dp)));}`;
+ float calm=1.-smoothstep(.22,.30,uWc.w),fo=smoothstep(mix(2.2,1.2,calm),.1,dp+sin(dp*3.4-t*1.7+n.x*4.)*.5)*texture(uAlb,vec3(vW.xz*.05+n*.05,1.)).a*1.3;q=mix(q,(uSkyC.rgb+uSunC.rgb*k*.7)*.62,clamp(fo,0.,mix(.75,.40,calm)));
+ o=vec4(fin(haze(q,vW)),smoothstep(-.6,.5,dp)*mix(mix(.86,.58,calm),1.,smoothstep(0.,3.,dp)));}`;
 /* marks burned and pressed into the painted sheet */
 const VS_MARK=`layout(location=0)in vec2 aP;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;out vec2 vU;flat out vec4 vB;void main(){vU=aP;vB=iB;float c=cos(iA.w),s=sin(iA.w);vec2 q=aP*vec2(iA.z,iB.y>0.?iB.y:iA.z);vec2 w=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+iA.xy;gl_Position=vec4((w-uPR.xy)*uPR.zw*2.-1.,0.,1.);}`;
 const FS_MARK=`precision highp float;in vec2 vU;flat in vec4 vB;layout(location=0)out vec4 o;

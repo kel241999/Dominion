@@ -267,6 +267,13 @@ D.genGeo=function(seed,shapeIn,extension){
   }
   return{seed,shape,W,H,cells,edges,verts,land,rivers,lanes,originalLanes,adj,ek,oceans};
 };
+/* some inland regions hold a lake. Worked out from the world's seed whenever it is asked for, so nothing is saved and old
+   campaigns get theirs too. It keeps clear of the city, of roads to the neighbours and of rivers */
+D.lakeOf=function(G,c){
+  if(c.lakeAt!==undefined)return c.lakeAt;c.lakeAt=null;const p={marsh:.8,tundra:.42,hills:.34,mount:.34,forest:.36,farm:.26,plains:.26,desert:.05}[c.terr]||0,r=new D.Rng(G.seed+':lake'+c.id);if(!r.chance(c.coast?p*.55:p))return null;
+  const line=(x,y,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=D.clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-ax-dx*t,y-ay-dy*t)};let best=null,m=7;
+  for(let i=0;i<30;i++){const a=r.r(0,6.283),d=r.r(19,36),x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d;if(!inPoly(c.poly,x,y))continue;let g=Math.min(14,Math.hypot(x-c.x,y-c.y)-14,Math.hypot(x-c.x-11,y-c.y+5)-4,Math.hypot(x-c.x+11,y-c.y-5)-4);for(const q of c.poly)g=Math.min(g,Math.hypot(q[0]-x,q[1]-y)-3);for(const e of G.adj[c.r])if(!e.sea){const b=G.land[e.r],u=.64*c.x+.36*b.x,v=.46*c.y+.54*b.y;g=Math.min(g,line(x,y,c.x,c.y,u,v)-2.5,line(x,y,u,v,b.x,b.y)-2.5)}if(g>m){m=g;best={x,y}}}
+  if(best){best.rx=m*1.08;best.ry=m*.78;best.a=r.r(-.6,.6);best.w=[...Array(10)].map(()=>r.r(.8,1.12))}return c.lakeAt=best};
 const inPoly=D.inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 /* Dijkstra over regions; pass a cost function that returns Infinity for closed ground */
 /* A binary heap ordered by distance, then region number, settles regions in the same order as a full scan. */
