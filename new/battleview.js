@@ -313,8 +313,10 @@ class BattleView{
       g.fillStyle=color;g.fillText(i+1,X,Y);x=X;y=Y;
     });g.restore();
   }
+  /* how far a finger on the field is from a unit */
+  off(u,x,y){return hyp(u.x-x,u.y-y)}
   input(){const b=this.b,r=this.root,cv=this.cv,pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},gh=this.E('.ghost');
-    const own=(x,y)=>{let m=null,d=30;for(const u of b.units)if(u.s===0&&u.hp>0&&u.t!=='trk'){const q=hyp(u.x-x,u.y-y)-u.r*.5;if(q<d){d=q;m=u}}return m};
+    const own=(x,y)=>{let m=null,d=30;for(const u of b.units)if(u.s===0&&u.hp>0&&u.t!=='trk'){const q=this.off(u,x,y)-u.r*.5;if(q<d){d=q;m=u}}return m};
     const tryPlace=(t,x,y)=>{const e=b.deploy(t,x,y);if(typeof e==='string'){this.say(e);D.audio.play('no');return false}this.hn=0;return true};
     r.addEventListener('pointerdown',e=>{D.audio.init();if(SV.handle(this,'down',e,pt))return;const c=e.target.closest('.uc');if(c&&!this.watch){if(this.digging)SV.toggle(this,false);this.drag={t:c.dataset.u,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,el:c};return}
       if(e.target===cv&&!this.watch){const[X,Y]=pt(e),[x,y]=this.Q(X,Y);try{cv.setPointerCapture(e.pointerId)}catch(z){}
@@ -345,7 +347,7 @@ class BattleView{
       else if(e.type==='pointerup'){
         const sel=this.sel;
         /* a tap on an enemy marks it: everyone in reach shoots at it first. Tap it again to let go */
-        if(b.phase==='fight'&&!this.pause&&b.focusOn){let v=null,m=d.u?Math.min(26,hyp(d.u.x-d.x,d.u.y-d.y)-d.u.r*.6):26;/* whoever is closer to the finger */for(const u of b.units)if(u.s===1&&u.hp>0&&!u.down&&u.y>0&&!(u.ls<0)){const q=hyp(u.x-d.x,u.y-d.y)-u.r*.6;if(q<m){m=q;v=u}}
+        if(b.phase==='fight'&&!this.pause&&b.focusOn){let v=null,m=d.u?Math.min(26,this.off(d.u,d.x,d.y)-d.u.r*.6):26;/* whoever is closer to the finger */for(const u of b.units)if(u.s===1&&u.hp>0&&!u.down&&u.y>0&&!(u.ls<0)){const q=this.off(u,d.x,d.y)-u.r*.6;if(q<m){m=q;v=u}}
           if(v){const on=b.focusOn(v);this.say(on?'Focus fire: '+(D.UNIT[v.t]?.n||'target').toLowerCase():'Fire at will');D.audio.play(on?'horn':'tap');this.fx.push({k:'ring',t:0,T:.5,x:v.x,y:v.y,r:34,c:'#ff5a3c'});this.hn=0;return}}
         if(sel&&sel.hp>0&&b.phase==='fight'&&!this.pause&&(D.urban.heavy(sel)||D.urban.shelter(sel))){
           const i=D.urban.nearestHouse(b,d.x,d.y),h=b.houses[i];

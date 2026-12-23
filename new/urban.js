@@ -81,7 +81,7 @@ function breach(b,u,dt){
  if(u.cd<=0){
   const t=hyp(h[0]-u.x,h[1]-u.y)/u.sh;
   u.fl=b.t;u.cd=1/(u.rt*D.fieldRate(b,u)*(1+(u.fb||0)+(b.buff[u.s]>0?.3:0)));
-  b.proj.push({x:u.x,y:u.y,tx:h[0],ty:h[1],dm:u.dm,spl:u.spl||10,s:u.s,u,t,T:t,vs:u.vs,rk:u.t==='rpg',breach:true});
+  b.proj.push({x:u.x,y:u.y,tx:h[0],ty:h[1],dm:u.dm,spl:u.spl||10,s:u.s,u,t,T:t,vs:D.shellVs(u),rk:u.t==='rpg',breach:true});
   if(u.t==='rpg')b.stats[u.s].rockets++;
   b.emit(u.t==='rpg'?'rpg':'cannon',{x:u.x,y:u.y,a:u.ta,r:u.r,s:u.s});
  }
@@ -152,11 +152,12 @@ function rocket(b,u,g,d){
  const r=b.r;
  u.cd=1/(u.rt*D.fieldRate(b,u)*(1+(u.fb||0)+(b.buff[u.s]>0?.3:0)))*r.r(.9,1.1);u.fl=b.t;
  const ai=!!b.c.sides[u.s].ai,air=g.k==='air',far=d/u.sh;
- const lead=g.mv===b.t?far*(air&&!ai?.7:1):0;
- let tx=g.x+Math.cos(g.a)*g.sp*lead,ty=g.y+Math.sin(g.a)*g.sp*lead,miss=air?(ai?.12:.34):.1;
+ /* against aircraft the rocket follows the heat of the engine, unless it loses it on the way */
+ const lead=g.mv===b.t?far:0;
+ let tx=g.x+Math.cos(g.a)*g.sp*lead,ty=g.y+Math.sin(g.a)*g.sp*lead,miss=air?(ai?.12:.25):.1,seek=ai||air;
  for(const z of b.zones)if(z.k==='smoke'&&z.s!==u.s&&hyp(z.x-g.x,z.y-g.y)<z.r)miss+=.3;
- if(r.chance(miss)){tx+=r.r(-24,24);ty+=r.r(-24,24)}
- b.proj.push({x:u.x,y:u.y,tx,ty,t:far,T:far,dm:u.dm,spl:u.spl||8,s:u.s,vs:u.vs,u,g,rk:1,seek:ai?1:0,slow:u.slow});
+ if(r.chance(miss)){tx+=r.r(-24,24);ty+=r.r(-24,24);if(air)seek=false}
+ b.proj.push({x:u.x,y:u.y,tx,ty,t:far,T:far,dm:u.dm,spl:u.spl||8,s:u.s,vs:u.vs,u,g,rk:1,seek:seek?1:0,slow:u.slow});
  b.stats[u.s].rockets++;
  b.emit('rpg',{x:u.x,y:u.y,a:u.ta,r:u.r,s:u.s,air});
 }

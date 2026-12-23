@@ -130,12 +130,12 @@ D.UNIT={
  seal:{n:'SEAL Team',s:'Crosses rivers and marks enemies for +18% damage',pw:1.85,money:2,man:1,arms:3,mo:5},
  delta:{n:'Delta Force',s:'Double capture weight and +30% damage at close range',pw:2.05,money:2.4,man:1,arms:4,mo:6},
  inf:{n:'Infantry',s:'Holds ground, strong in cover',pw:1,money:.5,man:6,arms:1,mo:2},
- arm:{n:'Armor',s:'Breaks lines, weak in forest and city',pw:2.6,money:1.7,man:3,arms:4,mo:5},
+ arm:{n:'Armor',s:'Breaks lines, weak in forest and city. A roof gun shoots at aircraft',pw:2.6,money:1.7,man:3,arms:4,mo:5},
  def:{n:'Bulwark',s:'Dug-in guns that shield neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
  rec:{n:'Recon',s:'Fast eyes, marks targets for others',pw:.9,money:.5,man:2,arms:1,mo:2},
  sup:{n:'Support',s:'Ammo and repairs, makes others better',pw:.8,money:.7,man:3,arms:1,mo:3},
  art:{n:'Artillery',s:'Huge range, helpless up close',pw:2.2,money:1.5,man:3,arms:3,mo:4},
- air:{n:'Gunship',s:'Flies over anything, fears flak',pw:2.5,money:2.2,man:1,arms:4,mo:6},
+ air:{n:'Gunship',s:'Flies over anything. Rockets and dug-in guns bring it down fast',pw:2.5,money:2.2,man:1,arms:4,mo:6},
  med:{n:'Medics',s:'Keeps infantry in the fight',pw:.6,money:.5,man:2,arms:0,mo:2}
 };
 D.RANK=['Green','Trained','Seasoned','Veteran','Elite'];

@@ -16,10 +16,10 @@ D.sight=function(b,x0,y0,x1,y1){
 M.focusOn=function(v,s=0){if(!v||v.hp<=0||v.s===s)return false;const F=this.focus=this.focus||[null,null];if(F[s]===v){F[s]=null;return false}F[s]=v;for(const u of this.units)if(u.s===s)u.think=0;return true};
 D.focusOf=(b,s=0)=>{const v=b.focus?.[s];return v&&v.hp>0&&!v.gone&&!v.down?v:null};
 const pick=M.pick;M.pick=function(u){
-  const F=this.focus&&D.focusOf(this,u.s);if(F&&u.vs[F.ar]>.24&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
+  const F=this.focus&&D.focusOf(this,u.s);if(F&&u.vs[F.ar]>.24&&!(u.roof&&F.ar===3)&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
   if(u.arc||u.k==='air')return pick.call(this,u);
   let b=null,m=1e9;const K=this.sky,on=this.cell(u.x,u.y),rg=u.rg*(on===2?1.14:on===4&&u.ar===0?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
-  for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
+  for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.roof&&v.ar===3?0:u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
     const inC=v.ar!==3&&this.cell(v.x,v.y)===4,siege=inC&&D.urban?.heavy(u)&&D.urban.houseAt(this,u.x,u.y)!==D.urban.houseAt(this,v.x,v.y);
     const z=Math.sqrt(d2)-e*46+(inC?(siege?-58:15):0)-(v.t==='rpg'&&u.ar===2?22:0)-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0)-(v===u.tg?12:0);
     if(z<m&&(v.ar===3||D.sight(this,u.x,u.y,v.x,v.y))){m=z;b=v}}
