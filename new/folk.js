@@ -88,7 +88,7 @@ const polls=M.polls;
 M.polls=function(n,inst){
   polls.call(this,n,inst);
   const f=this.folk(n),demo=D.GOV[n.gov].demo,c=this.conds(n),w=n.iss,lp=this.lawPos(n);
-  const tire=C((this.S.day-(n.ten??n.since??0))/360*.075,0,.75);
+  const tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
   f.mood??={};
   for(const k of KIND){
     const F=D.FOLK[k];
@@ -108,6 +108,14 @@ M.polls=function(n,inst){
   }
   const A=this.bySex(n,'f'),B=this.bySex(n,'m'),a=A.share*A.turn,b=B.share*B.turn;
   n.parties.forEach((p,i)=>{p.sup=(1-SHARE)*p.sup+SHARE*(A.v[i]*a+B.v[i]*b)/(a+b)});
+  // Carry part of the last mandate into the polls, with a limited approval effect.
+  if(demo&&!inst){
+    const P=n.parties,prior=n.elog?.length&&P.every(p=>Number.isFinite(p.last));
+    const weight=P.map(p=>((prior?.82:1)*p.sup+(prior?.18*p.last:0))*
+      (p.i===n.pm?1+C((n.appr-45)*.006,-.14,.15):1));
+    const total=D.sum(weight);
+    if(total>0)P.forEach((p,i)=>p.sup=weight[i]/total);
+  }
   n.turn=(1-SHARE)*n.turn+SHARE*(a+b);
 };
 /* lives change people, slowly: long wars make Protectors, good schools make Free spirits, hard times make Organizers */
@@ -142,10 +150,10 @@ M.homeState=function(n){return n.cap};
 /* count the votes, state by state. Noise comes from the election's own seed, so a count can be run twice to ask "what if" */
 M.tally=function(n,o={}){
   const r=new D.Rng([this.S.seed,'ballots',n.i,n.nextEl,n.tid].join('/')),P=n.parties,W=P.map(D.wing),still=o.still;
-  const nat=P.map(p=>{const g=r.gauss(0,.045);return Math.max(.0005,p.sup*this.voteFactor(n,p)*(still?1:1+g))});
+  const nat=P.map(p=>{const g=C(r.gauss(0,.01),-.02,.02);return Math.max(.0005,p.sup*this.voteFactor(n,p)*(still?1:1+g))});
   const ev=P.map(()=>0),seats=P.map(()=>0),pop=P.map(()=>0),won=P.map(()=>0);
   const L=this.states(n).map(s=>{
-    const shock=P.map(()=>r.gauss(0,.05)),cast=r.r(.94,1.06);
+    const shock=P.map(()=>C(r.gauss(0,.016),-.035,.035)),cast=r.r(.98,1.02);
     let v=P.map((p,i)=>nat[i]*Math.exp(W[i]*s.lean*.62+(still?0:shock[i])));
     let t=D.sum(v);v=v.map(x=>x/t);
     if(o.ballot&&!s.shut){

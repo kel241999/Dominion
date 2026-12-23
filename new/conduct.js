@@ -48,15 +48,54 @@ const land=M.land;M.land=function(p){this.top=!!(p.arc||p.bomb||p.lob||p.weapon)
 const ability=M.ability;M.ability=function(k,x,y,s=0){const ok=ability.call(this,k,x,y,s);if(ok&&k==='rally')for(const u of this.units)if(u.s===s)u.sup=0;return ok};
 /* ---------- moving: vehicles turn before they go, and everything takes a moment to get up to speed ---------- */
 const spd=M.spd;M.spd=function(u){let v=spd.call(this,u);if(foot(u))v*=D.pinned(u)?.16:D.pressed(u)?.64:1;else if(veh(u)&&u.hp<u.mx*.3)v*=.72;return v};
+// Keep a continuous, reachable route to the order, even around a bend in a bridge.
+const motor=k=>k==='whl'||k==='trk';
+const tile=(x,y)=>C(Math.floor(y/G),0,GY-1)*GX+C(Math.floor(x/G),0,GX-1);
+const center=i=>[(i%GX)*G+10,Math.floor(i/GX)*G+10];
+const roads=new WeakMap();
+function route(b,u,x,y){
+  const start=tile(u.x,u.y),end=tile(x,y);
+  let r=roads.get(u);
+  if(!r||r.end!==end||r.grid!==b.flow||!r.steps.includes(start)){
+    const prev=new Int16Array(GX*GY).fill(-1),q=[start];
+    prev[start]=start;
+    let best=start,min=Infinity;
+    for(let h=0;h<q.length;h++){
+      const i=q[h],[cx,cy]=center(i),d=(cx-x)**2+(cy-y)**2;
+      if(d<min){best=i;min=d}
+      if(i===end){best=i;break}
+      for(const j of [i-GX,i+GX,i-1,i+1]){
+        if(j<0||j>=prev.length||prev[j]>=0||Math.abs(j%GX-i%GX)>1)continue;
+        if(b.g[j]===3||b.g[j]===7)continue;
+        prev[j]=i;q.push(j);
+      }
+    }
+    const steps=[];
+    for(let j=best;j!==start;j=prev[j])steps.push(j);
+    steps.push(start);steps.reverse();
+    r={end,steps,grid:b.flow};roads.set(u,r);
+  }
+  const a=r.steps,i=a.indexOf(start);
+  if(i===a.length-1)return start===end?[x,y]:center(start);
+  // Aim along a straight run, keeping the turn inside its own cell.
+  let j=i+1;
+  while(j+1<a.length&&a[j+1]-a[j]===a[i+1]-a[i])j++;
+  return center(a[j]);
+}
+const find=M.find;
+M.find=function(ax,ay,x,y,k){return motor(k)?[[x,y]]:find.call(this,ax,ay,x,y,k)};
 M.go=function(u,x,y,dt){
-  const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return true;const want=Math.atan2(dy,dx),wheels=veh(u);u.a=D.turn(u.a,want,dt*(u.k==='air'?3.4:u.k==='whl'?3.6:u.k==='trk'?2.8:9));
+  const tx=x,ty=y;
+  if(motor(u.k))[x,y]=route(this,u,x,y);
+  const dx=x-u.x,dy=y-u.y,d=hyp(dx,dy);if(d<1)return hyp(tx-u.x,ty-u.y)<1;const want=Math.atan2(dy,dx),wheels=veh(u);u.a=D.turn(u.a,want,dt*(u.k==='air'?3.4:u.k==='whl'?3.6:u.k==='trk'?2.8:9));
   let top=this.spd(u);if(wheels){const off=wrap(want-u.a);top*=off>1.25?.14:off>.55?.55:1}
   const was=this.t-(u.mv||-9)<.09?u.vel||0:0;u.vel=was+(top-was)*Math.min(1,dt*(wheels?4.2:u.k==='air'?3:11));
   const v=u.vel*dt,k=Math.min(1,v/d),nx=u.x+dx*k,ny=u.y+dy*k;
   if(u.k==='air'||this.ok(nx,ny,u.k)||!this.ok(u.x,u.y,u.k)){u.x=nx;u.y=ny}else if(this.ok(nx,u.y,u.k))u.x=nx;else if(this.ok(u.x,ny,u.k))u.y=ny;
-  u.wk+=v;u.mv=this.t;return d<=v+1};
+  u.wk+=v;u.mv=this.t;return motor(u.k)?hyp(tx-u.x,ty-u.y)<1:d<=v+1};
 /* some of an advance goes round the side instead of down the middle */
 const drift=M.drift;M.drift=function(u,x,y,dt){
+  if(motor(u.k))return this.go(u,x,y,dt);
   if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.id%4;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70;if(Math.abs(u.x-side)>46||d>250)return drift.call(this,u,side,C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30),dt)}}}
   return drift.call(this,u,x,y,dt)};
 /* turrets take time to come round */
@@ -65,7 +104,7 @@ const unit_=M.unit_;M.unit_=function(u,dt){
   if(u.sup)u.sup=Math.max(0,u.sup-dt*(this.cell(u.x,u.y)===4||D.squads.cover(this,u)==='Trench'?15:9.5));
   const ta=u.ta,z=u.job!=null?this.sites?.[u.job]:null;
   if(u.job!=null&&(!z||z.o===u.s||this.t>u.jobT||u.mode==='ret'||u.mode==='move'))u.job=null;
-  if(u.job!=null){/* on the way to take a strongpoint */const m=u.mode;u.mode='job';unit_.call(this,u,dt);if(u.mode==='job')u.mode=m;if(u.hp>0&&!u.assist&&!u.down&&!u.take&&!(u.offline>this.t)&&hyp(z.x-u.x,z.y-u.y)>18+u.id%3*7&&!(u.tg&&(this.tk+u.id*17)%120<46))drift.call(this,u,z.x,z.y,dt)}
+  if(u.job!=null){/* on the way to take a strongpoint */const m=u.mode;u.mode='job';unit_.call(this,u,dt);if(u.mode==='job')u.mode=m;if(u.hp>0&&!u.assist&&!u.down&&!u.take&&!(u.offline>this.t)&&hyp(z.x-u.x,z.y-u.y)>18+u.id%3*7&&!(u.tg&&(this.tk+u.id*17)%120<46))this.drift(u,z.x,z.y,dt)}
   else unit_.call(this,u,dt);
   const tr=TRAV[u.t];if(tr)u.ta=D.turn(ta,u.ta,dt*tr);
   /* a crew that is standing still shows the enemy its front */

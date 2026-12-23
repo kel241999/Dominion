@@ -34,7 +34,7 @@ M.feel=function(n,k,t){const L=D.LAWS[k],f=n.laws[k].l,d=t-f,c={};if(!d)return[]
   return Object.keys(n.blocs).map(b=>{const B=D.BLOC[b];let s=0;for(const a of D.AX)s+=15*B.p[a]*w[a];for(const q in c)s+=9.5*(B.c[q]||0)*c[q];return[b,s*.6]}).sort((x,y)=>y[1]-x[1])};
 /* every month each bloc looks at its life and leans somewhere */
 M.polls=function(n,inst){
-  const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.075,0,.75);
+  const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
   for(const k in n.blocs){const b=n.blocs[k],B=D.BLOC[k];let s=53+mh;for(const a of D.AX)s+=15*B.p[a]*lp[a];/* do these laws sound like us? */for(const q in B.c)s+=9.5*B.c[q]*c[q];s=C(s,3,97);if(inst||b.x===undefined)b.x=D.lerp(53,s,.35);b.x+=(s-b.x)*.014;s=C(52+(s-b.x)*.72+(s-53)*.38,3,97);b.s+=(s-b.s)*(inst?1:.13);
     if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
     const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
@@ -126,7 +126,8 @@ M.govName=function(n){const p=n.parties[n.pm];return n.co.length?`${p.nm} coalit
 M.election=function(n,why){
   this.twoParty(n);
   const r=this.r,S=this.S,P=n.parties,old={pm:n.pm,co:n.co.slice(),seats:P.map(p=>p.seats),ld:n.leader.nm};
-  let v=P.map(p=>Math.max(.001,p.sup*this.voteFactor(n,p)*(1+r.gauss(0,.055))+r.gauss(0,.005)));const t=D.sum(v);v=v.map(x=>x/t);
+  const count=new D.Rng([S.seed,'parliament',n.i,n.nextEl,n.tid].join('/'));
+  let v=P.map(p=>Math.max(.001,p.sup*this.voteFactor(n,p)*(1+C(count.gauss(0,.012),-.025,.025))));const t=D.sum(v);v=v.map(x=>x/t);
   const mine=this.isMe(n.i)?this.myBallot():null,ballot=mine&&mine.p>=0?mine:null;let s,us=null,story=null;
   if(n.gov==='pres'){us=this.tally(n,{ballot});v=us.pop;s=us.seats;n.won=us.win;story=mine&&(ballot?this.ballotStory(n,us,ballot):{p:-1})}
   else{
