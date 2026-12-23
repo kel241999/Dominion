@@ -390,3 +390,8 @@ body{font-variant-numeric:tabular-nums}
 .manifest[aria-pressed=true],.manifest[aria-pressed=true] span{color:var(--ok)}
 .manifest[disabled]{opacity:.6}
 .manifest .g{min-width:0;overflow-wrap:anywhere}
+.bsel .routepad>div{display:flex;gap:5px;margin:5px 0}
+.bsel .routepad button{display:flex;align-items:center;justify-content:center;flex:1;min-height:36px;border:1px solid #80cebf52;background:#203e4a;color:#ecfff9;font:700 13px system-ui;border-radius:9px;touch-action:manipulation}
+.bsel .routepad button.chosen{background:#86e8ce;color:#102c32}
+.bsel .routepad>div:first-child:not(:last-child) button{font-size:21px}
+.bsel .routepad:has(>div+div)+.bs2{display:none}

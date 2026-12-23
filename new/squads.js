@@ -126,6 +126,7 @@ function cancel(u){
   if(u.assist){u.assist.helper=null;u.assist.failed=true;u.assist=null}
 }
 function order(b,u){
+  u.routeStops=null;u.manualHold=false;
   u.breachHouse=u.shelterHouse=null;cancel(u);u.autonomy=b.t+1.1;
 }
 function free(b,u){

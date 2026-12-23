@@ -100,7 +100,7 @@ class BattleView{
       case'screen':F('screen',.32);A.play('up');break;case'shot':F('tr',.09);F('fl',.07);A.play('shot');break;case'cannon':F('fl',.12,{big:1});A.play('heavy');break;case'boomout':F('fl',.16,{big:1});F('puff',.8,{x:e.x+Math.cos(e.a)*26,y:e.y+Math.sin(e.a)*26});A.play('arty');break;
       case'boom':
         F('boom',e.big?.75:.45);this.scar(e.x,e.y,e.r*(e.big?.8:.9),e.big?.5:.28);if(e.big&&D.display.cinema&&!this.still)this.shk=Math.min(7,this.shk+3);A.play(e.big?'big':'boom');break;
-      case'die':if(e.t==='inf'||e.t==='marine'||e.t==='rifle'||e.t==='rpg'||D.special.includes(e.t)||D.agents?.includes(e.t)||e.t==='med')F('puff',.6);else{F('boom',.7,{r:e.r*1.500,big:1});F('wreck',7);this.scar(e.x,e.y,e.r*1.300,.45);A.play('boom')}if(e.pay)F('txt',.9,{x2:'+'+e.pay,c:'#ffe3a0'});A.play('down');break;
+      case'die':if(e.t==='inf'||e.t==='marine'||e.t==='rifle'||e.t==='rpg'||D.special.includes(e.t)||D.agents?.includes(e.t)||e.t==='med')F('puff',.6);else{F('boom',e.blast>=40?1:.65,{r:e.blast||e.r*1.5,big:1});F('wreck',7);this.scar(e.x,e.y,e.r*1.300,.45);A.play('boom')}if(e.pay)F('txt',.9,{x2:'+'+e.pay,c:'#ffe3a0'});A.play('down');break;
       case'collapse':{this.ruins.add(e.x+'/'+e.y);const g=this.gg;g.save();g.translate(e.x,e.y);g.rotate(e.a||0);g.fillStyle='#1d2227c0';g.fillRect(-e.w/2-2,-e.h/2-2,e.w+4,e.h+4);g.fillStyle='#4a423a';for(let i=0;i<7;i++)g.fillRect(-e.w/2+((i*7)%e.w),-e.h/2+((i*11)%e.h),4,3);g.restore();this.scar(e.x,e.y,22,.5);F('boom',.8,{r:24,big:1});F('wreck',4,{r:10,a:e.a||0});if(D.display.cinema&&!this.still)this.shk=Math.min(8,this.shk+3);A.play('big');break}
       case'rpg':F('fl',.12,{big:1});F('puff',.5,{x:e.x-Math.cos(e.a)*16,y:e.y-Math.sin(e.a)*16});A.play('heavy');break;
       case'downed':F('downed',2.4);F('txt',1.6,{x2:e.heavy?'Bomber shot down':(e.n>1?e.n+' jets shot down':'Jet shot down'),c:'#ffd08a'});A.play('big');if(e.by===0&&!this.watch)this.say(e.heavy?'The bomber is down':'Rocket team hit the jet');break;
@@ -120,7 +120,7 @@ class BattleView{
     }
     if(keep>cap)fx.copyWithin(0,keep-cap,keep);
     fx.length=Math.min(keep,cap);this.shk=Math.max(0,this.shk-dt*26);
-    this.draw();this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud()}}
+    this.draw();this.drawRoute();this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud()}}
   draw(){const g=this.g,b=this.b,d=this.d,s=this.s,t=this.t;g.setTransform(d,0,0,d,0,0);g.fillStyle='#0b2023';g.fillRect(0,0,this.w,this.h);
     if(this.watch&&D.display.cinema&&!this.still){
       const target=b.units.find(u=>u.hp>0&&u.tg);
@@ -204,7 +204,19 @@ class BattleView{
       g.restore();
     }
     if(!this.still&&this.b.t-u.hit<.07){g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.arc(u.x,u.y,u.r*.8,0,TAU);g.fill()}}
-  fxDraw(g){for(const f of this.fx){const q=f.t/f.T;if(this.solid){
+  fxDraw(g){for(const f of this.fx){const q=f.t/f.T;
+    if(f.k==='wreck'&&!this.still&&q<.82){
+      const r=(f.blast||18)*(.26+.05*Math.sin(f.t*21))*(1-q);
+      g.save();g.globalAlpha=.86;
+      for(let i=-1;i<=1;i++){
+        const x=f.x+i*r*.68,y=f.y-r*(1+.28*Math.sin(f.t*16+i));
+        const glow=g.createRadialGradient(x,y,0,x,y,r*1.5);
+        glow.addColorStop(0,'#fff6ae');glow.addColorStop(.42,'#ff9a19');glow.addColorStop(1,'#e9370000');
+        g.fillStyle=glow;g.fillRect(x-2*r,y-2*r,4*r,4*r);
+      }
+      g.restore();continue;
+    }
+    if(this.solid){
       if(f.k==='boom'){D.combatFX.explosion(this,f,q);continue}
       if(f.k==='jet'||f.k==='wing'){D.combatFX.flight(this,f,q);continue}
     }
@@ -243,7 +255,63 @@ class BattleView{
       return `<button class="ab${armed?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${armed?'Cancel '+(armed.n||label):label}" style="--p:${(q/timer*100).toFixed(0)}%">${q>0?`<b>${Math.ceil(q)}s</b>`:D.ic(icon)}<span>${armed?'Cancel':label}</span></button>`;
     }).join(''):'';
     if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
-    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div>${b.phase==='fight'&&b.houses.length&&(D.urban.heavy(S)||D.urban.shelter(S))?'<div class="coverhint">'+(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move':'Tap a mint building to take cover')+'</div>':''}<div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
+    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">${S.crew?S.crew+" crew · ":S.survivors?"Dismounted crew · ":""}HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div>${!this.plot&&b.phase==='fight'&&b.houses.length&&(D.urban.heavy(S)||D.urban.shelter(S))?'<div class="coverhint">'+(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move':'Tap a mint building to take cover')+'</div>':''}${this.routeControls(S)}<div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
+  }
+  routeControls(u){
+    if(this.b.phase!=='fight'||this.watch)return '';
+    const editing=this.plot?.unit===u;
+    const button=(key,label,on=false)=>'<button data-b="nav-'+key+'" class="'+(on?'chosen':'')+'">'+label+'</button>';
+    return '<div class="routepad">'+(editing?
+      '<div>'+['←','↑','↓','→'].map((a,i)=>button(i,a)).join('')+'</div><div>'+button('undo','Undo')+button('cancel','Cancel')+button('go','Go · '+this.plot.points.length,true)+'</div>':
+      '<div>'+button('auto','Auto',!u.routeStops&&u.mode!=='move'&&!u.manualHold)+button('plan','Route ↗',u.mode==='move')+button('hold','Hold',u.manualHold)+'</div>')+'</div>';
+  }
+  waypoint(x,y){
+    const p=this.plot,u=p.unit;
+    if(p.points.length>=12)return this.say('12 points · Go or Undo');
+    if(!Number.isFinite(x+y)||x<0||x>W||y<0||y>H)return this.say('Choose a point on the map');
+    x=C(x,14,W-14);y=C(y,14,H-14);
+    if(u.k!=='air'&&!this.b.ok(x,y,u.k))return this.say('Blocked terrain');
+    p.points.push([x,y]);this.hn=0;D.audio.play('tap');
+  }
+  navigate(key){
+    const u=this.sel,b=this.b;
+    if(!u||u.hp<=0||u.s||b.phase!=='fight'||this.watch)return;
+    this.hn=0;
+    if(key==='plan'){
+      this.plot={unit:u,points:[]};this.arm=this.abil=null;
+      this.hint('Tap map points or arrows, then Go');return;
+    }
+    if(key==='auto'||key==='hold'){b.direct(u,key);this.plot=null;return}
+    if(this.plot?.unit!==u)return;
+    const p=this.plot.points;
+    if(key==='undo'){p.pop();return}
+    if(key==='cancel'){this.plot=null;return}
+    if(key==='go'){
+      if(!p.length)return this.say('Add a waypoint first');
+      b.direct(u,'route',p);this.plot=null;this.say('Following route');return;
+    }
+    const [x,y]=p.at(-1)||[u.x,u.y],[X,Y]=this.P(x,y);
+    const [dx,dy]=[[-1,0],[0,-1],[0,1],[1,0]][+key];
+    const [a,c]=this.Q(X+dx*12,Y+dy*12),scale=60/Math.max(.01,hyp(a-x,c-y));
+    this.waypoint(x+(a-x)*scale,y+(c-y)*scale);
+  }
+  drawRoute(){
+    const u=this.sel;
+    if(this.plot&&(!u||this.plot.unit!==u||u.hp<=0||this.abil||this.arm))this.plot=null;
+    if(!u||u.hp<=0||this.watch)return;
+    const pts=this.plot?.points||(u.mode==='move'&&u.routeStops);
+    if(!pts?.length)return;
+    const g=this.g,color=this.plot?'#ffd477':'#76f1d2';
+    g.save();g.setTransform(this.d,0,0,this.d,0,0);g.lineWidth=2.5;g.strokeStyle=color;
+    g.textAlign='center';g.textBaseline='middle';g.font='bold 11px sans-serif';
+    let [x,y]=this.P(u.x,u.y);
+    pts.forEach(([a,c],i)=>{
+      const [X,Y]=this.P(a,c),angle=Math.atan2(Y-y,X-x);
+      g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
+      g.save();g.translate((x+X)/2,(y+Y)/2);g.rotate(angle);g.beginPath();g.moveTo(-5,-5);g.lineTo(1,0);g.lineTo(-5,5);g.stroke();g.restore();
+      g.fillStyle='#102533';g.beginPath();g.arc(X,Y,9,0,Math.PI*2);g.fill();g.stroke();
+      g.fillStyle=color;g.fillText(i+1,X,Y);x=X;y=Y;
+    });g.restore();
   }
   input(){const b=this.b,r=this.root,cv=this.cv,pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},gh=this.E('.ghost');
     const own=(x,y)=>{let m=null,d=30;for(const u of b.units)if(u.s===0&&u.hp>0&&u.t!=='trk'){const q=hyp(u.x-x,u.y-y)-u.r*.5;if(q<d){d=q;m=u}}return m};
@@ -267,7 +335,12 @@ class BattleView{
         return;
       }
       const d=this.drag;this.drag=null;if(this.plc){this.plc=0;if(this.arm&&this.hov&&e.type==='pointerup'){const k=this.arm;if(tryPlace(k,...this.hov)&&(b.supply[0]<b.cost(k)||!b.cost(k))){this.arm=null}}this.hov=null;return}
-      if(!d||d.id!==e.pointerId)return;if(d.t){if(d.on){const k=d.t,h=this.hov;this.arm=null;this.hov=null;if(e.type==='pointerup'&&h&&h[1]>-20&&h[1]<H+20)tryPlace(k,h[0],h[1])}else if(e.type==='pointerup'){if(!b.cost(d.t)){this.say('None left');D.audio.play('no')}else{this.arm=this.arm===d.t?null:d.t;this.sel=null;this.abil=null;D.audio.play('tap');if(this.arm)this.hint(`${D.UNIT[d.t].n}: ${D.UNIT[d.t].s.charAt(0).toLowerCase()+D.UNIT[d.t].s.slice(1)}`)}this.hn=0}return}
+      if(!d||d.id!==e.pointerId)return;
+      if(this.plot&&this.plot.unit===this.sel&&!d.t){
+        if(e.type==='pointerup'&&!d.pan)this.waypoint(...this.Q(...pt(e)));
+        return;
+      }
+      if(d.t){if(d.on){const k=d.t,h=this.hov;this.arm=null;this.hov=null;if(e.type==='pointerup'&&h&&h[1]>-20&&h[1]<H+20)tryPlace(k,h[0],h[1])}else if(e.type==='pointerup'){if(!b.cost(d.t)){this.say('None left');D.audio.play('no')}else{this.arm=this.arm===d.t?null:d.t;this.sel=null;this.abil=null;D.audio.play('tap');if(this.arm)this.hint(`${D.UNIT[d.t].n}: ${D.UNIT[d.t].s.charAt(0).toLowerCase()+D.UNIT[d.t].s.slice(1)}`)}this.hn=0}return}
       if(d.u&&d.on){if(b.phase==='deploy'){const z=b.canPlace(d.u.t,d.x,d.y);const same=z==='Too close to another unit'&&b.units.filter(o=>o!==d.u&&o.hp>0&&hyp(o.x-d.x,o.y-d.y)<(d.u.r+o.r)*.82).length===0;if(z&&!same)this.say(z);else{d.u.x=d.u.px=d.x;d.u.y=d.u.py=d.y;D.audio.play('drop')}}else{b.move(d.u,d.x,d.y);D.audio.play('tap');this.fx.push({k:'ring',t:0,T:.4,x:d.x,y:d.y,r:24,c:'#ffffff'})}}
       else if(e.type==='pointerup'){
         const sel=this.sel;
@@ -280,6 +353,7 @@ class BattleView{
         const n=d.u&&this.sel!==d.u?d.u:null;this.sel=n;if(n)D.audio.play('open');this.hn=0}};
     r.addEventListener('pointerup',up);r.addEventListener('pointercancel',up);
     r.addEventListener('click',e=>{const k=e.target.closest('[data-b],[data-o],[data-p],[data-g]');if(!k)return;const q=k.dataset;D.audio.init();
+      if(q.b?.startsWith('nav-'))return this.navigate(q.b.slice(4));
       if(q.b==='dig'&&b.phase==='deploy'){SV.toggle(this,!this.digging);D.audio.play('tap')}
       else if(q.b==='undo'){if(D.squads.undo(b)){D.audio.play('tap');this.hint('Trench removed · 30 supply returned');this.hn=0}}
       else if(q.b==='start'){if(this.digging)SV.toggle(this,false);if(!b.units.some(u=>u.s===0&&u.t!=='trk')){this.say('Place at least one unit first');D.audio.play('no');return}b.start();this.arm=null;this.hn=0}

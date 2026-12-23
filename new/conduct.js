@@ -100,7 +100,86 @@ const drift=M.drift;M.drift=function(u,x,y,dt){
   return drift.call(this,u,x,y,dt)};
 /* turrets take time to come round */
 const TRAV={arm:3.4,jug:2.2,art:1.7,battery:1.8,def:3.6,ifv:5,rec:6,walker:4.4};
+// The mounted crew is separate from an IFV's passenger squad.
+const seats={arm:4,jug:5,rec:2,ifv:3,art:4,battery:4,sup:2,trk:2,def:3};
+const mount=M.mk;
+M.mk=function(t,...args){
+  const u=mount.call(this,t,...args);
+  if(seats[t])u.crew=seats[t];
+  return u;
+};
+// Sample the whole impact pattern once per tick, including the advance warning.
+function hazards(b){
+  if(b.hazardTick===b.tk)return b.hazards;
+  b.hazardTick=b.tk;
+  const list=b.hazards=[];
+  for(const w of b.warn)for(let i=-1;i<=1;i++)list.push({x:w.x+i*62,y:w.y+i*23,r:55,s:1,air:true});
+  for(const p of b.proj)if(p.t>0&&p.t<1.6&&(p.bomb||p.arc||p.weapon&&p.spl>=20))
+    list.push({x:p.tx,y:p.ty,r:p.spl+8,s:p.s,air:p.bomb});
+  for(const f of b.fires)list.push(f);
+  return list;
+}
+function exitPoint(b,u,risks,foot){
+  let best=null,score=-Infinity;
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12,dx=Math.cos(a),dy=Math.sin(a);
+    for(let d=12;d<=72;d+=12){
+      const x=u.x+dx*d,y=u.y+dy*d;
+      if(x<12||x>W-12||y<12||y>H-12||!b.ok(x,y,foot?'foot':u.k)||b.cell(x,y)===3)break;
+      let gap=36;
+      for(const p of risks)if(p.s!==u.s)gap=Math.min(gap,hyp(x-p.x,y-p.y)-p.r);
+      const v=gap-d*.14+(foot&&gap>0&&D.squads.cover(b,{x,y})?14:0)+Math.cos(a-u.a)*2;
+      if(v>score){score=v;best={x,y}}
+    }
+  }
+  return best;
+}
+function evacuate(b,u,n){
+  u.crew=0;
+  if(!n)return;
+  const risks=[...hazards(b),{x:u.x,y:u.y,r:24,s:1-u.s}];
+  const dest=exitPoint(b,u,risks,true);
+  if(!dest)return;
+  const e=b.mk('inf',u.s,u.x,u.y,{i:-1,x:u.x0,h:1},n/6);
+  e.survivors=n;e.dismount=1;e.sw=u.sw;e.pay=0;e.cd=1;
+  e.escape={...dest,until:b.t+1.65};
+  e.mode=u.mode==='lane'||u.mode==='hunt'?'hunt':b.stance[u.s]==='adv'?'adv':'hold';
+  e.px=dest.x;e.py=dest.y;
+  const stats=b.stats[u.s];stats.escaped=(stats.escaped||0)+n;
+  b.emit('dismount',{x:e.x,y:e.y,s:u.s});
+  b.emit('say',{x:e.x,y:e.y,s:u.s,x2:n+' crew out'});
+}
+function evade(b,u,dt){
+  if(b.phase!=='fight'||u.ls<0||u.assist||u.down||u.y<0||u.y>H)return false;
+  if(u.crew&&u.t!=='trk'&&!(b.tk%3)){
+    const risks=hazards(b);
+    const threat=risks.find(p=>p.s!==u.s&&hyp(u.x-p.x,u.y-p.y)<p.r+4);
+    const bail=u.hp/u.mx<.13&&u.hit>0||threat&&(u.hp/u.mx<(threat.air?.48:.27)||u.offline>b.t);
+    if(bail){
+      if(u.carry&&!u.dropped)D.urban.unload(b,u);
+      evacuate(b,u,u.crew);u.hp=0;u.abandoned=true;b.die(u,1-u.s,null);return true;
+    }
+    if(threat&&(!u.escape||u.escape.until<=b.t)){
+      const p=exitPoint(b,u,risks,false);
+      if(p){u.escape={...p,until:b.t+.85};b.stats[u.s].evade++}
+    }
+  }
+  const p=u.escape;
+  if(!p)return false;
+  if(p.until<=b.t||hyp(u.x-p.x,u.y-p.y)<5){u.escape=null;return false}
+  b.go(u,p.x,p.y,dt*(u.survivors?2.1:1));return true;
+}
+const lost=M.die;
+M.die=function(v,s,source){
+  if(v.crew&&this.phase==='fight'&&v.y>0&&v.y<H){
+    let n=0;
+    for(let i=0;i<v.crew;i++)if(this.r.chance(.32))n++;
+    evacuate(this,v,n);
+  }
+  return lost.call(this,v,s,source);
+};
 const unit_=M.unit_;M.unit_=function(u,dt){
+  if(evade(this,u,dt))return;
   if(u.sup)u.sup=Math.max(0,u.sup-dt*(this.cell(u.x,u.y)===4||D.squads.cover(this,u)==='Trench'?15:9.5));
   const ta=u.ta,z=u.job!=null?this.sites?.[u.job]:null;
   if(u.job!=null&&(!z||z.o===u.s||this.t>u.jobT||u.mode==='ret'||u.mode==='move'))u.job=null;

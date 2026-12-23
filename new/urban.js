@@ -130,9 +130,9 @@ function grenade(b,u,dt){
  b.emit('toss',{x:u.x,y:u.y,s:u.s});
 }
 /* ---------------- carriers ---------------- */
-function dismount(b,u){
+function dismount(b,u,force=false){
  const near=b.units.some(v=>v.s!==u.s&&v.hp>0&&v.k!=='air'&&!(v.ls<0)&&hyp(v.x-u.x,v.y-u.y)<165);
- if(!near&&u.hp>u.mx*.45)return;
+ if(!force&&!near&&u.hp>u.mx*.45)return;
  u.dropped=1;
  const ai=!!b.c.sides[u.s].ai,n=u.carry||1;
  for(let i=0;i<n;i++){
@@ -234,6 +234,7 @@ D.fieldReport=b=>{
  const lines=report(b),f=b.stats[0],e=b.stats[1],pair=k=>(f[k]||0)+' / '+(e[k]||0),any=k=>(f[k]||0)+(e[k]||0);
  if(any('grenades'))lines.push('Grenades thrown '+pair('grenades'));
  if(any('rockets'))lines.push('Rockets fired '+pair('rockets')+(any('downed')?' · Jets downed '+pair('downed'):''));
+ if(any('escaped'))lines.push('Crew who escaped '+pair('escaped'));
  if(any('dismounts'))lines.push('Squads dismounted from carriers '+pair('dismounts'));
  if(any('collapsed'))lines.push('Buildings destroyed '+pair('collapsed'));
  const s=b.c.sides;
@@ -242,4 +243,5 @@ D.fieldReport=b=>{
  return lines;
 };
 D.urban={light,heavy,shelter,nearestHouse,orderHouse,build,init,houseAt,collapse,damageHouse,hitHouses,foot};
+D.urban.unload=(b,u)=>dismount(b,u,true);
 })(globalThis.D);
