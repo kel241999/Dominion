@@ -32,12 +32,15 @@ M.feel=function(n,k,t){const L=D.LAWS[k],f=n.laws[k].l,d=t-f,c={};if(!d)return[]
   if(k==='tax')c.tax=-(R[t]-R[f])*5.5;else if(k==='corp')c.corp=-(R[t]-R[f])*6;else if(k==='wage')c.wage=d*.5;else if(k==='health')c.health=d*.66;else if(k==='edu')c.edu=d*.6;else if(k==='housing')c.house=d*.42;else if(k==='welfare')c.welf=d*.6;else if(k==='trade')c.trade=-d*.3;else if(k==='immig')c.immig=d*.4;else if(k==='green')c.env=d*.16;else if(k==='lib')c.free=d*.45;else if(k==='surv'){c.free=-(Math.max(0,t-2)-Math.max(0,f-2))*.4;c.safe=d*.18}else if(k==='draft')c.draft=-(Math.max(0,t-1.5)-Math.max(0,f-1.5))*.6;else if(k==='emerg')c.free=-(Math.max(0,t-1)-Math.max(0,f-1))*.35;
   const w={};for(const a of D.AX){let z=0;for(const q of D.LAWK)if(q!=='emerg')z+=Math.abs(D.LAWS[q].ax[a]||0);w[a]=k==='emerg'?0:(L.ax[a]||0)*d/z/2.2}
   return Object.keys(n.blocs).map(b=>{const B=D.BLOC[b];let s=0;for(const a of D.AX)s+=15*B.p[a]*w[a];for(const q in c)s+=9.5*(B.c[q]||0)*c[q];return[b,s*.6]}).sort((x,y)=>y[1]-x[1])};
+/* what each party is still blamed or thanked for today. The same for every group of voters */
+M.pens=function(n){return new Map(n.parties.map(p=>[p,p.pen.map(x=>x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h))]))};
 /* every month each bloc looks at its life and leans somewhere */
 M.polls=function(n,inst){
   const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
+  const pens=this.pens(n);
   for(const k in n.blocs){const b=n.blocs[k],B=D.BLOC[k];let s=53+mh;for(const a of D.AX)s+=15*B.p[a]*lp[a];/* do these laws sound like us? */for(const q in B.c)s+=9.5*B.c[q]*c[q];s=C(s,3,97);if(inst||b.x===undefined)b.x=D.lerp(53,s,.35);b.x+=(s-b.x)*.014;s=C(52+(s-b.x)*.72+(s-53)*.38,3,97);b.s+=(s-b.s)*(inst?1:.13);
     if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
-    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
+    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of pens.get(p))v+=x;return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
     u.forEach((x,i)=>{b.v[i]=(b.v[i]??0)+(x/t-(b.v[i]??0))*(inst?1:.16)})}
   let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+(b.energy||0)+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;

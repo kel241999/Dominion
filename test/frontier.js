@@ -89,7 +89,7 @@ if(process.argv[2]){
  close(e.lastCash.rows['Other transfers'],0);
  const payout=s.portfolio(n).dividend;
  step(s,30);close(e.rb['Stock dividends'],payout);close(n.equities.paid,payout);
- close(e.lastCash.opened+e.rev-e.exp+e.lastCash.rows['Finance minister'],e.lastCash.closed);
+ close(e.lastCash.opened+e.rev-e.exp+e.lastCash.rows['Finance minister']+e.lastCash.rows['One-time income'],e.lastCash.closed);
  close(e.lastCash.rows['Other transfers'],0);
  const copy=reload(s);step(s,90);step(copy,90);assert.deepEqual(s.me.bourse,copy.me.bourse);
  close(s.me.ec.tre,copy.me.ec.tre);

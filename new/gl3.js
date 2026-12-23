@@ -241,7 +241,7 @@ void main(){vec3 c=texture(uTex,vU).rgb;c+=texture(uBl,vU).rgb*uGr.w;c*=uX0.x;c=
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uGr.x);c=mix(c,c*c*(3.-2.*c),uGr.y);c=c*uGn.rgb+uLf.rgb*(1.-c);c=pow(clamp(c,0.,1.),vec3(1./2.2));
  vec2 q=vU-.5;c*=1.-dot(q,q)*uGr.z;c+=(h11(gl_FragCoord.xy+fract(uCam.w)*61.)-.5)*.014;o=vec4(c+uGn.w*vec3(1.,.93,.82),1.);}`;
 /* ---------- the shared context ---------- */
-const P={},X={};let ubo,U=new Float32Array(16*3+4*18),empty,lost=0;
+const P={},X={};let ubo,U=new Float32Array(16*3+4*18),empty,off=false,lost=[];
 function prog(vs,fs,def=''){const mk=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,'#version 300 es\nprecision highp float;\n'+def+FRAME+COMMON+s);gl.compileShader(q);return q},p=gl.createProgram(),a=mk(gl.VERTEX_SHADER,vs),b=mk(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('shader: '+(gl.getShaderInfoLog(a)||gl.getShaderInfoLog(b)||gl.getProgramInfoLog(p)));
   const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;for(let i=0;i<n;i++){const f=gl.getActiveUniform(p,i);if(f)u[f.name.replace('[0]','')]=gl.getUniformLocation(p,f.name)}const k=gl.getUniformBlockIndex(p,'Fr');if(k!==gl.INVALID_INDEX&&k<99)gl.uniformBlockBinding(p,k,0);
@@ -249,21 +249,30 @@ function prog(vs,fs,def=''){const mk=(t,s)=>{const q=gl.createShader(t);gl.shade
 const LITS=(vs,fs,def)=>prog(vs,LIT+fs,def);
 /* shaders that only one kind of battle needs are built the first time it is fought */
 G3.prog=(vs,fs)=>prog(vs,fs);G3.lit=(vs,fs)=>LITS(vs,fs,hdr?'':'#define LDR\n');
-G3.init=function(){
-  if(gl&&!dead)return true;if(lost>2)return false;
-  try{
-    cv=document.createElement('canvas');cv.className='b3';cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;lost++;G3.onlost?.()});
-    gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return false;dead=false;
+let ready=false,making=null,warming=false;
+function* make(){
+    ready=false;cv=document.createElement('canvas');cv.className='b3';cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(e.target!==cv)return;dead=true;lost.push(performance.now());G3.onlost?.()});
+    gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return;dead=false;
     hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))&&!G3.plain;if(hdr){/* some phones promise it and cannot do it */const t=target(4,4);gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);hdr=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.t)}gl.getExtension('OES_texture_float_linear');const an=gl.getExtension('EXT_texture_filter_anisotropic');aniso=an?Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):0;
-    G3.gl=gl;G3.canvas=cv;G3.hdr=hdr;P.sea=P.foam=null;maxS=gl.getParameter(gl.MAX_SAMPLES);ubo=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);empty=gl.createVertexArray();
+    G3.gl=gl;G3.canvas=cv;G3.hdr=hdr;P.sea=P.foam=null;/* nothing made in the old one is any good in the new one */Object.assign(R,{w:0,h:0,s:-1,ms:null,one:null,bl:[]});maxS=gl.getParameter(gl.MAX_SAMPLES);ubo=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);empty=gl.createVertexArray();
     const L=hdr?'':'#define LDR\n';P.rigid=LITS(VS_RIGID,FS_RIGID,L);P.card=LITS(VS_RIGID,FS_RIGID,L+'#define CARD\n');P.man=LITS(VS_MAN,FS_RIGID,L);P.land=LITS(VS_LAND,FS_LAND,L);P.water=LITS(VS_WATER,FS_WATER,L);
-    P.sRigid=prog(VS_RIGID,FS_NONE);P.sCard=prog(VS_RIGID,FS_CUT,'#define CARD\n');P.sMan=prog(VS_MAN,FS_NONE);P.sLand=prog(VS_LAND,FS_NONE);
-    P.mark=prog(VS_MARK,FS_MARK);P.dot=LITS(VS_DOT,FS_DOT,L);P.pool=prog(VS_POOL,FS_POOL);P.disc=LITS(VS_DISC,FS_DISC,L);P.fall=prog(VS_FALL,FS_FALL);P.down=prog(VS_FULL,FS_DOWN);P.up=prog(VS_FULL,FS_UP);P.last=prog(VS_FULL,FS_LAST);
+    yield;P.sRigid=prog(VS_RIGID,FS_NONE);P.sCard=prog(VS_RIGID,FS_CUT,'#define CARD\n');P.sMan=prog(VS_MAN,FS_NONE);P.sLand=prog(VS_LAND,FS_NONE);
+    yield;P.mark=prog(VS_MARK,FS_MARK);P.dot=LITS(VS_DOT,FS_DOT,L);P.pool=prog(VS_POOL,FS_POOL);P.disc=LITS(VS_DISC,FS_DISC,L);P.fall=prog(VS_FALL,FS_FALL);P.down=prog(VS_FULL,FS_DOWN);P.up=prog(VS_FULL,FS_UP);P.last=prog(VS_FULL,FS_LAST);
     X.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,X.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
-    paint();X.black=G3.tex(new Uint8Array(4),{w:1,h:1});X.sh0=depth(1);X.sh1=depth(1);X.gl0=null;X.mesh=new Map();if(gl.getError()&&0)return false;return true;
-  }catch(e){console.warn('3D battles are off:',e.message||e);G3.err=String(e.message||e);dead=true;lost=9;gl=null;return false}
+    yield;yield* paint();yield;X.black=G3.tex(new Uint8Array(4),{w:1,h:1});X.sh0=depth(1);X.sh1=depth(1);X.gl0=null;X.mesh=new Map();ready=true;
+}
+/* Shaders and surfaces are made in small steps: all of them at once when a battle needs them, or one at a time beforehand (see warm) */
+G3.init=function(steps=1e9){
+  /* a phone takes the graphics card away whenever the game goes to the background. That is no reason to give up on 3D, three times within two minutes is */
+  if(ready&&gl&&!dead)return true;lost=lost.filter(t=>performance.now()-t<120000);if(off||lost.length>2)return false;
+  try{if(dead||!making)making=make();while(steps-->0)if(making.next().done){making=null;break}return ready}
+  catch(e){making=null;ready=false;console.warn('3D battles are off:',e.message||e);G3.err=String(e.message||e);dead=true;off=true;gl=null;return false}
 };
-G3.ok=()=>!!gl&&!dead;
+G3.ok=()=>!!gl&&!dead&&ready;
+/* while the player is still reading the card before a battle, get ready a little at a time. The battle then opens without a long wait */
+G3.warm=function(){
+  if(ready&&!dead||warming||!D.display.combat3d)return;warming=true;
+  const go=()=>{if(D.display.combat3d&&!document.hidden)G3.init(1);if(making)setTimeout(go,30);else warming=false};setTimeout(go,450)};
 const bind=(k,t,x)=>{gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(t,x)};
 function depth(s){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,s,s,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return{t,fb,s}}
@@ -274,7 +283,7 @@ G3.tex=function(src,o={}){const t=o.t||gl.createTexture();gl.bindTexture(gl.TEXT
   if(o.mip)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const w=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);if(o.mip&&aniso)gl.texParameterf(gl.TEXTURE_2D,0x84FE,aniso);return t};
 G3.drop=L=>{if(!gl)return;for(const o of L){if(!o)continue;if(o.t)gl.deleteTexture(o.t);if(o.fb)gl.deleteFramebuffer(o.fb);if(o.b)gl.deleteBuffer(o.b);if(o.ib)gl.deleteBuffer(o.ib);if(o.va)for(const v of o.va)gl.deleteVertexArray(v)}};
 /* ---------- surfaces: sixteen small tiles painted with a brush, then turned into bumps ---------- */
-function paint(){
+function* paint(){
   const S=256,N=16,r=new D.Rng('surfaces'),alb=gl.createTexture(),nrm=gl.createTexture(),lv=9;for(const t of[alb,nrm]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,gl.RGBA8,S,S,N)}
   const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),gray=(v,a=1)=>`rgba(${v|0},${v|0},${v|0},${a})`;
   /* draw f so that it wraps around the edges */
@@ -302,11 +311,12 @@ function paint(){
    ()=>{/* a fir branch */g.clearRect(0,0,S,S);g.lineCap='round';for(let i=0;i<30;i++){const y=6+i*8,w=(1-y/262)*112+8;for(const s of[-1,1])for(let k=0;k<7;k++){const v=r.r(66,160);g.strokeStyle=`rgb(${v-8|0},${v+4|0},${v-10|0})`;g.lineWidth=r.r(3.4,6);const x=w*(k+.4)/7*s;g.beginPath();g.moveTo(128+x*.7,y);g.lineTo(128+x*1.1,y+r.r(10,24));g.stroke()}}g.strokeStyle=gray(60);g.lineWidth=5;g.beginPath();g.moveTo(128,0);g.lineTo(128,246);g.stroke()}
   ];
   const soft=[.9,1.3,1.6,.5,.8,.7,1.1,1.5,.8,1.3,.5,0,.5,.5,1,.5];
-  LAY.forEach((f,k)=>{g.globalAlpha=1;g.fillStyle=gray(128);g.fillRect(0,0,S,S);f();const im=g.getImageData(0,0,S,S),d=im.data,cut=k===12||k===13||k===15,hg=new Float32Array(S*S);let sr=0,sg=0,sb=0,n=0;
+  for(const[k,f]of LAY.entries()){yield;g.globalAlpha=1;g.fillStyle=gray(128);g.fillRect(0,0,S,S);f();yield;const im=g.getImageData(0,0,S,S),d=im.data,cut=k===12||k===13||k===15,hg=new Float32Array(S*S);let sr=0,sg=0,sb=0,n=0;
     for(let i=0;i<S*S;i++){const j=i*4;if(cut){if(d[j+3]>127){sr+=d[j];sg+=d[j+1];sb+=d[j+2];n++}}hg[i]=(d[j]*.3+d[j+1]*.59+d[j+2]*.11)/255}
     if(cut){const a=[sr/n,sg/n,sb/n];for(let i=0;i<S*S;i++){const j=i*4;if(d[j+3]<40){d[j]=a[0];d[j+1]=a[1];d[j+2]=a[2]}}}else for(let i=0;i<S*S;i++)d[i*4+3]=hg[i]*255;
     const nm=new Uint8Array(S*S*4),q=soft[k]*3.4;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,dx=hg[y*S+(x+1)%S]-hg[y*S+(x+S-1)%S],dy=hg[(y+1)%S*S+x]-hg[(y+S-1)%S*S+x];nm[i*4]=C(128-dx*q*127,0,255);nm[i*4+1]=C(128-dy*q*127,0,255);nm[i*4+2]=255;nm[i*4+3]=255}
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY,alb);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));gl.bindTexture(gl.TEXTURE_2D_ARRAY,nrm);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,nm)});
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,alb);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));gl.bindTexture(gl.TEXTURE_2D_ARRAY,nrm);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,nm)}
+  yield;
   for(const t of[alb,nrm]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,0x84FE,aniso)}
   X.alb=alb;X.nrm=nrm;dots();
 }

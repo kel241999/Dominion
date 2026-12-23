@@ -89,7 +89,7 @@ M.polls=function(n,inst){
   polls.call(this,n,inst);
   const f=this.folk(n),demo=D.GOV[n.gov].demo,c=this.conds(n),w=n.iss,lp=this.lawPos(n);
   const tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
-  f.mood??={};
+  f.mood??={};const pens=this.pens(n);
   for(const k of KIND){
     const F=D.FOLK[k];
     let m=n.hap;for(const a of D.AX)m+=9*F.p[a]*lp[a];for(const q in F.c)m+=3*F.c[q]*c[q];
@@ -100,7 +100,7 @@ M.polls=function(n,inst){
       let v=(this.borderParty(n,p)&&F.w>0?(n.hz?.pressure||0)*.009:0)-2.7*D.pdist(F.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);
       for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*(q===F.ask?1.9:1.1);
       v+=g?(mood-50)/50*(p.i===n.pm?1.6:.9):(50-mood)/50*.5;
-      for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);
+      for(const x of pens.get(p))v+=x;
       /* two big parties: no group votes as one, so nobody is ever written off */
       return Math.exp(v*(n.gov==='pres'?.9:1.55));
     }),t=D.sum(u);

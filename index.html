@@ -1590,12 +1590,15 @@ M.feel=function(n,k,t){const L=D.LAWS[k],f=n.laws[k].l,d=t-f,c={};if(!d)return[]
   if(k==='tax')c.tax=-(R[t]-R[f])*5.5;else if(k==='corp')c.corp=-(R[t]-R[f])*6;else if(k==='wage')c.wage=d*.5;else if(k==='health')c.health=d*.66;else if(k==='edu')c.edu=d*.6;else if(k==='housing')c.house=d*.42;else if(k==='welfare')c.welf=d*.6;else if(k==='trade')c.trade=-d*.3;else if(k==='immig')c.immig=d*.4;else if(k==='green')c.env=d*.16;else if(k==='lib')c.free=d*.45;else if(k==='surv'){c.free=-(Math.max(0,t-2)-Math.max(0,f-2))*.4;c.safe=d*.18}else if(k==='draft')c.draft=-(Math.max(0,t-1.5)-Math.max(0,f-1.5))*.6;else if(k==='emerg')c.free=-(Math.max(0,t-1)-Math.max(0,f-1))*.35;
   const w={};for(const a of D.AX){let z=0;for(const q of D.LAWK)if(q!=='emerg')z+=Math.abs(D.LAWS[q].ax[a]||0);w[a]=k==='emerg'?0:(L.ax[a]||0)*d/z/2.2}
   return Object.keys(n.blocs).map(b=>{const B=D.BLOC[b];let s=0;for(const a of D.AX)s+=15*B.p[a]*w[a];for(const q in c)s+=9.5*(B.c[q]||0)*c[q];return[b,s*.6]}).sort((x,y)=>y[1]-x[1])};
+/* what each party is still blamed or thanked for today. The same for every group of voters */
+M.pens=function(n){return new Map(n.parties.map(p=>[p,p.pen.map(x=>x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h))]))};
 /* every month each bloc looks at its life and leans somewhere */
 M.polls=function(n,inst){
   const c=this.conds(n),w=n.iss=this.worries(n),lp=this.lawPos(n),mh=this.mget(n,'hap'),demo=D.GOV[n.gov].demo,tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
+  const pens=this.pens(n);
   for(const k in n.blocs){const b=n.blocs[k],B=D.BLOC[k];let s=53+mh;for(const a of D.AX)s+=15*B.p[a]*lp[a];/* do these laws sound like us? */for(const q in B.c)s+=9.5*B.c[q]*c[q];s=C(s,3,97);if(inst||b.x===undefined)b.x=D.lerp(53,s,.35);b.x+=(s-b.x)*.014;s=C(52+(s-b.x)*.72+(s-53)*.38,3,97);b.s+=(s-b.s)*(inst?1:.13);
     if(inst||b.m===undefined||b.mp!==n.pm){b.m=b.m===undefined||inst?b.s:(b.s+50)/2;b.mp=n.pm}else b.m+=(b.s-b.m)*.04;const rs=.55*b.s+.45*b.m;
-    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
+    const u=n.parties.map(p=>{const g=this.inGov(n,p.i);let v=-2.7*D.pdist(B.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*1.35;v+=g?(rs-50)/50*(p.i===n.pm?1.6:.9):(50-rs)/50*.5;for(const x of pens.get(p))v+=x;return Math.exp(v*(n.gov==='pres'?.9:1.55))}),t=D.sum(u);
     u.forEach((x,i)=>{b.v[i]=(b.v[i]??0)+(x/t-(b.v[i]??0))*(inst?1:.16)})}
   let T=0;for(const p of n.parties)p.sup=0;for(const k in n.blocs){const b=n.blocs[k],t=b.w*C(.55+(b.energy||0)+Math.abs(b.s-50)/110+(k==='retire'?.15:k==='youth'?-.12:0),.3,.95);T+=t;b.v.forEach((x,i)=>{if(n.parties[i])n.parties[i].sup+=x*t})}
   for(const p of n.parties)p.sup/=T;n.turn=T;
@@ -1837,7 +1840,7 @@ M.goalText=function(n){const g=n.goal;return g.k==='reclaim'?`Win back ${this.S.
 M.fieldReport=function(i,j){
  const n=this.n(i),period=Math.floor(this.S.day/90),check=n.checked?.[j];
  if(check?.period===period)return {...check,risk:0,error:1,verified:true};
- const forces=this.S.armies.filter(a=>a.n===i&&a.u.length);
+ const L=this.looking,forces=L?.forces[i]||this.S.armies.filter(a=>a.n===i&&a.u.length);if(L)L.forces[i]=forces;
  const a=forces[D.hash(this.S.seed+'desk'+i+'/'+j+'/'+period)%forces.length],g=a&&this.officer(a);
  const readiness=a?C(n.mil.ready*a.mor*D.sum(a.u.map(u=>u.h))/a.u.length,0,1):0;
  const risk=C((n.hz?.dirty||0)*.004+.13+.065*(4-(g?D.grade(g):0))+.33*(1-readiness)+
@@ -1889,11 +1892,13 @@ M.dipMonth=function(){
   const pass=opinionPass(this,L);
   for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;if(S.wars.length&&this.war(a.i,b.i))S.O[a.i][b.i]=Math.min(S.O[a.i][b.i],-36);
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}
+  /* who borders whom, and who claims what. Only a crisis that ends with land changing hands makes this list stale */
+  let near=opinionPass(this,L);
   for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
-    const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
+    const adj=near.adjacent(i,j),cl=near.claims[i][j]+near.claims[j][i],o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
     const tT=C(Math.min(34,cl*15)+(adj?7:0)+Math.max(0,-o)*.62+hw*9+(p.sa?14:0)-(p.tr?9:0)-(p.al?32:0)-(p.na>S.day?10:0)-(p.tu>S.day?26:0)-(this.isNeu(i)||this.isNeu(j)?11:0)+(this.mget(a,'tens')+this.mget(b,'tens')),0,96);p.t+=(tT-p.t)*.07;
     if(p.t>34&&adj&&!(p.tu>S.day)&&r.chance((p.t/100)**2*.16*S.set.aggr))this.incident(a,b,p);
-    if(p.cr)this.crisisMonth(p,a,b)}
+    if(p.cr){this.crisisMonth(p,a,b);near=opinionPass(this,L)}}
   for(const n of L){if(n.neu&&n.neu<=S.day){n.neu=0;this.news('treaty',n.i,`${n.name} Ends Its Years of Neutrality`,[`The five-year pledge has run out. Every foreign ministry is asking what ${n.leader.nm} will do with a free hand.`],{i:1,r:n.cap})}n.rep=C(n.rep+(60-n.rep)*.012,0,100);n.ref=(n.ref||0)*.9}
 };
 M.incident=function(a,b,p){if(this.r.chance(.5))[a,b]=[b,a];const S=this.S,r=this.r,bd=S.R.filter(x=>x.owner===b.i&&this.G.adj[x.id].some(e=>S.R[e.r].owner===a.i)),x=bd.length?r.pick(bd):S.R[b.cap];
@@ -2116,7 +2121,7 @@ const C=D.clamp,M=D.Sim.prototype,U=D.UNIT;
 /* Commissioned officers have careers independent of squad veterancy. */
 D.grades=['Colonel','Brigadier General','Major General','Lieutenant General','General'];
 D.merit=[0,3,8,16,27];
-D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
+D.grade=g=>{let k=-1;for(const x of D.merit)if(g.xp>=x)k++;return k};
 D.specialties=[
  ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
  ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf',...D.special,'marine','rpg']],
@@ -2192,8 +2197,13 @@ M.staffMonth=function(n){
 };
 M.unit=function(t,x=0,h=1){return{i:this.S.uid++,t,x,h}};
 M.uPow=(n,u)=>U[u.t].pw*D.unitBonus(n,u.t)*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
-M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u)*this.commandFactor(a,u.t);return s*(.55+.45*a.mor)*this.fieldReady(n)*(1+.03*Math.min(6,k-1))};
-M.pow=function(i){let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);return s};
+/* uPow times commandFactor, summed. Both depend only on the type of squad, so they are looked up once per type and army. Same factors in the same order */
+M.aPow=function(a){const n=this.n(a.n),K=[],P=[],F=[],tech=1+.055*n.tech.mil;let s=0;
+  for(const u of a.u){let k=K.indexOf(u.t);if(k<0){k=K.push(u.t)-1;P[k]=U[u.t].pw*D.unitBonus(n,u.t);F[k]=this.commandFactor(a,u.t)}s+=P[k]*u.h*(1+u.x/190)*tech*F[k]}
+  return s*(.55+.45*a.mor)*this.fieldReady(n)*(1+.03*Math.min(6,K.length-1))};
+/* while somebody only looks at the balance of power (see peek), nobody's strength changes, so it is added up once */
+M.pow=function(i){const L=this.looking;if(L&&L.pow[i]!==undefined)return L.pow[i];let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);if(L)L.pow[i]=s;return s};
+M.peek=function(f){if(this.looking)return f();this.looking={pow:[],forces:[]};try{return f()}finally{this.looking=null}};
 M.army=function(id){return this.S.armies.find(a=>a.id===id)};
 M.newArmy=function(i,r,us){const n=this.n(i);n.ac=(n.ac||0)+1;const a={id:this.S.uid++,n:i,r,u:us||[],nm:`${D.ord(n.ac)} ${this.S.R[r].nm}`,mv:null,mor:1,cd:0,f:0,au:!this.isMe(i)};this.S.armies.push(a);return a};
 const MIX={inf:.34,arm:.13,def:.15,rec:.09,art:.11,sup:.06,air:.06,med:.06};
@@ -2307,7 +2317,8 @@ M.canEnter=function(i,r,from){
   if(block&&!this.pal(i,block.by))return false;
   return this.pal(i,c)||(e&&this.silkPass(i,from,r))||(!!this.war(i,c)&&!this.cfire(i,c))};
 /* true while two sides at war have agreed to hold their lines */
-M.cfire=function(a,b){const w=this.war(a,b);return!!(w&&w.cf)};
+/* Two countries can face each other in two wars at once. A ceasefire in one of them holds between the two in both. */
+M.cfire=function(a,b){for(const w of this.S.wars)if(w.cf&&(w.A.includes(a)&&w.B.includes(b)||w.B.includes(a)&&w.A.includes(b)))return true;return false};
 /* the day a ceasefire starts: battles not yet fought are called off, sieges lifted, columns halted at the line */
 M.holdLines=function(w){const S=this.S,P=[...w.A,...w.B],hold=(a,b)=>P.includes(a)&&P.includes(b)&&this.cfire(a,b);
   for(const f of S.fights.slice())if(!f.w&&hold(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q){q.f=0;q.mv=null;q.cd=Math.max(q.cd,10)}}S.fights=S.fights.filter(z=>z!==f)}
@@ -2434,7 +2445,7 @@ M.oldFriends=function(){const S=this.S;for(const w of S.wars.slice())if(!w.civil
 M.declare=function(a,b,why,goal){
   const S=this.S,A=this.n(a),B=this.n(b),x=S.R[goal]||S.R[B.cap];if(this.war(a,b))return;S.wn=S.wn||{};const wk=S.wn[x.nm]=(S.wn[x.nm]||0)+1;const nm=`the ${['','','Second ','Third ','Fourth ','Fifth ','Sixth '][wk]??wk+'th '}${x.nm} War`;
   if(this.partners(a).includes(b))S.compacts=S.compacts.filter(p=>!p.ids.includes(a));const w={id:S.uid++,nm,A:[a],B:[b],why,goal:x.id,d:S.day,days:0,pt:0,ws:0,cas:{},bt:0};
-  const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);this.revengeEntry(w,a);this.revengeEntry(w,b);for(const y of S.R)y.gd=0;
+  const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);this.revengeEntry(w,a);this.revengeEntry(w,b);for(const y of S.R)if(!y.sg&&(y.ctrl===a||y.ctrl===b))y.gd=0;
   A.rep-=9+(hadNap?12:0)+(hadAl?16:0)+(neuB?10:0);this.mem(b,a,'war',-38,`${A.name} started ${nm}`,220);this.mem(a,b,'war',-12,nm,120);if(hadNap||hadAl)this.mem(b,a,'betray',-30,`${A.name} tore up our pact in ${this.year()}`,260);
   this.sour(b,a,70,-45);this.sour(a,b,40,-36);
   const habit=A.wq||0;
@@ -2555,10 +2566,11 @@ M.endWar=function(w,t,cap){
   S.wars=S.wars.filter(z=>z!==w);const win=t.win||null,W=win?this.n(w[win][0]):null,L=win?this.n(w[win==='A'?'B':'A'][0]):null,names=[];
   for(const f of S.fights.slice())if([...w.A,...w.B].includes(f.an)&&[...w.A,...w.B].includes(f.bn)&&!this.war(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}
   for(const[r,to]of t.cede||[]){const x=S.R[r],from=x.owner;if(from===to)continue;names.push(x.nm);this.cede(x,to,from);this.mem(from,to,'land',-38,`${this.n(to).name} took ${x.nm} in ${this.year()}`,300)}
-  for(const x of S.R){x.sg=null;x.gd=0;if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner}
+  /* only this war ends: a siege somebody lays in another war goes on, with the garrison it has already beaten */
+  for(const x of S.R){if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner;if(x.sg&&this.war(x.sg.n,x.ctrl))continue;x.sg=null;if([...w.A,...w.B].some(i=>i===x.owner||i===x.ctrl))x.gd=0}
   if(t.rep&&W&&L){D.payOnce(L,'reparations',t.rep);D.payIn(W,'reparations',t.rep);L.ec.shock+=.01}
   for(const i of w.A)for(const j of w.B){const p=this.P(i,j);p.tu=S.day+1800;p.t=50;const k=names.length?8:14;this.mem(i,j,'peace',k,`the peace of ${this.year()}`,90);this.mem(j,i,'peace',k,`the peace of ${this.year()}`,90)}
-  for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al)this.goHome(q);
+  for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&!q.f&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al&&!this.war(q.n,S.R[q.r].ctrl))this.goHome(q);
   const cas=D.sum(Object.values(w.cas)),yrs=w.days/360;
   for(const s of['A','B'])for(const i of w[s]){const n=this.n(i),won=win===s,lost=win&&!won,hb=1+.7*(n.wq||0);n.pride=C(n.pride+(won?this.glory(n,22):lost?-26:-4),-80,80);if(won){this.mod(n,'hap',5/hb,10,'victory');this.mod(n,'hap',3/hb,20,'victory')}else this.mod(n,'hap',1.5,8,'peace');if(i===w[s][0]){if(lost)this.parPen(n,-.6,`losing ${w.nm}`,50);else if(s==='A'&&n.wear>48&&!won)this.parPen(n,-.5,`the pointless ${w.nm.replace('the ','')}`,50);else if(won)n.parties[n.pm].pen.push({w:.4/hb,d:S.day,h:18,x:`winning ${w.nm}`})}if(lost)n.stab-=7}
   this.settleRevenge(w,win);
@@ -2632,7 +2644,7 @@ M.think=function(n){
   if(!this.atWar(n.i)&&r.chance(.3))this.garrison(n);
   if(!mine&&S.day-n.since>1500&&r.chance(.02))this.pickGoal(n);
 };
-M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
+M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;this.peek(()=>{for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2))});
   let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(race&&n.ec.debt<n.ec.gdp)g+=.45+1.55*race.pressure;
   if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
 M.recruitAI=function(n,race=this.armsRace(n)){const r=this.r,war=this.atWar(n.i),base=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;
@@ -3377,8 +3389,8 @@ D.refits={
  sup:[['Field depot','feed',12],['Relay','feed',15,'repair',30],['Lifeline','sp',20,'hp',18]],
  air:[['Flight control','sp',10],['Kestrel','rg',12,'rt',12],['Osprey','hp',16,'dm',12]],
  med:[['Trauma kit','heal',12],['Sanctuary','heal',15,'care',20],['Rescue','sp',20,'hp',20]],
- ranger:[['Trail boots','sp',10],['Assault vest','hp',14],['Rapid fire','rt',15]],
- pathfinder:[['Optics','spot',12],['Concealment','hp',15],['Long watch','rg',15,'spot',10]],
+ ranger:[['Trail boots','sp',10],['Assault vest','hp',14,'dm',12],['Rapid fire','rt',15,'rg',12]],
+ pathfinder:[['Optics','spot',12],['Concealment','hp',15,'sp',16],['Long watch','rg',15,'spot',10]],
  seal:[['Dive gear','sp',10],['Triton','spot',18,'rg',12],['Undertow','hp',14,'rt',12]],
  delta:[['Assault kit','hp',9],['Vanguard','sp',16,'dm',14],['Overwatch','rg',14,'rt',10]]
 };
@@ -3391,6 +3403,7 @@ D.applyRefit=(u,plan)=>{
   const path=a[plan.path];
   for(let i=1;i<=plan.level;i++){
     const [k,v]=i===1?a[0].slice(1):path.slice(i===2?1:3);
+    if(!k)continue;
     const f=1+v/100;
     if(k==='hp'){u.hp*=f;u.mx*=f}
     else u[k]=(u[k]??1)*f;
@@ -3500,7 +3513,9 @@ M.exchange=function(n,opponent,dir){
   const agree=rival.value===v;
   const reply=agree?['We agree on the target. Who can deliver it?','I will work across the aisle to get this done.','Then let us put the same target in writing.']:
     ['That choice ignores the people paying for it.','Our coalition can offer a different path.','The numbers favor a different commitment.'];
-  const answer=reply[['Challenger','Consensus builder','Policy specialist'].indexOf(B.style)]+' My position is '+rival.label.toLowerCase()+'.';
+  // A retired officer is known by a branch of the army, not by one of the three styles: he takes them in turn.
+  const manner=['Challenger','Consensus builder','Policy specialist'].indexOf(B.style);
+  const answer=reply[manner<0?f.rounds.length%3:manner]+' My position is '+rival.label.toLowerCase().replace('gdp','GDP')+'.';
   const appeal=(p,c,target)=>{
     const fit=1-Math.min(1,Math.abs(position(p,k)-target)/2);
     const tie=D.BLOC[c.group],pref=k==='budget'?2.5+tie.p.hawk*1.5:D.lawPref(tie.p,k);
@@ -6034,7 +6049,7 @@ M.polls=function(n,inst){
   polls.call(this,n,inst);
   const f=this.folk(n),demo=D.GOV[n.gov].demo,c=this.conds(n),w=n.iss,lp=this.lawPos(n);
   const tire=C((this.S.day-(n.ten??n.since??0))/360*.022,0,.18);
-  f.mood??={};
+  f.mood??={};const pens=this.pens(n);
   for(const k of KIND){
     const F=D.FOLK[k];
     let m=n.hap;for(const a of D.AX)m+=9*F.p[a]*lp[a];for(const q in F.c)m+=3*F.c[q]*c[q];
@@ -6045,7 +6060,7 @@ M.polls=function(n,inst){
       let v=(this.borderParty(n,p)&&F.w>0?(n.hz?.pressure||0)*.009:0)-2.7*D.pdist(F.p,p.p)+p.mom+p.cha*.25-(p.i===n.pm&&demo?tire:0)-(n.gov==='pres'?D.EVEN(p):0);
       for(const q in w)v+=w[q]*(D.RIDE[q][p.id]||0)*(q===F.ask?1.9:1.1);
       v+=g?(mood-50)/50*(p.i===n.pm?1.6:.9):(50-mood)/50*.5;
-      for(const x of p.pen)v+=x.w*Math.pow(.5,(this.S.day-x.d)/30/x.h);
+      for(const x of pens.get(p))v+=x;
       /* two big parties: no group votes as one, so nobody is ever written off */
       return Math.exp(v*(n.gov==='pres'?.9:1.55));
     }),t=D.sum(u);
@@ -6841,11 +6856,11 @@ M.civilEnd=function(w,how){
   if(w.cartel){n.hz.cartel=how==='loyal'?4:how==='split'?45:99;n.hz.dirty=n.hz.cartel*.75;n.hz.result='Campaign ended · '+(how==='loyal'?'state victory':how==='split'?'partition':'cartel victory')}
   quiet(this,w);delete n.civ;delete d.civ;n.scar={v:12,x:'Wounds of the civil war'};
   if(how==='split'){
-    for(const x of S.R){x.sg=null;if((x.owner===n.i||x.owner===d.i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.owner=x.core=x.ctrl}
+    for(const x of S.R){if((x.owner===n.i||x.owner===d.i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.owner=x.core=x.ctrl;if(x.sg&&!this.war(x.sg.n,x.ctrl))x.sg=null}
     for(const z of [n,d])if(S.R[z.cap].owner!==z.i)this.newCap(z);
     const p=this.P(n.i,d.i);p.tu=S.day+1800;p.t=62;this.mem(n.i,d.i,'loss',-30,`${d.name} tore the country in two`,240);
     for(const z of [n,d])if(z.alive){z.stab=C(z.stab+9,0,100);this.placeSites(z)}d.rebel.free=1;
-    for(const a of S.armies)if((a.n===n.i||a.n===d.i)&&S.R[a.r].ctrl!==a.n)this.goHome(a);
+    for(const a of S.armies)if((a.n===n.i||a.n===d.i)&&!a.f&&!this.pal(a.n,S.R[a.r].ctrl)&&!this.war(a.n,S.R[a.r].ctrl))this.goHome(a);
     this.news('peace',[n.i,d.i],`${n.name} Is Now Two Countries`,[`${n.leader.nm} and ${d.leader.nm} signed the papers without shaking hands. ${d.name} takes its own seat at the Council.`,cost],{i:3,r:d.cap,hist:true});
   }else{
     const win=how==='rebels';
@@ -6860,7 +6875,7 @@ M.civilEnd=function(w,how){
     absorb(this,n,d);
     /* the old capital may be in somebody else's hands by now */
     if(S.R[n.cap].owner!==n.i){if(S.R[d.cap].owner===n.i)n.cap=d.cap;else this.newCap(n)}
-    for(const a of S.armies)if(a.n===n.i&&S.R[a.r].ctrl!==n.i&&!a.f)this.goHome(a);
+    for(const a of S.armies)if(a.n===n.i&&!a.f&&!this.pal(n.i,S.R[a.r].ctrl)&&!this.war(n.i,S.R[a.r].ctrl))this.goHome(a);
     n.stab=win?46:52;n.pride=C(n.pride+(win?6:16),-80,80);this.mod(n,'hap',3,12,'the end of the war');this.vital(n);
     this.news('peace',n.i,win?`Rebels Take Power in ${n.name}`:`${n.name} Is Whole Again`,[win?`${n.leader.nm} walked into the capital with the same people who had been called traitors a month before.`:`The last rebel units laid down their arms. ${n.leader.nm} asked both sides to bury their dead before they buried each other in court.`,cost],{i:3,r:n.cap,hist:true});
     if(meD){
@@ -8009,8 +8024,11 @@ D.fingers=function(lost){
   const drop=()=>{if(!P.size)return false;P.clear();lost?.();return true};
   P.down=ev=>(P.has(ev.pointerId)||ev.isPrimary||ev.pointerType==='mouse'||now()-last>1400)&&drop();
   P.drop=drop;
-  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
-  if(typeof addEventListener==='function')for(const k of['blur','pagehide'])addEventListener(k,drop);
+  const hide=()=>{if(document.hidden)drop()},doc=typeof document!=='undefined'&&document.addEventListener,win=typeof addEventListener==='function'?['blur','pagehide']:[];
+  if(doc)document.addEventListener('visibilitychange',hide);
+  for(const k of win)addEventListener(k,drop);
+  /* The page outlives a battle. What still listens to it keeps the whole battle in memory, so let go when the battle is over. */
+  P.free=()=>{P.clear();lost=null;if(doc)document.removeEventListener('visibilitychange',hide);for(const k of win)removeEventListener(k,drop)};
   return P;
 };
 class WorldCamera{
@@ -8549,9 +8567,13 @@ function hardware(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  let last,uploaded=new Map();
-  return (w,h,v,tex,meshes)=>{
+  // Shapes stay on the card when they leave the view, so moving the map does not send them again. A new world clears them.
+  let last,home,bytes=0,uploaded=new Map();
+  const forget=m=>{gl.deleteBuffer(uploaded.get(m));uploaded.delete(m);bytes-=m.data.byteLength};
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(D.ui?.map)D.ui.map.dirty=true});
+  return (w,h,v,tex,meshes,scene)=>{
     if(gl.isContextLost())return null;
+    if(home!==scene){for(const m of [...uploaded.keys()])forget(m);home=scene}
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform4f(pan,v.x,v.y,v.cx,v.cy);gl.uniform4f(view,v.a,-v.b,v.b,v.a);
@@ -8560,31 +8582,39 @@ function hardware(){
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex.canvas);
       gl.generateMipmap(gl.TEXTURE_2D);last=tex;
     }
-    const live=new Set(meshes);
-    for(const [m,b] of uploaded)if(!live.has(m)){gl.deleteBuffer(b);uploaded.delete(m)}
     for(const mesh of meshes){
       if(!mesh.data.length)continue;
       let b=uploaded.get(mesh);
       if(!b){
-        b=gl.createBuffer();uploaded.set(mesh,b);gl.bindBuffer(gl.ARRAY_BUFFER,b);
+        b=gl.createBuffer();uploaded.set(mesh,b);bytes+=mesh.data.byteLength;gl.bindBuffer(gl.ARRAY_BUFFER,b);
         gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW);
       }else gl.bindBuffer(gl.ARRAY_BUFFER,b);
       gl.vertexAttribPointer(pos,3,gl.FLOAT,false,4*stride,0);
       gl.vertexAttribPointer(tint,4,gl.FLOAT,false,4*stride,12);
       gl.drawArrays(gl.TRIANGLES,0,mesh.data.length/stride);
     }
+    // Towns that were rebuilt leave their old shape behind. The map keeps insertion order, so the oldest go first.
+    if(bytes>36e6){const live=new Set(meshes);for(const m of [...uploaded.keys()]){if(bytes<=26e6)break;if(!live.has(m))forget(m)}}
     return canvas;
   };
 }
-let gpu,soft,picker;
+let gpu,soft,picker,asked=0,askAt=0;
+/* A phone takes the graphics card away when the game goes to the background. Ask for it again, right away and then now and then,
+   instead of drawing by hand for the rest of the session. */
+function card(m){
+  if(gpu||asked>6||performance.now()<askAt)return gpu;
+  try{gpu=hardware()}catch(e){console.warn('Using CPU terrain',e);gpu=null}
+  if(gpu)asked=0;else{askAt=performance.now()+1500*2**asked++;clearTimeout(m.asking);m.asking=setTimeout(()=>{m.dirty=true},askAt-performance.now()+20)}
+  return gpu;
+}
 function render(m,s){
-  if(gpu===undefined){try{gpu=hardware()}catch(e){console.warn('Using CPU terrain',e);gpu=null}}
+  card(m);
   const moving=m.an||m.vel||performance.now()-(m.tt||0)<100;
   const d=Math.min(m.d,gpu?2:motionResolution(moving),Math.sqrt(2800000/(m.w*m.h)));
   const w=Math.max(1,Math.round(m.w*d)),h=Math.max(1,Math.round(m.h*d)),v=camera(m,d),t=s.tex;
   if(gpu){
-    try{const c=gpu(w,h,v,t,s.visible);if(c)return c}catch(e){console.warn('Using CPU terrain',e)}
-    gpu=null;
+    try{const c=gpu(w,h,v,t,s.visible,s);if(c)return c}catch(e){console.warn('Using CPU terrain',e)}
+    gpu=null;askAt=performance.now()+400;clearTimeout(m.asking);m.asking=setTimeout(()=>{m.dirty=true},450);
   }
   if(!soft)soft=new Raster();
   if(!t.data)t.data=t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;
@@ -8623,16 +8653,20 @@ D.paintLakes=function(g,G){
     stroke(g,full,'#0f3d5266',.8);
   }
 };
-function plate(m,s,detail,close){
-  const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';
+// The snow line moves in four steps a year. It used to creep a little every month, and every time the whole ground was painted again.
+const winter=S=>Math.round((.5+.5*Math.cos(S.day%360*Math.PI/180))*3)/3;
+// Paints the ground. It stops after every few strokes, so that a change of season or owner can be painted between frames (see D.atlasWork).
+function* plate(m,s,detail,close){
+  const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;
   const w=D.display.quality==='Low'?1024:2048,off=80,scale=w/(Math.max(G.W,G.H)+off*2);
   const canvas=s.tex?.canvas||document.createElement('canvas');
   canvas.width=canvas.height=w;
   const g=canvas.getContext('2d',{alpha:false});g.scale(scale,scale);g.translate(off,off);
   g.lineCap=g.lineJoin='round';g.fillStyle='#7ac9c8';g.fillRect(-off,-off,G.W+2*off,G.H+2*off);
-  const cold=.5+.5*Math.cos(S.day%360*Math.PI/180);
+  const cold=winter(S);
   const roads=new Path2D(),r=new D.Rng('fields'+G.seed);
   for(const c of G.land){
+    if(++k9%24===0)yield;
     const i=c.r,x=S.R[i],p=m.p2[i];
     let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.26):m.tint(i);
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
@@ -8658,10 +8692,12 @@ function plate(m,s,detail,close){
       roads.lineTo(.64*c.x+.36*b.x,.46*c.y+.54*b.y);roads.lineTo(b.x,b.y);
     }
   }
+  yield;
   if(w>1024){
     g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.75:.37;
     g.fillStyle=g.createPattern(D.relief(),'repeat');g.fillRect(-off,-off,G.W+160,G.H+160);g.restore();
   }
+  yield;
   D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
   for(const e of m.ed){
@@ -8670,6 +8706,7 @@ function plate(m,s,detail,close){
     (border?national:regions).addPath(e.p);
     if(border&&political)stroke(g,e.p,'#0e213d38',6);
   }
+  yield;
   stroke(g,regions,natural?'#ffffff26':'#17333f68',close?.7:1.4);
   stroke(g,national,'#1727399c',close?2.2:4.2);
   stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);
@@ -8678,9 +8715,10 @@ function plate(m,s,detail,close){
   }
   stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
   stroke(g,m.coast,'#fae7b9d6',2.4);
+  yield;
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
-    const T=s.cells[c.r]?.land.tops;if(!T)continue;
+    const T=s.cells[c.r]?.land.tops;if(!T)continue;if(++k9%12===0)yield;
     for(const p of T){
       const dx=p.h*.74,dy=p.h*.49,R=p.R*.62,k=g.createRadialGradient(p.x+dx*.45,p.y+dy*.45,R*.2,p.x+dx*.45,p.y+dy*.45,R+p.h*.5);
       k.addColorStop(0,c.terr==='mount'?'#07182a6e':'#0a1c2538');k.addColorStop(1,'#07182a00');
@@ -8689,7 +8727,7 @@ function plate(m,s,detail,close){
   }
   if(detail){
     for(const c of G.land){
-      const t=s.cells[c.r],a=S.R[c.r];
+      const t=s.cells[c.r],a=S.R[c.r];if(++k9%20===0)yield;
       const d=Math.min(13,6+a.inf*.72);
       g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2);
       g.fillStyle='#f7ebe370';
@@ -8710,6 +8748,8 @@ function seabed(m,s){
   const {G}=m,low=D.display.quality==='Low',N=low?768:1280,off=300,scale=N/(Math.max(G.W,G.H)+off*2),c=document.createElement('canvas');c.width=c.height=N;
   const g=c.getContext('2d');g.scale(scale,scale);g.translate(off,off);g.lineJoin=g.lineCap='round';
   const n=low?16:30;for(let i=0;i<n;i++){const t=i/(n-1),w=210*Math.pow(1-t,1.65)+5;g.strokeStyle=D.rgba(D.mix('#1d6f95','#62e0d6',Math.pow(t,1.5)),(.034+.10*t*t)*30/n);g.lineWidth=w;g.stroke(m.coast)}
+  // The wash along the shore is soft, so it is part of this picture. Only the bright line where it breaks is drawn with every move.
+  stroke(g,m.coast,'#8ff0e02e',17);stroke(g,m.coast,'#c9fff24d',8.5);
   // Broad darker and lighter patches keep the open water from being one flat color.
   const r=new D.Rng('seabed'+G.seed);for(let i=0;i<90;i++){const x=r.r(-off,G.W+off),y=r.r(-off,G.H+off),R=r.r(60,210),k=g.createRadialGradient(x,y,0,x,y,R),q=r.chance(.5)?'#02101f':'#2f86ad';k.addColorStop(0,D.rgba(q,.13));k.addColorStop(1,D.rgba(q,0));g.fillStyle=k;g.fillRect(x-R,y-R,R*2,R*2)}
   s.sea={c,off,size:N/scale};
@@ -8721,6 +8761,47 @@ function waves(){// a tile of short crests
     for(const a of [-S,0,S])for(const b of [-S,0,S])if(x+a>-20&&x+a<S+20&&y+b>-8&&y+b<S+8){g.beginPath();g.moveTo(x+a-l,y+b);g.quadraticCurveTo(x+a-l*.4,y+b-2.4,x+a,y+b);g.quadraticCurveTo(x+a+l*.4,y+b-2.4,x+a+l,y+b);g.stroke()}}
   return swell=c;
 }
+// The part of the chart on the screen: left, top, right, bottom, with some room.
+function ground4(m){
+  const P=[[0,0],[m.w,0],[0,m.h],[m.w,m.h]].map(p=>m.ground(...p)),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);
+  return [Math.min(...X)-20,Math.min(...Y)-40,Math.max(...X)+20,Math.max(...Y)+20];
+}
+// The coastline near the screen. Edges are sorted into squares once per world, and the path is kept while the same squares are in view.
+function coastIn(m,box){
+  const s=m.scene;
+  if(!s.shore){
+    s.shore=new Map();
+    for(const e of m.ed){
+      if(e.a>=0&&e.b>=0)continue;
+      const [x,y]=e.pts[0],k=Math.floor(x/160)+'/'+Math.floor(y/160);
+      let q=s.shore.get(k);if(!q)s.shore.set(k,q={p:new Path2D(),b:[1e9,1e9,-1e9,-1e9]});
+      q.p.addPath(e.p);
+      for(const [u,v] of e.pts){q.b[0]=Math.min(q.b[0],u);q.b[1]=Math.min(q.b[1],v);q.b[2]=Math.max(q.b[2],u);q.b[3]=Math.max(q.b[3],v)}
+    }
+  }
+  const near=[...s.shore].filter(([,q])=>q.b[2]>box[0]&&q.b[0]<box[2]&&q.b[3]>box[1]&&q.b[1]<box[3]);
+  if(near.length===s.shore.size)return m.coast;
+  const key=near.map(q=>q[0]).join();
+  if(s.nearKey!==key){s.nearKey=key;s.near=new Path2D();for(const [,q] of near)s.near.addPath(q.p)}
+  return s.near;
+}
+// Sea cliffs are vertical walls between the waterline and the rim of each island. They change only when the map is turned or tilted.
+function cliffs(m){
+  const s=m.scene,key=m.yaw+'/'+m.tilt;
+  if(s.wallKey===key)return s.wall;
+  const X=8*m.rise/m.up*m.si,Y=8*m.rise/m.up*m.co,wall={'#aa9781':new Path2D(),'#766b60':new Path2D(),'#484952':new Path2D()};
+  for(const e of m.ed){
+    if(e.a>=0&&e.b>=0)continue;
+    const pts=e.pts,side=(e.a<0?-1:1);
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1];
+      if((dx*m.co-dy*m.si)*side>0)continue;
+      const l=(dy*-.7+dx*.4)*side/(Math.hypot(dx,dy)||1),p=wall[l>.35?'#aa9781':l>-.3?'#766b60':'#484952'];
+      p.moveTo(...a);p.lineTo(...b);p.lineTo(b[0]-X,b[1]-Y);p.lineTo(a[0]-X,a[1]-Y);p.closePath();
+    }
+  }
+  s.wallKey=key;return s.wall=wall;
+}
 function ocean(m,g){
   const s=m.scene;if(!s.sea)seabed(m,s);
   const {w,h,d,G}=m;
@@ -8729,28 +8810,16 @@ function ocean(m,g){
   sea.addColorStop(0,'#17597c');sea.addColorStop(.56,'#0b3a5e');sea.addColorStop(1,'#05182d');
   g.fillStyle=sea;g.fillRect(0,0,w,h);
   m.plane(g,-8);g.lineJoin=g.lineCap='round';
-  const grid=new Path2D();
-  for(let i=-3000;i<5000;i+=100){grid.moveTo(i,-3000);grid.lineTo(i,5000);grid.moveTo(-3000,i);grid.lineTo(5000,i)}
+  const grid=new Path2D(),box=ground4(m),snap=v=>Math.floor(v/100)*100;
+  for(let i=snap(box[0]);i<=box[2];i+=100){grid.moveTo(i,box[1]);grid.lineTo(i,box[3])}
+  for(let i=snap(box[1]);i<=box[3];i+=100){grid.moveTo(box[0],i);grid.lineTo(box[2],i)}
   stroke(g,grid,'#95cbea15',.7/m.c.z);
-  g.imageSmoothingQuality='high';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
-  if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=g.createPattern(waves(),'repeat');g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
-  // Surf: a soft wash, then the bright line where it breaks.
-  stroke(g,m.coast,'#8ff0e02e',17);stroke(g,m.coast,'#c9fff24d',8.5);stroke(g,m.coast,'#ecfffa9c',4);
-  // Sea cliffs are vertical walls between the waterline and the rim of each island.
-  for(const e of m.ed){
-    if(e.a>=0&&e.b>=0)continue;
-    const pts=e.pts;
-    for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1];
-      const side=(e.a<0?-1:1);
-      if((dx*m.co-dy*m.si)*side>0)continue;
-      const l=(dy*-.7+dx*.4)*side/(Math.hypot(dx,dy)||1);
-      g.fillStyle=l>.35?'#aa9781':l>-.3?'#766b60':'#484952';
-      const X=8*m.rise/m.up*m.si,Y=8*m.rise/m.up*m.co;
-      g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(b[0]-X,b[1]-Y);g.lineTo(a[0]-X,a[1]-Y);g.closePath();g.fill();
-    }
-  }
-  stroke(g,m.coast,'#d7fdf3a3',1.2);
+  g.imageSmoothingQuality='medium';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
+  if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=ocean.crests||(ocean.crests=g.createPattern(waves(),'repeat'));g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
+  const shore=coastIn(m,box);
+  stroke(g,shore,'#ecfffa9c',4);
+  const wall=cliffs(m);for(const c in wall){g.fillStyle=c;g.fill(wall[c])}
+  stroke(g,shore,'#d7fdf3a3',1.2);
   m.plane(g);g.setLineDash([4,6]);g.lineWidth=1.35;g.strokeStyle='#e7fff957';
   for(const l of G.lanes){const a=G.land[l.a],b=G.land[l.b];g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(l.cx,l.cy,b.x,b.y);g.stroke()}
   g.setLineDash([]);
@@ -8804,26 +8873,55 @@ function labels(m,g){
     label(o.nm,x,y,Math.round(C(z*24,13,22)),'#addded','italic');
   }
 }
-D.atlas=function(m){
-  const s=m.scene||(m.scene=new D.Landscape(m.G)),g=m.bg,z=m.c.z,{G,S}=m;
-  const detail=z>.51||m.lens==='infra',close=z>1.4,low=D.display.quality==='Low';
-  const key=[m.lens,detail,close,low,Math.floor(S.day/30),S.me?.n];
-  s.visible=[];
+// What the still layer shows, as text. ground: what is painted on the land. all: towns and names. rest: armies that names keep clear of.
+function look(m,s){
+  const {G,S}=m,z=m.c.z,low=D.display.quality==='Low';
+  // A little slack at both steps, so a pinch around them does not paint the ground again and again.
+  const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
+  const ground=[detail,close,winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
+  s.visible=[];s.detail=detail;s.close=close;
   for(const c of G.land){
     const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap);
-    key.push(x.owner,x.ctrl,x.fallout>S.day,t.sig,m.tint(c.r));
+    ground.push(x.owner,x.ctrl,x.fallout>S.day?1:0,Math.floor(x.dev*8),m.tint(c.r));
     if(!visible(m,c,100))continue;
+    all.push(c.r,t.sig,x.pop>=4?1:0);
     s.visible.push(t.land);
     if(detail&&(!low||close))s.visible.push(t.trees);
     if(detail||cap||x.seat||x.temple)s.visible.push(t.city);
   }
-  const stamp=key.join('|');
-  if(stamp!==s.key){plate(m,s,detail,close);s.key=stamp}
+  return {ground:ground.join('|'),all:all.join('|')+S.N.map(n=>n.alive?n.name:'').join(),rest,now:[m.lens,low].join()};
+}
+D.atlas=function(m){
+  const s=m.scene||(m.scene=new D.Landscape(m.G)),g=m.bg,v=look(m,s);
+  // A new world or another map view is painted at once. Seasons, borders and scars follow a few frames later, while the old ground stays up.
+  if(!s.tex||s.now!==v.now||!D.ui.live){
+    if(!s.tex||s.now!==v.now||s.key!==v.ground){for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}
+    s.now=v.now;s.job=null;
+  }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
+  s.all=v.all;s.rest=v.rest;
   ocean(m,g);
   const frame=render(m,s);
   g.setTransform(m.d,0,0,m.d,0,0);
   g.drawImage(frame,0,0,m.w,m.h);
   labels(m,g);
+};
+// Called with every frame: a few more strokes of the ground that comes next.
+D.atlasWork=function(m){
+  const s=m.scene;if(!s?.job)return;
+  const t=performance.now();
+  do if(s.job.next().done){s.job=null;s.key=s.next;m.dirty=true;return}
+  while(performance.now()-t<2.5);
+};
+// Something may have changed. Is there anything new to see? A border or a season is painted between frames. Towns grow and armies rest
+// without the whole map being drawn again for each of them: they are looked at once a quarter, and whenever the map moves.
+D.atlasNews=function(m,big){
+  const s=m.scene;if(!s?.tex)return true;
+  const v=look(m,s),q=Math.floor(m.S.day/90);
+  if(v.now!==s.now)return true;
+  if(!s.job&&v.ground!==s.key){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
+  if(big)return v.all!==s.all;
+  if(q===s.quarter)return false;
+  s.quarter=q;return v.all!==s.all||v.rest!==s.rest;
 };
 })(globalThis.D);
 
@@ -9329,8 +9427,8 @@ D.combatFX={structures,arc,projectile,flight,explosion,buildings};
 const C=D.clamp,TAU=Math.PI*2;
 const pal={sea0:'#194761',sea1:'#0b293e',sea2:'#051222',line:'#8fd0c4',ink:'#f4efe2'};
 /* sharpness steps down only if the device cannot keep up. A 30fps cap (low power mode) is not "slow" */
-const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0};
-D.pace=dt=>{if(D.display.quality!=="Auto"||dt>.2)return;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
+const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0,row:0};
+D.pace=dt=>{if(D.display.quality!=="Auto")return;/* one long frame is a hiccup, a row of them is a slow phone */if(dt>.2){if(++RS.row<4)return}else RS.row=0;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
 class MapView extends D.WorldCamera{
   constructor(base,fx){super();this.b=base;this.f=fx;this.bg=base.getContext('2d');this.g=fx.getContext('2d');this.lens='pol';this.sel=-1;this.arm=0;this.t=0;this.dirty=true;this.routes=[];this.on={};this.ic={};this.input()}
   set(sim){this.frontKey=null;this.scene=null;this.fl=[];this.engagement=null;this.tok=[];this.pins=[];this.straitHits=[];this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
@@ -9420,6 +9518,8 @@ class MapView extends D.WorldCamera{
   frame(dt,fr){if(!this.S)return;this.size();if(!this.w)return;this.t+=dt;
     if(this.an){const a=this.an;a.t=Math.min(1,a.t+dt*2.6);const e=1-Math.pow(1-a.t,3);this.c={x:D.lerp(a.x0,a.x,e),y:D.lerp(a.y0,a.y,e),z:Math.exp(D.lerp(Math.log(a.z0),Math.log(a.z),e))};this.dirty=true;if(a.t>=1)this.an=null}
     if(this.vel){this.pan(this.vel[0]*dt*1000,this.vel[1]*dt*1000);this.vel[0]*=Math.pow(.02,dt);this.vel[1]*=Math.pow(.02,dt);this.clampc();this.dirty=true;if(Math.hypot(...this.vel)<.02)this.vel=null}
+    if(this.news){const big=this.news>1;this.news=0;if(!this.dirty&&(!D.display.terrain||D.atlasNews(this,big)))this.dirty=true}
+    if(D.display.terrain)D.atlasWork(this);
     if(this.dirty){
       this.dirty=false;
       try{this.drawBase()}catch(err){
@@ -10065,9 +10165,16 @@ class BattleView{
     if(h!==this.h1){this.h1=h;E('.bbars').innerHTML=h}
     SV.status(this);if(this.watch)return;
     {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.digging&&this.t>=this.hu?'Drag to dig · Tap Done to return to units':this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
-    const sup=Math.floor(b.supply[0]),ro=b.roster(0);let t=`<div class="bsup">${D.ic('m')}<b>${sup}</b></div>`;const L=[...(D.agents||[]),...D.formations].filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
-    t+=`<div class="bcards">${L.map(k=>{const n=ro[k]?ro[k].n:0,c=b.cost(k),res=!n;return`<button class="uc${this.arm===k?' on':''}${sup<c||!c?' off':''}${res?' res':''}" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${this.solid?D.forces.icon(k,this.col[0]):D.unitURI(k,this.col[0][0],this.col[0][1])}" alt="" draggable="false"><b>${c||'0'}</b><span>${D.UNIT[k].n}</span><em>${n||(c&&b.resv[0]?'R'+b.resv[0]:0)}</em></button>`}).join('')}</div>`;
-    if(t!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0;this.h2=t;E('.btray').innerHTML=t;const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st}
+    const sup=Math.floor(b.supply[0]),ro=b.roster(0),L=[...(D.agents||[]),...D.formations].filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
+    /* The tray is put together when the list of units changes. After that only what changed is touched: the portraits are big, and building
+       the whole tray again every time the supply ticked cost more than the fight itself */
+    const kit=L.join()+'|'+!!this.solid;
+    if(kit!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0,[c0,c1]=this.col[0];this.h2=kit;
+      E('.btray').innerHTML=`<div class="bsup">${D.ic('m')}<b></b></div><div class="bcards">${L.map(k=>`<button class="uc" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${D.unitURI(k,c0,c1)}" alt="" draggable="false"><b></b><span>${D.UNIT[k].n}</span><em></em></button>`).join('')}</div>`;
+      const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st;this.tray={sup:E('.bsup b'),L:L.map((k,i)=>{const[img,cost,,left]=z.children[i].children;if(this.solid)D.portrait?.(img,k,this.col[0]);return{k,e:z.children[i],cost,left}})}}
+    if(this.tray){const T=this.tray;if(T.n!==sup)T.sup.textContent=T.n=sup;
+      for(const q of T.L){const n=ro[q.k]?ro[q.k].n:0,c=b.cost(q.k),cl='uc'+(this.arm===q.k?' on':'')+(sup<c||!c?' off':'')+(n?'':' res'),x=String(c||'0'),y=String(n||(c&&b.resv[0]?'R'+b.resv[0]:0));
+        if(q.cl!==cl)q.e.className=q.cl=cl;if(q.x!==x)q.cost.textContent=q.x=x;if(q.y!==y)q.left.textContent=q.y=y}}
     const c=b.phase==='deploy'?SV.controls(this):`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
     const a=b.phase==='fight'?['strike','smoke','rally'].map(k=>{
       const arsenal=k==='strike',armed=arsenal?D.ARSENAL[this.abil]:this.abil===k;
@@ -10471,7 +10578,7 @@ void main(){vec3 c=texture(uTex,vU).rgb;c+=texture(uBl,vU).rgb*uGr.w;c*=uX0.x;c=
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uGr.x);c=mix(c,c*c*(3.-2.*c),uGr.y);c=c*uGn.rgb+uLf.rgb*(1.-c);c=pow(clamp(c,0.,1.),vec3(1./2.2));
  vec2 q=vU-.5;c*=1.-dot(q,q)*uGr.z;c+=(h11(gl_FragCoord.xy+fract(uCam.w)*61.)-.5)*.014;o=vec4(c+uGn.w*vec3(1.,.93,.82),1.);}`;
 /* ---------- the shared context ---------- */
-const P={},X={};let ubo,U=new Float32Array(16*3+4*18),empty,lost=0;
+const P={},X={};let ubo,U=new Float32Array(16*3+4*18),empty,off=false,lost=[];
 function prog(vs,fs,def=''){const mk=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,'#version 300 es\nprecision highp float;\n'+def+FRAME+COMMON+s);gl.compileShader(q);return q},p=gl.createProgram(),a=mk(gl.VERTEX_SHADER,vs),b=mk(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('shader: '+(gl.getShaderInfoLog(a)||gl.getShaderInfoLog(b)||gl.getProgramInfoLog(p)));
   const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;for(let i=0;i<n;i++){const f=gl.getActiveUniform(p,i);if(f)u[f.name.replace('[0]','')]=gl.getUniformLocation(p,f.name)}const k=gl.getUniformBlockIndex(p,'Fr');if(k!==gl.INVALID_INDEX&&k<99)gl.uniformBlockBinding(p,k,0);
@@ -10479,21 +10586,30 @@ function prog(vs,fs,def=''){const mk=(t,s)=>{const q=gl.createShader(t);gl.shade
 const LITS=(vs,fs,def)=>prog(vs,LIT+fs,def);
 /* shaders that only one kind of battle needs are built the first time it is fought */
 G3.prog=(vs,fs)=>prog(vs,fs);G3.lit=(vs,fs)=>LITS(vs,fs,hdr?'':'#define LDR\n');
-G3.init=function(){
-  if(gl&&!dead)return true;if(lost>2)return false;
-  try{
-    cv=document.createElement('canvas');cv.className='b3';cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;lost++;G3.onlost?.()});
-    gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return false;dead=false;
+let ready=false,making=null,warming=false;
+function* make(){
+    ready=false;cv=document.createElement('canvas');cv.className='b3';cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(e.target!==cv)return;dead=true;lost.push(performance.now());G3.onlost?.()});
+    gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)return;dead=false;
     hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))&&!G3.plain;if(hdr){/* some phones promise it and cannot do it */const t=target(4,4);gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);hdr=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.t)}gl.getExtension('OES_texture_float_linear');const an=gl.getExtension('EXT_texture_filter_anisotropic');aniso=an?Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):0;
-    G3.gl=gl;G3.canvas=cv;G3.hdr=hdr;P.sea=P.foam=null;maxS=gl.getParameter(gl.MAX_SAMPLES);ubo=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);empty=gl.createVertexArray();
+    G3.gl=gl;G3.canvas=cv;G3.hdr=hdr;P.sea=P.foam=null;/* nothing made in the old one is any good in the new one */Object.assign(R,{w:0,h:0,s:-1,ms:null,one:null,bl:[]});maxS=gl.getParameter(gl.MAX_SAMPLES);ubo=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);empty=gl.createVertexArray();
     const L=hdr?'':'#define LDR\n';P.rigid=LITS(VS_RIGID,FS_RIGID,L);P.card=LITS(VS_RIGID,FS_RIGID,L+'#define CARD\n');P.man=LITS(VS_MAN,FS_RIGID,L);P.land=LITS(VS_LAND,FS_LAND,L);P.water=LITS(VS_WATER,FS_WATER,L);
-    P.sRigid=prog(VS_RIGID,FS_NONE);P.sCard=prog(VS_RIGID,FS_CUT,'#define CARD\n');P.sMan=prog(VS_MAN,FS_NONE);P.sLand=prog(VS_LAND,FS_NONE);
-    P.mark=prog(VS_MARK,FS_MARK);P.dot=LITS(VS_DOT,FS_DOT,L);P.pool=prog(VS_POOL,FS_POOL);P.disc=LITS(VS_DISC,FS_DISC,L);P.fall=prog(VS_FALL,FS_FALL);P.down=prog(VS_FULL,FS_DOWN);P.up=prog(VS_FULL,FS_UP);P.last=prog(VS_FULL,FS_LAST);
+    yield;P.sRigid=prog(VS_RIGID,FS_NONE);P.sCard=prog(VS_RIGID,FS_CUT,'#define CARD\n');P.sMan=prog(VS_MAN,FS_NONE);P.sLand=prog(VS_LAND,FS_NONE);
+    yield;P.mark=prog(VS_MARK,FS_MARK);P.dot=LITS(VS_DOT,FS_DOT,L);P.pool=prog(VS_POOL,FS_POOL);P.disc=LITS(VS_DISC,FS_DISC,L);P.fall=prog(VS_FALL,FS_FALL);P.down=prog(VS_FULL,FS_DOWN);P.up=prog(VS_FULL,FS_UP);P.last=prog(VS_FULL,FS_LAST);
     X.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,X.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
-    paint();X.black=G3.tex(new Uint8Array(4),{w:1,h:1});X.sh0=depth(1);X.sh1=depth(1);X.gl0=null;X.mesh=new Map();if(gl.getError()&&0)return false;return true;
-  }catch(e){console.warn('3D battles are off:',e.message||e);G3.err=String(e.message||e);dead=true;lost=9;gl=null;return false}
+    yield;yield* paint();yield;X.black=G3.tex(new Uint8Array(4),{w:1,h:1});X.sh0=depth(1);X.sh1=depth(1);X.gl0=null;X.mesh=new Map();ready=true;
+}
+/* Shaders and surfaces are made in small steps: all of them at once when a battle needs them, or one at a time beforehand (see warm) */
+G3.init=function(steps=1e9){
+  /* a phone takes the graphics card away whenever the game goes to the background. That is no reason to give up on 3D, three times within two minutes is */
+  if(ready&&gl&&!dead)return true;lost=lost.filter(t=>performance.now()-t<120000);if(off||lost.length>2)return false;
+  try{if(dead||!making)making=make();while(steps-->0)if(making.next().done){making=null;break}return ready}
+  catch(e){making=null;ready=false;console.warn('3D battles are off:',e.message||e);G3.err=String(e.message||e);dead=true;off=true;gl=null;return false}
 };
-G3.ok=()=>!!gl&&!dead;
+G3.ok=()=>!!gl&&!dead&&ready;
+/* while the player is still reading the card before a battle, get ready a little at a time. The battle then opens without a long wait */
+G3.warm=function(){
+  if(ready&&!dead||warming||!D.display.combat3d)return;warming=true;
+  const go=()=>{if(D.display.combat3d&&!document.hidden)G3.init(1);if(making)setTimeout(go,30);else warming=false};setTimeout(go,450)};
 const bind=(k,t,x)=>{gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(t,x)};
 function depth(s){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,s,s,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return{t,fb,s}}
@@ -10504,7 +10620,7 @@ G3.tex=function(src,o={}){const t=o.t||gl.createTexture();gl.bindTexture(gl.TEXT
   if(o.mip)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const w=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);if(o.mip&&aniso)gl.texParameterf(gl.TEXTURE_2D,0x84FE,aniso);return t};
 G3.drop=L=>{if(!gl)return;for(const o of L){if(!o)continue;if(o.t)gl.deleteTexture(o.t);if(o.fb)gl.deleteFramebuffer(o.fb);if(o.b)gl.deleteBuffer(o.b);if(o.ib)gl.deleteBuffer(o.ib);if(o.va)for(const v of o.va)gl.deleteVertexArray(v)}};
 /* ---------- surfaces: sixteen small tiles painted with a brush, then turned into bumps ---------- */
-function paint(){
+function* paint(){
   const S=256,N=16,r=new D.Rng('surfaces'),alb=gl.createTexture(),nrm=gl.createTexture(),lv=9;for(const t of[alb,nrm]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,gl.RGBA8,S,S,N)}
   const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),gray=(v,a=1)=>`rgba(${v|0},${v|0},${v|0},${a})`;
   /* draw f so that it wraps around the edges */
@@ -10532,11 +10648,12 @@ function paint(){
    ()=>{/* a fir branch */g.clearRect(0,0,S,S);g.lineCap='round';for(let i=0;i<30;i++){const y=6+i*8,w=(1-y/262)*112+8;for(const s of[-1,1])for(let k=0;k<7;k++){const v=r.r(66,160);g.strokeStyle=`rgb(${v-8|0},${v+4|0},${v-10|0})`;g.lineWidth=r.r(3.4,6);const x=w*(k+.4)/7*s;g.beginPath();g.moveTo(128+x*.7,y);g.lineTo(128+x*1.1,y+r.r(10,24));g.stroke()}}g.strokeStyle=gray(60);g.lineWidth=5;g.beginPath();g.moveTo(128,0);g.lineTo(128,246);g.stroke()}
   ];
   const soft=[.9,1.3,1.6,.5,.8,.7,1.1,1.5,.8,1.3,.5,0,.5,.5,1,.5];
-  LAY.forEach((f,k)=>{g.globalAlpha=1;g.fillStyle=gray(128);g.fillRect(0,0,S,S);f();const im=g.getImageData(0,0,S,S),d=im.data,cut=k===12||k===13||k===15,hg=new Float32Array(S*S);let sr=0,sg=0,sb=0,n=0;
+  for(const[k,f]of LAY.entries()){yield;g.globalAlpha=1;g.fillStyle=gray(128);g.fillRect(0,0,S,S);f();yield;const im=g.getImageData(0,0,S,S),d=im.data,cut=k===12||k===13||k===15,hg=new Float32Array(S*S);let sr=0,sg=0,sb=0,n=0;
     for(let i=0;i<S*S;i++){const j=i*4;if(cut){if(d[j+3]>127){sr+=d[j];sg+=d[j+1];sb+=d[j+2];n++}}hg[i]=(d[j]*.3+d[j+1]*.59+d[j+2]*.11)/255}
     if(cut){const a=[sr/n,sg/n,sb/n];for(let i=0;i<S*S;i++){const j=i*4;if(d[j+3]<40){d[j]=a[0];d[j+1]=a[1];d[j+2]=a[2]}}}else for(let i=0;i<S*S;i++)d[i*4+3]=hg[i]*255;
     const nm=new Uint8Array(S*S*4),q=soft[k]*3.4;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,dx=hg[y*S+(x+1)%S]-hg[y*S+(x+S-1)%S],dy=hg[(y+1)%S*S+x]-hg[(y+S-1)%S*S+x];nm[i*4]=C(128-dx*q*127,0,255);nm[i*4+1]=C(128-dy*q*127,0,255);nm[i*4+2]=255;nm[i*4+3]=255}
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY,alb);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));gl.bindTexture(gl.TEXTURE_2D_ARRAY,nrm);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,nm)});
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,alb);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));gl.bindTexture(gl.TEXTURE_2D_ARRAY,nrm);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,nm)}
+  yield;
   for(const t of[alb,nrm]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,0x84FE,aniso)}
   X.alb=alb;X.nrm=nrm;dots();
 }
@@ -11205,7 +11322,7 @@ const AIM=[.32,-.24,-.26,-.16,-.12,0,.02],KNEEL=[1.42,-1.52,-.06,-1.5,-.14,0,.02
 /* how much of the world fits in the frame: half width, middle height */
 const FIT={arm:[24,9],jug:[42,16],art:[25,11],battery:[21,11],ifv:[20,8.5],rec:[17,7],trk:[20,8.5],sup:[20,10],walker:[17,11],mortar:[12,5],def:[17,5.5],air:[23,8],helo:[23,9],scout:[10,1.5],swarm:[17,3]};
 D.icon3=function(t,col){const key=t+col[0];if(seen.has(key))return seen.get(key);if(!G3.ok()||broken||!G3.hdr)return null;let url=null;
-  try{const W=156,H=140,q=3,w=W*q,h=H*q,dy=new G3.Crowd(0),me=new G3.Crowd(0),c=G3.rgb(col[0]),kind=FOOT[t],[R,my]=kind?[8.2,4.6]:FIT[t]||[20,9];
+  try{const W=156,H=140,q=2,w=W*q,h=H*q,dy=new G3.Crowd(0),me=new G3.Crowd(0),c=G3.rgb(col[0]),kind=FOOT[t],[R,my]=kind?[8.2,4.6]:FIT[t]||[20,9];
     if(kind){const put=(x,z,a,p,s=4.7)=>me.man(G3.mesh('M'+kind+'1',K.man(kind,false)),x,p===KNEEL?-.43*s:0,z,a,p,s,c);put(2.6,2.4,.25,KNEEL);put(-2.4,-1.4,.1,AIM);put(-4.6,4.6,.35,AIM)}
     else if(t==='scout'||t==='swarm'){const V=K.V.scout,one=(x,y,z,s)=>{dy.add(G3.mesh('Vscout',V.b),x,y,z,.2,0,0,s,c,0,1,.3,.1);for(let i=0;i<4;i++){const a=.2+.785+i*1.571;dy.add(G3.mesh('Rscout',V.rotor),x+Math.cos(a)*6*s,y+V.qy*s,z+Math.sin(a)*6*s,i*.7,0,0,s,c)}};if(t==='scout')one(0,0,0,1);else{one(5,-1,4,.8);one(-6,3,-5,.8);one(-3,-2,11,.7)}}
     else{const V=K.V[t];if(!V)return null;dy.add(G3.mesh('V'+t,V.b),0,0,0,0,0,0,1,c,0,.2,.4,.35);if(V.h)dy.add(G3.mesh('H'+t,V.h),V.hx||0,V.hy||0,0,t==='def'?.5:.28,0,0,1,c,0,0,.4,.2);if(V.rotor)dy.add(G3.mesh('R'+t,V.rotor),V.rx,V.ry,0,.5,0,0,1,c);if(V.leg)for(let i=0;i<4;i++)dy.add(G3.mesh('Lwalker'+(i%2),m=>i%2?V.leg(m):m.at(0,0,0,V.leg,{mz:1})),i<2?6:-6.4,10.4,i%2?4.6:-4.6,0,0,0,1,c,0,0,.4,.2);if(t==='mortar'||t==='def')for(const s of[-1,1])me.man(G3.mesh('Mcrew1',K.man('crew',false)),-4.4,-.4*4.7,s*5.4,0,[1.2,-1.4,.6,-1.5,-.35,0,-.25],4.7,c)}
@@ -11216,6 +11333,10 @@ D.icon3=function(t,col){const key=t+col[0];if(seen.has(key))return seen.get(key)
     const s=document.createElement('canvas');s.width=W;s.height=H;const z=s.getContext('2d');z.imageSmoothingQuality='high';z.shadowColor='rgba(0,8,14,.6)';z.shadowBlur=5;z.shadowOffsetY=3;z.drawImage(big,0,0,W,H);url=s.toDataURL('image/png')}catch(e){console.warn('portraits off',e);broken=1;return null}
   seen.set(key,url);return url};
 D.forces.icon=(t,c)=>(D.display.combat3d&&D.icon3(t,c))||old(t,c);
+/* A new battle needs a dozen portraits at once and each takes a moment. The cards open with the drawn icons, and the portraits follow one by one. */
+const wait=[];let timer=0;
+const next=()=>{timer=0;let w;while(w=wait.shift())if(w[0].isConnected){const u=D.display.combat3d&&D.icon3(w[1],w[2]);if(u)w[0].src=u;break}if(wait.length)timer=setTimeout(next,40)};
+D.portrait=(img,t,col)=>{const u=seen.get(t+col[0]);if(u){img.src=u;return}wait.push([img,t,col]);if(!timer)timer=setTimeout(next,240)};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== view3.js ==== Puts the 3D scene behind the battle's controls: touch, pinch and drag, rings and bars drawn
@@ -11223,12 +11344,13 @@ D.forces.icon=(t,c)=>(D.display.combat3d&&D.icon3(t,c))||old(t,c);
 (function(D){'use strict';
 const Old=D.BattleView,G3=D.G3,SV=D.squadView,C=D.clamp,W=520,H=820,TAU=Math.PI*2,hyp=Math.hypot,T=D.BU;
 Object.assign(D.ICONS,{jet:'M12 2.500 13.600 9.500 21 14v2l-7.400-2-.600 5 2.500 2v1L12 21l-3.500 1v-1l2.500-2-.600-5L3 16v-2l7.400-4.500z',mast:'M12 10v11M8.500 21 12 10l3.500 11M10 16.500h4M8.800 6.500a4.500 4.500 0 0 0 0 6M15.200 6.500a4.500 4.500 0 0 1 0 6M6 3.800a8.500 8.500 0 0 0 0 11.400M18 3.800a8.500 8.500 0 0 1 0 11.400',howitzer:'M3 17.500h7M8.500 15 21 7.500M7 14.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6M13 12.500l3 6h4',dump:'M4 11h7v7H4zM13 11h7v7h-7zM8.500 4h7v7h-7z'});for(const[k,i]of[['depot','dump'],['radio','mast'],['guns','howitzer']])D.SITE[k].icon=i;
+D.auto3={res:1,lite:0};
 const ZONE={city:250,conv:70,skir:540,conq:660,field:520},KEEP={txt:1,ring:1,rally:1},MUTE={shot:1,heavy:1,arty:1,boom:1,big:1,down:1,jet:1,drop:1,breach:1};
 class View3 extends Old{
   /* the first builder calls paint() once everything else is in place */
   paint(){this.on3=undefined;this.want3(true)}
   want3(first){const on=!!(D.display.combat3d&&G3.init());if(on===this.on3)return;const was=this.on3;this.on3=on;
-    if(on){try{this.d3=this.scale3();this.scene=new D.Scene3(this);this.root.prepend(G3.canvas);this.root.classList.add('v3');this.gg=document.createElement('canvas').getContext('2d');this.ruins=new Set();this.solid=true;this.w=0;this.dress();if(first&&!this.b.c.drill&&!D.display.reduced)this.scene.cam.in=1;return}catch(e){console.error(e);D.G3err=e;this.on3=false;this.scene=null}}
+    if(on){try{this.d3=this.scale3();this.scene=new D.Scene3(this);if(D.display.quality==='Auto')Object.assign(this.scene,{res:D.auto3.res,lite:D.auto3.lite});this.root.prepend(G3.canvas);this.root.classList.add('v3');this.gg=document.createElement('canvas').getContext('2d');this.ruins=new Set();this.solid=true;this.w=0;this.dress();if(first&&!this.b.c.drill&&!D.display.reduced)this.scene.cam.in=1;return}catch(e){console.error(e);D.G3err=e;this.on3=false;this.scene=null}}
     this.root.classList.remove('v3');this.drop3();this.w=0;if(was||first||!this.gr)super.paint();this.dress()}
   drop3(){D.din?.hush();if(!this.scene)return;try{this.scene.free()}catch(e){}this.scene=null;if(G3.canvas?.parentNode===this.root)G3.canvas.remove()}
   scale3(){const q=D.display.quality,d=globalThis.devicePixelRatio||1;return Math.min(d,q==='Low'?1:q==='High'?2.5:2)}
@@ -11238,11 +11360,14 @@ class View3 extends Old{
     mk('marks3',(b.sites||[]).map((s,i)=>`<button data-s="${i}" aria-label="${D.SITE[s.k].n}">${D.ic(D.SITE[s.k].icon)}</button>`).join(''));
     if(!this.watch||1){const z=document.createElement('button');z.className='zoomb rb';z.dataset.b='zoom';z.setAttribute('aria-label','Move the camera closer');z.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500 21 21M10.500 7.700v5.600M7.700 10.500h5.600"/></svg>`;this.root.insertBefore(z,this.E('.bpause'))}
     if(!b.c.drill&&this.scene){const h=this.scene.mood.k,when={morning:'Morning',noon:'Midday',golden:'Evening light',overcast:'Overcast',rain:'Heavy rain',snow:'Snowfall',fog:'Thick fog',dust:'Dust storm',night:'Night'}[h]||'';mk('place3',`<small>${[L.where,when].filter(Boolean).join(' · ')}</small><b>${L.n}</b><span>${L.s}</span>`)}}
-  layout(){if(!this.on3)return super.layout();const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return false;const d=Math.min(D.res.q,2),r=this.root.getBoundingClientRect(),bs=this.E('.bsel'),fh=this.E('.bf').offsetHeight-(bs.hidden?0:bs.offsetHeight+6),hh=this.E('.bh').offsetHeight;
-    if(w!==this.w||h!==this.h||d!==this.d||fh!==this.fh||hh!==this.hh){this.w=w;this.h=h;this.d=d;this.fh=fh;this.hh=hh;this.solid=true;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const f=this.E('.bf').getBoundingClientRect(),side=this.land&&f.height>h*.6;
-      this.area={x0:6,x1:side?f.left-r.left-6:w-6,y0:hh+4,y1:this.watch?h-8:side?h-6:h-fh-4};this.root.style.setProperty('--hh',hh+'px');this.root.style.setProperty('--fh',(side?0:fh)+'px');this.scene.home();this.scene.cam.quick=1;this.sft=0;this.tasks=0}
+  /* Asking for the size of something makes the browser lay out the whole screen at once. Four times a second is plenty, and right away when the screen changed */
+  layout(){if(!this.on3)return super.layout();const bs=this.bs||(this.bs=this.E('.bsel')),now=performance.now(),win=innerWidth+'/'+innerHeight+'/'+D.res.q;
+    if(!this.w||win!==this.win||!(now-this.seen<250)||bs.hidden!==this.bsh){this.seen=now;this.win=win;this.bsh=bs.hidden;if(!this.size(bs))return false}
     const S=this.sel;let w0=0;if(S&&!this.land&&this.bft&&!bs.hidden)w0=C(this.P(S.x,S.y)[1]+this.sft+26-this.bft,0,190);this.sft+=(w0-this.sft)*.2;if(Math.abs(w0-this.sft)<.5)this.sft=w0;
     const hm=this.scene.hm;if(hm)hm.cy=(this.area.y0+this.area.y1)/2-this.sft;return true}
+  size(bs){const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return false;const d=Math.min(D.res.q,2),r=this.root.getBoundingClientRect(),fh=this.E('.bf').offsetHeight-(bs.hidden?0:bs.offsetHeight+6),hh=this.E('.bh').offsetHeight;
+    if(w!==this.w||h!==this.h||d!==this.d||fh!==this.fh||hh!==this.hh){this.w=w;this.h=h;this.d=d;this.fh=fh;this.hh=hh;this.solid=true;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const f=this.E('.bf').getBoundingClientRect(),side=this.land&&f.height>h*.6;
+      this.area={x0:6,x1:side?f.left-r.left-6:w-6,y0:hh+4,y1:this.watch?h-8:side?h-6:h-fh-4};this.root.style.setProperty('--hh',hh+'px');this.root.style.setProperty('--fh',(side?0:fh)+'px');this.scene.home();this.scene.cam.quick=1;this.sft=0;this.tasks=0}return true}
   P(x,y,h=0){if(!this.on3)return super.P(x,y);return this.scene.cam.vp?this.scene.P(x,y,h):[0,0,1]}
   Q(X,Y){return this.on3?this.scene.Q(X,Y):super.Q(X,Y)}
   scar(x,y,r,a){if(!this.on3)super.scar(x,y,r,a)}
@@ -11256,15 +11381,23 @@ class View3 extends Old{
     else if(e.k==='start'&&!this.watch&&!D.toldFocus){D.toldFocus=1;this.nx=this.nx||'Tap an enemy and everyone in reach shoots at it first'}
     else if(e.k==='end'&&this.scene)this.scene.cam.end=1}
   frame(dt){if(D.display.combat3d!==!!this.on3&&!this.bad3){this.want3();if(D.display.combat3d&&!this.on3)this.bad3=1}
-    if(this.on3&&!G3.ok()){/* the phone took the graphics card away: carry on flat */this.scene=null;this.on3=false;this.root.classList.remove('v3');this.w=0;this.bad3=1;super.paint()}
+    if(this.on3&&!G3.ok()){/* the phone took the graphics card away: carry on flat, and ask for it again in a moment */this.scene=null;this.on3=false;this.root.classList.remove('v3');this.w=0;this.bad3=1;this.again=(this.lost3=(this.lost3||0)+1)<4?performance.now()+1500:0;super.paint()}
+    if(this.again&&performance.now()>this.again&&!document.hidden){this.again=0;this.bad3=0}
     if(!this.on3){super.frame(dt);this.fn=(this.fn||0)-dt;if(this.fn<=0){this.fn=.2;this.chores()}return}
-    if(!this.layout())return;const b=this.b,S=this.scene;dt=Math.min(dt,.1);this.t+=dt;this.pacing(dt);
+    if(!this.layout())return;const b=this.b,S=this.scene;this.pacing(dt);dt=Math.min(dt,.1);this.t+=dt;
     if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);S.fill();this.acc-=1/30}if(n>=9)this.acc=0}else S.fill();
     if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();
     const live=b.phase==='fight',g=this.pause?0:live?dt*Math.min(this.sp,3):b.phase==='end'?dt*.55:dt;let k=0;for(const f of this.fx){f.t+=g;if(f.t<f.T)this.fx[k++]=f}this.fx.length=k;
     S.frame(dt,live?C(this.acc*30,0,1):1,g);this.draw();this.drawRoute();if((this.wn=(this.wn||0)+1)%2===0&&D.din){D.din.warm();if(this.wn%10===0)D.din.bed(S,this.pause||b.phase==='end'||this.done)}this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud();this.chores()}}
-  /* keep it smooth: fewer pixels first, before anything else is given up */
-  pacing(dt){const S=this.scene;if(D.display.quality!=='Auto'||dt>=.1)return;this.pe=(this.pe??1/60)+(dt-(this.pe??1/60))*.05;if(++this.pn>50||!this.pn){this.pn=this.pn||1;const q=S.res||1;if(this.pe>1/38&&q>.55){S.res=Math.max(.5,q-(this.pe>1/26?.2:.1));this.pn=1;this.pe=1/50}else if(this.pe>1/30&&q<=.55&&!S.lite){S.lite=1;this.pn=1;this.pe=1/50}else if(this.pe<1/56&&q<1&&this.pn>240){S.res=Math.min(1,q+.1);this.pn=1}}}
+  /* Keep it smooth: fewer pixels first, before anything else is given up. What this phone can manage is kept for the next battle.
+     One long frame is a hiccup, a row of them is a phone that cannot keep up. A phone that saves power draws thirty frames a second
+     however little there is to draw: when fewer pixels and lighter shadows change nothing, it gets the full picture back. */
+  pacing(dt){const S=this.scene;if(D.display.quality!=='Auto')return;const M=D.auto3,a=this.pa||(this.pa={e:1/60,t:0,row:0});
+    if(dt>.1){if(++a.row<4)return}else a.row=0;
+    a.e+=(dt-a.e)*(1-Math.exp(-dt/.35));a.t+=dt;if(a.t<1.1)return;
+    const q=S.res||1,at30=Math.abs(a.e-1/30)<.002,set=(r,l)=>{S.res=M.res=r;S.lite=M.lite=l;a.t=0;a.e=1/50;a.up=0};
+    if(a.e>(M.cap?1/27:1/38)){if(a.up)M.top=Math.max(.5,q-.1);if(q>.55)set(Math.max(.5,q-(at30?.25:a.e>1/26?.2:.1)),S.lite);else if(!S.lite)set(q,1);else if(at30&&!M.cap){M.cap=1;set(M.top||1,0)}else a.t=0}
+    else if(a.e<(M.cap?1/29:1/56)&&q<(M.top||1)&&a.t>4){set(Math.min(M.top||1,q+.1),S.lite);a.up=1}}
   /* ---------- drawn over the scene ---------- */
   ring(x,y,r,n=40){const g=this.g;g.beginPath();for(let i=0;i<=n;i++){const a=i/n*TAU,p=this.scene.P(x+Math.cos(a)*r,y+Math.sin(a)*r,.6);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}}
   arc3(x,y,r,a0,a1){const g=this.g,n=Math.max(2,Math.ceil(Math.abs(a1-a0)*7));g.beginPath();for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,p=this.scene.P(x+Math.cos(a)*r,y+Math.sin(a)*r,.8);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke()}
@@ -11303,13 +11436,13 @@ class View3 extends Old{
       const n=u.up?u.up[0]+u.up[1]:0;if(u.s===0&&u.t!=='trk'&&(u.rk||n)){const f=S.P(r.X,r.Z,0),yy=f[1]+(u.r*.62)*k+2;g.strokeStyle='#ffe3a0';g.lineWidth=1.5;for(let i=0;i<Math.min(4,u.rk);i++){g.beginPath();g.moveTo(X-3.4,yy+i*3);g.lineTo(X,yy+2.4+i*3);g.lineTo(X+3.4,yy+i*3);g.stroke()}g.fillStyle='#ffffff';for(let i=0;i<n;i++){g.beginPath();g.arc(X+w/2+4,y+1.5-i*5,1.8,0,TAU);g.fill()}}
       if(u.s===0&&u.ar===0&&b.phase==='fight'&&!(u.take&&!u.take.set)&&(D.squads.cover(b,u)||D.urban.houseAt(b,u.x,u.y)>=0)&&S.cam.z<2.6){const f=S.P(r.X,r.Z,0),yy=f[1]+(u.r*.62)*k+(u.rk?u.rk*3+4:1);g.strokeStyle='#043446';g.lineWidth=4.4;g.beginPath();g.moveTo(X-5,yy);g.lineTo(X,yy+2.6);g.lineTo(X+5,yy);g.stroke();g.strokeStyle='#83ffe1';g.lineWidth=2;g.stroke()}}}
   wounded(){const b=this.b,g=this.g;for(const c of b.casualties){const u=c.unit,h=c.helper,p=this.P(u.x,u.y,12),X=p[0],Y=p[1]-12;if(h&&c.stage==='reach'){const a=this.P(u.x,u.y,2),q=this.P(h.x,h.y,2);g.setLineDash([4,5]);g.strokeStyle='#d8ffee';g.lineWidth=1.8;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(q[0],q[1]);g.stroke();g.setLineDash([])}g.fillStyle='rgba(12,28,38,.88)';g.beginPath();g.arc(X,Y,9.5,0,TAU);g.fill();g.strokeStyle=c.stage==='treat'?'#7effd5':'#ffc979';g.lineWidth=2.4;g.beginPath();g.arc(X,Y,9,-TAU/4,TAU*((c.stage==='treat'?c.progress:C((c.until-b.t)/13,0,1))-.25));g.stroke();g.fillStyle=u.s?'#ff937c':'#a1ffe2';g.fillRect(X-1.7,Y-5,3.4,10);g.fillRect(X-5,Y-1.7,10,3.4)}}
-  badges(){const M=this.E('.marks3');if(!M)return;const b=this.b;for(const e of M.children){const s=b.sites[+e.dataset.s];if(!s)continue;const p=this.P(s.x,s.y,s.k==='radio'?70:32),o=s.o,k=o<0?'n':o?'t':'u';e.style.transform=`translate(${p[0].toFixed(1)}px,${(p[1]-8).toFixed(1)}px) translate(-50%,-100%)`;if(e.className!==k){e.className=k;e.style.setProperty('--c',o<0?'#e9e3d0':this.col[o][0])}}}
+  badges(){const M=this.marks||(this.marks=this.E('.marks3'));if(!M)return;const b=this.b;for(const e of M.children){const s=b.sites[+e.dataset.s];if(!s)continue;const p=this.P(s.x,s.y,s.k==='radio'?70:32),o=s.o,k=o<0?'n':o?'t':'u';const at=`translate(${p[0].toFixed(1)}px,${(p[1]-8).toFixed(1)}px) translate(-50%,-100%)`;if(e.at!==at)e.style.transform=e.at=at;if(e.className!==k){e.className=k;e.style.setProperty('--c',o<0?'#e9e3d0':this.col[o][0])}}}
   chores(){const b=this.b,L=this.E('.sidetasks');if(!L||this.watch)return;
     if(!D.toldAir&&b.phase==='fight'&&!this.nx&&this.t>=(this.hu||0)&&b.units.some(u=>u.s===1&&u.hp>0&&u.ar===3&&u.y>20)){D.toldAir=1;this.nx='Enemy aircraft. Rockets and dug-in guns hit it hardest. Tap it and everyone in reach fires at it'}
     const A=D.orderState(b);const s=A.map(o=>o.st).join();if(s!==this.tasks){this.tasks=s;A.forEach((o,i)=>{const e=L.children[i];if(e)e.className=o.st>0?'y':o.st<0?'x':''})}L.classList.toggle('thin',b.phase==='fight'&&b.t>9)}
   hud(full){super.hud(full);if(!this.on3)return;const S=this.sel,pic=S&&this.root.querySelector('.bs1 img'),src=pic&&D.icon3(S.t,this.col[0]);if(src&&pic.src!==src)pic.src=src;const e=this.root.querySelector('.bs1 span');if(S&&e&&S.s===0){for(const m of[D.mood(this.b,S),D.footing(this.b,S)])if(m&&!e.textContent.includes(m))e.textContent+=' · '+m}const z=this.E('.zoomb');if(z)z.classList.toggle('on',this.scene.cam.tz>1.05)}
   /* ---------- two fingers to pull closer, one to look around ---------- */
-  input(){super.input();const r=this.root,cv=this.cv,A=D.fingers(()=>{this.pinch=null;this.hush=0;this.drag=null}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
+  input(){super.input();const r=this.root,cv=this.cv,A=this.fingers=D.fingers(()=>{this.pinch=null;this.hush=0;this.drag=null}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
     const cancel=()=>{this.drag=null;this.plc=0;this.aim=null;if(!this.abil&&!this.arm)this.hov=null;this.hov=null;this.pen=this.drawing=null};
     r.addEventListener('pointerdown',e=>{if(!this.on3||e.target!==cv)return;const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.down(e);A.set(e.pointerId,pt(e));if(A.size===2){const[a,b]=[...A.values()];this.pinch={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};cancel();c.quick=1;stop(e)}else if(A.size>2)stop(e)},true);
     r.addEventListener('pointermove',e=>{if(!this.on3||!A.has(e.pointerId))return;const o=A.get(e.pointerId),n=pt(e);A.set(e.pointerId,n);const c=this.scene.cam;if(this.pinch&&A.size>=2){const[a,b]=[...A.values()],d=hyp(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=this.pinch,w=this.scene.Q(...m),q=this.scene.Q(...p.m),z=C(p.z*d/p.d,1,4.6);/* what lies between the fingers stays there */const k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k+(q[0]-w[0]);c.ty+=(w[1]-c.ty)*k+(q[1]-w[1]);c.tz=z;p.m=m;c.quick=1;stop(e);return}
@@ -11321,7 +11454,7 @@ class View3 extends Old{
   pull(at){const c=this.scene.cam;c.quick=0;if(c.tz>1.3&&!at||c.tz>2){c.tz=1;return}const b=this.b,S=this.sel;let p=at;if(!p&&S&&S.hp>0)p=[S.x,S.y];if(!p){/* where the shooting is */const L=b.units.filter(u=>u.hp>0&&u.tg&&u.y>0);p=L.length?[D.sum(L.map(u=>u.x))/L.length,D.sum(L.map(u=>u.y))/L.length]:b.phase==='deploy'?[260,ZONE[b.ty]?Math.min(720,ZONE[b.ty]+90):600]:[c.tx,c.ty]}c.tz=2.3;c.tx=p[0];c.ty=p[1]}
   finish(){D.din?.hush();super.finish()}
   /* the page is leaving this battle: let the picture fade, then give the memory back */
-  close(){D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.root)G3.canvas.remove()},395)}
+  close(){this.fingers?.free();D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.root)G3.canvas.remove()},395)}
 }
 D.BattleView=View3;D.View3=View3;
 })(globalThis.D=globalThis.D||{});
@@ -11334,7 +11467,17 @@ const idb=()=>new Promise(r=>{try{const q=indexedDB.open(K,1);q.onupgradeneeded=
 const tx=(m,f)=>new Promise((r,j)=>{try{const t=db.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>r(q.result);t.onerror=()=>j(t.error)}catch(e){j(e)}});
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},un=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const pipe=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
-X.pack=async s=>{if(typeof CompressionStream==='function')try{return'z'+b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip')))}catch(e){}return'r'+s};
+/* Packing a long campaign stops a phone for a tenth of a second, every twenty seconds. A helper thread does it where the browser allows one.
+   When the page is about to go away there is no time for a helper: then it happens right here, as it always did. */
+let hand=null,jobs=0;const due=new Map();
+const helper=()=>{if(hand!==null)return hand;try{
+  const src=`onmessage=async e=>{const[i,s]=e.data;try{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let k=0;k<b.length;k+=32768)t+=String.fromCharCode.apply(null,b.subarray(k,k+32768));postMessage([i,'z'+btoa(t)])}catch(x){postMessage([i,null])}}`;
+  hand=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  hand.onmessage=e=>{const f=due.get(e.data[0]);due.delete(e.data[0]);if(f)f(e.data[1])};
+  hand.onerror=()=>{hand=false;for(const f of due.values())f(null);due.clear()};
+}catch(e){hand=false}return hand};
+const away=s=>new Promise(r=>{const w=helper();if(!w)return r(null);const i=++jobs;due.set(i,r);w.postMessage([i,s]);setTimeout(()=>{if(due.delete(i))r(null)},6000)});
+X.pack=async(s,rush)=>{if(typeof CompressionStream==='function')try{return!rush&&await away(s)||'z'+b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip')))}catch(e){}return'r'+s};
 X.unpack=async s=>{s=String(s).trim();if(s[0]==='z')return new TextDecoder().decode(await pipe(un(s.slice(1)),new DecompressionStream('gzip')));return s[0]==='r'?s.slice(1):s};
 const raw={async get(k){if(db)try{const v=await tx('readonly',o=>o.get(k));if(v!==undefined)return v}catch(e){}try{const v=localStorage.getItem(K+':'+k);if(v!==null)return v}catch(e){}return mem[k]??null},
   async set(k,v){mem[k]=v;if(db)try{await tx('readwrite',o=>o.put(v,k));return true}catch(e){}try{localStorage.setItem(K+':'+k,v);return true}catch(e){return false}},
@@ -11354,7 +11497,7 @@ X.keep=async(k,v)=>{const at=Date.now();await raw.set('side:'+k,JSON.stringify({
 let writes=Promise.resolve(),lastC=0;
 X.put=function(slot,sim,now){const S=sim.save(),n=S.me?S.N[S.me.n]:null,at=Date.now(),m={at,day:S.day,y0:S.y0,mode:S.mode,nm:n?n.name:'The world',flag:n?n.flag:S.N[0].flag,col:n?n.col:S.N[0].col,off:S.me?S.me.office:'',seed:S.seed,leg:S.me?S.me.leg:0};const snapshot=JSON.stringify(S);
  const task=writes.then(async()=>{
- const p=await X.pack(snapshot),old=await raw.get('s:'+slot);
+ const p=await X.pack(snapshot,typeof document!=='undefined'&&document.hidden),old=await raw.get('s:'+slot);
  if(old&&old!==p)await raw.set('previous:'+slot,old);
  const ok=await raw.set('s:'+slot,p);
  if(!ok&&!X.cloud)return false;
@@ -11394,7 +11537,8 @@ X.load=async function(slot){
   if(r&&(!m||r.v.m.seed===m.seed)){
    const sim=D.revive(await X.unpack(r.p));
    if(matches(r.v.m,sim.S)&&(!m||sim.S.seed===m.seed)){
-    sim.recovery=true;return sim;
+    /* not called recovery: every campaign has a function of that name, and it made Continue treat every save as a backup */
+    sim.fromBackup=true;return sim;
    }
   }
  }catch(e){}
@@ -11461,7 +11605,8 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('input',e=>{const k=e.target.dataset.i;if(k&&INP[k])INP[k](e.target.value,e.target)});document.addEventListener('change',e=>{const k=e.target.dataset.c;if(k&&INP[k])INP[k](e.target.value,e.target)});
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
   document.addEventListener('keydown',e=>{if(U.court)return;if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.sim&&U.live)U.autosave(1)});
+  /* a phone may throw away what was drawn while the game was in the background */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(U.sim&&U.live)U.autosave(1)}else if(U.map)U.map.dirty=true});
   let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{if(!document.hidden)U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());D.applyDisplay();U.demo();U.title()};
 U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1;U.showcase()};
@@ -11476,7 +11621,7 @@ U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();r
   }
   if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
-  case'map':M.dirty=true;break;case'month':M.dirty=true;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
+  case'map':M.news=2;break;case'month':M.news=M.news||1;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
   case'amb':if(U.live)U.mq.push({k:'ambok',a:x});break;case'battle':U.mq.push({k:'battle',f:x});break;case'election':if(U.live&&U.isMe(x.n)){U.mq.push({k:'elect',r:x})}break;case'vote':U.mq.push({k:'vote',b:x});break;case'decision':break;
   case'skirmish':U.mq.push({k:'small',ty:'skir',d:x});break;case'convoy':U.mq.push({k:'small',ty:'conv',d:x});break;
@@ -11488,7 +11633,9 @@ U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switc
 U.pump=function(){if(U.modal||U.bv||U.busy||!U.live)return;if(me()?.side){U.mSide();return}if(me()?.pass){U.mPass();return}const m=U.mq.shift();if(m){({battle:U.mBattle,elect:U.mElect,vote:U.mVote,small:U.mSmall,office:U.mOffice,over:U.mOver,brief:U.mBrief,bres:U.mResult,amb:U.mAmb,ambok:U.mAmbOk})[m.k](m);return}const f=me()&&S().fights.find(f=>f.w);if(f){U.mBattle({f});return}if(S().dec.length)U.mDecide()};
 U.isMe=i=>!!me()&&me().n===i;
 U.toast=function(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(U.tt);U.tt=setTimeout(()=>e.classList.remove('on'),2600)};
-U.autosave=function(now){if(U.sim&&U.live&&!U.bv){D.store.put(U.slot||'auto',U.sim,now).catch(()=>{})}};
+/* did the save land? A phone without room says no, and the player hears about it once instead of losing a campaign in silence */
+U.kept=ok=>{const good=ok!==false||!!D.store.cloud;if(good)U.full=0;else if(!U.full){U.full=1;U.toast('No room to save on this device. Open Menu and export your campaign')}return good};
+U.autosave=function(now){if(U.sim&&U.live&&!U.bv){D.store.put(U.slot||'auto',U.sim,now).then(U.kept,()=>U.kept(false))}};
 /* ---------- heads-up display ---------- */
 U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelations();const s=S(),m=me(),H=$('#hud');let t;if(m){const n=s.N[m.n],e=n.ec,net=U.sim.flow(n);const c=(i,v,l,b,a)=>`<button data-a="${a}" class="${b?'bad':''}" aria-label="${l} ${v}">${ic(i)}<div><b>${v}</b><small>${l}</small></div></button>`;
     t=`<div class="h1r"><button class="who" data-a="nation:${n.i}">${fl(n)}<div><b>${esc(n.name)}</b><span>${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}</span></div></button><button class="rb" data-a="menu" aria-label="Menu">${ic('menu')}</button></div><div class="stats">${c('coin',D.money(e.tre),sg(net,net>-1&&net<1?2:1)+'B/mo',e.tre<0||net<-e.gdp*.004,'tab:econ:budget')}${c('influence',Math.floor(m.pc),'Influence',m.pc<5,'tab:gov:laws')}${c('smile',pct(n.appr),'Approval',n.appr<40,'tab:gov:over')}${c('scale',pct(n.stab),'Stability',n.stab<40,'tab:gov:over')}</div>`}
@@ -11575,17 +11722,18 @@ U.shut=function(q){if(!U.sheet)return;U.sheet=null;$('#sh').classList.remove('on
 (function(D){'use strict';
 const C=D.clamp,$=s=>document.querySelector(s),U=D.ui,ACT=U.ACT,INP=U.INP,ic=D.ic,A=D.audio,cap=D.cap,esc=U.esc,fl=U.fl,bar=U.bar,sg=U.sg,rng=U.rng,pct=v=>Math.round(v)+'%';
 const S=()=>U.sim.S,me=()=>S().me,my=()=>S().N[me().n];
+const many=(n,a,b)=>n+' '+(n===1?a:b||a+'s');
 const after=()=>{U.hud();U.panel();U.reSheet();U.map.dirty=true};
 Object.assign(ACT,{
  go(t){U.go(t)},tab([t,s]){if(s==='budget')U.resetBudget();U.go(t,s)},sub(s){if(s==='budget')U.resetBudget();U.sub[U.tab]=s;A.play('tap');U.panel(true)},vn(i){U.vn=+i;A.play('tap');U.panel(true)},shut(){if(U.sheet)U.shut();U.map.arm=0},
  spd(v){v=+v;if(v)U.last=v;U.spd=U.spd===v&&v?0:v;A.play('tap');if(U.sheet)U.shut(true);U.hud()},
  home(){A.play('tap');if(me())U.map.nation(me().n);else U.map.fit()},
- lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${S().wars.length} wars · ${S().fights.length} battles · ${U.map.routes.length} major trade routes</b>
-${me()?`<small>${U.sim.allies(me().n).length} allies · ${Math.round(my().mil.ready*100)}% readiness · ${my().program?.kit.length||0} upgrades in service</small><button class="btn" data-a="tab:mil:intel">Intelligence agencies</button>`:''}</div><div class="bc2">${[['pol','Political','Sovereignty and occupation'],['sat','Satellite','Terrain and settlements'],['pop','Population','Orange marks larger cities'],['infra','Infrastructure','Cyan marks developed regions'],['rel','Diplomacy','Green likes you, red does not'],['eco','Economy','Brighter is richer'],['joy','Mood','Green is content, red is restless'],['res','Resources','Oil, metals, grain and ports'],['mil','Military','Redder is stronger, by your best guess']].map(([k,n,s])=>`<button data-a="lense:${k}" style="${U.map.lens===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${n}</b><span>${s}</span></button>`).join('')}</div>`}))},
+ lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${many(S().wars.length,'war')} · ${many(S().fights.length,'battle')} · ${U.map.routes.length} major trade routes</b>
+${me()?`<small>${many(U.sim.allies(me().n).length,'ally','allies')} · ${Math.round(my().mil.ready*100)}% readiness · ${my().program?.kit.length||0} upgrades in service</small><button class="btn" data-a="tab:mil:intel">Intelligence agencies</button>`:''}</div><div class="bc2">${[['pol','Political','Sovereignty and occupation'],['sat','Satellite','Terrain and settlements'],['pop','Population','Orange marks larger cities'],['infra','Infrastructure','Cyan marks developed regions'],['rel','Diplomacy','Green likes you, red does not'],['eco','Economy','Brighter is richer'],['joy','Mood','Green is content, red is restless'],['res','Resources','Oil, metals, grain and ports'],['mil','Military','Redder is stronger, by your best guess']].map(([k,n,s])=>`<button data-a="lense:${k}" style="${U.map.lens===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${n}</b><span>${s}</span></button>`).join('')}</div>`}))},
  lense(k){U.map.lens=k;U.map.dirty=true;U.shut();U.hud()},
  adv(r){const[a,b]=[].concat(r);if(a==='build'){U.go('econ','build');if(b)ACT.bld(b)}else if(a==='nation')ACT.nation(b);else if(a==='laws')U.go('gov','laws');else if(a==='elect')U.go('gov','elect');else if(a==='econ')U.go('econ',b||'over');else if(a==='army')U.go('mil','force');else if(a==='gov'&&b)U.go('gov',b);else U.go('gov','over')},
  where(r){U.go('world');U.map.focus(+r,2.6);U.map.sel=+r;setTimeout(()=>U.region(+r),420)},more(){U.more+=80;U.panel()},nf(k){U.nf=k;U.panel(true)},hn(k){U.hn=+k;U.more=60;U.panel()},
- nation(i){U.nation(+i)},party(i){U.party(+i)},law(k){if(!U.mine())return;U.ls={k,t:null};U.open(lawSheet)},lawt(t){U.ls.t=+t;A.play('tap');U.reSheet()},
+ nation(i){U.nation(+i)},party(i){U.party(+i)},law(k){if(!U.mine()){U.toast('Only the leader in office can change this law');A.play('no');return}U.ls={k,t:null};U.open(lawSheet)},lawt(t){U.ls.t=+t;A.play('tap');U.reSheet()},
  story(id){const n=S().news.find(n=>n.id===+id);if(!n)return;if(U.hot&&U.hot.id===n.id)U.hot=n;U.open(()=>({t:'The Meridian Wire',s:U.sim.date(n.d),b:`<div class="art"><h2>${esc(n.h)}</h2>${n.b.map(p=>`<p>${esc(p)}</p>`).join('')}</div><div class="chips" style="margin-top:18px">${n.n.map(i=>`<button class="chip" data-a="nation:${i}">${fl(S().N[i])}${esc(S().N[i].name)}</button>`).join('')}</div>`,f:n.r>=0?`<button class="btn pri" data-a="where:${n.r}">${ic('pin')}Show ${esc(S().R[n.r].nm)} on the map</button>`:''}))},
  bld(k){const n=my(),s=U.sim,B=D.BUILD[k],c=s.bcost(n,k),w=s.may('build',k);if(w){U.toast(w);A.play('no');return}if(!B.reg){if(n.ec.tre<c){U.toast('Not enough money yet');A.play('no');return}s.startBuild(n,k,-1);U.autosave(1);A.play('build');U.toast(`${B.n} started`);after();return}
   U.open(()=>{const L=s.best(n,k,5);return{t:B.n,s:`${D.money(c)}, ${B.m} months`,b:`<p class="say" style="margin:0 0 10px;color:var(--soft)">${B.s}. ${B.trade}.</p><div class="card">${L.map((x,i)=>`<button class="li" data-a="bldat:${k}:${x.r.id}"><div class="g"><b>${x.r.nm}${i?'':' <span class="gold" style="display:inline">best spot</span>'}</b><span>${esc(x.w)}</span></div><span class="chip">${ic('hammer')}Build</span></button>`).join('')||'<p>Nowhere suitable right now.</p>'}</div>`}})},
@@ -11603,13 +11751,13 @@ ${me()?`<small>${U.sim.allies(me().n).length} allies · ${Math.round(my().mil.re
  dip([k,i]){U.dip(k,+i)},menu(){U.menu()},peace(id){U.peaceSheet(+id)},pt([r,d]){const t=U.pt;const j=t.cede.findIndex(c=>c[0]===+r);if(j>=0)t.cede.splice(j,1);else t.cede.push([+r,+d]);A.play('tap');U.reSheet()},prep(v){U.pt.r=+v;A.play('tap');U.reSheet()},
  psend(){const w=S().wars.find(w=>w.id===U.pt.w),t=pterms(w);const p=U.sim.peaceOdds(w,t);U.shut(true);if(U.sim.r.chance(p)){U.sim.endWar(w,{...t,signed:true});U.events(U.sim.drain());U.toast('They signed. The war is over.')}else{w.off=S().day+60;U.toast('They refused. Try again in two months.');A.play('fail')}after()},
  bill([k,t]){U.mBill(k,+t)},mclose(x){U.close();if(x==='end'){U.quit()}},
- bchip([p,i]){const b=U.bl.b,P=my().parties[p],c=U.sim.chips(b,P)[i];if(!c||!c.ok){A.play('no');return}U.sim.chip(b,P,c);A.play('coin');U.mBillDraw();U.hud()},bopt(k){const b=U.bl.b;if(k==='soft')b.t+=Math.sign(b.f-b.t);else if(k==='sun')b.sun=b.sun?0:1;else b.slow=b.slow?0:1;A.play('tap');U.mBillDraw()},
+ bchip([p,i]){const b=U.bl.b,P=my().parties[p],c=U.sim.chips(b,P)[i];if(!c||!c.ok){A.play('no');if(c)U.toast(c.k==='lean'?'Not enough influence':'Not enough money');return}U.sim.chip(b,P,c);A.play('coin');U.mBillDraw();U.hud()},bopt(k){const b=U.bl.b;if(k==='soft')b.t+=Math.sign(b.f-b.t);else if(k==='sun')b.sun=b.sun?0:1;else b.slow=b.slow?0:1;A.play('tap');U.mBillDraw()},
  bcall(){const m=me(),b=U.bl.b;if(m.pc<U.bl.c){U.toast('Not enough influence');A.play('no');return}m.pc-=U.bl.c;U.sim.vote(my(),b);U.events(U.sim.drain());U.mVote({b})},
  decide(i){const d=S().dec[0];U.close(true);U.sim.decide(+i);U.events(U.sim.drain());after();if(d&&d.k==='motion')0},
  bt(k){const{f,s}=U.bf;if(k==='run'&&s==='B'&&f.command?.B)return;if(k==='cmd'){U.close(true);const b=D.battleFrom(U.sim,f,s);U.dive(f.r,()=>U.battle(b,{end:o=>{U.endBattle();U.applyBattle(f,s,o)},quit(){U.endBattle()}}))}else if(k==='auto'){U.close(true);const rep=U.sim.auto(f);U.events(U.sim.drain());U.mq.unshift({k:'bres',rep,s,f})}else{U.close(true);U.sim.withdraw(f,s);U.events(U.sim.drain());U.toast('Your army slipped away');after()}},
  mode(k){U.setup(k)},dice(){clearTimeout(U.st);lastWorld=U.ngo.seed;U.ngo.seed=seedWord();U.ngo.sel=-1;U.build();A.play('tap')},pick(i){U.ngo.sel=+i;U.map.nation(+i);A.play('tap');U.ngDraw()},ngback(){if(U.ngo.sel>=0&&U.ngo.mode!=='god'){U.ngo.sel=-1;U.map.fit();U.ngDraw()}else U.title()},begin(){U.begin()},sbx([k,v]){U.ngo.sb[k]=+v;A.play('tap');U.build()},gov(i){const G=Object.keys(D.GOV),g=U.ngo.sb.gov||(U.ngo.sb.gov=[]),c=g[i]||S().N[i].gov;g[i]=G[(G.indexOf(c)+1)%G.length];A.play('tap');const s=U.ngo.sel;U.build();U.ngo.sel=s;U.ngDraw()},
  quick(){U.quick()},qt(k){U.qk.ty=k;A.play('tap');U.qDraw()},qg(k){U.qk.terr=k;A.play('tap');U.qDraw()},qm(k){U.qk.map=k||'';U.qk.seed='';A.play('tap');U.qDraw()},qd(k){U.qk.d=+k;A.play('tap');U.qDraw()},qu([k,d]){const a=U.qk.a,t=D.sum(Object.values(a));a[k]=C((a[k]||0)+(+d),0,9);if(t+(+d)>16)a[k]--;A.play('tap');U.qDraw()},qr(){const a=U.qk.a={},r=new D.Rng(Date.now());for(let i=0;i<12;i++){const k=r.pick(D.formations);a[k]=(a[k]||0)+1}A.play('tap');U.qDraw()},qgo(){U.qFight()},
- title(){U.autosave(1);U.title()},cont(s){U.load(s)},slots(){U.slots()},save(s){D.store.put(s,U.sim,1).then(()=>{U.toast('Saved');U.reSheet()})},load(s){U.load(s)},drop(s,b){if(b.dataset.ok){D.store.drop(s).then(()=>U.reSheet())}else{b.dataset.ok=1;b.style.color='var(--war)';U.toast('Tap again to delete')}},
+ title(){U.autosave(1);U.title()},cont(s){U.load(s)},slots(){U.slots()},save(s){D.store.put(s,U.sim,1).then(ok=>ok,()=>false).then(ok=>{U.full=0;if(U.kept(ok))U.toast('Saved');else A.play('no');U.reSheet()})},load(s){U.load(s)},drop(s,b){if(b.dataset.ok){D.store.drop(s).then(()=>U.reSheet())}else{b.dataset.ok=1;b.style.color='var(--war)';U.toast('Tap again to delete')}},
  exp(){D.store.export(U.sim).then(r=>{if(r==='saved')U.toast('Save file ready');else if(r!=='declined')U.open(()=>({t:'Copy your save',s:'Keep it in a note. Paste it back with Import.',b:`<textarea rows="8" readonly id="xt">${esc(r.d)}</textarea><button class="btn pri" style="margin-top:10px" data-a="copy">Copy it</button>`}))})},copy(){const t=$('#xt');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>U.toast('Copied'),()=>{try{document.execCommand('copy');U.toast('Copied')}catch(e){U.toast('Press and hold the text to copy it')}})},
  imp(){U.open(()=>({t:'Import a save',b:`<p style="color:var(--soft);margin-bottom:12px">Choose a Dominion save file, or paste its text.</p><input type="file" id="xf" accept=".txt,text/plain" data-c="file" style="width:100%;min-height:46px"><textarea rows="5" id="xp" placeholder="Paste save text here" style="margin-top:12px"></textarea>`,f:'<button class="btn pri" data-a="impgo">Load this world</button>'}))},impgo(){U.importText($('#xp').value)},
  snd(){A.on=!A.on;pref();U.reSheet()},mus(){A.setMusic(!A.music);pref();U.reSheet()},gens(){me().auto=me().auto?0:1;A.play('tap');U.reSheet()},how(){U.how()},
@@ -11709,7 +11857,7 @@ U.tap=function(k,id,x,y){const s=U.sim;A.init();if(!U.live){if(U.ngo&&!$('#ng').
   if(k==='region'){if(U.map.sel===id&&U.sheet){U.shut();return}A.play('tap');U.region(id)}else if(U.sheet)U.shut()};
 U.fightSheet=function(f){const s=U.sim;U.open(()=>{if(!S().fights.includes(f))return null;const a=S().N[f.an],b=S().N[f.bn];return{t:`Battle of ${S().R[f.r].nm}`,s:`${a.name} attacks ${b.name}`,b:`<div class="row" style="justify-content:space-between;margin:4px 0 12px"><div class="row">${fl(a)}<b>${esc(a.name)}</b></div><div class="row"><b>${esc(b.name)}</b>${fl(b)}</div></div>${bar(s.winOdds(f)*100,a.col,`height:12px;background:${b.col}`)}<p style="margin-top:10px;color:var(--soft);font-size:15px">Observers give ${esc(a.name)} a ${pct(s.winOdds(f)*100)} chance. The result will count either way.</p>${transportButton(f.r)}`,f:`<button class="btn pri" data-a="watch:${f.id}">${ic('eye')}Watch the battle</button>`}},{peek:1})};
 U.region=function(id){const s=U.sim;U.map.sel=id;U.open(()=>{const x=S().R[id],n=S().N[x.owner],c=s.G.land[id],mine=me()&&x.owner===me().n,occ=x.ctrl!==x.owner,q=s.q(n,x),ar=S().armies.filter(a=>a.r===id&&a.u.length),can=me()&&S().armies.filter(a=>a.n===me().n&&!a.f&&a.u.length&&a.r!==id);const routes=can?can.filter(a=>!a.mv?.cv).map(a=>[a,s.path(a,id)]):[];const near=routes.filter(z=>z[1]).sort((a,b)=>a[1].length-b[1].length).slice(0,2);U.map.sel=id;
-  return{pre:fl(n),t:esc(x.nm)+(n.cap===id?', capital':''),s:`${esc(n.name)}. ${D.TERR[c.terr].n}${x.res?', '+D.RES[x.res].toLowerCase():''}`,b:`<button class="btn" style="margin-bottom:12px" data-a="inspect3d:${id}">${ic('lens')}View city in 3D</button>${x.fallout>S().day?`<div class="card command"><b class="bad">Fallout until ${s.date(x.fallout)}</b><p>Regional output reduced by 45%. Population lost in strikes · ${Math.round(x.blastLoss*1e6).toLocaleString("en-US")}</p></div>`:""}${occ?`<p class="bad" style="margin-bottom:8px">Occupied by ${esc(S().N[x.ctrl].name)}</p>`:''}${x.core!==x.owner?`<p class="gold" style="margin-bottom:8px">${esc(S().N[x.core].name)} claims this land${!occ?`<span style="display:block;font-size:14px;color:var(--dim)">Settling in: ${pct(Math.min(1,x.ig??(x.yr||0)/120)*100)}. Peace, calm streets and good roads speed it up</span>`:''}</p>`:''}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[['people',x.pop.toFixed(1)+'M'],['f',(x.farm*q*x.wx*S().k.f).toFixed(1)],['n',(x.nrg*q*S().k.n).toFixed(1)],['g',(x.fac*q).toFixed(1)]].map(([i,v])=>`<div>${ic(i)}<b class="c" style="display:block;font-size:20px">${v}</b></div>`).join('')}</div><div style="margin-top:12px;display:grid;gap:8px;font-size:14px">${[['Roads',x.inf*10,''],['Unrest',x.unr*100,x.unr>.4?'var(--war)':''],...(x.dev>.03?[['Damage',x.dev*100,'var(--war)']]:[]),...(x.wx<.9?[['Harvest',x.wx*100,'var(--gold)']]:[])].map(([l,v,k])=>`<div style="display:flex;align-items:center;gap:10px"><span style="width:62px;color:var(--dim)">${l}</span>${bar(v,k,'flex:1')}</div>`).join('')}</div>${x.fort?`<p style="margin-top:10px;font-size:14px;color:var(--soft)">Fortress level ${x.fort}</p>`:''}${U.siteRows(n,x)}${ar.length?`<div class="chips" style="margin-top:12px">${ar.map(a=>`<button class="chip" data-a="${me()&&a.n===me().n?'army:'+a.id:'nation:'+a.n}">${fl(S().N[a.n])}${me()&&a.n===me().n?`${a.u.length} units`:`About ${Math.max(1,Math.round(s.est(me()?me().n:a.n,a.n,a.u.length,'u'+a.id).mid))} units`}</button>`).join('')}</div>`:''}${s.straits?s.straits().filter(q=>q.a===id||q.b===id).map(q=>`<div class="chips" style="margin-top:10px"><button class="chip" data-a="strait:${q.l}">${ic('trade')}${esc(q.nm)}${s.closed(q.l)?', closed':''}</button></div>`).join(''):''}${routes.some(([a,p])=>!p&&s.transportReady(a,id))?transportButton(id,true):''}${near.length&&(mine||s.war(me().n,x.ctrl)||s.P(me().n,x.owner)?.al)?`<div class="chips" style="margin-top:10px">${near.map(([a])=>`<button class="chip" data-a="sendhere:${a.id}:${id}">${ic('next')}Send ${esc(a.nm)}</button>`).join('')}</div>`:''}`,f:`<button class="btn" data-a="nation:${n.i}">${fl(n)}${esc(n.name)}</button>${mine&&!occ?`<button class="btn pri" data-a="rb:${id}">${ic('hammer')}Build here</button>`:''}${me()&&x.owner!==me().n?`<button class="btn pri" data-a="cov:${id}">${ic('eye')}Covert ops</button>`:''}`}},{peek:1,quiet:1})};
+  return{pre:fl(n),t:esc(x.nm)+(n.cap===id?', capital':''),s:`${esc(n.name)}. ${D.TERR[c.terr].n}${x.res?', '+D.RES[x.res].toLowerCase():''}`,b:`<button class="btn" style="margin-bottom:12px" data-a="inspect3d:${id}">${ic('lens')}View city in 3D</button>${x.fallout>S().day?`<div class="card command"><b class="bad">Fallout until ${s.date(x.fallout)}</b><p>Regional output reduced by 45%. Population lost in strikes · ${Math.round(x.blastLoss*1e6).toLocaleString("en-US")}</p></div>`:""}${occ?`<p class="bad" style="margin-bottom:8px">Occupied by ${esc(S().N[x.ctrl].name)}</p>`:''}${x.core!==x.owner?`<p class="gold" style="margin-bottom:8px">${esc(S().N[x.core].name)} claims this land${!occ?`<span style="display:block;font-size:14px;color:var(--dim)">Settling in: ${pct(Math.min(1,x.ig??(x.yr||0)/120)*100)}. Peace, calm streets and good roads speed it up</span>`:''}</p>`:''}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[['people',x.pop.toFixed(1)+'M'],['f',(x.farm*q*x.wx*S().k.f).toFixed(1)],['n',(x.nrg*q*S().k.n).toFixed(1)],['g',(x.fac*q).toFixed(1)]].map(([i,v])=>`<div>${ic(i)}<b class="c" style="display:block;font-size:20px">${v}</b></div>`).join('')}</div><div style="margin-top:12px;display:grid;gap:8px;font-size:14px">${[['Roads',x.inf*10,''],['Unrest',x.unr*100,x.unr>.4?'var(--war)':''],...(x.dev>.03?[['Damage',x.dev*100,'var(--war)']]:[]),...(x.wx<.9?[['Harvest',x.wx*100,'var(--gold)']]:[])].map(([l,v,k])=>`<div style="display:flex;align-items:center;gap:10px"><span style="width:62px;color:var(--dim)">${l}</span>${bar(v,k,'flex:1')}</div>`).join('')}</div>${x.fort?`<p style="margin-top:10px;font-size:14px;color:var(--soft)">Fortress level ${x.fort}</p>`:''}${U.siteRows(n,x)}${ar.length?`<div class="chips" style="margin-top:12px">${ar.map(a=>`<button class="chip" data-a="${me()&&a.n===me().n?'army:'+a.id:'nation:'+a.n}">${fl(S().N[a.n])}${me()&&a.n===me().n?many(a.u.length,'unit'):`About ${many(Math.max(1,Math.round(s.est(me()?me().n:a.n,a.n,a.u.length,'u'+a.id).mid)),'unit')}`}</button>`).join('')}</div>`:''}${s.straits?s.straits().filter(q=>q.a===id||q.b===id).map(q=>`<div class="chips" style="margin-top:10px"><button class="chip" data-a="strait:${q.l}">${ic('trade')}${esc(q.nm)}${s.closed(q.l)?', closed':''}</button></div>`).join(''):''}${routes.some(([a,p])=>!p&&s.transportReady(a,id))?transportButton(id,true):''}${near.length&&(mine||s.war(me().n,x.ctrl)||s.P(me().n,x.owner)?.al)?`<div class="chips" style="margin-top:10px">${near.map(([a])=>`<button class="chip" data-a="sendhere:${a.id}:${id}">${ic('next')}Send ${esc(a.nm)}</button>`).join('')}</div>`:''}`,f:`<button class="btn" data-a="nation:${n.i}">${fl(n)}${esc(n.name)}</button>${mine&&!occ?`<button class="btn pri" data-a="rb:${id}">${ic('hammer')}Build here</button>`:''}${me()&&x.owner!==me().n?`<button class="btn pri" data-a="cov:${id}">${ic('eye')}Covert ops</button>`:''}`}},{peek:1,quiet:1})};
 ACT.restore=([id,kind])=>{
   if(!U.sim.fundSite(+id,kind)){U.toast('Restoration funding unavailable');return}
   A.play('build');U.toast('Repairs accelerated');after()
@@ -11849,7 +11997,16 @@ U.menu=function(){U.open(()=>({t:'Dominion',s:`World ${esc(S().seed)}, ${U.sim.d
 U.slots=function(){U.open(()=>{const M=D.store.meta,L=D.store.slotNames();return{t:'Choose a campaign',s:D.store.cloud?'Also kept in your Claude account':'Kept in this browser',b:'<button class="btn pri" data-a="findCopies">Find other saves</button><p class="say">Tap play beside the year you want. Continue will remember your choice.</p>'+L.map(k=>{const m=M[k];return`<div class="slot">${m?`<img class="fl" src="${D.flagURI(m.flag)}" alt="">`:`<span class="fl" style="width:36px;height:24px;border-radius:4px;background:var(--up2);display:block"></span>`}<div class="g"><b>${k==='auto'?'Autosave':k.startsWith('copy')?'Copy '+k.slice(4):'Slot '+k}${m?': '+esc(m.nm):''}</b><span>${m?`${D.fdate(m.day,m.y0)}. Saved ${new Date(m.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Empty'}</span></div>${U.live&&k!=='auto'?`<button class="rb" data-a="save:${k}" aria-label="Save here">${ic('check')}</button>`:''}${m?`<button class="rb" data-a="load:${k}" aria-label="Load">${ic('play')}</button><button class="rb" data-a="drop:${k}" aria-label="Delete">${ic('trash')}</button>`:''}</div>`}).join('')+(U.live?'':`<button class="btn" style="margin-top:12px" data-a="imp">${ic('down')}Import a save</button>`)}})};
 U.how=function(){U.open(()=>({t:'How to play',b:`<div style="display:grid;gap:14px;color:var(--soft)">${[['The clock','Time moves on the World map. Press play, or 2x and 5x. Any open tab or message stops it.'],['Stay in power','Laws go through the chamber. Bargain with parties, keep your promises, and win the next election. Lose it and you serve the winner with fewer powers.'],['Influence is your fuel','It grows each month with your approval and your allies. Bills, deals, campaigns and envoys spend it. Kept promises refill it.'],['Every choice has two sides','Nothing is free and most things take months to bite. Watch food, energy, jobs and prices first.'],['Neighbors think for themselves','They trade, plot, vote and fight without you. They also remember what you did, for decades.'],['War','Tap an army, give it marching orders, then tap a region. An army one road away will join your battles halfway through. Battles are won by what you place and when you step in. Wars are won by what you can bear.'],['In battle','Tap a unit card, then the field. Drag a unit to move it. Tap it to upgrade. Open Arsenal to pick a strike, then tap the field to fire. All five weapons share a cooldown. Smoke and Rally recharge separately.'],['Your life\'s work','Pick one long goal in Government. It takes years, and it is worth more than anything else you will do.'],['The last page','Retire from the menu whenever you like. Your story is written down and kept in the hall of leaders.'],['Weather','Rain slows vehicles, snow slows men on foot, and fog or night shortens every range but recon and artillery. The card before each battle tells you what to expect.'],['Last stand','Find it under Quick battle. The waves never stop, and every third one you hold earns a gift.']].map(([a,b])=>`<div><b class="c" style="display:block;font-size:20px;color:var(--ink)">${a}</b>${b}</div>`).join('')}</div>`}))};
 U.tool=function(k){if(!me())return U.shut(true);const s=U.sim,n=my();const T={open:0,money:()=>{n.ec.tre+=n.ec.gdp*.05},pc:()=>{me().pc=150},arms:()=>{n.mil.arms+=30;n.mil.man+=60},done:()=>{for(const q of n.queue)q.left=0},eyes:()=>{for(const b of S().N)if(b!==n)n.intel[b.i]=98},love:()=>{for(const a of S().N)for(const b of S().N)if(a!==b){S().O[a.i][b.i]=C(S().O[a.i][b.i]+40,-100,100);s.P(a.i,b.i).t*=.4}},hate:()=>{for(const a of S().N)for(const b of S().N)if(a!==b){S().O[a.i][b.i]=C(S().O[a.i][b.i]-40,-100,100);const p=s.P(a.i,b.i);p.t=C(p.t+35,0,100)}},vote:()=>{n.nextEl=S().day+30;n.camp=1},heal:()=>{for(const x of S().R){x.dev=0;x.unr*=.3}},rest:()=>{n.stab=85;for(const q in n.blocs)n.blocs[q].s=72}};if(T[k]){T[k]();A.play('coin');U.toast('Done');after();return}U.open(()=>({t:'Sandbox tools',s:'Bend the rules',b:`<div class="bc2">${[['money','Fill the treasury','+5% of the economy'],['pc','Full influence','150 points'],['arms','Arm the nation','Weapons and recruits'],['done','Finish projects','All of yours, this month'],['eyes','See everything','Perfect information'],['rest','Calm the country','Stability and goodwill'],['love','World of friends','Opinions up, tension down'],['hate','World of rivals','Opinions down, tension up'],['vote','Call an election','Within weeks'],['heal','Rebuild the world','No damage, less unrest']].map(([k,a,b])=>`<button data-a="tool:${k}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>`}))};
-U.importText=function(t){if(!t||!t.trim()){U.toast('Nothing to load yet');return}D.store.unpack(t).then(x=>{const s=D.revive(x);U.shut(true);U.play(s,'auto');U.toast('World restored')}).catch(err=>{U.toast(err?.code==='MAP_SIZE'?err.message:'That does not look like a Dominion save');A.play('no')})};
+/* an imported world gets a slot of its own. It used to land in the autosave, on top of the campaign that was there */
+U.importText=async function(t){
+ if(!t||!t.trim()){U.toast('Nothing to load yet');return}
+ if(opening)return;opening=true;
+ try{
+  const s=D.revive(await D.store.unpack(t)),k=await D.store.copySlot(s).catch(()=>'auto');
+  U.shut(true);U.play(s,k);await D.store.choose(k,s);U.toast('World restored');
+ }catch(err){U.toast(err?.code==='MAP_SIZE'?err.message:'That does not look like a Dominion save');A.play('no')}
+ finally{opening=false}
+};
 let copies=[];
 ACT.findCopies=async()=>{
  U.toast('Checking available saves…');
@@ -11866,7 +12023,7 @@ U.load=async function(k,copy){
  try{
   const s=copy?D.revive(await D.store.unpack(copy.p)):await D.store.load(k);
   if(!s){U.toast('Save does not match. Try Find other saves.');return}
-  if(s.recovery&&!copy){U.toast('Check the backup year before opening');await ACT.findCopies();return}
+  if(s.fromBackup&&!copy){U.toast('Check the backup year before opening');await ACT.findCopies();return}
   if(copy)k=await D.store.copySlot(s);
   U.shut(true);U.play(s,k);await D.store.choose(k,s);copies=[];
  }catch(err){U.toast(err?.code==='MAP_SIZE'?err.message:'Could not open this save. Try Find other saves.')}
@@ -11941,7 +12098,7 @@ D.recon=function(b,k=.44,bare){
   if(b.core)mark(b.core.x,b.core.y,me,19);if(b.hq){mark(b.hq[0].x,b.hq[0].y-8,me,19);mark(b.hq[1].x,b.hq[1].y+8,th,19)}for(const s of b.posts||[])mark(s.x,s.y,b.ty==='conq'?th:'#f1ecdc',14);for(const s of b.sites||[])if(s.post===undefined){g.save();g.translate(s.x,s.y);g.rotate(Math.PI/4);g.fillStyle='rgba(6,18,26,.8)';g.fillRect(-18,-18,36,36);g.fillStyle=b.ty==='conq'?th:'#ffd98c';g.fillRect(-13,-13,26,26);g.restore()}
   const v=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);v.addColorStop(0,'rgba(4,14,20,0)');v.addColorStop(1,'rgba(4,14,20,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);return c};
 const shots=new Map();
-U.groundCard=function(b,key){let s=shots.get(key);if(!s){try{s=D.recon(b).toDataURL('image/jpeg',.86)}catch(e){console.warn(e);return''}if(shots.size>14)shots.delete(shots.keys().next().value);shots.set(key,s)}const L=b.terra,sites=[...new Set((b.sites||[]).map(z=>z.k))];
+U.groundCard=function(b,key){D.G3?.warm?.();let s=shots.get(key);if(!s){try{s=D.recon(b).toDataURL('image/jpeg',.86)}catch(e){console.warn(e);return''}if(shots.size>14)shots.delete(shots.keys().next().value);shots.set(key,s)}const L=b.terra,sites=[...new Set((b.sites||[]).map(z=>z.k))];
   return`<div class="recon"><img src="${s}" alt="The battleground from above"><div><b>${esc(L.n)}</b><p>${esc(L.s)}</p>${sites.map(k=>`<span>${D.ic(D.SITE[k].icon)}<i><b>${D.SITE[k].n}</b>${D.SITE[k].s}</i></span>`).join('')}${(b.orders||[]).length?`<small>Side orders</small>${b.orders.map(o=>`<em>${esc(o.n)}</em>`).join('')}`:''}</div></div>`};
 /* the campaign asks for the same battle it will build when you take command */
 U.fightGround=(f,s)=>{try{const b=D.battleFrom(U.sim,f,s);return U.groundCard(b,U.sim.S.seed+'/'+f.id+s+U.sim.S.day%360)}catch(e){console.warn(e);return''}};
@@ -12121,9 +12278,9 @@ Object.assign(ACT,{
  strait(l){U.strait(+l)},
  stclose(l){const m=me();if(m.pc<15){A.play('no');return}m.pc-=15;U.sim.closeStrait(m.n,+l,`${my().leader.nm} says the ${U.sim.stOf(+l).nm} is closed until further notice.`);A.play('alarm');aft()},
  stopen(l){U.sim.openStrait(+l);A.play('pass');aft()},
- stdemand(l){const s=U.sim,m=me(),z=s.closed(+l);if(!z||m.pc<10)return;m.pc-=10;(m.dc=m.dc||{})['st'+l]=S().day+120;const b=S().N[z.by],p=C(.15+(s.pow(m.n)/Math.max(1,s.pow(z.by))-1)*.25+b.leader.t.cau*.2-b.leader.t.agg*.2+S().O[z.by][m.n]/250,.05,.7);
+ stdemand(l){const s=U.sim,m=me(),z=s.closed(+l);if(!z)return aft();if((m.dc||{})['st'+l]>S().day||m.pc<10){A.play('no');U.toast(m.pc<10?'Not enough influence':'You asked recently');return}m.pc-=10;(m.dc=m.dc||{})['st'+l]=S().day+120;const b=S().N[z.by],p=C(.15+(s.pow(m.n)/Math.max(1,s.pow(z.by))-1)*.25+b.leader.t.cau*.2-b.leader.t.agg*.2+S().O[z.by][m.n]/250,.05,.7);
   if(s.r.chance(p)){s.openStrait(+l,`${b.name} agreed to reopen the ${s.stOf(+l).nm} after pressure from ${my().name}.`);U.toast(`${b.name} backed down`);A.play('pass')}else{const P=s.P(m.n,z.by);P.t=C(P.t+10,0,100);s.op(z.by,m.n,-6);U.toast(`${b.name} refused`);A.play('no')}aft()},
- stbreak(l){const s=U.sim,m=me(),z=s.closed(+l),q=s.stOf(+l);if(!z||!q||!s.fleetGroup(my()).ships||s.pal(m.n,z.by))return;if(!s.war(m.n,z.by)){if(m.pc<25||s.may('war',z.by)){A.play('no');return}m.pc-=25;const sh=[q.a,q.b].map(k=>S().R[k]).find(x=>x.ctrl===z.by);s.declare(m.n,z.by,[`the closing of the ${q.nm}`],sh?sh.id:undefined)}
+ stbreak(l){const s=U.sim,m=me(),z=s.closed(+l),q=s.stOf(+l);if(!z||!q||s.pal(m.n,z.by))return aft();if(!s.fleetGroup(my()).ships){A.play('no');U.toast('No warships ready to sail');return}if(!s.war(m.n,z.by)){const why=s.may('war',z.by);if(m.pc<25||why){A.play('no');U.toast(why||'Not enough influence');return}m.pc-=25;const sh=[q.a,q.b].map(k=>S().R[k]).find(x=>x.ctrl===z.by);s.declare(m.n,z.by,[`the closing of the ${q.nm}`],sh?sh.id:undefined)}
   if(!s.hostile(my(),s.n(z.by))||!s.fleetGroup(my()).ships)return U.toast('Fleet unavailable or ceasefire in effect');
   U.shut(true);U.forceStrait(z.by,q)},
  stships(l){const n=my(),c=n.ec.gdp*.003;if(n.ec.tre<c){A.play('no');U.toast('Not enough money yet');return}D.payOnce(n,'shipyard',c);(n.nq=n.nq||[]).push({d:S().day+90,k:2});A.play('build');U.toast('Two warships ordered');aft()},
@@ -17422,11 +17579,11 @@ const BOAT=[[18.6,0],[17,1.4],[13,2.2],[-6,2.2],[-12,1.5],[-18.4,.4],[-17,3.2],[
 const SIDE=['#4ec9ff','#ff6f52'],V3=D.View3.prototype;
 class SeaView3 extends Old{
   draw(){if(this.on3===undefined)this.want3();if(!this.on3)return super.draw();if(!this.fresh)return;this.over()}
-  want3(){const on=!!(D.display.combat3d&&G3.init());this.on3=on;if(!on)return;this.tint=SIDE;this.still=D.display.reduced;this.d3=V3.scale3.call(this);this.t=0;this.box=this.cv.parentNode;try{this.scene=new Sea3(this);this.root.classList.add('s3');this.box.prepend(G3.canvas);if(!D.display.reduced)this.scene.cam.in=1;this.touch()}catch(e){console.error(e);D.G3err=e;this.flat()}}
+  want3(){const on=!!(D.display.combat3d&&G3.init());this.on3=on;if(!on)return;this.tint=SIDE;this.still=D.display.reduced;this.d3=V3.scale3.call(this);this.t=0;this.box=this.cv.parentNode;try{this.scene=new Sea3(this);if(D.display.quality==='Auto')Object.assign(this.scene,{res:D.auto3.res,lite:D.auto3.lite});this.root.classList.add('s3');this.box.prepend(G3.canvas);if(!D.display.reduced)this.scene.cam.in=1;if(!this.fingers)this.touch()}catch(e){console.error(e);D.G3err=e;this.flat()}}
   /* the phone took the graphics card away, or never had one: the drawn chart carries on */
-  flat(){this.on3=false;this.scene=null;this.root.classList.remove('s3');if(G3.canvas?.parentNode===this.box)G3.canvas.remove();this.cv.width=840;this.cv.height=1240;this.cv.style.cssText='';super.draw()}
+  flat(){this.on3=false;this.scene=null;this.lk='';this.root.classList.remove('s3');if(G3.canvas?.parentNode===this.box)G3.canvas.remove();this.cv.width=840;this.cv.height=1240;this.cv.style.cssText='';super.draw()}
   layout(){const w=this.box.clientWidth,h=this.box.clientHeight;if(!w||!h)return false;const R0=this.box.getBoundingClientRect(),a=this.root.querySelector('header').getBoundingClientRect(),f=this.root.querySelector('footer').getBoundingClientRect(),d=Math.min(D.res.q,2),k=[w,h,d,a.bottom|0,f.top|0,f.left|0].join();if(k!==this.lk){this.lk=k;this.w=w;this.h=h;this.d=d;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const side=this.land&&f.left-R0.left>w*.4;this.area={x0:4,x1:side?f.left-R0.left-6:w-4,y0:a.bottom-R0.top+(this.land?-6:16),y1:side?h-8:f.top-R0.top-8};this.scene.home();this.scene.cam.quick=1}return true}
-  frame(dt){if(this.on3&&!G3.ok())this.flat();if(!this.on3)return super.frame(dt);if(!this.layout())return;const b=this.b,S=this.scene;dt=Math.min(dt,.1);this.t+=dt;V3.pacing.call(this,dt);
+  frame(dt){if(this.on3&&!G3.ok()){this.flat();this.again=(this.lost3=(this.lost3||0)+1)<4?performance.now()+1500:0}if(this.again&&performance.now()>this.again&&!document.hidden){this.again=0;this.want3()}if(!this.on3)return super.frame(dt);if(!this.layout())return;const b=this.b,S=this.scene;V3.pacing.call(this,dt);dt=Math.min(dt,.1);this.t+=dt;
     if(!this.pause&&!b.out){this.acc+=dt;while(this.acc>=.05&&!b.out){b.step();S.fill();this.acc-=.05}if(b.out){this.acc=0;this.finish()}else if(b.tick>=(this.nextHud||0)){this.hud();this.nextHud=b.tick+4}}
     S.frame(dt,C(this.acc/.05,0,1),!this.pause||!!b.out);this.fresh=1;this.over();if((this.wn=(this.wn||0)+1)%2===0&&D.din){D.din.warm();if(this.wn%10===0)D.din.bed(S,this.pause||!!b.out)}}
   finish(){super.finish();if(this.on3)this.scene.fill()}
@@ -17444,12 +17601,12 @@ class SeaView3 extends Old{
       if(this.sel===u){const p=flat(r.X,r.Z),w=(SHIP[r.k].L*.62*k+Math.sin(this.t*5))*p[2];g.save();g.strokeStyle='#fff';g.lineWidth=2.4;g.beginPath();g.ellipse(p[0],p[1],w,w*.7,0,0,TAU);g.stroke();g.restore()}}}
   /* a tap finds the nearest hull on the screen, and the spot on the water */
   pick(e){if(!this.on3)return super.pick(e);if(this.moved){this.moved=0;return null}const z=this.cv.getBoundingClientRect(),X=e.clientX-z.left,Y=e.clientY-z.top,S=this.scene;let b=null,m=46;for(const r of S.units.values())if(r.u.hp>0&&!r.fly&&!r.gone&&!secret(r.u)){for(const l of[-.3,0,.3]){const p=S.P(...S.spot(r,SHIP[r.k].L*l,sunk(r)?10:2)),d=hyp(p[0]-X,p[1]-Y)+(r.u.s?0:this.sel&&this.sel!==r.u?18:7);if(d<m){m=d;b=r.u}}}const w=S.Q(X,Y);return{u:b,x:w[0],y:w[1]}}
-  touch(){const cv=this.cv,A=D.fingers(()=>{this.pin=null;this.pan=0}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]};cv.style.touchAction='none';
+  touch(){const cv=this.cv,A=this.fingers=D.fingers(()=>{this.pin=null;this.pan=0}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]};cv.style.touchAction='none';
     cv.addEventListener('pointerdown',e=>{if(!this.on3)return;D.audio.init?.();const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.down(e);A.set(e.pointerId,pt(e));this.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(z){}if(A.size===2){const[a,b]=[...A.values()];this.pin={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};this.moved=1}});
     cv.addEventListener('pointermove',e=>{if(!this.on3||!A.has(e.pointerId))return;const o=A.get(e.pointerId),n=pt(e),c=this.scene.cam,S=this.scene;if(A.size===1){if(!this.pan&&hyp(n[0]-o[0],n[1]-o[1])<8)return;this.pan=1;this.moved=1}A.set(e.pointerId,n);if(this.pin&&A.size>1){const[a,b]=[...A.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=S.Q(...m),q=S.Q(...this.pin.m),z=C(this.pin.z*hyp(a[0]-b[0],a[1]-b[1])/this.pin.d,1,5),k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k+q[0]-w[0];c.ty+=(w[1]-c.ty)*k+q[1]-w[1];c.tz=z;this.pin.m=m;c.quick=1}else if(this.pan&&c.tz>1.02){const a=S.Q(...o),b=S.Q(...n);c.tx+=a[0]-b[0];c.ty+=a[1]-b[1];c.quick=1}});
     const up=e=>{if(!A.delete(e.pointerId))return;if(A.size<2)this.pin=null;if(!A.size){this.pan=0;if(!this.moved&&this.on3){const n=pt(e),l=this.lt;this.lt={t:this.t,n};if(l&&this.t-l.t<.34&&hyp(l.n[0]-n[0],l.n[1]-n[1])<28){this.lt=null;const c=this.scene.cam,w=this.scene.Q(...n);c.quick=0;if(c.tz>1.5)c.tz=1;else{c.tz=2.7;c.tx=w[0];c.ty=w[1]}}}}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
     cv.addEventListener('wheel',e=>{if(!this.on3)return;e.preventDefault();const c=this.scene.cam,z=C(c.tz*Math.exp(-e.deltaY*.0014),1,5),w=this.scene.Q(...pt(e)),k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k;c.ty+=(w[1]-c.ty)*k;c.tz=z;c.quick=0},{passive:false})}
-  close(){D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.box)G3.canvas.remove()},395)}
+  close(){this.fingers?.free();D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.box)G3.canvas.remove()},395)}
 }
 D.SeaView=SeaView3;D.Sea3=Sea3;D.SEAKIT=SHIP;
 })(globalThis.D=globalThis.D||{});
@@ -17533,6 +17690,7 @@ const word=p=>p>.85?'Your admirals expect an easy day':p>.65?'Your admirals like
 let call=null;
 /* q comes from the war at sea ({id,w,a,b,r}) or from the player looking for a fight ({seek,a,b,r}), who may be forcing a strait (st) */
 U.mSea=function(q){
+ D.G3?.warm?.();
  const s=U.sim,i=me().n,n=s.n(i),b=s.n(q.a===i?q.b:q.a),x=S().R[q.r];if(!b||!x||q.a!==i&&q.b!==i){if(!q.seek)s.seaResolve(q,'auto');done();return}
  call=q;const o=s.seaOdds(i,b.i),A0=s.fleetGroup(n),B0=s.fleetGroup(b),seen=n.trk?.[b.i]>S().day;
  const guess=(v,k)=>{if(seen)return String(v);const e=s.est(i,b.i,v,'sea'+k);const lo=Math.max(0,Math.round(e.lo)),hi=Math.round(e.hi);return e.ok?String(Math.round(v)):lo>=hi?String(lo):lo+'–'+hi};

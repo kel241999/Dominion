@@ -344,3 +344,38 @@ python3 build.py
 node test/relief.js          # ground by terrain, fords, lakes, high ground, wading, focus fire
 node test/battlegrounds.js
 ```
+
+## Bug hunt and speed · December 23, 2026
+
+**Fixed**
+
+- **Continue and Load** open the campaign again. Since December 18 they stopped at "Checking available saves".
+- **Imported saves** get their own slot. They used to overwrite the autosave. Save says so when the device is full, instead of saying "Saved".
+- **Peace anywhere no longer ends every siege.** Only the sieges and garrisons of the war that ends are lifted, and an army still fighting another war stays where it is.
+- **Ceasefires hold** when two countries share more than one war (`M.cfire` checks every war between them).
+- **Rangers and Pathfinders** now have a Mk III. The upgrade was paid for and did nothing.
+- **A lost graphics context** no longer leaves the next battle nearly black. The 3D view comes back by itself.
+- **Greyed-out cards** say why they are unavailable. A strait demand could be sent again while it was cooling down.
+- Retired officers no longer open a debate with "undefined", and counts read "1 war", "1 ally", "1 unit".
+
+**Faster** (this machine, processor slowed four times to stand in for a phone)
+
+| What | Before | After |
+| --- | --- | --- |
+| World map, the frame when a month turns | 900 ms | 123 ms |
+| Opening the first battle, screen frozen for | 2207 ms | 357 ms |
+| Battle, average work a frame (full speed) | 2.4 ms | 0.8 ms |
+| Autosave, screen frozen for (full speed) | 35 ms | 9 ms |
+| Battles kept in memory after they end | all of them | none |
+
+**Where it lives**
+
+| Module | Job |
+| --- | --- |
+| `atlas.js`, `mapview.js` | Ground is repainted in slices between frames (`D.atlasWork`), and only when something on it changed (`D.atlasNews`) |
+| `view3.js`, `sea3.js` | `pacing` picks picture quality from the real frame rate and remembers it for the next battle. `close()` lets go of everything |
+| `gl3.js` | Shaders and kit are prepared in steps, starting when the battle card opens (`G3.warm`) |
+| `store.js` | Saves are packed in a worker, with the old way as the fallback |
+| `war.js`, `dip.js` | `peek` remembers army strength while a report is written. Twelve-year campaigns come out byte for byte the same |
+
+`test/frontier.js` now counts one-time income in the monthly books.

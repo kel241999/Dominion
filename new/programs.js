@@ -90,8 +90,8 @@ D.refits={
  sup:[['Field depot','feed',12],['Relay','feed',15,'repair',30],['Lifeline','sp',20,'hp',18]],
  air:[['Flight control','sp',10],['Kestrel','rg',12,'rt',12],['Osprey','hp',16,'dm',12]],
  med:[['Trauma kit','heal',12],['Sanctuary','heal',15,'care',20],['Rescue','sp',20,'hp',20]],
- ranger:[['Trail boots','sp',10],['Assault vest','hp',14],['Rapid fire','rt',15]],
- pathfinder:[['Optics','spot',12],['Concealment','hp',15],['Long watch','rg',15,'spot',10]],
+ ranger:[['Trail boots','sp',10],['Assault vest','hp',14,'dm',12],['Rapid fire','rt',15,'rg',12]],
+ pathfinder:[['Optics','spot',12],['Concealment','hp',15,'sp',16],['Long watch','rg',15,'spot',10]],
  seal:[['Dive gear','sp',10],['Triton','spot',18,'rg',12],['Undertow','hp',14,'rt',12]],
  delta:[['Assault kit','hp',9],['Vanguard','sp',16,'dm',14],['Overwatch','rg',14,'rt',10]]
 };
@@ -104,6 +104,7 @@ D.applyRefit=(u,plan)=>{
   const path=a[plan.path];
   for(let i=1;i<=plan.level;i++){
     const [k,v]=i===1?a[0].slice(1):path.slice(i===2?1:3);
+    if(!k)continue;
     const f=1+v/100;
     if(k==='hp'){u.hp*=f;u.mx*=f}
     else u[k]=(u[k]??1)*f;

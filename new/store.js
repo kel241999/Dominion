@@ -6,7 +6,17 @@ const idb=()=>new Promise(r=>{try{const q=indexedDB.open(K,1);q.onupgradeneeded=
 const tx=(m,f)=>new Promise((r,j)=>{try{const t=db.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>r(q.result);t.onerror=()=>j(t.error)}catch(e){j(e)}});
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},un=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const pipe=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
-X.pack=async s=>{if(typeof CompressionStream==='function')try{return'z'+b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip')))}catch(e){}return'r'+s};
+/* Packing a long campaign stops a phone for a tenth of a second, every twenty seconds. A helper thread does it where the browser allows one.
+   When the page is about to go away there is no time for a helper: then it happens right here, as it always did. */
+let hand=null,jobs=0;const due=new Map();
+const helper=()=>{if(hand!==null)return hand;try{
+  const src=`onmessage=async e=>{const[i,s]=e.data;try{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let k=0;k<b.length;k+=32768)t+=String.fromCharCode.apply(null,b.subarray(k,k+32768));postMessage([i,'z'+btoa(t)])}catch(x){postMessage([i,null])}}`;
+  hand=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  hand.onmessage=e=>{const f=due.get(e.data[0]);due.delete(e.data[0]);if(f)f(e.data[1])};
+  hand.onerror=()=>{hand=false;for(const f of due.values())f(null);due.clear()};
+}catch(e){hand=false}return hand};
+const away=s=>new Promise(r=>{const w=helper();if(!w)return r(null);const i=++jobs;due.set(i,r);w.postMessage([i,s]);setTimeout(()=>{if(due.delete(i))r(null)},6000)});
+X.pack=async(s,rush)=>{if(typeof CompressionStream==='function')try{return!rush&&await away(s)||'z'+b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip')))}catch(e){}return'r'+s};
 X.unpack=async s=>{s=String(s).trim();if(s[0]==='z')return new TextDecoder().decode(await pipe(un(s.slice(1)),new DecompressionStream('gzip')));return s[0]==='r'?s.slice(1):s};
 const raw={async get(k){if(db)try{const v=await tx('readonly',o=>o.get(k));if(v!==undefined)return v}catch(e){}try{const v=localStorage.getItem(K+':'+k);if(v!==null)return v}catch(e){}return mem[k]??null},
   async set(k,v){mem[k]=v;if(db)try{await tx('readwrite',o=>o.put(v,k));return true}catch(e){}try{localStorage.setItem(K+':'+k,v);return true}catch(e){return false}},
@@ -26,7 +36,7 @@ X.keep=async(k,v)=>{const at=Date.now();await raw.set('side:'+k,JSON.stringify({
 let writes=Promise.resolve(),lastC=0;
 X.put=function(slot,sim,now){const S=sim.save(),n=S.me?S.N[S.me.n]:null,at=Date.now(),m={at,day:S.day,y0:S.y0,mode:S.mode,nm:n?n.name:'The world',flag:n?n.flag:S.N[0].flag,col:n?n.col:S.N[0].col,off:S.me?S.me.office:'',seed:S.seed,leg:S.me?S.me.leg:0};const snapshot=JSON.stringify(S);
  const task=writes.then(async()=>{
- const p=await X.pack(snapshot),old=await raw.get('s:'+slot);
+ const p=await X.pack(snapshot,typeof document!=='undefined'&&document.hidden),old=await raw.get('s:'+slot);
  if(old&&old!==p)await raw.set('previous:'+slot,old);
  const ok=await raw.set('s:'+slot,p);
  if(!ok&&!X.cloud)return false;
@@ -66,7 +76,8 @@ X.load=async function(slot){
   if(r&&(!m||r.v.m.seed===m.seed)){
    const sim=D.revive(await X.unpack(r.p));
    if(matches(r.v.m,sim.S)&&(!m||sim.S.seed===m.seed)){
-    sim.recovery=true;return sim;
+    /* not called recovery: every campaign has a function of that name, and it made Continue treat every save as a backup */
+    sim.fromBackup=true;return sim;
    }
   }
  }catch(e){}

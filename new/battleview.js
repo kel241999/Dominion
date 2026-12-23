@@ -244,9 +244,16 @@ class BattleView{
     if(h!==this.h1){this.h1=h;E('.bbars').innerHTML=h}
     SV.status(this);if(this.watch)return;
     {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.digging&&this.t>=this.hu?'Drag to dig · Tap Done to return to units':this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
-    const sup=Math.floor(b.supply[0]),ro=b.roster(0);let t=`<div class="bsup">${D.ic('m')}<b>${sup}</b></div>`;const L=[...(D.agents||[]),...D.formations].filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
-    t+=`<div class="bcards">${L.map(k=>{const n=ro[k]?ro[k].n:0,c=b.cost(k),res=!n;return`<button class="uc${this.arm===k?' on':''}${sup<c||!c?' off':''}${res?' res':''}" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${this.solid?D.forces.icon(k,this.col[0]):D.unitURI(k,this.col[0][0],this.col[0][1])}" alt="" draggable="false"><b>${c||'0'}</b><span>${D.UNIT[k].n}</span><em>${n||(c&&b.resv[0]?'R'+b.resv[0]:0)}</em></button>`}).join('')}</div>`;
-    if(t!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0;this.h2=t;E('.btray').innerHTML=t;const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st}
+    const sup=Math.floor(b.supply[0]),ro=b.roster(0),L=[...(D.agents||[]),...D.formations].filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
+    /* The tray is put together when the list of units changes. After that only what changed is touched: the portraits are big, and building
+       the whole tray again every time the supply ticked cost more than the fight itself */
+    const kit=L.join()+'|'+!!this.solid;
+    if(kit!==this.h2&&!(this.drag&&this.drag.t)){const o=E('.bcards'),sl=o?o.scrollLeft:0,st=o?o.scrollTop:0,[c0,c1]=this.col[0];this.h2=kit;
+      E('.btray').innerHTML=`<div class="bsup">${D.ic('m')}<b></b></div><div class="bcards">${L.map(k=>`<button class="uc" data-u="${k}" aria-label="${D.UNIT[k].n}"><img src="${D.unitURI(k,c0,c1)}" alt="" draggable="false"><b></b><span>${D.UNIT[k].n}</span><em></em></button>`).join('')}</div>`;
+      const z=E('.bcards');z.scrollLeft=sl;z.scrollTop=st;this.tray={sup:E('.bsup b'),L:L.map((k,i)=>{const[img,cost,,left]=z.children[i].children;if(this.solid)D.portrait?.(img,k,this.col[0]);return{k,e:z.children[i],cost,left}})}}
+    if(this.tray){const T=this.tray;if(T.n!==sup)T.sup.textContent=T.n=sup;
+      for(const q of T.L){const n=ro[q.k]?ro[q.k].n:0,c=b.cost(q.k),cl='uc'+(this.arm===q.k?' on':'')+(sup<c||!c?' off':'')+(n?'':' res'),x=String(c||'0'),y=String(n||(c&&b.resv[0]?'R'+b.resv[0]:0));
+        if(q.cl!==cl)q.e.className=q.cl=cl;if(q.x!==x)q.cost.textContent=q.x=x;if(q.y!==y)q.left.textContent=q.y=y}}
     const c=b.phase==='deploy'?SV.controls(this):`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
     const a=b.phase==='fight'?['strike','smoke','rally'].map(k=>{
       const arsenal=k==='strike',armed=arsenal?D.ARSENAL[this.abil]:this.abil===k;

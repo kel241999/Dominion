@@ -24,7 +24,7 @@ M.think=function(n){
   if(!this.atWar(n.i)&&r.chance(.3))this.garrison(n);
   if(!mine&&S.day-n.since>1500&&r.chance(.02))this.pickGoal(n);
 };
-M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2));
+M.milBudget=function(n,race){const t=n.leader.t,war=this.atWar(n.i);let th=0;this.peek(()=>{for(const b of this.live())if(b!==n)th=Math.max(th,this.P(n.i,b.i).t/100*C(this.threat(n.i,b.i),.3,2))});
   let g=.9+2.2*th+1.1*Math.max(-.4,(n._cab||this.cabinet(n)).hawk)+t.agg*.5+(war?2.6:0)+(n.goal.k==='arms'?.7:0);if(race&&n.ec.debt<n.ec.gdp)g+=.45+1.55*race.pressure;
   if(n.ec.debt>n.ec.gdp)g-=.5;g=C(g,.5,8);n.mil.bud+=C(g-n.mil.bud,-.18,war?.5:.18)};
 M.recruitAI=function(n,race=this.armsRace(n)){const r=this.r,war=this.atWar(n.i),base=C(Math.round(Math.sqrt(n.ec.gdp)*.4*Math.pow(n.mil.bud/2.2,.7)*(war?1.3:1)*(this.mobilizing(n)?1.5:1)),4,36),have=this.cnt(n.i);if(n.cap_>this.S.day&&!war)return;

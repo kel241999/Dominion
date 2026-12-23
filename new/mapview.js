@@ -4,8 +4,8 @@
 const C=D.clamp,TAU=Math.PI*2;
 const pal={sea0:'#194761',sea1:'#0b293e',sea2:'#051222',line:'#8fd0c4',ink:'#f4efe2'};
 /* sharpness steps down only if the device cannot keep up. A 30fps cap (low power mode) is not "slow" */
-const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0};
-D.pace=dt=>{if(D.display.quality!=="Auto"||dt>.2)return;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
+const RS=D.res={q:Math.min(globalThis.devicePixelRatio||1,2.5),e:1/60,n:0,row:0};
+D.pace=dt=>{if(D.display.quality!=="Auto")return;/* one long frame is a hiccup, a row of them is a slow phone */if(dt>.2){if(++RS.row<4)return}else RS.row=0;RS.e+=(dt-RS.e)*.06;if(++RS.n>80&&RS.e>1/25&&RS.q>1.25){RS.q=Math.max(1.25,RS.q-.5);RS.n=0;RS.e=1/60}};
 class MapView extends D.WorldCamera{
   constructor(base,fx){super();this.b=base;this.f=fx;this.bg=base.getContext('2d');this.g=fx.getContext('2d');this.lens='pol';this.sel=-1;this.arm=0;this.t=0;this.dirty=true;this.routes=[];this.on={};this.ic={};this.input()}
   set(sim){this.frontKey=null;this.scene=null;this.fl=[];this.engagement=null;this.tok=[];this.pins=[];this.straitHits=[];this.continent=null;this.sim=sim;this.S=sim.S;this.G=sim.G;const G=this.G;this.p2=G.land.map(c=>poly(c.poly));this.cols={};this.sel=-1;this.arm=0;
@@ -95,6 +95,8 @@ class MapView extends D.WorldCamera{
   frame(dt,fr){if(!this.S)return;this.size();if(!this.w)return;this.t+=dt;
     if(this.an){const a=this.an;a.t=Math.min(1,a.t+dt*2.6);const e=1-Math.pow(1-a.t,3);this.c={x:D.lerp(a.x0,a.x,e),y:D.lerp(a.y0,a.y,e),z:Math.exp(D.lerp(Math.log(a.z0),Math.log(a.z),e))};this.dirty=true;if(a.t>=1)this.an=null}
     if(this.vel){this.pan(this.vel[0]*dt*1000,this.vel[1]*dt*1000);this.vel[0]*=Math.pow(.02,dt);this.vel[1]*=Math.pow(.02,dt);this.clampc();this.dirty=true;if(Math.hypot(...this.vel)<.02)this.vel=null}
+    if(this.news){const big=this.news>1;this.news=0;if(!this.dirty&&(!D.display.terrain||D.atlasNews(this,big)))this.dirty=true}
+    if(D.display.terrain)D.atlasWork(this);
     if(this.dirty){
       this.dirty=false;
       try{this.drawBase()}catch(err){

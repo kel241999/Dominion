@@ -13,8 +13,11 @@ D.fingers=function(lost){
   const drop=()=>{if(!P.size)return false;P.clear();lost?.();return true};
   P.down=ev=>(P.has(ev.pointerId)||ev.isPrimary||ev.pointerType==='mouse'||now()-last>1400)&&drop();
   P.drop=drop;
-  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
-  if(typeof addEventListener==='function')for(const k of['blur','pagehide'])addEventListener(k,drop);
+  const hide=()=>{if(document.hidden)drop()},doc=typeof document!=='undefined'&&document.addEventListener,win=typeof addEventListener==='function'?['blur','pagehide']:[];
+  if(doc)document.addEventListener('visibilitychange',hide);
+  for(const k of win)addEventListener(k,drop);
+  /* The page outlives a battle. What still listens to it keeps the whole battle in memory, so let go when the battle is over. */
+  P.free=()=>{P.clear();lost=null;if(doc)document.removeEventListener('visibilitychange',hide);for(const k of win)removeEventListener(k,drop)};
   return P;
 };
 class WorldCamera{

@@ -16,7 +16,8 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('input',e=>{const k=e.target.dataset.i;if(k&&INP[k])INP[k](e.target.value,e.target)});document.addEventListener('change',e=>{const k=e.target.dataset.c;if(k&&INP[k])INP[k](e.target.value,e.target)});
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
   document.addEventListener('keydown',e=>{if(U.court)return;if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.sim&&U.live)U.autosave(1)});
+  /* a phone may throw away what was drawn while the game was in the background */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(U.sim&&U.live)U.autosave(1)}else if(U.map)U.map.dirty=true});
   let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{if(!document.hidden)U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   D.store.changed=()=>{if(!$('#ti').classList.contains('off'))U.title()};D.store.init().then(()=>U.title());D.applyDisplay();U.demo();U.title()};
 U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),me:-1});d.drain();U.sim=d;U.live=false;U.map.pads=innerWidth>innerHeight?{t:0,b:0,l:innerWidth*.46,r:0}:{t:0,b:innerHeight*.34,l:0,r:0};U.map.w=0;U.map.size();U.map.set(d);U.map.lens='pol';U.map.sel=-1;U.showcase()};
@@ -31,7 +32,7 @@ U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();r
   }
   if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
-  case'map':M.dirty=true;break;case'month':M.dirty=true;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
+  case'map':M.news=2;break;case'month':M.news=M.news||1;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
   case'amb':if(U.live)U.mq.push({k:'ambok',a:x});break;case'battle':U.mq.push({k:'battle',f:x});break;case'election':if(U.live&&U.isMe(x.n)){U.mq.push({k:'elect',r:x})}break;case'vote':U.mq.push({k:'vote',b:x});break;case'decision':break;
   case'skirmish':U.mq.push({k:'small',ty:'skir',d:x});break;case'convoy':U.mq.push({k:'small',ty:'conv',d:x});break;
@@ -43,7 +44,9 @@ U.events=function(L){const M=U.map;let hud=0;for(const e of L){const x=e.x;switc
 U.pump=function(){if(U.modal||U.bv||U.busy||!U.live)return;if(me()?.side){U.mSide();return}if(me()?.pass){U.mPass();return}const m=U.mq.shift();if(m){({battle:U.mBattle,elect:U.mElect,vote:U.mVote,small:U.mSmall,office:U.mOffice,over:U.mOver,brief:U.mBrief,bres:U.mResult,amb:U.mAmb,ambok:U.mAmbOk})[m.k](m);return}const f=me()&&S().fights.find(f=>f.w);if(f){U.mBattle({f});return}if(S().dec.length)U.mDecide()};
 U.isMe=i=>!!me()&&me().n===i;
 U.toast=function(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(U.tt);U.tt=setTimeout(()=>e.classList.remove('on'),2600)};
-U.autosave=function(now){if(U.sim&&U.live&&!U.bv){D.store.put(U.slot||'auto',U.sim,now).catch(()=>{})}};
+/* did the save land? A phone without room says no, and the player hears about it once instead of losing a campaign in silence */
+U.kept=ok=>{const good=ok!==false||!!D.store.cloud;if(good)U.full=0;else if(!U.full){U.full=1;U.toast('No room to save on this device. Open Menu and export your campaign')}return good};
+U.autosave=function(now){if(U.sim&&U.live&&!U.bv){D.store.put(U.slot||'auto',U.sim,now).then(U.kept,()=>U.kept(false))}};
 /* ---------- heads-up display ---------- */
 U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelations();const s=S(),m=me(),H=$('#hud');let t;if(m){const n=s.N[m.n],e=n.ec,net=U.sim.flow(n);const c=(i,v,l,b,a)=>`<button data-a="${a}" class="${b?'bad':''}" aria-label="${l} ${v}">${ic(i)}<div><b>${v}</b><small>${l}</small></div></button>`;
     t=`<div class="h1r"><button class="who" data-a="nation:${n.i}">${fl(n)}<div><b>${esc(n.name)}</b><span>${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}</span></div></button><button class="rb" data-a="menu" aria-label="Menu">${ic('menu')}</button></div><div class="stats">${c('coin',D.money(e.tre),sg(net,net>-1&&net<1?2:1)+'B/mo',e.tre<0||net<-e.gdp*.004,'tab:econ:budget')}${c('influence',Math.floor(m.pc),'Influence',m.pc<5,'tab:gov:laws')}${c('smile',pct(n.appr),'Approval',n.appr<40,'tab:gov:over')}${c('scale',pct(n.stab),'Stability',n.stab<40,'tab:gov:over')}</div>`}

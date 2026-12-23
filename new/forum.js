@@ -63,7 +63,9 @@ M.exchange=function(n,opponent,dir){
   const agree=rival.value===v;
   const reply=agree?['We agree on the target. Who can deliver it?','I will work across the aisle to get this done.','Then let us put the same target in writing.']:
     ['That choice ignores the people paying for it.','Our coalition can offer a different path.','The numbers favor a different commitment.'];
-  const answer=reply[['Challenger','Consensus builder','Policy specialist'].indexOf(B.style)]+' My position is '+rival.label.toLowerCase()+'.';
+  // A retired officer is known by a branch of the army, not by one of the three styles: he takes them in turn.
+  const manner=['Challenger','Consensus builder','Policy specialist'].indexOf(B.style);
+  const answer=reply[manner<0?f.rounds.length%3:manner]+' My position is '+rival.label.toLowerCase().replace('gdp','GDP')+'.';
   const appeal=(p,c,target)=>{
     const fit=1-Math.min(1,Math.abs(position(p,k)-target)/2);
     const tie=D.BLOC[c.group],pref=k==='budget'?2.5+tie.p.hawk*1.5:D.lawPref(tie.p,k);

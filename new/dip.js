@@ -48,7 +48,7 @@ M.goalText=function(n){const g=n.goal;return g.k==='reclaim'?`Win back ${this.S.
 M.fieldReport=function(i,j){
  const n=this.n(i),period=Math.floor(this.S.day/90),check=n.checked?.[j];
  if(check?.period===period)return {...check,risk:0,error:1,verified:true};
- const forces=this.S.armies.filter(a=>a.n===i&&a.u.length);
+ const L=this.looking,forces=L?.forces[i]||this.S.armies.filter(a=>a.n===i&&a.u.length);if(L)L.forces[i]=forces;
  const a=forces[D.hash(this.S.seed+'desk'+i+'/'+j+'/'+period)%forces.length],g=a&&this.officer(a);
  const readiness=a?C(n.mil.ready*a.mor*D.sum(a.u.map(u=>u.h))/a.u.length,0,1):0;
  const risk=C((n.hz?.dirty||0)*.004+.13+.065*(4-(g?D.grade(g):0))+.33*(1-readiness)+
@@ -100,11 +100,13 @@ M.dipMonth=function(){
   const pass=opinionPass(this,L);
   for(const a of L)for(const b of L)if(a!==b){S.O[a.i][b.i]+=(this.opT(a.i,b.i,pass)-S.O[a.i][b.i])*.075;if(S.wars.length&&this.war(a.i,b.i))S.O[a.i][b.i]=Math.min(S.O[a.i][b.i],-36);
     const t=C(16+S.O[a.i][b.i]*.22+(this.P(a.i,b.i).al?34:0)+a.tech.sig*6.5+(a.spy||0)*9+(this.L(a,'surv')-2)*3-(this.L(b,'lib')<1?6:0),4,97);a.intel[b.i]=C((a.intel[b.i]||15)+(t-(a.intel[b.i]||15))*(a.nationalAI?.12:.06),2,98)}
+  /* who borders whom, and who claims what. Only a crisis that ends with land changing hands makes this list stale */
+  let near=opinionPass(this,L);
   for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){const a=S.N[i],b=S.N[j];if(!a.alive||!b.alive)continue;const p=this.P(i,j);if(this.war(i,j)){p.t=100;continue}
-    const adj=this.neigh(i).includes(j),cl=this.claims(i,j).length+this.claims(j,i).length,o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
+    const adj=near.adjacent(i,j),cl=near.claims[i][j]+near.claims[j][i],o=(S.O[i][j]+S.O[j][i])/2,hw=Math.max(0,a._cab.hawk)+Math.max(0,b._cab.hawk);
     const tT=C(Math.min(34,cl*15)+(adj?7:0)+Math.max(0,-o)*.62+hw*9+(p.sa?14:0)-(p.tr?9:0)-(p.al?32:0)-(p.na>S.day?10:0)-(p.tu>S.day?26:0)-(this.isNeu(i)||this.isNeu(j)?11:0)+(this.mget(a,'tens')+this.mget(b,'tens')),0,96);p.t+=(tT-p.t)*.07;
     if(p.t>34&&adj&&!(p.tu>S.day)&&r.chance((p.t/100)**2*.16*S.set.aggr))this.incident(a,b,p);
-    if(p.cr)this.crisisMonth(p,a,b)}
+    if(p.cr){this.crisisMonth(p,a,b);near=opinionPass(this,L)}}
   for(const n of L){if(n.neu&&n.neu<=S.day){n.neu=0;this.news('treaty',n.i,`${n.name} Ends Its Years of Neutrality`,[`The five-year pledge has run out. Every foreign ministry is asking what ${n.leader.nm} will do with a free hand.`],{i:1,r:n.cap})}n.rep=C(n.rep+(60-n.rep)*.012,0,100);n.ref=(n.ref||0)*.9}
 };
 M.incident=function(a,b,p){if(this.r.chance(.5))[a,b]=[b,a];const S=this.S,r=this.r,bd=S.R.filter(x=>x.owner===b.i&&this.G.adj[x.id].some(e=>S.R[e.r].owner===a.i)),x=bd.length?r.pick(bd):S.R[b.cap];

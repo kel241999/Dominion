@@ -77,6 +77,7 @@ const word=p=>p>.85?'Your admirals expect an easy day':p>.65?'Your admirals like
 let call=null;
 /* q comes from the war at sea ({id,w,a,b,r}) or from the player looking for a fight ({seek,a,b,r}), who may be forcing a strait (st) */
 U.mSea=function(q){
+ D.G3?.warm?.();
  const s=U.sim,i=me().n,n=s.n(i),b=s.n(q.a===i?q.b:q.a),x=S().R[q.r];if(!b||!x||q.a!==i&&q.b!==i){if(!q.seek)s.seaResolve(q,'auto');done();return}
  call=q;const o=s.seaOdds(i,b.i),A0=s.fleetGroup(n),B0=s.fleetGroup(b),seen=n.trk?.[b.i]>S().day;
  const guess=(v,k)=>{if(seen)return String(v);const e=s.est(i,b.i,v,'sea'+k);const lo=Math.max(0,Math.round(e.lo)),hi=Math.round(e.hi);return e.ok?String(Math.round(v)):lo>=hi?String(lo):lo+'–'+hi};

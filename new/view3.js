@@ -3,12 +3,13 @@
 (function(D){'use strict';
 const Old=D.BattleView,G3=D.G3,SV=D.squadView,C=D.clamp,W=520,H=820,TAU=Math.PI*2,hyp=Math.hypot,T=D.BU;
 Object.assign(D.ICONS,{jet:'M12 2.500 13.600 9.500 21 14v2l-7.400-2-.600 5 2.500 2v1L12 21l-3.500 1v-1l2.500-2-.600-5L3 16v-2l7.400-4.500z',mast:'M12 10v11M8.500 21 12 10l3.500 11M10 16.500h4M8.800 6.500a4.500 4.500 0 0 0 0 6M15.200 6.500a4.500 4.500 0 0 1 0 6M6 3.800a8.500 8.500 0 0 0 0 11.400M18 3.800a8.500 8.500 0 0 1 0 11.400',howitzer:'M3 17.500h7M8.500 15 21 7.500M7 14.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6M13 12.500l3 6h4',dump:'M4 11h7v7H4zM13 11h7v7h-7zM8.500 4h7v7h-7z'});for(const[k,i]of[['depot','dump'],['radio','mast'],['guns','howitzer']])D.SITE[k].icon=i;
+D.auto3={res:1,lite:0};
 const ZONE={city:250,conv:70,skir:540,conq:660,field:520},KEEP={txt:1,ring:1,rally:1},MUTE={shot:1,heavy:1,arty:1,boom:1,big:1,down:1,jet:1,drop:1,breach:1};
 class View3 extends Old{
   /* the first builder calls paint() once everything else is in place */
   paint(){this.on3=undefined;this.want3(true)}
   want3(first){const on=!!(D.display.combat3d&&G3.init());if(on===this.on3)return;const was=this.on3;this.on3=on;
-    if(on){try{this.d3=this.scale3();this.scene=new D.Scene3(this);this.root.prepend(G3.canvas);this.root.classList.add('v3');this.gg=document.createElement('canvas').getContext('2d');this.ruins=new Set();this.solid=true;this.w=0;this.dress();if(first&&!this.b.c.drill&&!D.display.reduced)this.scene.cam.in=1;return}catch(e){console.error(e);D.G3err=e;this.on3=false;this.scene=null}}
+    if(on){try{this.d3=this.scale3();this.scene=new D.Scene3(this);if(D.display.quality==='Auto')Object.assign(this.scene,{res:D.auto3.res,lite:D.auto3.lite});this.root.prepend(G3.canvas);this.root.classList.add('v3');this.gg=document.createElement('canvas').getContext('2d');this.ruins=new Set();this.solid=true;this.w=0;this.dress();if(first&&!this.b.c.drill&&!D.display.reduced)this.scene.cam.in=1;return}catch(e){console.error(e);D.G3err=e;this.on3=false;this.scene=null}}
     this.root.classList.remove('v3');this.drop3();this.w=0;if(was||first||!this.gr)super.paint();this.dress()}
   drop3(){D.din?.hush();if(!this.scene)return;try{this.scene.free()}catch(e){}this.scene=null;if(G3.canvas?.parentNode===this.root)G3.canvas.remove()}
   scale3(){const q=D.display.quality,d=globalThis.devicePixelRatio||1;return Math.min(d,q==='Low'?1:q==='High'?2.5:2)}
@@ -18,11 +19,14 @@ class View3 extends Old{
     mk('marks3',(b.sites||[]).map((s,i)=>`<button data-s="${i}" aria-label="${D.SITE[s.k].n}">${D.ic(D.SITE[s.k].icon)}</button>`).join(''));
     if(!this.watch||1){const z=document.createElement('button');z.className='zoomb rb';z.dataset.b='zoom';z.setAttribute('aria-label','Move the camera closer');z.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500 21 21M10.500 7.700v5.600M7.700 10.500h5.600"/></svg>`;this.root.insertBefore(z,this.E('.bpause'))}
     if(!b.c.drill&&this.scene){const h=this.scene.mood.k,when={morning:'Morning',noon:'Midday',golden:'Evening light',overcast:'Overcast',rain:'Heavy rain',snow:'Snowfall',fog:'Thick fog',dust:'Dust storm',night:'Night'}[h]||'';mk('place3',`<small>${[L.where,when].filter(Boolean).join(' · ')}</small><b>${L.n}</b><span>${L.s}</span>`)}}
-  layout(){if(!this.on3)return super.layout();const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return false;const d=Math.min(D.res.q,2),r=this.root.getBoundingClientRect(),bs=this.E('.bsel'),fh=this.E('.bf').offsetHeight-(bs.hidden?0:bs.offsetHeight+6),hh=this.E('.bh').offsetHeight;
-    if(w!==this.w||h!==this.h||d!==this.d||fh!==this.fh||hh!==this.hh){this.w=w;this.h=h;this.d=d;this.fh=fh;this.hh=hh;this.solid=true;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const f=this.E('.bf').getBoundingClientRect(),side=this.land&&f.height>h*.6;
-      this.area={x0:6,x1:side?f.left-r.left-6:w-6,y0:hh+4,y1:this.watch?h-8:side?h-6:h-fh-4};this.root.style.setProperty('--hh',hh+'px');this.root.style.setProperty('--fh',(side?0:fh)+'px');this.scene.home();this.scene.cam.quick=1;this.sft=0;this.tasks=0}
+  /* Asking for the size of something makes the browser lay out the whole screen at once. Four times a second is plenty, and right away when the screen changed */
+  layout(){if(!this.on3)return super.layout();const bs=this.bs||(this.bs=this.E('.bsel')),now=performance.now(),win=innerWidth+'/'+innerHeight+'/'+D.res.q;
+    if(!this.w||win!==this.win||!(now-this.seen<250)||bs.hidden!==this.bsh){this.seen=now;this.win=win;this.bsh=bs.hidden;if(!this.size(bs))return false}
     const S=this.sel;let w0=0;if(S&&!this.land&&this.bft&&!bs.hidden)w0=C(this.P(S.x,S.y)[1]+this.sft+26-this.bft,0,190);this.sft+=(w0-this.sft)*.2;if(Math.abs(w0-this.sft)<.5)this.sft=w0;
     const hm=this.scene.hm;if(hm)hm.cy=(this.area.y0+this.area.y1)/2-this.sft;return true}
+  size(bs){const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return false;const d=Math.min(D.res.q,2),r=this.root.getBoundingClientRect(),fh=this.E('.bf').offsetHeight-(bs.hidden?0:bs.offsetHeight+6),hh=this.E('.bh').offsetHeight;
+    if(w!==this.w||h!==this.h||d!==this.d||fh!==this.fh||hh!==this.hh){this.w=w;this.h=h;this.d=d;this.fh=fh;this.hh=hh;this.solid=true;this.cv.width=w*d;this.cv.height=h*d;this.land=w>h*1.05;const f=this.E('.bf').getBoundingClientRect(),side=this.land&&f.height>h*.6;
+      this.area={x0:6,x1:side?f.left-r.left-6:w-6,y0:hh+4,y1:this.watch?h-8:side?h-6:h-fh-4};this.root.style.setProperty('--hh',hh+'px');this.root.style.setProperty('--fh',(side?0:fh)+'px');this.scene.home();this.scene.cam.quick=1;this.sft=0;this.tasks=0}return true}
   P(x,y,h=0){if(!this.on3)return super.P(x,y);return this.scene.cam.vp?this.scene.P(x,y,h):[0,0,1]}
   Q(X,Y){return this.on3?this.scene.Q(X,Y):super.Q(X,Y)}
   scar(x,y,r,a){if(!this.on3)super.scar(x,y,r,a)}
@@ -36,15 +40,23 @@ class View3 extends Old{
     else if(e.k==='start'&&!this.watch&&!D.toldFocus){D.toldFocus=1;this.nx=this.nx||'Tap an enemy and everyone in reach shoots at it first'}
     else if(e.k==='end'&&this.scene)this.scene.cam.end=1}
   frame(dt){if(D.display.combat3d!==!!this.on3&&!this.bad3){this.want3();if(D.display.combat3d&&!this.on3)this.bad3=1}
-    if(this.on3&&!G3.ok()){/* the phone took the graphics card away: carry on flat */this.scene=null;this.on3=false;this.root.classList.remove('v3');this.w=0;this.bad3=1;super.paint()}
+    if(this.on3&&!G3.ok()){/* the phone took the graphics card away: carry on flat, and ask for it again in a moment */this.scene=null;this.on3=false;this.root.classList.remove('v3');this.w=0;this.bad3=1;this.again=(this.lost3=(this.lost3||0)+1)<4?performance.now()+1500:0;super.paint()}
+    if(this.again&&performance.now()>this.again&&!document.hidden){this.again=0;this.bad3=0}
     if(!this.on3){super.frame(dt);this.fn=(this.fn||0)-dt;if(this.fn<=0){this.fn=.2;this.chores()}return}
-    if(!this.layout())return;const b=this.b,S=this.scene;dt=Math.min(dt,.1);this.t+=dt;this.pacing(dt);
+    if(!this.layout())return;const b=this.b,S=this.scene;this.pacing(dt);dt=Math.min(dt,.1);this.t+=dt;
     if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);S.fill();this.acc-=1/30}if(n>=9)this.acc=0}else S.fill();
     if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();
     const live=b.phase==='fight',g=this.pause?0:live?dt*Math.min(this.sp,3):b.phase==='end'?dt*.55:dt;let k=0;for(const f of this.fx){f.t+=g;if(f.t<f.T)this.fx[k++]=f}this.fx.length=k;
     S.frame(dt,live?C(this.acc*30,0,1):1,g);this.draw();this.drawRoute();if((this.wn=(this.wn||0)+1)%2===0&&D.din){D.din.warm();if(this.wn%10===0)D.din.bed(S,this.pause||b.phase==='end'||this.done)}this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud();this.chores()}}
-  /* keep it smooth: fewer pixels first, before anything else is given up */
-  pacing(dt){const S=this.scene;if(D.display.quality!=='Auto'||dt>=.1)return;this.pe=(this.pe??1/60)+(dt-(this.pe??1/60))*.05;if(++this.pn>50||!this.pn){this.pn=this.pn||1;const q=S.res||1;if(this.pe>1/38&&q>.55){S.res=Math.max(.5,q-(this.pe>1/26?.2:.1));this.pn=1;this.pe=1/50}else if(this.pe>1/30&&q<=.55&&!S.lite){S.lite=1;this.pn=1;this.pe=1/50}else if(this.pe<1/56&&q<1&&this.pn>240){S.res=Math.min(1,q+.1);this.pn=1}}}
+  /* Keep it smooth: fewer pixels first, before anything else is given up. What this phone can manage is kept for the next battle.
+     One long frame is a hiccup, a row of them is a phone that cannot keep up. A phone that saves power draws thirty frames a second
+     however little there is to draw: when fewer pixels and lighter shadows change nothing, it gets the full picture back. */
+  pacing(dt){const S=this.scene;if(D.display.quality!=='Auto')return;const M=D.auto3,a=this.pa||(this.pa={e:1/60,t:0,row:0});
+    if(dt>.1){if(++a.row<4)return}else a.row=0;
+    a.e+=(dt-a.e)*(1-Math.exp(-dt/.35));a.t+=dt;if(a.t<1.1)return;
+    const q=S.res||1,at30=Math.abs(a.e-1/30)<.002,set=(r,l)=>{S.res=M.res=r;S.lite=M.lite=l;a.t=0;a.e=1/50;a.up=0};
+    if(a.e>(M.cap?1/27:1/38)){if(a.up)M.top=Math.max(.5,q-.1);if(q>.55)set(Math.max(.5,q-(at30?.25:a.e>1/26?.2:.1)),S.lite);else if(!S.lite)set(q,1);else if(at30&&!M.cap){M.cap=1;set(M.top||1,0)}else a.t=0}
+    else if(a.e<(M.cap?1/29:1/56)&&q<(M.top||1)&&a.t>4){set(Math.min(M.top||1,q+.1),S.lite);a.up=1}}
   /* ---------- drawn over the scene ---------- */
   ring(x,y,r,n=40){const g=this.g;g.beginPath();for(let i=0;i<=n;i++){const a=i/n*TAU,p=this.scene.P(x+Math.cos(a)*r,y+Math.sin(a)*r,.6);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}}
   arc3(x,y,r,a0,a1){const g=this.g,n=Math.max(2,Math.ceil(Math.abs(a1-a0)*7));g.beginPath();for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,p=this.scene.P(x+Math.cos(a)*r,y+Math.sin(a)*r,.8);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke()}
@@ -83,13 +95,13 @@ class View3 extends Old{
       const n=u.up?u.up[0]+u.up[1]:0;if(u.s===0&&u.t!=='trk'&&(u.rk||n)){const f=S.P(r.X,r.Z,0),yy=f[1]+(u.r*.62)*k+2;g.strokeStyle='#ffe3a0';g.lineWidth=1.5;for(let i=0;i<Math.min(4,u.rk);i++){g.beginPath();g.moveTo(X-3.4,yy+i*3);g.lineTo(X,yy+2.4+i*3);g.lineTo(X+3.4,yy+i*3);g.stroke()}g.fillStyle='#ffffff';for(let i=0;i<n;i++){g.beginPath();g.arc(X+w/2+4,y+1.5-i*5,1.8,0,TAU);g.fill()}}
       if(u.s===0&&u.ar===0&&b.phase==='fight'&&!(u.take&&!u.take.set)&&(D.squads.cover(b,u)||D.urban.houseAt(b,u.x,u.y)>=0)&&S.cam.z<2.6){const f=S.P(r.X,r.Z,0),yy=f[1]+(u.r*.62)*k+(u.rk?u.rk*3+4:1);g.strokeStyle='#043446';g.lineWidth=4.4;g.beginPath();g.moveTo(X-5,yy);g.lineTo(X,yy+2.6);g.lineTo(X+5,yy);g.stroke();g.strokeStyle='#83ffe1';g.lineWidth=2;g.stroke()}}}
   wounded(){const b=this.b,g=this.g;for(const c of b.casualties){const u=c.unit,h=c.helper,p=this.P(u.x,u.y,12),X=p[0],Y=p[1]-12;if(h&&c.stage==='reach'){const a=this.P(u.x,u.y,2),q=this.P(h.x,h.y,2);g.setLineDash([4,5]);g.strokeStyle='#d8ffee';g.lineWidth=1.8;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(q[0],q[1]);g.stroke();g.setLineDash([])}g.fillStyle='rgba(12,28,38,.88)';g.beginPath();g.arc(X,Y,9.5,0,TAU);g.fill();g.strokeStyle=c.stage==='treat'?'#7effd5':'#ffc979';g.lineWidth=2.4;g.beginPath();g.arc(X,Y,9,-TAU/4,TAU*((c.stage==='treat'?c.progress:C((c.until-b.t)/13,0,1))-.25));g.stroke();g.fillStyle=u.s?'#ff937c':'#a1ffe2';g.fillRect(X-1.7,Y-5,3.4,10);g.fillRect(X-5,Y-1.7,10,3.4)}}
-  badges(){const M=this.E('.marks3');if(!M)return;const b=this.b;for(const e of M.children){const s=b.sites[+e.dataset.s];if(!s)continue;const p=this.P(s.x,s.y,s.k==='radio'?70:32),o=s.o,k=o<0?'n':o?'t':'u';e.style.transform=`translate(${p[0].toFixed(1)}px,${(p[1]-8).toFixed(1)}px) translate(-50%,-100%)`;if(e.className!==k){e.className=k;e.style.setProperty('--c',o<0?'#e9e3d0':this.col[o][0])}}}
+  badges(){const M=this.marks||(this.marks=this.E('.marks3'));if(!M)return;const b=this.b;for(const e of M.children){const s=b.sites[+e.dataset.s];if(!s)continue;const p=this.P(s.x,s.y,s.k==='radio'?70:32),o=s.o,k=o<0?'n':o?'t':'u';const at=`translate(${p[0].toFixed(1)}px,${(p[1]-8).toFixed(1)}px) translate(-50%,-100%)`;if(e.at!==at)e.style.transform=e.at=at;if(e.className!==k){e.className=k;e.style.setProperty('--c',o<0?'#e9e3d0':this.col[o][0])}}}
   chores(){const b=this.b,L=this.E('.sidetasks');if(!L||this.watch)return;
     if(!D.toldAir&&b.phase==='fight'&&!this.nx&&this.t>=(this.hu||0)&&b.units.some(u=>u.s===1&&u.hp>0&&u.ar===3&&u.y>20)){D.toldAir=1;this.nx='Enemy aircraft. Rockets and dug-in guns hit it hardest. Tap it and everyone in reach fires at it'}
     const A=D.orderState(b);const s=A.map(o=>o.st).join();if(s!==this.tasks){this.tasks=s;A.forEach((o,i)=>{const e=L.children[i];if(e)e.className=o.st>0?'y':o.st<0?'x':''})}L.classList.toggle('thin',b.phase==='fight'&&b.t>9)}
   hud(full){super.hud(full);if(!this.on3)return;const S=this.sel,pic=S&&this.root.querySelector('.bs1 img'),src=pic&&D.icon3(S.t,this.col[0]);if(src&&pic.src!==src)pic.src=src;const e=this.root.querySelector('.bs1 span');if(S&&e&&S.s===0){for(const m of[D.mood(this.b,S),D.footing(this.b,S)])if(m&&!e.textContent.includes(m))e.textContent+=' · '+m}const z=this.E('.zoomb');if(z)z.classList.toggle('on',this.scene.cam.tz>1.05)}
   /* ---------- two fingers to pull closer, one to look around ---------- */
-  input(){super.input();const r=this.root,cv=this.cv,A=D.fingers(()=>{this.pinch=null;this.hush=0;this.drag=null}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
+  input(){super.input();const r=this.root,cv=this.cv,A=this.fingers=D.fingers(()=>{this.pinch=null;this.hush=0;this.drag=null}),pt=e=>{const z=cv.getBoundingClientRect();return[e.clientX-z.left,e.clientY-z.top]},stop=e=>{e.stopPropagation()};
     const cancel=()=>{this.drag=null;this.plc=0;this.aim=null;if(!this.abil&&!this.arm)this.hov=null;this.hov=null;this.pen=this.drawing=null};
     r.addEventListener('pointerdown',e=>{if(!this.on3||e.target!==cv)return;const c=this.scene.cam;if(c.in>0)c.in=Math.min(c.in,.12);A.down(e);A.set(e.pointerId,pt(e));if(A.size===2){const[a,b]=[...A.values()];this.pinch={d:hyp(a[0]-b[0],a[1]-b[1])||1,z:c.tz,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};cancel();c.quick=1;stop(e)}else if(A.size>2)stop(e)},true);
     r.addEventListener('pointermove',e=>{if(!this.on3||!A.has(e.pointerId))return;const o=A.get(e.pointerId),n=pt(e);A.set(e.pointerId,n);const c=this.scene.cam;if(this.pinch&&A.size>=2){const[a,b]=[...A.values()],d=hyp(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=this.pinch,w=this.scene.Q(...m),q=this.scene.Q(...p.m),z=C(p.z*d/p.d,1,4.6);/* what lies between the fingers stays there */const k=1-c.tz/z;c.tx+=(w[0]-c.tx)*k+(q[0]-w[0]);c.ty+=(w[1]-c.ty)*k+(q[1]-w[1]);c.tz=z;p.m=m;c.quick=1;stop(e);return}
@@ -101,7 +113,7 @@ class View3 extends Old{
   pull(at){const c=this.scene.cam;c.quick=0;if(c.tz>1.3&&!at||c.tz>2){c.tz=1;return}const b=this.b,S=this.sel;let p=at;if(!p&&S&&S.hp>0)p=[S.x,S.y];if(!p){/* where the shooting is */const L=b.units.filter(u=>u.hp>0&&u.tg&&u.y>0);p=L.length?[D.sum(L.map(u=>u.x))/L.length,D.sum(L.map(u=>u.y))/L.length]:b.phase==='deploy'?[260,ZONE[b.ty]?Math.min(720,ZONE[b.ty]+90):600]:[c.tx,c.ty]}c.tz=2.3;c.tx=p[0];c.ty=p[1]}
   finish(){D.din?.hush();super.finish()}
   /* the page is leaving this battle: let the picture fade, then give the memory back */
-  close(){D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.root)G3.canvas.remove()},395)}
+  close(){this.fingers?.free();D.din?.hush();const s=this.scene;this.scene=null;this.on3=false;setTimeout(()=>{if(s)try{s.free()}catch(e){}if(G3.canvas?.parentNode===this.root)G3.canvas.remove()},395)}
 }
 D.BattleView=View3;D.View3=View3;
 })(globalThis.D=globalThis.D||{});

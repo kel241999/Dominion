@@ -157,11 +157,11 @@ M.civilEnd=function(w,how){
   if(w.cartel){n.hz.cartel=how==='loyal'?4:how==='split'?45:99;n.hz.dirty=n.hz.cartel*.75;n.hz.result='Campaign ended · '+(how==='loyal'?'state victory':how==='split'?'partition':'cartel victory')}
   quiet(this,w);delete n.civ;delete d.civ;n.scar={v:12,x:'Wounds of the civil war'};
   if(how==='split'){
-    for(const x of S.R){x.sg=null;if((x.owner===n.i||x.owner===d.i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.owner=x.core=x.ctrl}
+    for(const x of S.R){if((x.owner===n.i||x.owner===d.i)&&x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.owner=x.core=x.ctrl;if(x.sg&&!this.war(x.sg.n,x.ctrl))x.sg=null}
     for(const z of [n,d])if(S.R[z.cap].owner!==z.i)this.newCap(z);
     const p=this.P(n.i,d.i);p.tu=S.day+1800;p.t=62;this.mem(n.i,d.i,'loss',-30,`${d.name} tore the country in two`,240);
     for(const z of [n,d])if(z.alive){z.stab=C(z.stab+9,0,100);this.placeSites(z)}d.rebel.free=1;
-    for(const a of S.armies)if((a.n===n.i||a.n===d.i)&&S.R[a.r].ctrl!==a.n)this.goHome(a);
+    for(const a of S.armies)if((a.n===n.i||a.n===d.i)&&!a.f&&!this.pal(a.n,S.R[a.r].ctrl)&&!this.war(a.n,S.R[a.r].ctrl))this.goHome(a);
     this.news('peace',[n.i,d.i],`${n.name} Is Now Two Countries`,[`${n.leader.nm} and ${d.leader.nm} signed the papers without shaking hands. ${d.name} takes its own seat at the Council.`,cost],{i:3,r:d.cap,hist:true});
   }else{
     const win=how==='rebels';
@@ -176,7 +176,7 @@ M.civilEnd=function(w,how){
     absorb(this,n,d);
     /* the old capital may be in somebody else's hands by now */
     if(S.R[n.cap].owner!==n.i){if(S.R[d.cap].owner===n.i)n.cap=d.cap;else this.newCap(n)}
-    for(const a of S.armies)if(a.n===n.i&&S.R[a.r].ctrl!==n.i&&!a.f)this.goHome(a);
+    for(const a of S.armies)if(a.n===n.i&&!a.f&&!this.pal(n.i,S.R[a.r].ctrl)&&!this.war(n.i,S.R[a.r].ctrl))this.goHome(a);
     n.stab=win?46:52;n.pride=C(n.pride+(win?6:16),-80,80);this.mod(n,'hap',3,12,'the end of the war');this.vital(n);
     this.news('peace',n.i,win?`Rebels Take Power in ${n.name}`:`${n.name} Is Whole Again`,[win?`${n.leader.nm} walked into the capital with the same people who had been called traitors a month before.`:`The last rebel units laid down their arms. ${n.leader.nm} asked both sides to bury their dead before they buried each other in court.`,cost],{i:3,r:n.cap,hist:true});
     if(meD){

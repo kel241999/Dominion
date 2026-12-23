@@ -5,7 +5,7 @@ const C=D.clamp,M=D.Sim.prototype,U=D.UNIT;
 /* Commissioned officers have careers independent of squad veterancy. */
 D.grades=['Colonel','Brigadier General','Major General','Lieutenant General','General'];
 D.merit=[0,3,8,16,27];
-D.grade=g=>D.merit.filter(x=>g.xp>=x).length-1;
+D.grade=g=>{let k=-1;for(const x of D.merit)if(g.xp>=x)k++;return k};
 D.specialties=[
  ['Artillery officer',['art','def']],['Air commander',['air','scout','swarm']],
  ['Maneuver expert',['arm','rec','walker','ifv']],['Infantry officer',['inf',...D.special,'marine','rpg']],
@@ -81,8 +81,13 @@ M.staffMonth=function(n){
 };
 M.unit=function(t,x=0,h=1){return{i:this.S.uid++,t,x,h}};
 M.uPow=(n,u)=>U[u.t].pw*D.unitBonus(n,u.t)*u.h*(1+u.x/190)*(1+.055*n.tech.mil);
-M.aPow=function(a){const n=this.n(a.n),k=new Set(a.u.map(u=>u.t)).size;let s=0;for(const u of a.u)s+=this.uPow(n,u)*this.commandFactor(a,u.t);return s*(.55+.45*a.mor)*this.fieldReady(n)*(1+.03*Math.min(6,k-1))};
-M.pow=function(i){let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);return s};
+/* uPow times commandFactor, summed. Both depend only on the type of squad, so they are looked up once per type and army. Same factors in the same order */
+M.aPow=function(a){const n=this.n(a.n),K=[],P=[],F=[],tech=1+.055*n.tech.mil;let s=0;
+  for(const u of a.u){let k=K.indexOf(u.t);if(k<0){k=K.push(u.t)-1;P[k]=U[u.t].pw*D.unitBonus(n,u.t);F[k]=this.commandFactor(a,u.t)}s+=P[k]*u.h*(1+u.x/190)*tech*F[k]}
+  return s*(.55+.45*a.mor)*this.fieldReady(n)*(1+.03*Math.min(6,K.length-1))};
+/* while somebody only looks at the balance of power (see peek), nobody's strength changes, so it is added up once */
+M.pow=function(i){const L=this.looking;if(L&&L.pow[i]!==undefined)return L.pow[i];let s=1;for(const a of this.S.armies)if(a.n===i)s+=this.aPow(a);if(L)L.pow[i]=s;return s};
+M.peek=function(f){if(this.looking)return f();this.looking={pow:[],forces:[]};try{return f()}finally{this.looking=null}};
 M.army=function(id){return this.S.armies.find(a=>a.id===id)};
 M.newArmy=function(i,r,us){const n=this.n(i);n.ac=(n.ac||0)+1;const a={id:this.S.uid++,n:i,r,u:us||[],nm:`${D.ord(n.ac)} ${this.S.R[r].nm}`,mv:null,mor:1,cd:0,f:0,au:!this.isMe(i)};this.S.armies.push(a);return a};
 const MIX={inf:.34,arm:.13,def:.15,rec:.09,art:.11,sup:.06,air:.06,med:.06};
@@ -196,7 +201,8 @@ M.canEnter=function(i,r,from){
   if(block&&!this.pal(i,block.by))return false;
   return this.pal(i,c)||(e&&this.silkPass(i,from,r))||(!!this.war(i,c)&&!this.cfire(i,c))};
 /* true while two sides at war have agreed to hold their lines */
-M.cfire=function(a,b){const w=this.war(a,b);return!!(w&&w.cf)};
+/* Two countries can face each other in two wars at once. A ceasefire in one of them holds between the two in both. */
+M.cfire=function(a,b){for(const w of this.S.wars)if(w.cf&&(w.A.includes(a)&&w.B.includes(b)||w.B.includes(a)&&w.A.includes(b)))return true;return false};
 /* the day a ceasefire starts: battles not yet fought are called off, sieges lifted, columns halted at the line */
 M.holdLines=function(w){const S=this.S,P=[...w.A,...w.B],hold=(a,b)=>P.includes(a)&&P.includes(b)&&this.cfire(a,b);
   for(const f of S.fights.slice())if(!f.w&&hold(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q){q.f=0;q.mv=null;q.cd=Math.max(q.cd,10)}}S.fights=S.fights.filter(z=>z!==f)}
@@ -323,7 +329,7 @@ M.oldFriends=function(){const S=this.S;for(const w of S.wars.slice())if(!w.civil
 M.declare=function(a,b,why,goal){
   const S=this.S,A=this.n(a),B=this.n(b),x=S.R[goal]||S.R[B.cap];if(this.war(a,b))return;S.wn=S.wn||{};const wk=S.wn[x.nm]=(S.wn[x.nm]||0)+1;const nm=`the ${['','','Second ','Third ','Fourth ','Fifth ','Sixth '][wk]??wk+'th '}${x.nm} War`;
   if(this.partners(a).includes(b))S.compacts=S.compacts.filter(p=>!p.ids.includes(a));const w={id:S.uid++,nm,A:[a],B:[b],why,goal:x.id,d:S.day,days:0,pt:0,ws:0,cas:{},bt:0};
-  const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);this.revengeEntry(w,a);this.revengeEntry(w,b);for(const y of S.R)y.gd=0;
+  const p=this.P(a,b);const hadNap=p.na>S.day,hadAl=p.al,neuB=this.isNeu(b);if(this.isNeu(a)){A.neu=0;A.rep-=9}if(neuB)B.neu=0;p.tr=0;p.al=0;p.na=0;p.sa=0;p.cr=null;p.t=100;S.wars.push(w);this.revengeEntry(w,a);this.revengeEntry(w,b);for(const y of S.R)if(!y.sg&&(y.ctrl===a||y.ctrl===b))y.gd=0;
   A.rep-=9+(hadNap?12:0)+(hadAl?16:0)+(neuB?10:0);this.mem(b,a,'war',-38,`${A.name} started ${nm}`,220);this.mem(a,b,'war',-12,nm,120);if(hadNap||hadAl)this.mem(b,a,'betray',-30,`${A.name} tore up our pact in ${this.year()}`,260);
   this.sour(b,a,70,-45);this.sour(a,b,40,-36);
   const habit=A.wq||0;
@@ -444,10 +450,11 @@ M.endWar=function(w,t,cap){
   S.wars=S.wars.filter(z=>z!==w);const win=t.win||null,W=win?this.n(w[win][0]):null,L=win?this.n(w[win==='A'?'B':'A'][0]):null,names=[];
   for(const f of S.fights.slice())if([...w.A,...w.B].includes(f.an)&&[...w.A,...w.B].includes(f.bn)&&!this.war(f.an,f.bn)){for(const s of['A','B'])for(const id of f[s]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}
   for(const[r,to]of t.cede||[]){const x=S.R[r],from=x.owner;if(from===to)continue;names.push(x.nm);this.cede(x,to,from);this.mem(from,to,'land',-38,`${this.n(to).name} took ${x.nm} in ${this.year()}`,300)}
-  for(const x of S.R){x.sg=null;x.gd=0;if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner}
+  /* only this war ends: a siege somebody lays in another war goes on, with the garrison it has already beaten */
+  for(const x of S.R){if(x.ctrl!==x.owner&&!this.war(x.ctrl,x.owner))x.ctrl=x.owner;if(x.sg&&this.war(x.sg.n,x.ctrl))continue;x.sg=null;if([...w.A,...w.B].some(i=>i===x.owner||i===x.ctrl))x.gd=0}
   if(t.rep&&W&&L){D.payOnce(L,'reparations',t.rep);D.payIn(W,'reparations',t.rep);L.ec.shock+=.01}
   for(const i of w.A)for(const j of w.B){const p=this.P(i,j);p.tu=S.day+1800;p.t=50;const k=names.length?8:14;this.mem(i,j,'peace',k,`the peace of ${this.year()}`,90);this.mem(j,i,'peace',k,`the peace of ${this.year()}`,90)}
-  for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al)this.goHome(q);
+  for(const q of S.armies)if([...w.A,...w.B].includes(q.n)&&!q.f&&S.R[q.r].ctrl!==q.n&&!this.P(q.n,S.R[q.r].ctrl).al&&!this.war(q.n,S.R[q.r].ctrl))this.goHome(q);
   const cas=D.sum(Object.values(w.cas)),yrs=w.days/360;
   for(const s of['A','B'])for(const i of w[s]){const n=this.n(i),won=win===s,lost=win&&!won,hb=1+.7*(n.wq||0);n.pride=C(n.pride+(won?this.glory(n,22):lost?-26:-4),-80,80);if(won){this.mod(n,'hap',5/hb,10,'victory');this.mod(n,'hap',3/hb,20,'victory')}else this.mod(n,'hap',1.5,8,'peace');if(i===w[s][0]){if(lost)this.parPen(n,-.6,`losing ${w.nm}`,50);else if(s==='A'&&n.wear>48&&!won)this.parPen(n,-.5,`the pointless ${w.nm.replace('the ','')}`,50);else if(won)n.parties[n.pm].pen.push({w:.4/hb,d:S.day,h:18,x:`winning ${w.nm}`})}if(lost)n.stab-=7}
   this.settleRevenge(w,win);
