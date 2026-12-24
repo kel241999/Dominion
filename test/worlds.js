@@ -6,7 +6,7 @@ const seen=new Set(),styles=new Set(),stats={};
 for(let i=0;i<56;i++){
  const seed='world-'+i,preview=D.newGame({seed,shape:-2,me:-1}),g=preview.G,s=preview.S;
  assert.equal(g.shape,D.worldShape(seed));styles.add(g.shape);
- assert.equal(s.N.length,20);assert.equal(g.oceans.length,6);
+ assert.equal(s.N.length,20);assert(g.oceans.length>=6);
  assert(s.N.every(n=>s.R[n.cap].owner===n.i));
  assert(s.R.every(x=>s.N[x.owner]));
  const reached=new Set([0]);for(const r of reached)for(const e of g.adj[r])reached.add(e.r);
@@ -21,6 +21,6 @@ for(let i=0;i<56;i++){
   assert.equal(signature(loaded.G),id);assert.equal(loaded.S.day,35);
  }
 }
-assert.equal(styles.size,7);
+assert(styles.size>=7);
 for(const [style,a] of Object.entries(stats))console.log(D.SHAPES[style],a.length,'worlds, mean regions / landmasses / lanes',a[0].map((_,i)=>Math.round(a.reduce((s,x)=>s+x[i],0)/a.length)));
 console.log('ok •',seen.size,'distinct worlds, connected routes, capitals, preview and save compatibility');

@@ -26,7 +26,7 @@ M.horizon=function(n){
  return n.hz={shares,relations:p.i(61,82),peak:this.pop(n.i),inflow:[],asylum:true,
   pressure:0,arrivals:0,fled:0,cartel:c,dirty:c*.35,gang:p.pick(['Copper','Night','Jade','Silver','Delta','Eastern','Red','Black'])+' '+p.pick(['Circle','Syndicate','Union','Gulf','Network']),
   faith:p.i(0,3),reach:p.i(22,61),stock:{water:10,oil:8,metal:8,silicon:4,copper:4,chips:initial},
-  science:high?3:1,cyber:high?2:1,loans:[],factory:high,auto:false,holdings:{},adoption,cryptoValue,wallet:cryptoValue/(this.S.board?.coin?.price||50),firms:size(n),tested:!!n.deterrent,
+  science:high?3:1,cyber:high?2:1,loans:[],auto:false,holdings:{},adoption,cryptoValue,wallet:cryptoValue/(this.S.board?.coin?.price||50),firms:size(n),tested:!!n.deterrent,
   protected:0,next:0};
 };
 M.initializeHorizons=function(){
@@ -77,14 +77,9 @@ M.projectGap=function(n,ai){
  if(!ai&&q.metal<2)return 'Need 2 metal';
  return '';
 };
-M.fab=function(n){
- const h=this.horizon(n),q=h.stock;
- if(!canLead(this,n)||!h.factory||!q.copper||!q.silicon||q.water<2||q.chips>21)return false;
- q.copper--;q.silicon--;q.water--;q.chips+=3;return true;
-};
 M.investIndustry=function(n,k){
- const h=this.horizon(n),v={science:.8,cyber:.65,factory:2}[k];
- if(!Number.isFinite(v)||!canLead(this,n)||n.ec.tre<v||h[k]>=(k==='science'?3:k==='cyber'?2:1))return false;
+ const h=this.horizon(n),v={science:.8,cyber:.65}[k];
+ if(!Number.isFinite(v)||!canLead(this,n)||n.ec.tre<v||h[k]>=(k==='science'?3:2))return false;
  cash(n,'industry',v);h[k]++;return true;
 };
 M.industryMonth=function(){
@@ -102,18 +97,17 @@ M.industryMonth=function(){
  for(const n of L){
   const h=n.hz,q=h.stock,bot=!this.isMe(n.i),active=n.nationalAI||h.offline||n.aiDue;
   this.supplyMonth(n);
-  if(bot&&n.ec.tre>6&&this.aiEconomy(n))for(const k of ['science','cyber','factory'])this.investIndustry(n,k);
-  const demand={oil:this.atWar(n.i)?2:1,water:active?3:1,metal:1,silicon:h.factory?1:0,copper:h.factory?1:0};
-  if((bot&&n.ec.tre>1)||h.auto)for(const k of inputs)if(q[k]<demand[k]+(k==='water'&&h.factory?1:0)&&demand[k])this.borrowInput(n,k);
+  if(bot&&n.ec.tre>6&&this.aiEconomy(n))for(const k of ['science','cyber'])this.investIndustry(n,k);
+  const demand={oil:this.atWar(n.i)?2:1,water:active?3:1,metal:1,silicon:0,copper:0};
+  if((bot&&n.ec.tre>1)||h.auto)for(const k of inputs)if(q[k]<demand[k])this.borrowInput(n,k);
   h.dry=q.oil<demand.oil;q.oil=Math.max(0,q.oil-demand.oil);
   if(h.dry){n.ec.shock+=.002;this.mod(n,'inf',.6,1,'oil shortage')}
-  if(h.factory&&q.chips<6&&q.water>demand.water)this.fab(n);
   const gap=this.projectGap(n,true);
   if(n.nationalAI||h.offline){
    if(!!h.offline!==!!gap&&this.isMe(n.i))this.news('tech',n.i,gap?'AI network suspended':'AI network restored',gap||'All national services are back online.',{i:2});
    h.offline=!!gap;n.nationalAI=!gap;
   }
-  if(active&&!gap){q.water-=2;if(S.mo%3===0&&n.nationalAI)q.chips--}
+  if(active&&!gap){q.water-=2;if(n.nationalAI)q.chips--}
   h.supplied=active&&!gap?S.day:-1;
   if(q.water)q.water--;else this.mod(n,'hap',-2,1,'water shortage');
   if(n.aiDue&&gap)n.aiDue+=30;

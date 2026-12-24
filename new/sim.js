@@ -29,7 +29,7 @@ class Sim{
   year(d){return this.S.y0+Math.floor((d===undefined?this.S.day:d)/360)}
   emit(t,x){this.ev.push({t,x})}
   drain(){const e=this.ev;this.ev=[];return e}
-  save(){this.S.rng=this.r.s.slice();return this.S}
+  save(){this.finish();this.S.rng=this.r.s.slice();return this.S}
   /* ---- history and news ---- */
   hist(t,n,h,o={}){const e={d:this.S.day,t,n:[].concat(n),h,r:o.r??-1};if(o.s)e.s=o.s;if(o.k)e.k=1;this.S.hist.push(e);if(this.S.hist.length>2200){const i=this.S.hist.findIndex(x=>!x.k);this.S.hist.splice(i<0?0:i,1)}return e}
   news(t,n,h,b,o={}){const e={id:this.S.uid++,d:this.S.day,t,n:[].concat(n),h,b:[].concat(b).filter(Boolean),r:o.r??-1,i:o.i||1};this.S.news.unshift(e);if(this.S.news.length>140)this.S.news.length=140;if(o.hist!==false)this.hist(t,n,o.hh||h,{r:o.r,k:e.i>1,s:e.b[0]});this.emit('news',e);return e}
@@ -39,14 +39,39 @@ class Sim{
   mod(n,k,v,mo,x){n.mods.push({k,v,u:this.S.day+mo*30,x})}
   mget(n,k){let s=0;for(const m of n.mods)if(m.k===k)s+=m.v;return s}
   /* ---- clock ---- */
-  step(){
+  /* One day. The page plays it in pieces with slice(), so the first of a month never stops the picture.
+     step() plays the same pieces in one go. Order and dice are the same either way. */
+  step(){this.finish();for(const _ of this.dayParts());}
+  slice(ms){
+    const t=performance.now();
+    this.parts??=this.dayParts();this.cutting=true;
+    try{
+      do if(this.parts.next().done){this.parts=null;return true}
+      while(performance.now()-t<ms);
+    }catch(e){this.parts=null;this.sliced=false;throw e}
+    finally{this.cutting=false}
+    return false;
+  }
+  /* saves, taps and pauses need a whole day, never half of one */
+  finish(){
+    if(!this.parts||this.cutting)return false;
+    const p=this.parts;this.parts=null;for(const _ of p);
+    return true;
+  }
+  *dayParts(){
     const S=this.S;if(S.me?.killed)return;S.day++;
-    if(this.armiesDay)this.armiesDay();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
-    if(S.day%30===0)this.month();
+    if(this.armiesParts)yield*this.armiesParts();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
+    if(S.day%30===0){yield;yield*this.monthParts();this.sliced=true;this.month();yield}
     this.worldTick();this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
+    if(this.buryWars)this.buryWars();
   }
+  /* Later modules add their own round after this one. When the pieces have been played already, only theirs are left. */
   month(){
+    if(this.sliced){this.sliced=false;return}
+    for(const _ of this.monthParts());
+  }
+  *monthParts(){
     const S=this.S;S.mo=(S.mo||0)+1;
     for(const n of S.N)n.mods=n.mods.filter(m=>m.u>S.day);
     for(const n of this.live()){
@@ -57,19 +82,21 @@ class Sim{
       }
       if(!this.isMe(n.i)&&S.mo%48===0&&S.day>=c.next)this.decideGuns(n,D.GOV[n.gov].demo?'vote':'court');
     }
-    this.industryMonth();this.restoreSites();this.weather();this.market();
-    for(const n of this.live()){this.econ(n);this.build(n);this.people(n)}
-    this.closeExchanges();this.migrate();this.horizonMonth();
-    for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n)}
-    this.dipMonth();this.warMonth();if(this.straitMonth){this.straitMonth();this.covertAI()}
-    for(const n of this.live())this.think(n);
+    yield;
+    this.industryMonth();this.restoreSites();this.weather();yield;this.market();yield;
+    for(const n of this.live()){this.econ(n);this.build(n);this.people(n);yield}
+    this.closeExchanges();yield;this.migrate();yield;this.horizonMonth();yield;
+    for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n);yield}
+    this.dipMonth();yield;this.warMonth();yield;if(this.straitMonth){this.straitMonth();this.covertAI()}yield;
+    for(const n of this.live()){this.think(n);yield}
     if(S.me)this.meMonth();
     if(S.day%120===0)this.council();
     if(S.day%180===0)this.summits();
     this.foreignPressure();this.conferenceDay();
-    this.shocks();
+    this.shocks();yield;
     for(const n of S.N){const h=n.h;const put=(k,v)=>{(h[k]=h[k]||[]).push(+v.toFixed(k==='pc'?4:2));if(h[k].length>144)h[k].shift()};put('pc',n.ec.gdp/(n.ec.pl||this.pop(n.i)));
       put('gdp',n.ec.gdp);put('un',n.ec.un);put('inf',n.ec.inf);put('hap',n.hap);put('debt',n.ec.debt/Math.max(1,n.ec.gdp)*100);put('appr',n.appr);put('mil',this.pow(n.i));put('stab',n.stab)}
+    yield;
     if(S.day%360===0)this.newYear();
     this.exiles();this.mark();this.emit('month');
   }

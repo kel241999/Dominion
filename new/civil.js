@@ -222,6 +222,24 @@ M.fall=function(n){
   return fall.call(this,n);
 };
 
+/* A country can fall in one war while it still fights in another. It leaves those as well, and a war with nobody left on one side is over.
+   Before this, the living stayed at war with a name on a list, and grew tired of it for years. */
+M.buryWars=function(){
+  const S=this.S,up=i=>this.n(i).alive;let hit=false;
+  for(const w of S.wars.slice()){
+    if(w.civil)continue;
+    const A=w.A.filter(up),B=w.B.filter(up);if(A.length===w.A.length&&B.length===w.B.length)continue;
+    hit=true;
+    if(A.length&&B.length){w.A=A;w.B=B}
+    else if(A.length||B.length)this.endWar(w,{win:A.length?'A':'B',signed:true,cede:[]});
+    else S.wars=S.wars.filter(z=>z!==w);
+  }
+  if(!hit)return;
+  /* the treaties above can end another country */
+  if(S.wars.some(w=>!w.civil&&[...w.A,...w.B].some(i=>!up(i))))return this.buryWars();
+  for(const f of S.fights.slice())if(!up(f.an)||!up(f.bn)||!this.war(f.an,f.bn)){for(const k of['A','B'])for(const id of f[k]){const q=this.army(id);if(q)q.f=0}S.fights=S.fights.filter(z=>z!==f)}
+};
+
 /* god mode can start one too */
 D.GODP.split=['Civil war','A country turns on itself','split','Power'];
 const god=M.god;

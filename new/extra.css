@@ -395,3 +395,29 @@ body{font-variant-numeric:tabular-nums}
 .bsel .routepad button.chosen{background:#86e8ce;color:#102c32}
 .bsel .routepad>div:first-child:not(:last-child) button{font-size:21px}
 .bsel .routepad:has(>div+div)+.bs2{display:none}
+/* ---- chips desk, Wall Street, companies, Congress ---- */
+.mkline{display:block;width:100%;height:46px}.mkline.tall{height:84px}
+.ops .mid{font:700 27px/1.1 var(--c);display:block}.ops .mid.ok{color:var(--ok)}.ops .mid.bad{color:var(--war)}
+.ops b.ok,.ops i.ok{color:var(--ok)}.ops b.bad,.ops i.bad{color:var(--war)}.ops b.gold{color:var(--gold)}.ops i{font-style:normal}
+.fabic{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:#0b3b40;color:#7df3e6}.fabic .ic{width:25px;height:25px}
+.ops .fab .row,.ops .bizc .row{align-items:center}.ops .fab .g b,.ops .bizc .g b{display:block;font:600 21px/1.15 var(--c)}.fab .fl{width:21px;height:14px;border-radius:2px;vertical-align:-1px}
+.ops .fab.yours{border-color:#4fc9bd}.ops .console .row>.fabs,.ops .console .row>.lvs,.ops .console .row>.fabic{padding:0;flex:none}
+.fabs{display:flex;gap:3px}.fabs i{opacity:.22}.fabs i.on{opacity:1;color:#7df3e6}.fabs .ic{width:19px;height:19px;display:block}
+.fabnote .ic{width:19px;height:19px;color:#7df3e6;vertical-align:-3px}
+.lnk{min-height:38px;padding:4px 0;text-align:left;font:600 15px/1.2 var(--c);color:#8fdae8;text-decoration:underline;text-underline-offset:3px}
+.ask3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ask3 button{min-height:52px;text-align:center;border-radius:10px;background:var(--up);border:1px solid var(--line);color:var(--ink)}.ask3 b{display:block;font:600 17px/1.1 var(--c)}.ops .ask3 small{color:var(--soft)}.ask3 .on{background:#79e8e0;border-color:#79e8e0}.ops .ask3 .on b,.ops .ask3 .on small{color:#062332}
+.tickr{overflow:hidden;border-block:1px solid var(--line);padding:7px 0;white-space:nowrap;font:500 14px/1.3 var(--c)}.tickr div{display:inline-block;animation:tickr 42s linear infinite}.tickr span{margin-right:22px;color:var(--soft)}
+@keyframes tickr{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.tickr div{animation:none}}.still .tickr div,#gm:not(.pan) .tickr div{animation:none}
+.moodbar{position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#e0564a,#d9a441 32%,#5fa9a4 52%,#8ed08a 72%,#f2d35b);margin-top:4px}.moodbar i{position:absolute;top:-4px;width:5px;height:17px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0b1d2f}
+.ops .rich .face,.ops .senr .face,.mc .senr .face{flex:0 0 42px;width:42px;height:42px;border-radius:10px;overflow:hidden}.rich .face svg,.senr .face svg{display:block;width:100%;height:100%}
+.rich .no{flex:0 0 20px;text-align:center;font:700 19px/1 var(--c);color:var(--gold)}.rich .fl,.firm .fl{border-radius:2px}.rich .g .fl{width:19px;height:13px;vertical-align:-1px}
+.li.tape{min-height:40px;gap:9px}.tape i{font-size:11px}.ops .tape small{flex:none;color:var(--dim)}
+.feel{display:block;position:relative;height:8px;border-radius:5px;background:linear-gradient(90deg,#c9503f,#45596b 50%,#4fbf98)}.feel::after{content:"";position:absolute;left:var(--p);top:-4px;width:5px;height:16px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0b1d2f}
+.ops .act{display:grid;gap:4px}.ops .act small{color:var(--dim);text-align:center}
+.lots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lots .btn{padding-inline:4px;min-width:0}
+.lvs{display:flex;gap:3px}.lvs i{width:7px;height:20px;border-radius:3px;background:#0b1d2f}.lvs i.on{background:var(--gold)}
+.li.senr{border-left:4px solid var(--c);padding-left:10px}.senr .gold{color:var(--gold)}
+.partyline{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;font-size:14px}.partyline i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.hemi.sen{display:block;width:100%;max-width:340px;margin:0 auto}.sencount{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.sencount>b{font:600 21px/1.2 var(--c)}.sencount p{margin:0 0 8px;font-size:15px}
+.senh{margin:18px 0 8px!important;font-size:18px}
+.rich .g .fl,.fab .g .fl,.shh .g .fl{display:inline-block}.shh .g .fl{width:21px;height:14px;border-radius:2px;vertical-align:-1px}

@@ -22,7 +22,7 @@ function market(s,n){
  ['parts',...D.inputs,'chips'].map(k=>{
   const o=s.offerImport(n,k);
   return '<p>'+D.cap(k)+' · '+q[k]+' in stock</p>'+btn(o?'importStores:'+k+':'+o.b.i+':'+o.cost:'',
-  o?'Buy 3 · '+E(o.b.name)+' · '+D.money(o.cost):q[k]>21?'Storage full':'No available exporter',!o||o.cost>n.ec.tre||!s.authorizeTreasury(n));
+  o?'Buy 3 · '+E(o.b.name)+' · '+D.money(o.cost):q[k]>21?'Storage full':k==='chips'?'Needs a trade pact with a chip country':'No available exporter',!o||o.cost>n.ec.tre||!s.authorizeTreasury(n));
  }).join('')+'</details>');
 }
 A.importStores=([k,id,cost])=>refresh(U.sim.buyInput(U.sim.me,k,+id,+cost)?'Imported 3 '+k:'Offer changed · review suppliers');

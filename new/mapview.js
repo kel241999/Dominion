@@ -83,6 +83,7 @@ class MapView extends D.WorldCamera{
     g.setTransform(d,0,0,d,0,0);const cs=C(.62*Math.pow(k,.62),.55,1.7);
     const ord=R.slice().sort((a,b)=>G.land[a.id].y-G.land[b.id].y);for(const x of ord){const c=G.land[x.id],[X,Y]=this.screen(c.x,c.y);if(X<-40||Y<-40||X>w+40||Y>h+40)continue;const n=S.N[x.owner],cap=n.cap===x.id;D.metro(g,X,Y,x,c,k,cap,n.col2,this.lens);
       if(x.res&&(this.lens==='res'||k>1.9))this.chip(g,X+17*cs,Y-9*cs,{oil:'n',gas:'n',uran:'n',ore:'m',rare:'m',grain:'f',port:'trade'}[x.res],this.lens==='res'?'#f4efe2':'rgba(12,32,36,.85)',this.lens==='res'?'#12292d':'#f4efe2',this.lens==='res'?10:7.5)}
+    for(const l of S.foundry?.lands||[]){const c=G.land[l.r],[X,Y]=this.screen(c.x,c.y);if(X>-20&&Y>-20&&X<w+20&&Y<h+20)this.chip(g,X-16*cs,Y-11*cs,'chip','#0b3b40','#7df3e6',9.5*Math.min(1.15,cs))}
     const font=(s,b=600)=>`${b} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;g.textAlign='center';g.textBaseline='middle';
     if(k>1.55)for(const x of R){const c=G.land[x.id],[X,Y0]=this.screen(c.x,c.y),Y=Y0+13*cs+5;if(X<-50||Y<-20||X>w+50||Y>h+20)continue;const cap=S.N[x.owner].cap===x.id;if(!cap&&k<2.1&&x.pop<4)continue;g.font=font(cap?14:12.5,cap?700:500);g.lineWidth=3;g.strokeStyle='rgba(8,26,29,.72)';g.strokeText(x.nm,X,Y);g.fillStyle=pal.ink;g.fillText(x.nm,X,Y)}
     if(k<2.25){const a=C((2.25-k)/.35,0,1),bx=S.armies.filter(t=>t.u.length&&!t.mv&&!this.quiet(t,k)).map(t=>{
@@ -131,7 +132,9 @@ class MapView extends D.WorldCamera{
     }
     /* Silk Roads use the same projected ground as army routes. */
     g.save();
-    for(const road of this.sim.silkRoads().roads){
+    /* roads change with treaties and borders, so once a game day is enough */
+    if(this.silkDay!==S.day||this.silkSim!==this.sim){this.silkDay=S.day;this.silkSim=this.sim;this.silk=this.sim.silkRoads().roads}
+    for(const road of this.silk){
       if(me>=0&&!road.ids.includes(me)&&this.lens!=='res')continue;
       g.beginPath();
       road.stops.forEach((r,j)=>{

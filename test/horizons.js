@@ -60,8 +60,8 @@ console.log('Regional escalation, treaty exceptions, Council votes, isolation an
  n.ec.gdp=5000;n.ec.tre=800;n.reactor=n.compute=true;
  h.science=h.cyber=1;assert(!s.acquire(n,'deterrent'));assert(!s.fundAI(n));
  for(const k of ['science','science','cyber'])assert(s.investIndustry(n,k));
- q.chips=0;h.factory=true;assert(!s.fundAI(n));assert(!s.cyberShield(n));assert(s.recruitOk(n,'scout'));
- assert(s.fab(n));assert.equal(q.chips,3);
+ q.chips=0;assert(!s.fundAI(n));assert(!s.cyberShield(n));assert(s.recruitOk(n,'scout'));
+ q.chips=3; // chips come from the foundry countries, see test/foundry.js
  assert(s.acquire(n,'deterrent'));s.S.day=n.nuclearDue;s.nuclearClock();
  assert.equal(s.stock(n),1);assert(!s.armed(n));clean(s);const host=s.n(1);
  assert(!s.testArsenal(n,host));s.P(0,1).al=1;s.S.O[1][0]=50;

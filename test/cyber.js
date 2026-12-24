@@ -56,7 +56,9 @@ if(process.argv[2]){
  s.S.day=x.S.day=60;s.closeExchanges();x.closeExchanges();
  near(b.bourse.move,x.n(1).bourse.move-.08);
  assert(b.bourse.why.some(([k])=>k==='Cyber disruption'));s.cyberDay();assert(!b.cyber.hit);
- s.S.day=x.S.day=90;s.closeExchanges();x.closeExchanges();near(b.bourse.move,x.n(1).bourse.move);
+ s.S.day=x.S.day=90;s.closeExchanges();x.closeExchanges();
+ // The attack itself lasts one month. After that the index drifts back toward what the economy is worth.
+ {const back=b.bourse.move-x.n(1).bourse.move;assert(back>=0&&back<.01,'recovers slowly: '+back)}
  assert(s.cyberTargetLock(s.me,b));s.S.day=150;assert(!s.cyberTargetLock(s.me,b));
  const t=settled('market',false,true),orig=game();
  near(t.P(0,1).t,orig.P(0,1).t+18);near(t.O(1,0),orig.O(1,0)-15);

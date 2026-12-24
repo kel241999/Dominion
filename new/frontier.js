@@ -141,6 +141,8 @@ M.closeExchanges=function(){
    ['Conflict',this.atWar(n.i)?-.014:0],['National AI',n.nationalAI?.0025:0],
    ['Cyber disruption',this.cyberActive(n,'market')?-.08:0],
    ['Global markets',global],['Local trading',noise(n.i)*.052],
+   // An index cannot leave its economy behind for good. The first look sets what one share of it is worth.
+   ['Valuation',-C(Math.log(x.price/Math.max(1,(x.f0??=x.price/Math.max(1,e.gdp))*e.gdp*Math.pow(1.03,S.day/360-(x.d0??=S.day/360)))),-1.5,1.5)*.03],
    ['Debt default',e.defaultSlide?-.21:0],['Market crash',e.crashSlide?-.26:0]
   ];
   const shock=this.investorShock(n);

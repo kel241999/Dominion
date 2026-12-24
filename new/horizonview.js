@@ -36,7 +36,7 @@ A.hz=args=>{
   if(k==='joinA'||k==='joinB')return confirm(k+':'+id,'Enter the war','Your country will join the fighting and lose agreements with opposing countries.');
  }
  const actions={
-  borrow:()=>s.borrowInput(n,id),invest:()=>s.investIndustry(n,id),fab:()=>s.fab(n),
+  borrow:()=>s.borrowInput(n,id),invest:()=>s.investIndustry(n,id),
   auto:()=>{h.auto=!h.auto;return h.auto?'Automatic borrowing on':'Automatic borrowing off'},
   asylum:()=>{h.asylum=!h.asylum;return h.asylum?'Asylum open':'Ordinary asylum paused'},
   event:()=>s.outreach(n,id),cartel:()=>s.cartelOrder(n,id)&&h.result,
@@ -60,13 +60,12 @@ P.econ_resources=()=>{
   ${row('Arms production',q.metal?'1 metal per month':'Halted · no metal')}
   <p>Borrow for 12 months. Up to six loans per resource. Return stock first, then pay for missing units. Allies offer a discount.</p>
   ${order('auto','Auto-borrow · '+(h.auto?'On':'Off'))}${reserves}`)+
-  card('Chip foundry',`${row('Chips in reserve',q.chips+' / 24')}${meter(q.chips*100/24)}
-  <p>1 silicon + 1 copper + 1 water → 3 chips. Plants run automatically below 6 chips. Drones, robots and cyber shields use chips.</p>
-  ${h.factory?order('fab','Make 3 chips',!q.silicon||!q.copper||q.water<2||q.chips>21):order('invest:factory','Build plant · $2B',n.ec.tre<2,'pri')}`)+
+  card('AI chips',`${row('Chips in reserve',q.chips+(q.chips>24?'':' / 24'))}${meter(q.chips*100/24,q.chips<2)}
+  <p>Only a few countries have foundries. ${s.lines(n.i)?'Yours make '+s.lines(n.i)*D.chipLines+' chips a month.':h.dark?'None of them sells to you right now.':'Buy from them, or take the land.'} Drones, robots, satellites and cyber shields use chips.</p>${go('econ','chips','Open the chips desk')}`)+
   card('Advanced programs',`${row('Scientists',h.science+' / 3 teams')}${row('Cyber engineers',h.cyber+' / 2 teams')}
   ${h.science<3?order('invest:science','Hire scientists · $800M',n.ec.tre<.8):''}
   ${h.cyber<2?order('invest:cyber','Hire cyber engineers · $650M',n.ec.tre<.65):''}
-  <p>AI needs 3 water per month including civilian demand, 2 chips to activate and 1 each quarter. Both programs pause for shortages.</p>
+  <p>AI needs 3 water per month including civilian demand, 2 chips to activate and 1 every month. Both programs pause for shortages.</p>
   ${row('AI',s.projectGap(n,true)||'Supplied')}${row('Arsenal',s.projectGap(n,false)||'Supplied')}
   ${go('mil','command','Military command')}`));
 };

@@ -379,3 +379,48 @@ node test/battlegrounds.js
 | `war.js`, `dip.js` | `peek` remembers army strength while a report is written. Twelve-year campaigns come out byte for byte the same |
 
 `test/frontier.js` now counts one-time income in the monthly books.
+
+## Congress, Wall Street and the chip countries · 2026-12-24
+
+**What is new for the player**
+
+- **Government → Congress.** Every democracy has a Senate. Each state or region sends two senators for six years, and a third of the seats is up every two years. A bill passes the House (or chamber) first and then the Senate. In a union of states both must agree, and two thirds of both override a veto. Elsewhere 60% of the chamber can overrule the Senate. The bill screen shows which senators are still in play and what moves them: a favor, roads at home, or a call from the billionaire who pays them. An opposition Senate can open hearings into corruption, and it votes on wars you start.
+- **Economy → Wall Street.** Fourteen billionaires own shares in the listed companies, so their fortunes follow the market. They buy, sell, build at home, fund senators and leave when company tax is high. Invite them, ask for a factory, break up a company or raise a wealth levy. The four campaign donors (Mira Sol, Ari Venn, Dev Orin, Lena Kade) are on the list, and granting or refusing their favors moves their companies. Long booms can end in a crash.
+- **Economy → Business.** Start up to five companies, one per trade. Grow them, keep the profit, list them, or sell them to a billionaire. Shares now pay dividends.
+- **Economy → AI chips.** Chips come from two to four foundry regions only (chip icon on the map). Buy with a trade pact or alliance, sign a two-year contract, or take the ground. A captured foundry restarts after 90 days for its new owner, who sets the price and can ban buyers. Countries that are shut out have a new reason for war. A running national AI uses one chip a month.
+
+**Fixed**
+
+- A country that fell in one war stayed listed in its other wars, so the living stayed "at war" with it for up to two years. It now leaves every war that day, and a war with nobody left on one side ends.
+- National stock indexes could grow sixtyfold in thirty years. Prices now drift back toward the economy behind them.
+- `test/worlds.js` expected six oceans and seven map shapes. Worlds have had more of both for a while.
+
+**Faster** (this machine, processor slowed four times to stand in for a phone, 5x speed)
+
+| What | Before | After |
+| --- | --- | --- |
+| Average frame | 24 ms | 11 ms |
+| Frames over a tenth of a second in 700 days | 33 | 9 |
+| Stalls over 50 ms from the first of the month, 900 days | 22 | 0 |
+
+**Where it lives**
+
+| Module | Job |
+| --- | --- |
+| `sim.js` | A day is a list of pieces (`dayParts`, `monthParts`). `step()` plays them all, `slice(ms)` plays some, `finish()` plays the rest. Same order and same dice, so results do not change |
+| `ui.js` | `U.frame` plays pieces for 8 ms a frame. `U.settle` completes the day before any tap, key or save |
+| `atlas.js` | `D.atlasNews` redraws at once for borders, capitals, seasons and heavy damage, and once a quarter for the rest |
+| `foundry.js`, `foundryview.js` | Foundry land, chip prices, contracts, bans, conquest, the chips desk |
+| `street.js`, `streetview.js` | Billionaires, company values, your companies, the market month, both screens |
+| `senate.js`, `senateview.js` | Senators, both houses on a bill, races, hearings, war votes, the Congress screen |
+| `civil.js` | `buryWars` |
+
+New state in a save: `S.foundry`, `S.street`, `n.sen`, `n.biz`. All of it is created on first use, so older campaigns load and get it on their next month.
+
+```sh
+node test/foundry.js
+node test/street.js
+node test/senate.js
+node test/slices.js
+node test/deadwar.js
+```

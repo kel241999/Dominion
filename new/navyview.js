@@ -126,10 +126,10 @@ U.pump=function(){
 };
 /* a battle at sea shows on the map */
 const events=U.events;
-U.events=function(L){
- events(L);
+U.events=function(L,later){
+ events(L,later);
  for(const e of L){
-  if(e.t==='naval'&&U.live)U.hud();
+  if(e.t==='naval'&&U.live){if(later)U.hudDue=1;else U.hud()}
   if(e.t==='seaDone'&&U.live&&D.display.terrain&&!D.display.reduced&&U.tab==='world'&&(!me()||U.isMe(e.x.a)||U.isMe(e.x.b))){const x=e.x;U.map.engagement={x:x.x,y:x.y,a:x.a,b:x.b,win:x.win,start:U.map.t};U.map.dirty=true}
  }
 };

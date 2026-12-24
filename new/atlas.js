@@ -192,7 +192,8 @@ D.paintLakes=function(g,G){
   }
 };
 // The snow line moves in four steps a year. It used to creep a little every month, and every time the whole ground was painted again.
-const winter=S=>Math.round((.5+.5*Math.cos(S.day%360*Math.PI/180))*3)/3;
+// The steps fall on the same days as the quarterly look at towns and scars, so one repaint serves both.
+const winter=S=>Math.round((.5+.5*Math.cos(Math.floor(S.day%360/90)*Math.PI/2))*3)/3;
 // Paints the ground. It stops after every few strokes, so that a change of season or owner can be painted between frames (see D.atlasWork).
 function* plate(m,s,detail,close){
   const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;
@@ -374,6 +375,9 @@ function labels(m,g){
     rects.push({x,y,r,size});g.lineWidth=3.5;g.strokeStyle='#071e30c4';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y);return true;
   }
   const armyPos=S.armies.filter(a=>a.u.length&&!a.mv&&!m.quiet(a,k));
+  // Chip foundries carry a marker at every distance, and names keep clear of it.
+  const fabs=live?(S.foundry?.lands||[]).map(l=>{const [x,y]=m.screen(G.land[l.r].x,G.land[l.r].y);return [x-Math.max(13,13*z),y-Math.max(9,9*z)]}):[];
+  for(const [x,y] of fabs)rects.push({x,y,r:11,size:19});
   if(live&&z<.98)for(const a of armyPos){const [x,y]=m.screen(G.land[a.r].x,G.land[a.r].y);rects.push({x:x-15,y,r:14,size:28})}
   for(const n of S.N){
     if(!n.alive)continue;
@@ -405,6 +409,7 @@ function labels(m,g){
     m.chip(g,X+Math.max(18,16*z),Y-8,{oil:'n',gas:'n',uran:'n',ore:'m',rare:'m',grain:'f',port:'trade'}[x.res],
       m.lens==='res'?'#f4efe2':'#09243bdd',m.lens==='res'?'#12292d':'#fff5de',m.lens==='res'?11:9);
   }
+  for(const [X,Y] of fabs)if(X>-20&&Y>-20&&X<w+20&&Y<h+20)m.chip(g,X,Y,'chip','#0b3b40','#7df3e6',C(8+3*z,9,13));
   const oceans=G.shape===5?[{x:500,y:699,nm:'Meridian Ocean'}]:G.oceans;
   for(const o of oceans){
     const [x,y]=m.screen(o.x,o.y,-8);
@@ -416,27 +421,28 @@ function look(m,s){
   const {G,S}=m,z=m.c.z,low=D.display.quality==='Low';
   // A little slack at both steps, so a pinch around them does not paint the ground again and again.
   const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
-  const ground=[detail,close,winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
+  const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
   s.visible=[];s.detail=detail;s.close=close;
   for(const c of G.land){
     const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap);
     ground.push(x.owner,x.ctrl,x.fallout>S.day?1:0,Math.floor(x.dev*8),m.tint(c.r));
+    hard.push(x.owner,x.ctrl,x.fallout>S.day?1:0,x.dev>.35?1:0);
     if(!visible(m,c,100))continue;
     all.push(c.r,t.sig,x.pop>=4?1:0);
     s.visible.push(t.land);
     if(detail&&(!low||close))s.visible.push(t.trees);
     if(detail||cap||x.seat||x.temple)s.visible.push(t.city);
   }
-  return {ground:ground.join('|'),all:all.join('|')+S.N.map(n=>n.alive?n.name:'').join(),rest,now:[m.lens,low].join()};
+  return {ground:ground.join('|'),hard:hard.join('|'),names:S.N.map(n=>n.alive?n.name+n.cap:'').join(),all:all.join('|')+S.N.map(n=>n.alive?n.name:'').join(),rest,now:[m.lens,low].join()};
 }
 D.atlas=function(m){
   const s=m.scene||(m.scene=new D.Landscape(m.G)),g=m.bg,v=look(m,s);
   // A new world or another map view is painted at once. Seasons, borders and scars follow a few frames later, while the old ground stays up.
   if(!s.tex||s.now!==v.now||!D.ui.live){
     if(!s.tex||s.now!==v.now||s.key!==v.ground){for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}
-    s.now=v.now;s.job=null;
-  }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
-  s.all=v.all;s.rest=v.rest;
+    s.now=v.now;s.hard=v.hard;s.job=null;
+  }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground;s.hard=v.hard}
+  s.all=v.all;s.rest=v.rest;s.names=v.names;
   ocean(m,g);
   const frame=render(m,s);
   g.setTransform(m.d,0,0,m.d,0,0);
@@ -450,14 +456,17 @@ D.atlasWork=function(m){
   do if(s.job.next().done){s.job=null;s.key=s.next;m.dirty=true;return}
   while(performance.now()-t<2.5);
 };
-// Something may have changed. Is there anything new to see? A border or a season is painted between frames. Towns grow and armies rest
-// without the whole map being drawn again for each of them: they are looked at once a quarter, and whenever the map moves.
-D.atlasNews=function(m,big){
+// Something may have changed. Is there anything new to see? Borders, capitals, seasons and heavy damage are painted between frames and
+// shown as soon as they are ready. Healing scars, growing towns and resting armies can wait: they are looked at once a quarter, and
+// whenever the map moves. A treaty signed at the other end of the world is no reason to draw everything again.
+D.atlasNews=function(m){
   const s=m.scene;if(!s?.tex)return true;
   const v=look(m,s),q=Math.floor(m.S.day/90);
   if(v.now!==s.now)return true;
-  if(!s.job&&v.ground!==s.key){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
-  if(big)return v.all!==s.all;
+  if(!s.job&&(v.hard!==s.hard||v.ground!==s.key&&q!==s.scars)){s.job=plate(m,s,s.detail,s.close);s.next=v.ground;s.hard=v.hard;s.scars=s.quarter=q}
+  // New ground is on its way and the map is drawn once when it is ready. Drawing it now as well would be the same work twice.
+  if(s.job)return false;
+  if(v.names!==s.names)return true;
   if(q===s.quarter)return false;
   s.quarter=q;return v.all!==s.all||v.rest!==s.rest;
 };

@@ -29,6 +29,8 @@ M.issue=function(n,bill){
 const prices={parts:.26,chips:.48,oil:.28,metal:.20,silicon:.17,copper:.16,water:.12};
 M.offerImport=function(n,k){
  if(!Object.hasOwn(prices,k)||this.stores(n)[k]>21)return;
+ // Chips come from the foundry countries only, see foundry.js.
+ if(k==='chips'&&this.chipOffer)return this.chipOffer(n);
  const b=this.live().filter(b=>b!==n&&!this.war(n.i,b.i)&&!this.P(n.i,b.i).sa&&this.stores(b)[k]>=(k==='chips'?5:7))
  .sort((a,b)=>this.stores(b)[k]-this.stores(a)[k])[0];
  if(b)return {b,cost:3*prices[k]*(this.P(n.i,b.i).al?.8:1)};
@@ -37,7 +39,7 @@ M.buyInput=function(n,k,id,cost){
  if(this.isMe(n.i)&&!this.authorizeTreasury(n))return false;
  const o=this.offerImport(n,k);
  if(!o||o.b.i!==id||o.cost!==cost||n.ec.tre<cost)return false;
- D.payOnce(n,'supplies',cost);D.payIn(o.b,'exports',cost);
+ D.payOnce(n,k==='chips'?'chips':'supplies',cost);D.payIn(o.b,k==='chips'?'chipSales':'exports',cost);
  this.stores(o.b)[k]-=3;this.stores(n)[k]+=3;return true;
 };
 M.partsOutput=function(n){
@@ -49,7 +51,7 @@ M.supplyMonth=function(n){
  const q=this.stores(n);q.parts=Math.min(24,q.parts+this.partsOutput(n));
  if(this.isMe(n.i)||n.ec.tre<3)return;
  for(const k of ['parts','metal','copper','oil','chips','silicon']){
-  if(q[k]>=(k==='chips'?1:3))continue;
+  if(q[k]>=(k==='chips'?this.chipWant?.(n)??1:3))continue;
   const o=this.offerImport(n,k);if(o&&n.ec.tre>o.cost+2)this.buyInput(n,k,o.b.i,o.cost);
  }
 };
