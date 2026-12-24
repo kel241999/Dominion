@@ -421,3 +421,15 @@ body{font-variant-numeric:tabular-nums}
 .hemi.sen{display:block;width:100%;max-width:340px;margin:0 auto}.sencount{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.sencount>b{font:600 21px/1.2 var(--c)}.sencount p{margin:0 0 8px;font-size:15px}
 .senh{margin:18px 0 8px!important;font-size:18px}
 .rich .g .fl,.fab .g .fl,.shh .g .fl{display:inline-block}.shh .g .fl{width:21px;height:14px;border-radius:2px;vertical-align:-1px}
+/* ---- one slim row on top of a phone held upright. Apps that show the game add a bar of their own, so every line counts ---- */
+@media(orientation:portrait) and (max-width:600px){
+#gm:not(.obs) #hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:calc(6px + var(--st)) calc(8px + var(--sr)) 8px calc(8px + var(--sl))}
+#gm:not(.obs) .h1r{display:contents}#gm:not(.obs) .who{flex:none;min-height:44px;gap:0}#gm:not(.obs) .who>div{display:none}#gm:not(.obs) .who img.fl{width:46px;height:31px}
+#gm:not(.obs) .who.war img.fl{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--war)}
+#gm:not(.obs) .h1r .rb{order:3;width:44px;height:44px}#gm:not(.obs) .stats{order:2;margin:0}#gm:not(.obs) #tick{order:4;grid-column:1/-1;margin:0;min-height:34px}
+#gm:not(.obs) .stats .ic{display:none}#gm:not(.obs) .stats button{justify-content:center;text-align:center;padding:4px 2px;min-width:0}#gm:not(.obs) .stats b{font-size:17px}#gm:not(.obs) .stats small{font-size:12px;white-space:nowrap}
+#gm:not(.obs) #pn{top:calc(58px + var(--st))}#gm:not(.obs) #camera{top:calc(104px + var(--st))}#gm:not(.obs)~#toast{top:calc(106px + var(--st))}
+.tabs{padding-block:4px 6px}
+}
+#ti .plat .btn{min-height:40px;padding:0 14px;font-size:16px;background:rgba(11,32,53,.92)}
+@media(orientation:portrait) and (max-width:350px){#gm:not(.obs) .stats{grid-template-columns:1.3fr 1.05fr 1.1fr 1fr}#gm:not(.obs) .stats small{font-size:10.5px}#gm:not(.obs) .who img.fl{width:38px;height:26px}}

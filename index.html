@@ -536,6 +536,18 @@ body{font-variant-numeric:tabular-nums}
 .hemi.sen{display:block;width:100%;max-width:340px;margin:0 auto}.sencount{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.sencount>b{font:600 21px/1.2 var(--c)}.sencount p{margin:0 0 8px;font-size:15px}
 .senh{margin:18px 0 8px!important;font-size:18px}
 .rich .g .fl,.fab .g .fl,.shh .g .fl{display:inline-block}.shh .g .fl{width:21px;height:14px;border-radius:2px;vertical-align:-1px}
+/* ---- one slim row on top of a phone held upright. Apps that show the game add a bar of their own, so every line counts ---- */
+@media(orientation:portrait) and (max-width:600px){
+#gm:not(.obs) #hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:calc(6px + var(--st)) calc(8px + var(--sr)) 8px calc(8px + var(--sl))}
+#gm:not(.obs) .h1r{display:contents}#gm:not(.obs) .who{flex:none;min-height:44px;gap:0}#gm:not(.obs) .who>div{display:none}#gm:not(.obs) .who img.fl{width:46px;height:31px}
+#gm:not(.obs) .who.war img.fl{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--war)}
+#gm:not(.obs) .h1r .rb{order:3;width:44px;height:44px}#gm:not(.obs) .stats{order:2;margin:0}#gm:not(.obs) #tick{order:4;grid-column:1/-1;margin:0;min-height:34px}
+#gm:not(.obs) .stats .ic{display:none}#gm:not(.obs) .stats button{justify-content:center;text-align:center;padding:4px 2px;min-width:0}#gm:not(.obs) .stats b{font-size:17px}#gm:not(.obs) .stats small{font-size:12px;white-space:nowrap}
+#gm:not(.obs) #pn{top:calc(58px + var(--st))}#gm:not(.obs) #camera{top:calc(104px + var(--st))}#gm:not(.obs)~#toast{top:calc(106px + var(--st))}
+.tabs{padding-block:4px 6px}
+}
+#ti .plat .btn{min-height:40px;padding:0 14px;font-size:16px;background:rgba(11,32,53,.92)}
+@media(orientation:portrait) and (max-width:350px){#gm:not(.obs) .stats{grid-template-columns:1.3fr 1.05fr 1.1fr 1fr}#gm:not(.obs) .stats small{font-size:10.5px}#gm:not(.obs) .who img.fl{width:38px;height:26px}}
 </style>
 </head>
 <body>
@@ -11725,13 +11737,13 @@ U.kept=ok=>{const good=ok!==false||!!D.store.cloud;if(good)U.full=0;else if(!U.f
 U.autosave=function(now){if(U.sim&&U.live&&!U.bv){D.store.put(U.slot||'auto',U.sim,now).then(U.kept,()=>U.kept(false))}};
 /* ---------- heads-up display ---------- */
 U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelations();const s=S(),m=me(),H=$('#hud');let t;if(m){const n=s.N[m.n],e=n.ec,net=U.sim.flow(n);const c=(i,v,l,b,a)=>`<button data-a="${a}" class="${b?'bad':''}" aria-label="${l} ${v}">${ic(i)}<div><b>${v}</b><small>${l}</small></div></button>`;
-    t=`<div class="h1r"><button class="who" data-a="nation:${n.i}">${fl(n)}<div><b>${esc(n.name)}</b><span>${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}</span></div></button><button class="rb" data-a="menu" aria-label="Menu">${ic('menu')}</button></div><div class="stats">${c('coin',D.money(e.tre),sg(net,net>-1&&net<1?2:1)+'B/mo',e.tre<0||net<-e.gdp*.004,'tab:econ:budget')}${c('influence',Math.floor(m.pc),'Influence',m.pc<5,'tab:gov:laws')}${c('smile',pct(n.appr),'Approval',n.appr<40,'tab:gov:over')}${c('scale',pct(n.stab),'Stability',n.stab<40,'tab:gov:over')}</div>`}
+    t=`<div class="h1r"><button class="who${U.sim.atWar(n.i)?' war':''}" data-a="nation:${n.i}" aria-label="${esc(n.name)}, ${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}">${fl(n)}<div><b>${esc(n.name)}</b><span>${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}</span></div></button><button class="rb" data-a="menu" aria-label="Menu">${ic('menu')}</button></div><div class="stats">${c('coin',D.money(e.tre),sg(net,net>-1&&net<1?2:1)+'B/mo',e.tre<0||net<-e.gdp*.004,'tab:econ:budget')}${c('influence',Math.floor(m.pc),'Influence',m.pc<5,'tab:gov:laws')}${c('smile',pct(n.appr),'Approval',n.appr<40,'tab:gov:over')}${c('scale',pct(n.stab),'Stability',n.stab<40,'tab:gov:over')}</div>`}
   else t=`<div class="h1r"><div class="who"><div><b>${s.mode==='god'?'God mode':'The world'}</b><span>${U.sim.live().length} nations, ${D.sum(s.R.map(r=>r.pop)).toFixed(0)} million people</span></div></div><button class="rb" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>`;
   const h=U.hot||s.news[0];t+=h?`<button id="tick" data-a="story:${h.id}" class="${U.hl!==h.id?'new':''}">${ic(D.PIN[h.t]||'news')}<span>${esc(h.h)}</span></button>`:'';U.hl=h&&h.id;H.innerHTML=t;
   const q=s.council.cur;$('#ctl').innerHTML=`<div class="spd"><b id="dt">${U.sim.date()}</b>${[[0,ic('pause')],[.5,'½x'],[1,'1x'],[2,'2x'],[5,'5x'],...(s.mode==='sandbox'||s.mode==='god'?[[10,'10x']]:[])].map(([k,l])=>`<button data-a="spd:${k}" class="${U.spd===k?'on':''}${k===1&&!s.day&&!U.spd?' pulse':''}" aria-label="${k?(k===.5?'Half':k+' times')+' speed':'Pause'}">${l}</button>`).join('')}</div><div class="side"><button class="rb${q?' ':''}" data-a="council" aria-label="International Council">${ic('council')}${q&&m&&q.me===null?'<i class="dot"></i>':''}</button><button class="rb${U.map.lens!=='pol'?' on':''}" data-a="lens" aria-label="Map views">${ic('lens')}</button>${m?'':`<button class="rb${U.follow?' on':''}" data-a="follow" aria-label="Follow the news">${ic('eye')}</button>`}<button class="rb" data-a="home" aria-label="Show my nation">${ic('home')}</button></div>`;
   /* a small gold dot says: something here needs you */const at={};if(m&&U.live){const n=s.N[m.n];if(n.camp&&((n.forum?.rounds?.length||0)<3||!U.sim.myBallot()))at.gov=1;if(D.LVS.some(k=>{const f=n.sport?.lg?.[k]?.fin;return f&&!f.s}))at.gov=1;for(const a of U.sim.advise())if(a.w>=1.7)at[/^(laws|elect|gov)/.test(a.go)?'gov':/^(build|econ)/.test(a.go)?'econ':'']=1;if(m.pc>=110)at.gov=1;if(n.ec.tre>n.ec.gdp/12*1.6)at.econ=1}
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','News']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
-  $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?148:100,b:140,l:0,r:0}};
+  $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?innerWidth<=600?100:148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
 const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['navy','Navy'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
@@ -19176,6 +19188,34 @@ U.senateCount=(n,b)=>{
  const H=n.sen?.list||[],by=new Map((b.sen.v||[]).map(v=>[v.id,v.v])),L=order(n,H.filter(x=>by.has(x.id)));
  return `<div class="sencount"><b>${b.sen.y}–${b.sen.n} in the Senate</b>${L.length?arc(L.map(x=>[by.get(x.id)>0?'#79d9a8':by.get(x.id)<0?'#ff7a5a':'#6d8783',n.parties[x.p].c]),'How senators voted'):''}<p>${b.sen.tie?`A tie. ${E(n.leader.nm)} ${b.sen.tie>0?'broke it in favor.':'broke it against.'}`:b.sen.over?'The Senate said no. Sixty percent of the chamber overruled it.':b.sen.ok?'Both houses agree.':'The Senate stopped it.'}</p></div>`;
 };
+})(globalThis.D);
+
+/* ==== fullscreen.js ==== A button that hands the whole screen to the game, wherever the browser or app allows it. */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,doc=document,root=doc.documentElement;
+D.ICONS.full='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5';
+const on=()=>doc.fullscreenElement||doc.webkitFullscreenElement;
+const can=()=>!!(doc.fullscreenEnabled||doc.webkitFullscreenEnabled)&&!matchMedia('(display-mode: standalone)').matches;
+A.full=()=>{
+ const no=()=>U.toast('This app keeps its bar. Try the game in Safari');
+ try{
+  const r=on()?(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc):(root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'});
+  if(r&&r.catch)r.catch(no);
+ }catch(e){no()}
+};
+const button=()=>`<button class="btn" data-a="full">${D.ic('full')}${on()?'Leave full screen':'Full screen'}</button>`;
+const title=U.title;
+U.title=function(){title.apply(this,arguments);if(can())doc.querySelector('#ti .plat')?.insertAdjacentHTML('afterbegin',button())};
+const menu=U.menu;
+U.menu=function(){
+ menu.apply(this,arguments);if(!can()||!U.sheet)return;
+ const f=U.sheet.f;U.sheet.f=()=>{const r=f();if(r)r.b=`<div style="margin-bottom:8px;display:grid">${button()}</div>`+r.b;return r};U.reSheet(true);
+};
+for(const e of ['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(e,()=>{
+ const b=doc.querySelector('#ti .plat [data-a=full]');if(b)b.outerHTML=button();
+ if(U.sheet)U.reSheet();setTimeout(()=>dispatchEvent(new Event('resize')),60);
+});
 })(globalThis.D);
 
 // Append to Dominion's existing meshes. No per-frame scene graph or new renderer.

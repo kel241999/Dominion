@@ -424,3 +424,5 @@ node test/senate.js
 node test/slices.js
 node test/deadwar.js
 ```
+
+**Room on the phone.** Held upright, the flag, the four numbers and the menu share one slim row (58 px, it was 118), so panels start higher. An orange ring around the flag means you are at war. The title screen and the menu have a Full screen button wherever the browser or app allows it (`fullscreen.js`).
