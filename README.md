@@ -100,6 +100,10 @@ New modern campaigns open on "World of oceans": 20 nations, 186 regions, six con
 
 Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1500 mk` for random taps, and the checks above.
 
+## Strait tags
+
+Every strait on screen keeps its name tag at any zoom, in 3D and flat. Before, an open strait hid its tag when the map was zoomed out, and the tag is the only way in. Tags stay whole at the edge of the screen and fold to a ship when two would overlap. A tap on a tag beats an army under it, except while an army is being given a place to go. Run `node test/straits.js`.
+
 ## Continents
 
 Every world has two to seven named continents (`continents.js`, `continentview.js`). They are worked out from the land and the seed, so nothing is saved and old campaigns get them too. Big landmasses are cut into several, small islands join the nearest one. Names show in gold when the map is zoomed out. Map views has a Continents view and a page for each: who holds it and how much. Region and nation pages link to theirs. Run `node test/continents.js`.

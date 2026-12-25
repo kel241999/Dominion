@@ -15,13 +15,15 @@ class MapView extends D.WorldCamera{
     this.route_();this.fit(true);this.dirty=true}
   size(){const d=RS.q,w=this.f.clientWidth,h=this.f.clientHeight;if(!w||!h)return;if(this.w!==w||this.h!==h||this.d!==d){const was=this.w;this.w=w;this.h=h;this.d=d;for(const c of[this.b,this.f]){c.width=Math.round(w*d);c.height=Math.round(h*d)}this.dirty=true;if(this.bb){const z=this.c.z;this.zf=this.fitZ();if(!was)this.fit(true);else this.c.z=this.limit(z)}}}
   hit(x,y,only){
+    /* strait tags are drawn over the armies, so they are tapped first, except while an army is being given a place to go */
+    if(!this.arm)for(const p of this.straitHits||[])if(Math.abs(p.x-x)<p.d&&Math.abs(p.y-y)<p.h)return ['strait',p.id];
     for(const a of this.tok||[])if(Math.hypot(a.x-x,a.y-y)<(a.radius||18))return ['army',a.id];
     for(const f of this.S.fights){
       const c=this.G.land[f.r],[X,Y]=this.screen(c.x,c.y);
       if(Math.hypot(X-x,Y-y)<22)return ['fight',f.id];
     }
     for(const p of this.pins||[])if(Math.hypot(p.x-x,p.y-y)<15)return ['pin',p.id];
-    for(const p of this.straitHits||[])if(Math.abs(p.x-x)<p.w&&Math.abs(p.y-y)<15)return ['strait',p.id];
+    if(!this.arm)for(const p of this.straitHits||[])if(Math.abs(p.x-x)<p.w&&Math.abs(p.y-y)<18)return ['strait',p.id];
     if(only)return null;
     if(D.display.terrain){
       const i=D.atlasPick(this,x,y);
@@ -168,10 +170,18 @@ class MapView extends D.WorldCamera{
     this.armies(g,fr,cs);
     for(const f of S.fights){const c=G.land[f.r],[X,Y]=this.screen(c.x,c.y);for(let i=0;i<5;i++){const q=(t*1.3+i*.37+f.id*.1)%1,a=i*2.4+f.id,R=15*cs;g.fillStyle=`rgba(255,${200-q*120|0},${120-q*90|0},${.9*(1-q)})`;g.beginPath();g.arc(X+Math.cos(a+Math.floor(t*1.3+i*.37)*1.7)*R,Y+Math.sin(a*1.7)*R*.7,(2+q*7)*cs,0,TAU);g.fill()}const p=1+.1*Math.sin(t*6);this.chip(g,X,Y,'war','#e2543f','#fff',12.5*cs*p);g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(X,Y,12.5*cs*p,0,TAU);g.stroke()}
     /* headlines pinned to the place they happened */
-    this.straitHits=[];if(D.straitsOf){const SQ=D.straitsOf(G,S);for(const q of SQ){const l=G.lanes[q.l],a=G.land[l.a],b=G.land[l.b],z0=S.st&&S.st[q.l],cl=z0&&S.N[z0.by].alive,[X,Y]=this.screen(q.x,q.y);if(X<-120||Y<-60||X>this.w+120||Y>this.h+60)continue;
+    this.straitHits=[];if(D.straitsOf){const SQ=D.straitsOf(G,S);for(const q of SQ){const l=G.lanes[q.l],a=G.land[l.a],b=G.land[l.b],z0=S.st&&S.st[q.l],cl=z0&&S.N[z0.by].alive;let[X,Y]=this.screen(q.x,q.y);if(X<-120||Y<-60||X>this.w+120||Y>this.h+60)continue;
       g.save();g.lineCap='round';g.beginPath();g.moveTo(...this.screen(a.x,a.y));g.quadraticCurveTo(...this.screen(l.cx,l.cy),...this.screen(b.x,b.y));if(cl){g.strokeStyle='rgba(255,122,90,.9)';g.lineWidth=3.4*cs;g.setLineDash([2*cs,6*cs]);g.lineDashOffset=-t*6}else{g.strokeStyle='rgba(121,217,214,.6)';g.lineWidth=2.4*cs;g.setLineDash([8*cs,6*cs]);g.lineDashOffset=-t*10}g.stroke();g.setLineDash([]);
-      if(!cl&&(this.far(k)||D.display.terrain&&k<1.55)){g.restore();continue}
-      const lab=(cl?'Closed: ':'')+q.nm;g.font=`700 ${Math.round(12*cs)}px "Barlow Condensed","Arial Narrow",sans-serif`;const tw=g.measureText(lab).width+14*cs;this.straitHits.push({x:X,y:Y,w:tw/2,id:q.l});g.fillStyle=cl?'rgba(140,38,22,.92)':'rgba(8,34,38,.86)';D.rr(g,X-tw/2,Y-10*cs,tw,20*cs,6*cs);g.fill();g.strokeStyle=cl?'#ff8a62':'rgba(121,217,214,.7)';g.lineWidth=1.2;g.stroke();g.fillStyle='#f4efe2';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,X,Y+.5);g.restore()}}
+      g.restore();
+      /* the tag is also the button, so every strait keeps one. Zoomed out it is smaller, and it folds to a ship when another tag is in the way */
+      const wide=!(this.far(k)||D.display.terrain&&k<1.55),f=Math.max(10.5,(wide?12:11)*cs),lab=(cl?'Closed: ':'')+q.nm,i=f*1.25,H=f*1.7;
+      g.save();g.font=`700 ${Math.round(f)}px "Barlow Condensed","Arial Narrow",sans-serif`;
+      const full=(g.measureText(lab).width+i+f*1.3)/2;/* a whole name at the edge of the screen */if(X>0&&X<this.w)X=C(X,full+6,this.w-full-6);const hit=w=>this.straitHits.some(o=>Math.abs(o.x-X)<o.d+w+3&&Math.abs(o.y-Y)<H+3),fold=!cl&&hit(full),W=fold?H/2:full;
+      this.straitHits.push({x:X,y:Y,w:Math.max(W,22),d:W,h:H/2,id:q.l});
+      g.fillStyle=cl?'rgba(140,38,22,.92)':'rgba(8,34,38,.9)';D.rr(g,X-W,Y-H/2,W*2,H,fold?H/2:6*cs);g.fill();g.strokeStyle=cl?'#ff8a62':'rgba(121,217,214,.8)';g.lineWidth=1.2;g.stroke();
+      this.chip(g,fold?X:X-W+f*.4+i/2,Y,'ship','rgba(0,0,0,0)',cl?'#ffd9c4':'#79d9d6',i/1.24);
+      if(!fold){g.fillStyle='#f4efe2';g.textAlign='left';g.textBaseline='middle';g.fillText(lab,X-W+f*.7+i,Y+.5)}
+      g.restore()}}
     this.pins=[];const used={};for(const n of S.news){if(S.day-n.d>50)break;if(n.r<0||n.i<2||!PIN[n.t]||used[n.r]||S.fights.some(f=>f.r===n.r))continue;used[n.r]=1;const c=G.land[n.r],a=C((50-(S.day-n.d))/12,0,1),[u,v]=this.screen(c.x,c.y),X=u+13*cs,Y=v-17*cs-3*Math.sin(t*2+n.id);g.globalAlpha=a;g.fillStyle='rgba(8,26,29,.4)';g.beginPath();g.moveTo(X-4,Y+6);g.lineTo(X+4,Y+6);g.lineTo(X,Y+15);g.fill();this.chip(g,X,Y,PIN[n.t],n.i>2?'#f4efe2':'#17393d',n.i>2?'#12292d':'#f4efe2',10);g.globalAlpha=1;this.pins.push({x:X,y:Y,id:n.id})}
     this.sky(g,dt,cs);
     /* clouds */
