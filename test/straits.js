@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
   await t.act('pick:1');await t.wait(600);await t.act('begin');await t.wait(900);await t.act('brief');await t.wait(500);
   await t.ev(()=>{const e=document.querySelector('[data-a^="ambset:"]');if(e)e.click()});await t.wait(500);
   for(const terrain of [true,false]){
-   await t.ev(on=>{D.display.terrain=on;D.applyDisplay()},terrain);
+   await t.ev(on=>{if(D.display.terrain!==on)D.ui.ACT.dimension();D.ui.shut(true)},terrain);
    for(const zoom of ['fit','mid','near']){
     const r=await t.ev(async zoom=>{
      const U=D.ui,m=U.map,s=U.sim,q=s.straits()[0];U.shut?.(true);m.fit(true);

@@ -100,6 +100,20 @@ New modern campaigns open on "World of oceans": 20 nations, 186 regions, six con
 
 Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1500 mk` for random taps, and the checks above.
 
+## Sea zones
+
+Every world's water is cut into 5 to 12 named seas (`seazones.js`, `seazoneview.js`). Tap open water for its card, or open Military → Navy → Sea zones, or the Sea control map view.
+
+- **Patrols.** Warships are sent to a sea your coast touches, or one beside a sea you hold. They cost $10M each a month and still sail with the fleet in battle.
+- **Holding.** Settled at the start of each month. The strongest patrol holds the sea. Taking it from someone needs 25% more strength than theirs. A coast there adds 15%. Allies do not count against each other. A close rival halves the income and raises tension.
+- **Income.** 2% of the trade that sails through, up to 1% of the holder's monthly GDP for each sea. It shows in the budget as Sea zones, and the cost as Sea patrols.
+- **Blockade.** Only the holder, and only against enemies in war with a coast there. It cuts their trade by up to 40%, depending on how much of their coast is behind it, and raises prices. Neutral neighbors resent it.
+- **Battles.** The loser's patrol leaves the water where the battle was fought. From the card you can fight for one sea.
+- **Computer nations** patrol, contest and blockade too. Each world keeps its own dice for this, so nothing else is rolled differently.
+- **Saves.** Only patrols and holders are saved (`n.seaPat`, `S.seaZ`), so older campaigns load with every sea unclaimed.
+
+Run `node test/seazones.js` and `node test/seazones-ui.js`.
+
 ## Strait tags
 
 Every strait on screen keeps its name tag at any zoom, in 3D and flat. Before, an open strait hid its tag when the map was zoomed out, and the tag is the only way in. Tags stay whole at the edge of the screen and fold to a ship when two would overlap. A tap on a tag beats an army under it, except while an army is being given a place to go. Run `node test/straits.js`.
