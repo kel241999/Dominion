@@ -15,7 +15,7 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;A.init();U.settle();const[k,...r]=b.dataset.a.split(':');const f=ACT[k];if(f){f(r.length>1?r:r[0],b,e)}});
   document.addEventListener('input',e=>{const k=e.target.dataset.i;if(k&&INP[k])INP[k](e.target.value,e.target)});document.addEventListener('change',e=>{U.settle();const k=e.target.dataset.c;if(k&&INP[k])INP[k](e.target.value,e.target)});
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
-  document.addEventListener('keydown',e=>{if(U.court)return;U.settle();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
+  document.addEventListener('keydown',e=>{U.settle();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
   /* a phone may throw away what was drawn while the game was in the background */
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(U.sim&&U.live)U.autosave(1)}else if(U.map)U.map.dirty=true});
   let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{if(!document.hidden)U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
@@ -25,7 +25,7 @@ U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),
 U.held=()=>U.busy||!!(me()&&(me().pass||me().side))||U.tab!=='world'||U.modal||(U.sheet&&!U.sheet.peek)||S().dec.length>0||S().fights.some(f=>f.w)||U.mq.length>0;
 /* A tap, a save or a pause needs a whole day. This plays whatever is left of the one under way. */
 U.settle=function(){if(!U.sim||!U.sim.finish())return;U.acc=Math.max(0,U.acc-1);U.events(U.sim.drain())};
-U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;if(!R)U.settle();U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=performance.now();
+U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;if(!R)U.settle();U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=performance.now();
   /* the first of a month is a lot of work, so it is spread over a few frames */
   while(U.acc>=1&&n++<40){if(!U.sim.slice(Math.max(1,8-performance.now()+start)))break;U.acc-=1;U.events(U.sim.drain(),1);if(U.live&&U.held()){U.acc=0;break}if(U.acc>=1&&performance.now()-start>=8)break}if(n>=40)U.acc=0;if(U.hudDue){U.hudDue=0;U.hud();if(U.sheet&&U.sheet.peek)U.reSheet()}
   if(U.live&&U.day!==S().day){U.day=S().day;const b=$('#dt');if(b)b.textContent=U.sim.date()}if(U.live)U.beat(dt);

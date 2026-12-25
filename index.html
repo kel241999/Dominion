@@ -161,25 +161,8 @@ body{font-variant-numeric:tabular-nums}
 .still *{animation:none!important;transition:none!important}
 @media(orientation:landscape){#ti,#ti.tall{background:linear-gradient(90deg,#061322,#061322db 33%,transparent 82%)}#ti h1{font-size:min(9vw,100px)}}
 @media(max-height:540px){#ti .signal{display:none}}
-#ti .eraBtn{color:#f9d397;background:#372e28;min-height:44px}
 #ti{overflow:auto;justify-content:safe flex-end}
 @media(orientation:landscape){#ti{justify-content:safe center}}
-#crowns{position:fixed;inset:0;z-index:120;display:grid;grid-template-rows:auto minmax(120px,36%) 1fr auto;padding:var(--st) var(--sr) var(--sb) var(--sl);background:#1f201c;color:#fff0cd;font:15px/1.3 Georgia,serif}
-#crowns canvas{width:100%;height:100%;min-height:0;display:block}
-#crowns header,#crowns footer,#crowns nav{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:#322d26}
-#crowns header b{font-size:18px}
-#crowns nav{padding:6px 0;background:transparent}
-#crowns article{min-height:0;overflow:auto;padding:10px 14px;background:#f0dfb9;color:#35271c}
-#crowns h2,#crowns h3{font-family:Georgia,serif;margin:5px 0}
-#crowns button,#crowns select{min-height:42px;padding:5px 9px;border-radius:6px;background:#514436;color:#fff0cd}
-#crowns select{width:100%;margin-top:5px;font-size:16px}
-#crowns nav button{flex:1;padding:4px;font-size:14px}
-#crowns .chosen,#crowns footer button{background:#efc57f;color:#3c2919;flex-shrink:0;font-weight:bold}
-#crowns button:disabled{opacity:.68}
-#crowns .decree{display:block;width:100%;margin:6px 0;text-align:left}
-#crowns small{display:block;font:13px/1.3 system-ui,sans-serif}
-#crowns p{margin:6px 0}
-@media(orientation:landscape){#crowns{grid-template: auto 1fr auto / 1fr minmax(320px,42%)}#crowns header,#crowns footer{grid-column:1/-1}}
 
 /* Fit all eight flags within the phone's setup panel. */
 #ng .worldFlags{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -3722,147 +3705,6 @@ M.auditForum=function(n){
       r.t+' · pledged '+r.label+', delivered '+label(r.k,current(n,r.k))+'.',{i:2,r:n.cap});
   }
 };
-})(globalThis.D);
-
-/* ==== era.js ==== A seasonal strategy campaign independent of the daily simulation. */
-(function(D){
-'use strict';
-D.eras={1600:{title:'Age of Crowns',year:1600,
-  houses:['Valenne','Ostgard','Thessan','Caldris','Rovain','Eldmere'],
-  colors:['#b84938','#426f89','#698054','#93648a','#c58c32','#427a71']}};
-const heirs=['Elian','Mira','Renaud','Odelia','Aster','Rurik','Aveline','Cedric','Leonor','Tomas','Adela','Rafael'];
-const seasons=['Spring','Summer','Autumn','Winter'];
-const orders=D.eraOrders={
- farm:['Enclose farms',8,'+1 harvest per season'],market:['Charter merchants',12,'+2 tax per trade partner'],
- pike:['Raise pikemen',6,'+2 companies · check cavalry'],horse:['Muster knights',10,'+1 cavalry · stronger in plains'],
- shot:['Train musketeers',10,'+1 company · stronger at sieges'],castle:['Improve castle',14,'+1 wall · delays conquest'],
- sail:['Launch galleon',12,'+1 ship · sea crossings and colonies'],colony:['Found colony',22,'Overseas taxes · requires 2 ships'],
- press:['Printing press',16,'Faster learning and stronger claims'],powder:['Powder mills',18,'Unlock musketeers'],
- chart:['Ocean charts',15,'Unlock overseas settlement'],treaty:['Merchant pact',5,'Trade and truce for 8 seasons'],
- siege:['Lay siege',8,'Contest a neighboring province over several seasons']
-};
-const pact=(a,b)=>[a,b].sort().join('/');
-class Realm{
-  constructor(state){
-    this.s=state;this.era=D.eras[state.era];this.g=D.genGeo(state.seed,state.shape);
-    this.r=new D.Rng(state.rng);
-  }
-  static create(era,seed,player=0){
-    if(!D.eras[era])throw Error('Unknown era');
-    // Reuse only physical geography and starting partitions. No modern clock, parties or armies persist.
-    const world=D.newGame({seed,me:-1,shape:1,classicMap:true}),r=new D.Rng('crown'+seed);
-    const realms=D.eras[era].houses.map((house,i)=>({i,house,name:r.pick(heirs),age:r.i(30,59),heir:r.pick(heirs),
-      reign:1,gold:38,grain:26,pike:5,horse:2,shot:0,sail:1,colony:0,market:1,leg:65,learn:0,tech:[],spent:false}));
-    const provinces=world.S.R.map(x=>({i:x.id,nm:x.nm,owner:x.owner,farm:Math.max(1,Math.round(x.farm*2)),
-      wall:world.n(x.owner).cap===x.id?2:0}));
-    return new Realm({v:1,era,seed,shape:world.S.shape,player,turn:0,realms,provinces,trade:{},wars:[],log:[],rng:r.s.slice()});
-  }
-  save(){this.s.rng=this.r.s.slice();return this.s}
-  date(){return seasons[this.s.turn%4]+' '+(this.era.year+Math.floor(this.s.turn/4))}
-  land(i){return this.s.provinces.filter(p=>p.owner===i)}
-  coast(i){return this.land(i).some(p=>this.g.land[p.i].coast)}
-  partners(i){return this.s.realms.filter(n=>this.peace(i,n.i)&&this.land(n.i).length)}
-  peace(i,j){return (this.s.trade[pact(i,j)]||0)>this.s.turn}
-  notes(msg){this.s.log.unshift(this.date()+' · '+msg);this.s.log.length=Math.min(12,this.s.log.length)}
-  front(i,p){return this.g.adj[p.i].find(e=>this.s.provinces[e.r].owner===i&&(!e.sea||this.s.realms[i].sail>0))}
-  needs(i,k,id){
-    const s=this.s,a=s.realms[i],p=s.provinces[id];
-    if(s.end||!a||!p||!orders[k]||!this.land(i).length)return 'Unavailable';
-    if(a.spent)return 'Advance the season';
-    if(a.gold<orders[k][1])return 'Need more gold';
-    if(['farm','castle'].includes(k)&&p.owner!==i)return 'Select your land';
-    if(k==='castle'&&p.wall>=3||k==='farm'&&p.farm>=6)return 'Fully improved';
-    if(['press','powder','chart'].includes(k)){
-      if(a.tech.includes(k))return 'Already known';
-      if(a.learn<3)return 'Need 3 learning';
-    }
-    if(k==='shot'&&!a.tech.includes('powder'))return 'Needs powder mills';
-    if(['sail','colony'].includes(k)&&!this.coast(i))return 'Needs a port';
-    if(k==='colony'&&(!a.tech.includes('chart')||a.sail<2+a.colony))return 'Need charts and '+(2+a.colony)+' ships';
-    if(['siege','treaty'].includes(k)){
-      if(p.owner===i)return 'Select another kingdom';
-      if(this.peace(i,p.owner))return 'Truce in effect';
-      if(s.wars.some(w=>w.target===id||w.by===i||k==='treaty'&&w.by===p.owner&&s.provinces[w.target].owner===i))return 'Siege underway';
-      if(k==='siege'&&!this.front(i,p))return 'No shared border or sea lane';
-      if(k==='siege'&&a.grain<8)return 'Need 8 grain';
-    }
-    return '';
-  }
-  order(i,k,id){
-    if(this.needs(i,k,id))return false;
-    const s=this.s,a=s.realms[i],p=s.provinces[id],b=s.realms[p.owner];
-    a.gold-=orders[k][1];a.spent=true;
-    if(k==='farm')p.farm++;
-    else if(k==='castle')p.wall++;
-    else if(['press','powder','chart'].includes(k)){a.tech.push(k);a.learn-=3}
-    else if(k==='treaty'){
-      s.trade[pact(i,b.i)]=s.turn+8;
-      this.notes(a.house+' and '+b.house+' sign a merchant pact.');
-    }else if(k==='siege'){
-      a.grain-=8;
-      s.wars.push({by:i,target:id,left:2+p.wall,sea:!!this.front(i,p).sea});
-      this.notes(a.house+' lays siege to '+p.nm+'.');
-    }else a[k]+=k==='pike'?2:1;
-    return true;
-  }
-  ai(a){
-    const i=a.i,own=this.land(i);if(!own.length)return;
-    const other=this.s.provinces.filter(p=>p.owner!==i);
-    const near=other.filter(p=>this.front(i,p));
-    const moves=this.r.shuffle(['farm','pike','horse','sail','castle','market','treaty','shot']);
-    if(this.r.chance(.33))moves.unshift('siege');
-    if(a.learn>=3)moves.unshift(...this.r.shuffle(['chart','press','powder']));
-    if(this.r.chance(.25))moves.unshift('colony');
-    for(const k of moves){
-      const targets=k==='siege'?near:k==='treaty'?other:own;
-      if(targets.length&&this.order(i,k,this.r.pick(targets).i))break;
-    }
-  }
-  economy(a){
-    const lands=this.land(a.i),summer=this.s.turn%4===2,winter=this.s.turn%4===3;
-    if(!lands.length)return;
-    const harvest=D.sum(lands.map(p=>p.farm)),partners=this.partners(a.i).length;
-    a.grain=D.clamp(a.grain+Math.floor(harvest*(summer?1.25:winter?.14:.65))-Math.ceil((a.pike+a.shot+2*a.horse)*.55),0,120);
-    a.gold+=Math.max(1,Math.round(lands.length*.52+2*partners*a.market+4*a.colony-(a.sail+a.horse+a.shot)*.45));
-    a.learn+=a.tech.includes('press')?2:1;
-    if(!a.grain){a.leg=Math.max(5,a.leg-6);a.pike=Math.max(1,a.pike-1)}
-    else a.leg=Math.min(100,a.leg+1+(a.tech.includes('press')?1:0));
-    if(winter&&++a.age>=60&&this.r.chance(.22)){
-      a.name=a.heir;a.age=this.r.i(18,32);a.heir=this.r.pick(heirs);a.reign++;a.leg=Math.max(20,a.leg-24);
-      this.notes(a.name+' inherits the crown of '+a.house+'.');
-    }
-    a.spent=false;
-  }
-  resolve(w){
-    const s=this.s,p=s.provinces[w.target],a=s.realms[w.by],b=s.realms[p.owner];
-    if(a===b||!this.front(a.i,p)||this.peace(a.i,b.i))return true;
-    if(--w.left>0)return false;
-    const open=['plains','farm'].includes(this.g.land[p.i].terr);
-    const power=(n,m,att)=>(n.pike+Math.max(0,n.horse*(open?3:2)-m.pike*.18)+n.shot*(att?2.6:2)+
-      (w.sea?n.sail*2:0)+(att?0:p.wall*2))*(.7+n.leg/250)*(n.grain?1:.72)*this.r.r(.8,1.2);
-    const won=power(a,b,true)>power(b,a,false),loser=won?b:a;
-    loser.pike=Math.max(1,loser.pike-2);loser.leg=Math.max(10,loser.leg-7);
-    if(won){p.owner=a.i;p.wall=Math.max(0,p.wall-1)}
-    this.notes(won?a.house+' captures '+p.nm+'.':b.house+' holds '+p.nm+'.');
-    if([a.i,b.i].includes(s.player))s.battle={a:a.i,b:b.i,won,nm:p.nm,sea:w.sea};
-    return true;
-  }
-  next(){
-    const s=this.s;if(s.end)return;
-    s.battle=null;
-    for(const a of s.realms)if(a.i!==s.player)this.ai(a);
-    for(const a of s.realms)this.economy(a);
-    s.wars=s.wars.filter(w=>!this.resolve(w));s.turn++;
-    const alive=s.realms.filter(a=>this.land(a.i).length);
-    if(!this.land(s.player).length)s.end='Your dynasty has fallen';
-    else if(alive.length===1)s.end='The kingdoms are united';
-    else if(s.turn>=160){
-      const score=a=>this.land(a.i).length*10+a.colony*6+a.leg/5+a.market*2;
-      s.end=alive.sort((a,b)=>score(b)-score(a))[0].house+' leads the age';
-    }
-  }
-}
-D.Realm=Realm;
 })(globalThis.D);
 
 /* Squad decisions run on the fixed battle clock. The renderer never chooses
@@ -11808,7 +11650,7 @@ U.boot=function(){$('#app').innerHTML=`<div id="map"><canvas id="mb"></canvas><c
   document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;A.init();U.settle();const[k,...r]=b.dataset.a.split(':');const f=ACT[k];if(f){f(r.length>1?r:r[0],b,e)}});
   document.addEventListener('input',e=>{const k=e.target.dataset.i;if(k&&INP[k])INP[k](e.target.value,e.target)});document.addEventListener('change',e=>{U.settle();const k=e.target.dataset.c;if(k&&INP[k])INP[k](e.target.value,e.target)});
   document.addEventListener('pointerdown',()=>A.init(),{once:true});
-  document.addEventListener('keydown',e=>{if(U.court)return;U.settle();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
+  document.addEventListener('keydown',e=>{U.settle();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if($('#md').classList.contains('on')){const c=$('#md [data-a^=mclose]');if(c)c.click()}else if(U.sheet)U.shut();else if(U.tab!=='world')U.go('world')}else if(U.sim&&!$('#gm').hidden&&!U.bv){if(e.key===' '){e.preventDefault();ACT.spd(U.spd?'0':String(U.last))}else if('125'.includes(e.key)&&e.key)ACT.spd(e.key)}});
   /* a phone may throw away what was drawn while the game was in the background */
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(U.sim&&U.live)U.autosave(1)}else if(U.map)U.map.dirty=true});
   let t0=performance.now();const loop=t=>{const dt=Math.max(0,Math.min(.25,(t-t0)/1000));t0=t;try{if(!document.hidden)U.frame(dt)}catch(e){console.error(e);if((U.er=(U.er||0)+1)<4)U.toast('Something slipped. Your last save is safe.')}requestAnimationFrame(loop)};requestAnimationFrame(loop);
@@ -11818,7 +11660,7 @@ U.demo=function(){const d=D.newGame({seed:'title'+Math.floor(Math.random()*400),
 U.held=()=>U.busy||!!(me()&&(me().pass||me().side))||U.tab!=='world'||U.modal||(U.sheet&&!U.sheet.peek)||S().dec.length>0||S().fights.some(f=>f.w)||U.mq.length>0;
 /* A tap, a save or a pause needs a whole day. This plays whatever is left of the one under way. */
 U.settle=function(){if(!U.sim||!U.sim.finish())return;U.acc=Math.max(0,U.acc-1);U.events(U.sim.drain())};
-U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.court){U.courtFrame();return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;if(!R)U.settle();U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=performance.now();
+U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;if(!R)U.settle();U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=performance.now();
   /* the first of a month is a lot of work, so it is spread over a few frames */
   while(U.acc>=1&&n++<40){if(!U.sim.slice(Math.max(1,8-performance.now()+start)))break;U.acc-=1;U.events(U.sim.drain(),1);if(U.live&&U.held()){U.acc=0;break}if(U.acc>=1&&performance.now()-start>=8)break}if(n>=40)U.acc=0;if(U.hudDue){U.hudDue=0;U.hud();if(U.sheet&&U.sheet.peek)U.reSheet()}
   if(U.live&&U.day!==S().day){U.day=S().day;const b=$('#dt');if(b)b.textContent=U.sim.date()}if(U.live)U.beat(dt);
@@ -12253,7 +12095,7 @@ function seedWord(){
 }
 const randomWord=()=>WA[Math.random()*WA.length|0]+'-'+WB[Math.random()*WB.length|0]+'-'+(Math.random()*90+10|0);
 const front=v=>document.body.classList.toggle('front',v);
-U.title=function(){U.live=false;front(true);U.close(true);U.shut(true);U.ngo=null;$('#gm').hidden=true;$('#ng').hidden=true;if(!U.sim||U.sim.S.me||U.sim.S.mode==='god'||U.was){U.was=0;U.demo()}const M=D.store.meta,a=D.store.continuation(),has=Object.keys(M).length;const t=$('#ti');t.classList.remove('off');t.innerHTML=`<div class="plat"><claude-comment></claude-comment><claude-share></claude-share></div><div class="signal">◉ &nbsp; GLOBAL COMMAND · SAVE RECOVERY</div><h1>DOMINION</h1><p class="sub">Every decision becomes history.</p><div class="modes">${a?`<button class="btn pri" data-a="cont:${a[0]}"><img class="fl" src="${D.flagURI(a[1].flag)}" alt="">Continue ${esc(a[1].nm)}, ${D.fdate(a[1].day,a[1].y0)}</button>`:has?'<button class="btn pri" data-a="slots">Continue · Choose a year</button>':''}<button class="btn ${has?'':'pri'}"  data-a="mode:lead">${a?'New game: lead a nation':'Lead a nation'}</button><div class="two"><button class="btn" data-a="mode:god">God mode</button><button class="btn" data-a="quick">Quick battle</button></div><div class="two"><button class="btn eraBtn" data-a="crowns">Age of Crowns</button><button class="btn gdBtn" data-a="gameday">Game day</button></div><div class="two"><button class="btn" data-a="mode:sandbox">Sandbox</button><button class="btn" data-a="slots">Saves</button></div></div>`;const h=t.querySelector('h1'),ft=()=>{h.style.fontSize='';const w=t.clientWidth-40,q=h.scrollWidth;if(q>w)h.style.fontSize=Math.floor(parseFloat(getComputedStyle(h).fontSize)*w/q)+'px'};ft();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ft)};
+U.title=function(){U.live=false;front(true);U.close(true);U.shut(true);U.ngo=null;$('#gm').hidden=true;$('#ng').hidden=true;if(!U.sim||U.sim.S.me||U.sim.S.mode==='god'||U.was){U.was=0;U.demo()}const M=D.store.meta,a=D.store.continuation(),has=Object.keys(M).length;const t=$('#ti');t.classList.remove('off');t.innerHTML=`<div class="plat"><claude-comment></claude-comment><claude-share></claude-share></div><div class="signal">◉ &nbsp; GLOBAL COMMAND · SAVE RECOVERY</div><h1>DOMINION</h1><p class="sub">Every decision becomes history.</p><div class="modes">${a?`<button class="btn pri" data-a="cont:${a[0]}"><img class="fl" src="${D.flagURI(a[1].flag)}" alt="">Continue ${esc(a[1].nm)}, ${D.fdate(a[1].day,a[1].y0)}</button>`:has?'<button class="btn pri" data-a="slots">Continue · Choose a year</button>':''}<button class="btn ${has?'':'pri'}"  data-a="mode:lead">${a?'New game: lead a nation':'Lead a nation'}</button><div class="two"><button class="btn" data-a="mode:god">God mode</button><button class="btn" data-a="quick">Quick battle</button></div><button class="btn gdBtn" data-a="gameday">Game day</button><div class="two"><button class="btn" data-a="mode:sandbox">Sandbox</button><button class="btn" data-a="slots">Saves</button></div></div>`;const h=t.querySelector('h1'),ft=()=>{h.style.fontSize='';const w=t.clientWidth-40,q=h.scrollWidth;if(q>w)h.style.fontSize=Math.floor(parseFloat(getComputedStyle(h).fontSize)*w/q)+'px'};ft();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ft)};
 U.setup=function(mode){U.was=1;U.ngo={mode,seed:seedWord(),sel:-1,sb:{aggr:1,dis:1,rich:1,res:1,rel:0,term:4,shape:-2}};$('#ti').classList.add('off');$('#ng').hidden=false;A.play('open');U.build()};
 U.build=function(){const o=U.ngo,b=o.sb;U.live=false;U.sim=D.newGame({seed:o.seed,me:-1,mode:o.mode,shape:b.shape,sb:o.mode==='sandbox'?{...b,tens:b.rel<0?20:b.rel>0?-12:0}:{}});U.acc=-1e9;const ls=innerWidth>innerHeight;U.map.pads=ls?{t:60,b:10,l:0,r:Math.min(430,innerWidth*.52)}:{t:64,b:o.mode==='sandbox'?300:250,l:0,r:0};U.map.w=0;U.map.size();if(D.display.terrain)U.map.angles(-10,39);U.map.set(U.sim);U.map.lens='pol';U.ngDraw()};
 U.ngDraw=function(){const o=U.ngo,s=U.sim,n=o.sel>=0?S().N[o.sel]:null,L=S().N;let b;if(n&&o.mode!=='god'){const rk=(f)=>L.slice().sort((x,y)=>f(y)-f(x)).indexOf(n)+1,g=[],w=[],e=n.ec,cl=S().R.filter(x=>x.core===n.i&&x.owner!==n.i),cm=S().R.filter(x=>x.owner===n.i&&x.core!==n.i);if(rk(x=>x.ec.gdp)<=2)g.push('One of the largest economies');if(e.prod.n>e.need.n*1.05)g.push('Energy to spare');else if(e.sat.n<.97||e.prod.n<e.need.n*.8)w.push('Buys its energy abroad');if(e.prod.f>e.need.f*1.1)g.push('Feeds itself and others');else if(e.prod.f<e.need.f*.85)w.push('Cannot feed itself');if(rk(x=>s.pow(x.i))<=2)g.push('A strong army');if(rk(x=>s.pow(x.i))>=L.length-1)w.push('A small army');if(e.debt/e.gdp>.7)w.push('Deep in debt');{const net=(e.rev-e.exp)*12/e.gdp;if(net<-.006)w.unshift('Spends more than it earns');else if(net>.03)g.push('A healthy budget')}if(cl.length)w.push(`Lost ${cl[0].nm} to ${L[cl[0].owner].name}`);if(cm.length)w.push(`${L[cm[0].core].name} wants ${cm[0].nm} back`);if(s.allies(n.i).length)g.push(`Allied with ${L[s.allies(n.i)[0]].name}`);const sc=rk(x=>x.ec.gdp)+rk(x=>s.pow(x.i))+(w.length>2?2:0);
@@ -12663,148 +12505,6 @@ U.ACT.respond=([i,d])=>{
    <p class="say">Your pledge · ${esc(r.label)}</p>
    <button class="btn pri" data-a="${s.question(n)?'studio':'shut'}">${s.question(n)?'Next debate':'Back to the polls'}</button>`}));
 };
-})(globalThis.D);
-
-/* ==== eraview.js ==== The court uses a different map, calendar and save key. */
-(function(D){
-'use strict';
-const U=D.ui,esc=U.esc,$=s=>document.querySelector(s);
-let world,selected,root,t0=0,tab='lands',warning='',confirm=false;
-const saveKey='dominion-crowns-v1';
-const buttons={lands:['farm','castle','market','treaty','siege'],army:['pike','horse','shot','sail'],ideas:['press','powder','chart','colony'],chronicle:[]};
-function path(g,p,fill,stroke,w=1){
-  g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
-  if(fill){g.fillStyle=fill;g.fill()}
-  if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}
-}
-function castle(g,x,y,h){
-  g.save();g.translate(x,y);g.scale(1+h*.16,1+h*.16);
-  g.fillStyle='#674632';g.fillRect(-13,-9,26,17);g.fillStyle='#f5dbaa';
-  for(const i of [-10,0,10]){g.fillRect(i-3,-12,6,17);path(g,[[i-5,-11],[i,-20],[i+5,-11]],'#7f3232')}
-  g.fillStyle='#392921';g.fillRect(-2,-1,4,7);g.restore();
-}
-function ship(g,x,y,t){
-  g.save();g.translate(x,y);g.rotate(.08*Math.sin(t*2));
-  path(g,[[-21,0],[18,0],[11,9],[-12,9]],'#60382c','#331f17',2);
-  g.fillStyle='#4a342c';g.fillRect(-2,-31,3,33);
-  path(g,[[1,-30],[16,-5],[1,-4]],'#fff0c6','#69503f',1.8);
-  path(g,[[-3,-26],[-16,-6],[-3,-6]],'#e4c797','#69503f',1.8);g.restore();
-}
-function soldier(g,k,x,y,d,c,t){
-  g.save();g.translate(x,y);g.scale(d,1);
-  const horse=k==='horse',shot=k==='shot';
-  if(horse){
-    g.fillStyle='#552d23';g.fillRect(-13,-10,26,10);g.fillRect(8,-18,9,12);
-    for(const i of [-9,8])g.fillRect(i+Math.sin(t*9)*3,-2,3,9);
-    g.translate(-3,-9);
-  }
-  g.translate(0,Math.sin(t*9)*1.6);g.fillStyle=c;g.fillRect(-5,-13,10,12);
-  g.fillStyle='#34302a';g.fillRect(-4,-1,3,6);g.fillRect(2,-1,3,6);
-  g.fillStyle='#d3d6cc';g.fillRect(-4,-20,8,7);g.fillStyle='#473227';g.fillRect(0,-18,5,2);
-  g.rotate(shot?0:-.3+Math.sin(t*4)*.12);g.fillRect(1,-10,shot?14:23,2);
-  if(shot&&Math.sin(t*5)>.85){g.fillStyle='#fff5a4';g.fillRect(16,-12,5,6)}
-  g.restore();
-}
-D.paintCourt=(w,cv,sel,t,battle)=>{
-  const g=cv.getContext('2d'),s=w.s,col=w.era.colors;
-  const z=Math.min(cv.width/1050,cv.height/1440),x0=(cv.width-1000*z)/2,y0=(cv.height-1400*z)/2;
-  g.resetTransform();g.fillStyle='#24434b';g.fillRect(0,0,cv.width,cv.height);g.setTransform(z,0,0,z,x0,y0);
-  g.strokeStyle='#eed8a52e';g.lineWidth=2;
-  for(let i=-1600;i<2600;i+=150){g.beginPath();g.moveTo(i,-500);g.lineTo(i,1900);g.moveTo(-1800,i);g.lineTo(2800,i);g.stroke()}
-  for(const p of s.provinces){
-    const c=w.g.land[p.i];path(g,c.poly,D.mix(col[p.owner],'#f7dfac',.23+p.farm*.045),'#503d28',2);
-    if(p.wall)castle(g,c.x,c.y,p.wall);
-    else if(p.farm>2){g.fillStyle='#6c502ca0';for(let i=-1;i<=1;i++)g.fillRect(c.x-10,c.y+i*6,20,3)}
-  }
-  for(const l of w.g.lanes){
-    const a=w.g.land[l.a],b=w.g.land[l.b],u=(t*.08+l.a*.12)%1,v=1-u;
-    g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(l.cx,l.cy,b.x,b.y);
-    g.setLineDash([7,10]);g.strokeStyle='#ffe8b0a3';g.lineWidth=3;g.stroke();g.setLineDash([]);
-    ship(g,v*v*a.x+2*u*v*l.cx+u*u*b.x,v*v*a.y+2*u*v*l.cy+u*u*b.y,t);
-  }
-  for(const a of s.realms){
-    const p=w.land(a.i).sort((a,b)=>b.wall-a.wall)[0];if(!p)continue;
-    const c=w.g.land[p.i];g.textAlign='center';g.font='bold 39px Georgia,serif';g.lineWidth=8;g.strokeStyle='#39261f';g.strokeText(a.house,c.x,c.y+42);g.fillStyle='#fff0cf';g.fillText(a.house,c.x,c.y+42);
-  }
-  for(const v of s.wars){const a=w.g.land[v.target];g.beginPath();g.arc(a.x,a.y,44+Math.sin(t*4)*6,0,Math.PI*2);g.strokeStyle='#ffdd85';g.lineWidth=8;g.stroke()}
-  path(g,w.g.land[sel].poly,'#ffea8b40','#fff8c5',8);
-  if(battle){
-    g.resetTransform();const z=Math.min(cv.width/340,cv.height/128);
-    g.setTransform(z,0,0,z,(cv.width-340*z)/2,(cv.height-128*z)/2);
-    const f=s.battle;
-    g.fillStyle='#241f1bf5';g.fillRect(0,0,340,128);
-    g.font='bold 16px Georgia,serif';g.fillStyle='#ffdfa1';g.fillText(f.nm,170,22);
-    g.fillStyle=f.sea?'#436778':'#807141';g.fillRect(6,31,328,64);
-    for(const i of [0,1]){
-      const a=s.realms[i?f.b:f.a],d=i?-1:1,X=(i?310:30)+d*(Math.min(1,t/1.3)*70-(i===Number(f.won)?Math.max(0,t-1.5)*34:0));
-      if(f.sea)ship(g,X,75,t);
-      else ['pike','horse','shot'].forEach((k,j)=>{if(a[k])soldier(g,k,X+(j-1)*32,78,d,col[a.i],t)});
-    }
-    g.fillStyle='#fff0d2';g.fillText(s.realms[f.won?f.a:f.b].house+(f.won?' takes the province':' holds the province'),170,116);
-  }
-  return {z,x0,y0};
-};
-function persist(){
-  try{localStorage.setItem(saveKey,JSON.stringify(world.save()));warning=''}
-  catch{warning='Storage unavailable. This campaign lasts until you close the page.'}
-}
-function mount(){
-  root=document.createElement('section');root.id='crowns';document.body.append(root);
-  root.innerHTML='<header></header><canvas aria-label="Select a province"></canvas><article></article><footer></footer>';
-  const cv=root.querySelector('canvas');
-  cv.onclick=e=>{
-    const b=cv.getBoundingClientRect(),{z,x0,y0}=cv.camera||{};
-    const c=world.g.land.find(p=>D.inPoly(p.poly,((e.clientX-b.left)*cv.width/b.width-x0)/z,((e.clientY-b.top)*cv.height/b.height-y0)/z));
-    if(c){selected=c.r;tab='lands';t0=0;draw()}
-  };
-}
-function draw(){
-  const w=world,s=w.s,a=s.realms[s.player],p=s.provinces[selected],b=s.realms[p.owner];
-  const own=a===b,near=w.front(a.i,p),ally=w.peace(a.i,b.i);
-  root.querySelector('header').innerHTML=`<button data-a="leaveEra">‹ Menu</button><b>${w.date()}</b><button data-a="resetEra">${confirm?'Confirm restart':'Restart'}</button>`;
-  const body=root.querySelector('article');
-  body.innerHTML=`<h2>${esc(a.name)} of House ${a.house}</h2>
-  <p>Age ${a.age} · Heir ${a.heir} · Legitimacy ${a.leg}% · ${w.land(a.i).length} provinces</p>
-  <p>${a.pike} pike · ${a.horse} knights · ${a.shot} muskets · ${a.sail} ships · ${a.colony} colonies</p>
-  <p>${a.market} markets · ${w.partners(a.i).length} pacts · ${a.learn} learning</p>
-  <h3>${esc(p.nm)} · ${b.house}</h3><p>Farms ${p.farm} · Walls ${p.wall} · ${own?'Your province':ally?'Under truce':near?'On your frontier':'Beyond your frontier'}</p>
-  <select aria-label="Province" data-c="province">${s.provinces.map(v=>`<option value="${v.i}" ${v===p?'selected':''}>${esc(v.nm)} · ${s.realms[v.owner].house}${!w.peace(a.i,v.owner)&&v.owner!==a.i&&w.front(a.i,v)?' · Frontier':''}</option>`).join('')}</select>
-  <nav>${Object.keys(buttons).map(k=>`<button class="${tab===k?'chosen':''}" data-a="courtTab:${k}">${D.cap(k)}</button>`).join('')}</nav>
-  ${s.end?`<h3>${s.end}</h3>`:''}
-  ${s.wars.filter(v=>v.by===a.i||s.provinces[v.target].owner===a.i).map(v=>`<p>Siege of ${esc(s.provinces[v.target].nm)} · ${v.left} seasons left</p>`).join('')}
-  ${tab==='chronicle'?`<p>By 1640, each province scores 10, each colony 6, each market 2 and every five legitimacy points 1. Unite the kingdoms for an earlier victory. Grain shortages erode legitimacy and cost pikemen. A new heir takes power when a monarch dies.</p>${s.log.map(v=>'<p>'+esc(v)+'</p>').join('')}`:
-  buttons[tab].map(k=>{
-    const [name,cost,desc]=D.eraOrders[k],reason=w.needs(a.i,k,p.i);
-    return `<button class="decree" data-a="decree:${k}" ${reason?'disabled':''}><b>${name} · ${cost} gold</b><small>${desc}${reason?' · '+reason:''}</small></button>`
-  }).join('')}
-  <p>${warning||'One decree per season. Select a province on the chart or from the list. Saves separately on this device.'}</p>`;
-  body.scrollTop=0;
-  root.querySelector('footer').innerHTML=`<div><b>${a.gold} gold · ${a.grain} grain</b><small>${esc(s.log[0]||'A new dynasty takes the throne.')}</small></div><button data-a="season" ${s.end?'disabled':''}>Next season ›</button>`;
-}
-U.courtFrame=()=>{
-  if(!root)return;
-  const cv=root.querySelector('canvas'),now=performance.now(),elapsed=(now-t0)/1000;
-  const battle=t0&&world.s.battle&&elapsed<3&&!D.display.reduced;
-  if(now-(cv.last||0)<(battle?35:80))return;
-  cv.last=now;
-  const d=Math.min(2,D.res.q),W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  cv.camera=D.paintCourt(world,cv,selected,D.display.reduced?0:battle?elapsed:now/1000,battle);
-};
-U.INP.province=id=>{selected=+id;tab='lands';t0=0;draw()};
-Object.assign(U.ACT,{
-  crowns(){
-    let state;try{state=JSON.parse(localStorage.getItem(saveKey))}catch{}
-    if(!world)world=state?.v===1&&D.eras[state.era]?new D.Realm(state):D.Realm.create(1600,String(Date.now()));
-    selected=(world.land(world.s.player)[0]||world.s.provinces[0]).i;confirm=false;U.court=true;
-    mount();draw();persist();
-  },
-  leaveEra(){persist();root.remove();root=null;U.court=false;t0=0;U.title()},
-  courtTab(k){tab=k;confirm=false;draw()},
-  resetEra(){if(!confirm){confirm=true;draw();return}world=D.Realm.create(1600,String(Date.now()));selected=world.land(0)[0].i;confirm=false;tab='lands';t0=0;persist();draw()},
-  season(){confirm=false;world.next();t0=performance.now();persist();draw()},
-  decree(k){confirm=false;if(world.order(world.s.player,k,selected)){D.audio.play('gavel');persist();draw()}}
-});
 })(globalThis.D);
 
 (function(D){
@@ -16103,7 +15803,7 @@ U.mountCamera=function(){
   };
   U.INP.pitch=val=>{m.orbit(m.yaw,+val);m.syncCompass()};
   m.syncCompass();
-  addEventListener('resize',()=>{if(U.live&&!U.bv&&!U.court){U.hud();m.dirty=true}});
+  addEventListener('resize',()=>{if(U.live&&!U.bv){U.hud();m.dirty=true}});
 };
 A.inspect3d=id=>{
   const m=U.map,c=m.G.land[+id];
@@ -16352,15 +16052,13 @@ D.drawCarriers=function(m,g,t){
 const U=D.ui,hot=globalThis.claude&&globalThis.claude.hot;
 if(!hot||!hot.snapshot)return;
 hot.snapshot(()=>{
-  if(U.court)return{era:1};
   if(!U.live||!U.sim)return{};
   U.autosave(1);
   return{slot:U.slot||'auto'};
 });
 const back=d=>{
   if(!d)return;
-  if(d.era)D.store.init().then(()=>U.ACT.crowns());
-  else if(d.slot)D.store.init().then(()=>U.load(d.slot));
+  if(d.slot)D.store.init().then(()=>U.load(d.slot));
 };
 if(hot.ready)hot.ready(back);else back(hot.data);
 })(globalThis.D);

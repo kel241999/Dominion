@@ -36,7 +36,6 @@ Open the built index.html in a browser. The game still runs as one file. Modern 
 - **Quick battle → Equipment trial** offers Combined, Autonomous, Frontier and Classic presets for both sides. Last Stand keeps its original roster. Trials and national equipment attach to ordinary cards. The battle report compares both sides. Automatic resolutions show strategic ratings instead of simulated field statistics.
 - **Military → Research** lets you specialize campuses, then purchase equipment from the treasury. One upgrade can be active per formation type. Previously purchased upgrades can be switched for free. Intelligence and fleet programs stack. These are fictional ratings and visual effects. Nations research and procure independently. The existing strategic odds model has not been recalibrated for all equipment combinations.
 - **Government → Elections** lists candidates and three optional debates in the final five months. Choose a rival and a policy. A winning party's pledges are reviewed after a year. The existing coalition and loss-of-office rules still apply.
-- **Age of Crowns · 1600** is a first seasonal campaign. Rule House Valenne until 1640 or unite the kingdoms. Select provinces on the chart or by name. Pass one decree per season. The Chronicle explains scoring. Siege results play as short illustrations. Colonies contribute overseas income and score. This mode has a separate local save and restart confirmation. It does not use modern slots, cloud sync or file export.
 
 ### Build and checks
 
@@ -46,7 +45,6 @@ Run from the repository root. The app itself has no new runtime dependencies.
 python3 build.py
 node test/programs.js
 node test/forum.js
-node test/era.js
 node test/playtest.js 6
 node test/worlds.js new 10 30
 node test/bat.js new 4
@@ -57,11 +55,11 @@ node test/render.js
 node test/immersion.js
 ```
 
-The engine modules are systems.js, programs.js, forum.js and era.js. Visuals and screens are in orbit.js, motion.js, programview.js, forumview.js and eraview.js. The render test exercises the bundled code with lightweight DOM stubs. Check touch input, scrolling, audio and frame pacing on a real phone before release.
+The engine modules are systems.js, programs.js and forum.js. Visuals and screens are in orbit.js, motion.js, programview.js and forumview.js. The render test exercises the bundled code with lightweight DOM stubs. Check touch input, scrolling, audio and frame pacing on a real phone before release.
 
 ## DOMINION 2030 · Meridian Ocean
 
-- Modern campaigns start with 14 nations. The Meridian Ocean map adds two shores, island territory and shipping lanes. In an older campaign, **Menu → Expand world** adds two nations at a time up to 14, preserving old territories and treaties. Age of Crowns retains six houses.
+- Modern campaigns start with 14 nations. The Meridian Ocean map adds two shores, island territory and shipping lanes. In an older campaign, **Menu → Expand world** adds two nations at a time up to 14, preserving old territories and treaties.
 - **Military → Armory** funds campaign refits. Research Arms 1 and 2 for Mk II and III. Battle supply buys separate upgrades. Reach tier III on one path and tier I on the other.
 - **Military → Branches** opens Special Operations, Marines, Navy and Coast Guard. Meet the listed research requirement or reach $500B GDP. Pay the establishment cost and recruit under Forces. Sea branches require coastal territory. Quick battle lets you try every unit.
 - **Military → Officers** shows specialties, rank, service records and post-retirement appointments. **Intel → Field intelligence** shows the risk of false strength estimates. A $250M cross-check lasts until the next quarter.

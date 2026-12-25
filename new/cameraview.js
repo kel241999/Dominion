@@ -41,7 +41,7 @@ U.mountCamera=function(){
   };
   U.INP.pitch=val=>{m.orbit(m.yaw,+val);m.syncCompass()};
   m.syncCompass();
-  addEventListener('resize',()=>{if(U.live&&!U.bv&&!U.court){U.hud();m.dirty=true}});
+  addEventListener('resize',()=>{if(U.live&&!U.bv){U.hud();m.dirty=true}});
 };
 A.inspect3d=id=>{
   const m=U.map,c=m.G.land[+id];
