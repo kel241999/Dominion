@@ -428,7 +428,7 @@ body{font-variant-numeric:tabular-nums}
 #gm:not(.obs) .who.war img.fl{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--war)}
 #gm:not(.obs) .h1r .rb{order:3;width:44px;height:44px}#gm:not(.obs) .stats{order:2;margin:0}#gm:not(.obs) #tick{order:4;grid-column:1/-1;margin:0;min-height:34px}
 #gm:not(.obs) .stats .ic{display:none}#gm:not(.obs) .stats button{justify-content:center;text-align:center;padding:4px 2px;min-width:0}#gm:not(.obs) .stats b{font-size:17px}#gm:not(.obs) .stats small{font-size:12px;white-space:nowrap}
-#gm:not(.obs) #pn{top:calc(58px + var(--st))}#gm:not(.obs) #camera{top:calc(104px + var(--st))}#gm:not(.obs)~#toast{top:calc(106px + var(--st))}
+#gm:not(.obs) #pn{top:calc(58px + var(--st))}#gm:not(.obs) #camera{top:calc(104px + var(--st))}#gm:not(.obs):not(.pan)~#toast{top:calc(106px + var(--st))}
 .tabs{padding-block:4px 6px}
 }
 #ti .plat .btn{min-height:40px;padding:0 14px;font-size:16px;background:rgba(11,32,53,.92)}
