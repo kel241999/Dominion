@@ -107,7 +107,7 @@ function draw(){
   ${s.wars.filter(v=>v.by===a.i||s.provinces[v.target].owner===a.i).map(v=>`<p>Siege of ${esc(s.provinces[v.target].nm)} · ${v.left} seasons left</p>`).join('')}
   ${tab==='chronicle'?`<p>By 1640, each province scores 10, each colony 6, each market 2 and every five legitimacy points 1. Unite the kingdoms for an earlier victory. Grain shortages erode legitimacy and cost pikemen. A new heir takes power when a monarch dies.</p>${s.log.map(v=>'<p>'+esc(v)+'</p>').join('')}`:
   buttons[tab].map(k=>{
-    const [name,cost,desc]=D.orders[k],reason=w.needs(a.i,k,p.i);
+    const [name,cost,desc]=D.eraOrders[k],reason=w.needs(a.i,k,p.i);
     return `<button class="decree" data-a="decree:${k}" ${reason?'disabled':''}><b>${name} · ${cost} gold</b><small>${desc}${reason?' · '+reason:''}</small></button>`
   }).join('')}
   <p>${warning||'One decree per season. Select a province on the chart or from the list. Saves separately on this device.'}</p>`;

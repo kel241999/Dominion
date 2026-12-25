@@ -310,7 +310,7 @@ const order=M.civicOrder;
 M.civicOrder=function(n,k,i){
  const T=this.isMe(n.i)?this.street():this.S.street,who=k==='pact'?i:n.civicSec?.debt?.i,z=T?.rich.find(z=>z.don===who),ok=order.call(this,n,k,i);
  if(!ok||!z||!['pact','honor','refuse'].includes(k))return ok;
- const top=Object.keys(z.own).sort((a,b)=>this.capOf(b)-this.capOf(a))[0];
+ const top=Object.keys(z.own).filter(k=>this.S.board[k]).sort((a,b)=>this.capOf(b)-this.capOf(a))[0];/* a company may have left the market */
  if(k==='pact'){z.cash=Math.max(.2,z.cash-2);this.please(z,n.i,12)}
  else if(k==='honor'){z.cash+=2;this.please(z,n.i,30);if(top){this.nudge(top,.09);this.tape(z,this.S.board[top].name+' jumps after a deal with '+n.name,1,top)}}
  else{this.please(z,n.i,-45);if(top){this.nudge(top,-.05);this.tape(z,this.S.board[top].name+' slips as '+n.name+' refuses '+z.nm,-1,top)}}

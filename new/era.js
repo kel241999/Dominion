@@ -6,7 +6,7 @@ D.eras={1600:{title:'Age of Crowns',year:1600,
   colors:['#b84938','#426f89','#698054','#93648a','#c58c32','#427a71']}};
 const heirs=['Elian','Mira','Renaud','Odelia','Aster','Rurik','Aveline','Cedric','Leonor','Tomas','Adela','Rafael'];
 const seasons=['Spring','Summer','Autumn','Winter'];
-const orders=D.orders={
+const orders=D.eraOrders={
  farm:['Enclose farms',8,'+1 harvest per season'],market:['Charter merchants',12,'+2 tax per trade partner'],
  pike:['Raise pikemen',6,'+2 companies · check cavalry'],horse:['Muster knights',10,'+1 cavalry · stronger in plains'],
  shot:['Train musketeers',10,'+1 company · stronger at sieges'],castle:['Improve castle',14,'+1 wall · delays conquest'],

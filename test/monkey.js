@@ -27,7 +27,7 @@ for(let r=0;r<rounds;r++){const mode=only||['lead','sandbox','god','lead','quick
     else if(R.chance(.3)){U.map.frame(.03,0);U.map.tap(R.r(0,innerWidth),R.r(150,innerHeight-150))}
     if(U.tab==='world'&&!U.modal&&U.live){U.spd=10;if(R.chance(.55))step(R.i(3,14))}
    }catch(e){E.push('STEP '+e.stack.split('\n').slice(0,5).join(' | '))}}
-  for(let k=0;k<30&&U.bv;k++){U.bv.menu();const sk=document.querySelector('[data-b=skip]');if(sk)sk.click();await sleep(60)}
+  for(let k=0;k<30&&U.bv;k++){U.bv.menu?.();const sk=document.querySelector('[data-b=skip]');if(sk)sk.click();await sleep(60)}
   await sleep(1500);U.dive=D0;console.error=oe;return{E:[...new Set(E)].slice(0,12),n:E.length,seen,i,day:U.sim&&U.sim.S.day,off:U.sim&&U.sim.S.me&&U.sim.S.me.office}},[r,mode,days,sd]);
  tot+=res.n;for(const k in res.seen)seenAll[k]=(seenAll[k]||0)+res.seen[k];console.log(`round ${r} ${mode}: ${res.i} steps, day ${res.day}, office ${res.off||'-'}, errors ${res.n}, ${Object.keys(res.seen).length} kinds`);for(const e of res.E)console.log('   ',e.slice(0,700))}
 console.log('tapped:',Object.entries(seenAll).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', '));const ks=await t.ev(()=>Object.keys(D.ui.ACT));console.log('never tapped:',ks.filter(k=>!seenAll[k]).join(', '));console.log('total errors',tot);await t.close()})()
