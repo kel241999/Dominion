@@ -549,6 +549,9 @@ body{font-variant-numeric:tabular-nums}
 }
 #ti .plat .btn{min-height:40px;padding:0 14px;font-size:16px;background:rgba(11,32,53,.92)}
 @media(orientation:portrait) and (max-width:350px){#gm:not(.obs) .stats{grid-template-columns:1.3fr 1.05fr 1.1fr 1fr}#gm:not(.obs) .stats small{font-size:10.5px}#gm:not(.obs) .who img.fl{width:38px;height:26px}}
+
+.cdot{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #ffffff40}
+.contlink{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;margin-bottom:12px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff0d;color:var(--ink);font:600 16px "Barlow Condensed","Liberation Sans Narrow",sans-serif}
 </style>
 </head>
 <body>
@@ -1423,6 +1426,100 @@ M.restoreSites=function(){
   }
 };
 })(globalThis.D);
+
+/* ==== continents.js ==== Every world has continents. They are worked out from the land itself, so nothing is saved and old campaigns have them too. */
+(function(D){
+'use strict';
+const NAMES=['Avaloria','Kaldara','Ostara','Zephyra','Tethyra','Luminara','Pangora','Orithia','Sylvara','Austera','Umbriel','Borealia'];
+const COLS=['#d98a5b','#5fae86','#8f7fd0','#d9b850','#4f9fc6','#cf6f8c','#8fb04e','#b79a7c'];
+const MOST=7;
+function build(G){
+  const land=G.land,near=c=>c.nb.map(id=>G.cells[id]).filter(n=>n.land),by=new Map();
+  // Land added later by an expansion belongs to whatever it grew next to, so names never move.
+  const old=land.filter(c=>c.comp>=0);
+  for(const c of old)(by.get(c.comp)||by.set(c.comp,[]).get(c.comp)).push(c);
+  let parts=[];
+  for(const g of by.values()){
+    const k=g.length>old.length*.31?Math.max(2,Math.min(5,Math.round(g.length/old.length*5.2))):1;
+    parts.push(...(k>1?split(g,k,near):[g]));
+  }
+  const gap=(a,b)=>{let m=1e9;for(const p of a)for(const q of b)m=Math.min(m,(p.x-q.x)**2+(p.y-q.y)**2);return m};
+  // Small islands count with the nearest big land.
+  for(;;){
+    parts.sort((a,b)=>b.length-a.length||a[0].r-b[0].r);
+    const s=parts[parts.length-1];
+    if(parts.length<2||s.length>=old.length*.075&&parts.length<=MOST)break;
+    parts.pop();
+    let best=parts[0],m=1e9;for(const p of parts){const d=gap(s,p);if(d<m){m=d;best=p}}
+    best.push(...s);
+  }
+  const of=new Array(land.length).fill(0);
+  parts.forEach((g,i)=>g.forEach(c=>of[c.r]=i));
+  for(const c of land)if(!(c.comp>=0)){
+    let best=null,m=1e9;for(const o of old){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<m){m=d;best=o}}
+    of[c.r]=best?of[best.r]:0;
+  }
+  const names=new D.Rng('continents:'+G.seed).shuffle(NAMES.slice());
+  const list=parts.map((g,i)=>{
+    const L=land.filter(c=>of[c.r]===i),x=D.sum(L.map(c=>c.x))/L.length,y=D.sum(L.map(c=>c.y))/L.length,top=Math.min(...L.map(c=>c.y));
+    // Where the name may stand: on the land, or on the water right beside it.
+    const seen=new Set(),spots=[];
+    for(const c of L)for(const n of [c,...c.nb.map(id=>G.cells[id])])if(!seen.has(n.id)&&(n===c||!n.land)){seen.add(n.id);spots.push([n.x,n.y])}
+    return {i,nm:names[i],col:COLS[i%COLS.length],r:L.map(c=>c.r),x,y,top,spots};
+  });
+  return {list,of};
+}
+/* cut one big landmass into k lands that each hang together */
+function split(g,k,near){
+  const cx=D.sum(g.map(c=>c.x))/g.length,cy=D.sum(g.map(c=>c.y))/g.length,d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+  let seeds=[g.reduce((a,b)=>d2(b,{x:cx,y:cy})>d2(a,{x:cx,y:cy})?b:a)];
+  while(seeds.length<k)seeds.push(g.reduce((a,b)=>Math.min(...seeds.map(s=>d2(s,b)))>Math.min(...seeds.map(s=>d2(s,a)))?b:a));
+  let who;
+  for(let t=0;t<6;t++){
+    // All lands grow at once, smallest first, one region at a time.
+    who=new Map(seeds.map((s,i)=>[s,i]));
+    const size=seeds.map(()=>1),edge=seeds.map(s=>[s]),open=seeds.map(()=>true);
+    while(open.some(Boolean)){
+      let i=-1;for(let j=0;j<k;j++)if(open[j]&&(i<0||size[j]<size[i]))i=j;
+      let best=null,m=1e9;
+      for(const c of edge[i])for(const n of near(c))if(!who.has(n)){const d=d2(n,seeds[i]);if(d<m){m=d;best=n}}
+      if(!best){open[i]=false;continue}
+      who.set(best,i);size[i]++;edge[i].push(best);
+    }
+    const next=seeds.map((s,i)=>{const L=g.filter(c=>who.get(c)===i),x=D.sum(L.map(c=>c.x))/L.length,y=D.sum(L.map(c=>c.y))/L.length;return L.reduce((a,b)=>d2(b,{x,y})<d2(a,{x,y})?b:a)});
+    if(next.every((s,i)=>s===seeds[i]))break;
+    if(t<5)seeds=next;
+  }
+  return seeds.map((_,i)=>g.filter(c=>who.get(c)===i));
+}
+D.continents=G=>G.conts&&G.conts.of.length===G.land.length?G.conts:(G.conts=build(G));
+D.continentOf=(G,r)=>{const c=D.continents(G);return c.list[c.of[r]]};
+/* who holds a continent: nations with land there, biggest share first */
+D.Sim.prototype.holders=function(i){
+  const c=D.continents(this.G).list[i],m=new Map();
+  for(const r of c.r){const x=this.S.R[r],h=m.get(x.owner)||{n:x.owner,regions:0,pop:0};h.regions++;h.pop+=x.pop;m.set(x.owner,h)}
+  return [...m.values()].sort((a,b)=>b.regions-a.regions||b.pop-a.pop||a.n-b.n);
+};
+/* names in spaced capitals, clear of every other name */
+D.continentNames=function(m,g,rects){
+  const z=m.c.z;if(z>.8)return;
+  const size=Math.round(D.clamp(z*34,13,20));
+  g.font='700 '+size+'px "Barlow Condensed","Liberation Sans Narrow",sans-serif';
+  for(const c of D.continents(m.G).list){
+    const text=c.nm.toUpperCase().split('').join('\u2009'),r=g.measureText(text).width/2+5,[cx,cy]=m.screen(c.x,c.y);
+    let best=null,score=1e9;
+    for(const [wx,wy] of c.spots){
+      const [x,y]=m.screen(wx,wy),d=(x-cx)**2+((y-cy)*1.3)**2;
+      if(d>=score||rects.some(q=>Math.abs(q.x-x)<q.r+r&&Math.abs(q.y-y)<(q.size+size)*.55+2))continue;
+      score=d;best=[x,y];
+    }
+    if(!best)continue;
+    const [x,y]=best;if(x<-r||x>m.w+r||y<0||y>m.h)continue;
+    rects.push({x,y,r,size});
+    g.lineWidth=4;g.strokeStyle='#071e30d9';g.strokeText(text,x,y);g.fillStyle='#ffd98a';g.fillText(text,x,y);
+  }
+};
+})(D);
 
 /* ==== econ.js ==== */
 /* econ: production, world market, budgets, jobs, prices, people, weather, research */
@@ -8955,6 +9052,7 @@ function labels(m,g){
       m.lens==='res'?'#f4efe2':'#09243bdd',m.lens==='res'?'#12292d':'#fff5de',m.lens==='res'?11:9);
   }
   for(const [X,Y] of fabs)if(X>-20&&Y>-20&&X<w+20&&Y<h+20)m.chip(g,X,Y,'chip','#0b3b40','#7df3e6',C(8+3*z,9,13));
+  D.continentNames(m,g,rects);
   const oceans=G.shape===5?[{x:500,y:699,nm:'Meridian Ocean'}]:G.oceans;
   for(const o of oceans){
     const [x,y]=m.screen(o.x,o.y,-8);
@@ -9603,7 +9701,8 @@ class MapView extends D.WorldCamera{
     if(k>1.55)for(const x of R){const c=G.land[x.id],[X,Y0]=this.screen(c.x,c.y),Y=Y0+13*cs+5;if(X<-50||Y<-20||X>w+50||Y>h+20)continue;const cap=S.N[x.owner].cap===x.id;if(!cap&&k<2.1&&x.pop<4)continue;g.font=font(cap?14:12.5,cap?700:500);g.lineWidth=3;g.strokeStyle='rgba(8,26,29,.72)';g.strokeText(x.nm,X,Y);g.fillStyle=pal.ink;g.fillText(x.nm,X,Y)}
     if(k<2.25){const a=C((2.25-k)/.35,0,1),bx=S.armies.filter(t=>t.u.length&&!t.mv&&!this.quiet(t,k)).map(t=>{
       const c=G.land[t.r];const [x,y]=this.screen(c.x,c.y);return [x-15,y,13,23]
-    });for(const n of S.N){if(!n.alive)continue;const L=this.lab(n.i);if(!L)continue;const s=C(L.w*z*.15,11,26)*(k>1.6?.9:1);g.font=font(s,700);if('letterSpacing'in g)g.letterSpacing=(s*.09).toFixed(1)+'px';const [X,y]=this.screen(L.x,L.y),W2=g.measureText(n.name).width/2+3;let Y=y-(k<1.5?9:0);for(const o of[0,-18,18,-34,34]){if(!bx.some(b=>Math.abs(b[0]-X)<b[2]+W2&&Math.abs(b[1]-(Y+o))<(b[3]+s)*.55)){Y+=o;break}}bx.push([X,Y,W2,s]);g.lineWidth=s*.2;g.strokeStyle=`rgba(8,26,29,${.55*a})`;g.strokeText(n.name,X,Y);g.fillStyle=D.rgba('#ffffff',.95*a);g.fillText(n.name,X,Y);if('letterSpacing'in g)g.letterSpacing='0px'}}
+    });for(const n of S.N){if(!n.alive)continue;const L=this.lab(n.i);if(!L)continue;const s=C(L.w*z*.15,11,26)*(k>1.6?.9:1);g.font=font(s,700);if('letterSpacing'in g)g.letterSpacing=(s*.09).toFixed(1)+'px';const [X,y]=this.screen(L.x,L.y),W2=g.measureText(n.name).width/2+3;let Y=y-(k<1.5?9:0);for(const o of[0,-18,18,-34,34]){if(!bx.some(b=>Math.abs(b[0]-X)<b[2]+W2&&Math.abs(b[1]-(Y+o))<(b[3]+s)*.55)){Y+=o;break}}bx.push([X,Y,W2,s]);g.lineWidth=s*.2;g.strokeStyle=`rgba(8,26,29,${.55*a})`;g.strokeText(n.name,X,Y);g.fillStyle=D.rgba('#ffffff',.95*a);g.fillText(n.name,X,Y);if('letterSpacing'in g)g.letterSpacing='0px'}
+      if(D.ui.live)D.continentNames?.(this,g,bx.map(([x,y,r,size])=>({x,y,r,size})))}
     const v=g.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(6,20,23,.72)');v.addColorStop(.14,'rgba(6,20,23,0)');v.addColorStop(.86,'rgba(6,20,23,0)');v.addColorStop(1,'rgba(6,20,23,.7)');g.fillStyle=v;g.fillRect(0,0,w,h)}
   lab(i){const R=this.S.R.filter(r=>r.owner===i);if(!R.length)return null;/* biggest connected block */const seen=new Set();let best=[];for(const r of R){if(seen.has(r.id))continue;const q=[r.id],b=[];seen.add(r.id);while(q.length){const u=q.pop();b.push(u);for(const e of this.G.adj[u])if(!e.sea&&!seen.has(e.r)&&this.S.R[e.r].owner===i){seen.add(e.r);q.push(e.r)}}if(b.length>best.length)best=b}let X=0,Y=0,a=1e9,z=-1e9;for(const u of best){const c=this.G.land[u];X+=c.x;Y+=c.y;a=Math.min(a,c.x);z=Math.max(z,c.x)}return{x:X/best.length,y:Y/best.length,w:Math.max(110,z-a+70)}}
   chip(g,x,y,ic,bg,fg,r){const p=this.ic[ic]||(this.ic[ic]=new Path2D(D.ICONS[ic]));g.fillStyle=bg;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.save();g.translate(x-r*.62,y-r*.62);g.scale(r*1.24/24,r*1.24/24);g.strokeStyle=fg;g.lineWidth=2.3;g.lineCap=g.lineJoin='round';g.stroke(p);g.restore()}
@@ -11828,8 +11927,8 @@ Object.assign(ACT,{
  go(t){U.go(t)},tab([t,s]){if(s==='budget')U.resetBudget();U.go(t,s)},sub(s){if(s==='budget')U.resetBudget();U.sub[U.tab]=s;A.play('tap');U.panel(true)},vn(i){U.vn=+i;A.play('tap');U.panel(true)},shut(){if(U.sheet)U.shut();U.map.arm=0},
  spd(v){v=+v;if(v)U.last=v;U.spd=U.spd===v&&v?0:v;A.play('tap');if(U.sheet)U.shut(true);U.hud()},
  home(){A.play('tap');if(me())U.map.nation(me().n);else U.map.fit()},
- lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${many(S().wars.length,'war')} · ${many(S().fights.length,'battle')} · ${U.map.routes.length} major trade routes</b>
-${me()?`<small>${many(U.sim.allies(me().n).length,'ally','allies')} · ${Math.round(my().mil.ready*100)}% readiness · ${my().program?.kit.length||0} upgrades in service</small><button class="btn" data-a="tab:mil:intel">Intelligence agencies</button>`:''}</div><div class="bc2">${[['pol','Political','Sovereignty and occupation'],['sat','Satellite','Terrain and settlements'],['pop','Population','Orange marks larger cities'],['infra','Infrastructure','Cyan marks developed regions'],['rel','Diplomacy','Green likes you, red does not'],['eco','Economy','Brighter is richer'],['joy','Mood','Green is content, red is restless'],['res','Resources','Oil, metals, grain and ports'],['mil','Military','Redder is stronger, by your best guess']].map(([k,n,s])=>`<button data-a="lense:${k}" style="${U.map.lens===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${n}</b><span>${s}</span></button>`).join('')}</div>`}))},
+ lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><button class="btn" style="margin-bottom:10px" data-a="continents">Continents and who holds them</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${many(S().wars.length,'war')} · ${many(S().fights.length,'battle')} · ${U.map.routes.length} major trade routes</b>
+${me()?`<small>${many(U.sim.allies(me().n).length,'ally','allies')} · ${Math.round(my().mil.ready*100)}% readiness · ${my().program?.kit.length||0} upgrades in service</small><button class="btn" data-a="tab:mil:intel">Intelligence agencies</button>`:''}</div><div class="bc2">${[['pol','Political','Sovereignty and occupation'],['sat','Satellite','Terrain and settlements'],['cont','Continents','One color for each continent'],['pop','Population','Orange marks larger cities'],['infra','Infrastructure','Cyan marks developed regions'],['rel','Diplomacy','Green likes you, red does not'],['eco','Economy','Brighter is richer'],['joy','Mood','Green is content, red is restless'],['res','Resources','Oil, metals, grain and ports'],['mil','Military','Redder is stronger, by your best guess']].map(([k,n,s])=>`<button data-a="lense:${k}" style="${U.map.lens===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${n}</b><span>${s}</span></button>`).join('')}</div>`}))},
  lense(k){U.map.lens=k;U.map.dirty=true;U.shut();U.hud()},
  adv(r){const[a,b]=[].concat(r);if(a==='build'){U.go('econ','build');if(b)ACT.bld(b)}else if(a==='nation')ACT.nation(b);else if(a==='laws')U.go('gov','laws');else if(a==='elect')U.go('gov','elect');else if(a==='econ')U.go('econ',b||'over');else if(a==='army')U.go('mil','force');else if(a==='gov'&&b)U.go('gov',b);else U.go('gov','over')},
  where(r){U.go('world');U.map.focus(+r,2.6);U.map.sel=+r;setTimeout(()=>U.region(+r),420)},more(){U.more+=80;U.panel()},nf(k){U.nf=k;U.panel(true)},hn(k){U.hn=+k;U.more=60;U.panel()},
@@ -19190,6 +19289,36 @@ U.senateCount=(n,b)=>{
  return `<div class="sencount"><b>${b.sen.y}–${b.sen.n} in the Senate</b>${L.length?arc(L.map(x=>[by.get(x.id)>0?'#79d9a8':by.get(x.id)<0?'#ff7a5a':'#6d8783',n.parties[x.p].c]),'How senators voted'):''}<p>${b.sen.tie?`A tie. ${E(n.leader.nm)} ${b.sen.tie>0?'broke it in favor.':'broke it against.'}`:b.sen.over?'The Senate said no. Sixty percent of the chamber overruled it.':b.sen.ok?'Both houses agree.':'The Senate stopped it.'}</p></div>`;
 };
 })(globalThis.D);
+
+/* ==== continentview.js ==== A page for every continent, and the Continents map view. */
+(function(D){
+'use strict';
+const U=D.ui,A=U.ACT,E=U.esc;
+const tint=D.MapView.prototype.tint;
+D.MapView.prototype.tint=function(r){return this.lens==='cont'?D.continentOf(this.G,r).col:tint.call(this,r)};
+const dot=c=>`<i class="cdot" style="background:${c.col}"></i>`;
+A.continents=()=>{
+  D.audio.play('tap');
+  U.open(()=>{const s=U.sim,L=D.continents(s.G).list;return{t:'Continents',s:`${L.length} on this world`,b:`<div class="card">${L.map(c=>{const h=s.holders(c.i);
+    return `<button class="li" data-a="continent:${c.i}">${dot(c)}<div class="g"><b>${E(c.nm)}</b><span>${h.length===1?'All held by':h.length+' nations, led by'} ${E(s.n(h[0].n).name)}</span></div><span>${c.r.length} regions</span></button>`}).join('')}</div>
+    <button class="btn" style="margin-top:12px" data-a="lense:cont">Color the map by continent</button>`}});
+};
+A.continent=i=>{
+  D.audio.play('tap');
+  U.open(()=>{const s=U.sim,c=D.continents(s.G).list[+i],h=s.holders(+i),me=s.S.me?h.find(x=>x.n===s.S.me.n):null,pop=D.sum(h.map(x=>x.pop));
+    return{pre:dot(c),t:E(c.nm),s:`Continent. ${c.r.length} regions, ${Math.round(pop)}M people`,b:`${s.S.me?`<p style="margin-bottom:12px">${me?me.regions===c.r.length?'You hold the whole continent.':`You hold ${me.regions} of its ${c.r.length} regions.`:'You hold no land here.'}</p>`:''}
+    <div class="card">${h.map(x=>{const n=s.n(x.n),p=Math.round(x.regions/c.r.length*100);return `<button class="li" data-a="nation:${x.n}">${U.fl(n)}<div class="g"><b>${E(n.name)}</b><span>${x.regions} ${x.regions===1?'region':'regions'}, ${x.pop.toFixed(1)}M people</span></div><b>${p}%</b></button>`}).join('')}</div>
+    <div class="paths" style="margin-top:12px"><button class="btn" data-a="lense:cont">Show on the map</button><button class="btn" data-a="continents">All continents</button></div>`}});
+};
+/* region and nation pages say where they are */
+const add=(open,where)=>function(id){
+  open.apply(this,arguments);const f=U.sheet?.f;if(!f)return;
+  U.sheet.f=()=>{const v=f(),r=where(id);if(v&&r!=null){const c=D.continentOf(U.sim.G,r);v.b=`<button class="contlink" data-a="continent:${c.i}">${dot(c)}${E(c.nm)}</button>`+v.b}return v};
+  U.reSheet(true);
+};
+U.region=add(U.region,r=>r);
+U.nation=add(U.nation,i=>{const n=U.sim.n(i);return n.alive?n.cap:null});
+})(D);
 
 /* ==== fullscreen.js ==== A button that hands the whole screen to the game, wherever the browser or app allows it. */
 (function(D){

@@ -100,6 +100,10 @@ New modern campaigns open on "World of oceans": 20 nations, 186 regions, six con
 
 Run `node test/society.js` for all of these, `node test/monkey.js index.html 6 1500 mk` for random taps, and the checks above.
 
+## Continents
+
+Every world has two to seven named continents (`continents.js`, `continentview.js`). They are worked out from the land and the seed, so nothing is saved and old campaigns get them too. Big landmasses are cut into several, small islands join the nearest one. Names show in gold when the map is zoomed out. Map views has a Continents view and a page for each: who holds it and how much. Region and nation pages link to theirs. Run `node test/continents.js`.
+
 ## DOMINION 2030 · National AI and stock markets
 
 - In **Economy → Build**, construct an AI data center for $10B over 18 months. Material shortages can slow construction. The head of government can then fund **Military → Command → National AI** for $50B and 30 months. Funding and activation require a top-two economy worth at least $1T. Training can finish while the nation is below the threshold. The program waits for eligibility and remains active once online. Rival nations can develop their own programs. CIA investigations can discover their status.

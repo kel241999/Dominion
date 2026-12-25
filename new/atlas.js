@@ -410,6 +410,7 @@ function labels(m,g){
       m.lens==='res'?'#f4efe2':'#09243bdd',m.lens==='res'?'#12292d':'#fff5de',m.lens==='res'?11:9);
   }
   for(const [X,Y] of fabs)if(X>-20&&Y>-20&&X<w+20&&Y<h+20)m.chip(g,X,Y,'chip','#0b3b40','#7df3e6',C(8+3*z,9,13));
+  D.continentNames(m,g,rects);
   const oceans=G.shape===5?[{x:500,y:699,nm:'Meridian Ocean'}]:G.oceans;
   for(const o of oceans){
     const [x,y]=m.screen(o.x,o.y,-8);
