@@ -88,6 +88,7 @@ function terrain(c,noise,lake){
     }else v=v*(.92+.16*noise.n2(x*.07,y*.07));
     return Math.max(0,high*v*rim*wet(x,y));
   };
+  m.height=(x,y)=>rough?0:height(x,y,C((Math.hypot(x-c.x,y-c.y)-13)*.15,0,1));
   const rimAt=(x,y,e)=>C((Math.hypot(x-c.x,y-c.y)-12.5)/(rough?6:7),0,1)*C(e/(rough?7:9),0,1);
   if(!rough){
     const fs=[.34,.68,1],cols=c.poly.map(p=>fs.map(f=>{
@@ -158,7 +159,7 @@ function trees(c,rng,lake){
         const x=p.x+rng.r(-6,6),y=p.y+rng.r(-6,6);
         if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y)||lake&&Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)<1.3)continue;
         const h=rng.r(5,10)*p.s,w=h*.27;
-        const color=rng.pick([0x165943,0x296950,0x387b48,0x568b52,0x245948]);
+        const color=rng.pick([0x274a33,0x35593a,0x466a3f,0x5c7a48,0x2f5040]);
         m.round(x,y,0,[[w,.1],[w*.86,h*.45],[0,h]],color,5);
         m.shadow(x,y,w,w*.75,h*.62);
       }
@@ -269,13 +270,15 @@ class Landscape{
   constructor(G){
     this.G=G;this.noise=D.noise('relief/'+G.seed);this.cells=[];
   }
-  region(c,x,capital){
+  region(c,x,capital,S,sim){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
     if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
     const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
     if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
+    const has=S&&D.assets&&sim?D.assets(S,this.G,sim)[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
+    if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;
   }
 }

@@ -177,7 +177,7 @@ function pick(m,x,y){
   return picker.pick;
 }
 D.atlasPick=pick;
-const biomes={forest:'#367557',plains:'#83a459',farm:'#b1ad62',hills:'#93a275',desert:'#e0b479',mount:'#82917e',marsh:'#488876',tundra:'#cddedc'};
+const biomes={forest:'#4c6a42',plains:'#8b9a5a',farm:'#a69d60',hills:'#8f8a60',desert:'#cfae7c',mount:'#8c8678',marsh:'#5f7a5c',tundra:'#c6d0cc'};
 function stroke(g,p,color,w){g.strokeStyle=color;g.lineWidth=w;g.stroke(p)}
 // Lakes: a pale bank, clear shallows, deep middle. Both maps show the same ones, and a battle there is fought around it.
 D.paintLakes=function(g,G){
@@ -186,8 +186,8 @@ D.paintLakes=function(g,G){
     const ring=f=>{const p=new Path2D(),n=k.w.length,q=i=>{const a=i/n*Math.PI*2,w=k.w[(i+n)%n]*f,x=Math.cos(a)*k.rx*w,y=Math.sin(a)*k.ry*w;return [k.x+x*Math.cos(k.a)-y*Math.sin(k.a),k.y+x*Math.sin(k.a)+y*Math.cos(k.a)]};
       for(let i=0;i<n;i++){const a=q(i),b=q(i+1),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!i)p.moveTo(...m);const d=q(i+2),e=[(b[0]+d[0])/2,(b[1]+d[1])/2];p.quadraticCurveTo(b[0],b[1],e[0],e[1])}p.closePath();return p};
     const icy=c.terr==='tundra',swamp=c.terr==='marsh',full=ring(1);
-    stroke(g,full,swamp?'#2f5a4d88':'#e9dcb48c',3);g.fillStyle=icy?'#8fc3d6':swamp?'#3f8f88':'#3fb0c9';g.fill(full);
-    g.fillStyle=icy?'#6aa6c2':swamp?'#2f7a78':'#2489ad';g.fill(ring(.72));g.save();g.clip(full);g.strokeStyle='#d9f7ff70';g.lineWidth=.9;for(let i=0;i<3;i++){const y=k.y+(i-1)*k.ry*.52,w=k.rx*(.5-.12*Math.abs(i-1)),x=k.x-k.rx*.12+i*1.3;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.3,y-1,x+w*.5,y);g.stroke()}g.restore();
+    stroke(g,full,swamp?'#2f5a4d88':'#e9dcb48c',3);g.fillStyle=icy?'#8fc3d6':swamp?'#4b7d70':'#4a92a8';g.fill(full);
+    g.fillStyle=icy?'#6aa6c2':swamp?'#355f58':'#245f7c';g.fill(ring(.72));g.save();g.clip(full);g.strokeStyle='#d9f7ff70';g.lineWidth=.9;for(let i=0;i<3;i++){const y=k.y+(i-1)*k.ry*.52,w=k.rx*(.5-.12*Math.abs(i-1)),x=k.x-k.rx*.12+i*1.3;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.3,y-1,x+w*.5,y);g.stroke()}g.restore();
     stroke(g,full,'#0f3d5266',.8);
   }
 };
@@ -207,14 +207,14 @@ function* plate(m,s,detail,close){
   for(const c of G.land){
     if(++k9%24===0)yield;
     const i=c.r,x=S.R[i],p=m.p2[i];
-    let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.26):m.tint(i);
+    let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.66):m.tint(i);
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
     g.fillStyle=col;g.fill(p);stroke(g,p,col,1.7);
     if((c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){
       g.save();g.clip(p);g.translate(c.x,c.y);g.rotate(r.r(-.6,.6));
       for(let a=-4;a<4;a++)for(let b=-3;b<3;b++){
-        g.fillStyle=r.pick(['#ffee962b','#eefab01b','#18392425','#95702a32','#256e4b27']);
-        g.fillRect(a*10,b*14,9.3,13.5);
+        g.fillStyle=r.pick(['#d9c98230','#c3c98a26','#2b45262e','#7d623032','#3f5e3330','#b79a5a2c']);
+        const w=r.r(5.5,9.6),h=r.r(7,13.4);g.fillRect(a*10+r.r(0,1),b*14+r.r(0,1),w,h);if(r.chance(.5)){g.fillStyle='#2a321c18';for(let q=1;q<h;q+=2.1)g.fillRect(a*10,b*14+q,w,.6)}
       }
       g.restore();
     }
@@ -233,9 +233,17 @@ function* plate(m,s,detail,close){
   }
   yield;
   if(w>1024){
-    g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.75:.37;
+    g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.85:political?.72:.37;
     g.fillStyle=g.createPattern(D.relief(),'repeat');g.fillRect(-off,-off,G.W+160,G.H+160);g.restore();
   }
+  yield;
+  /* soil, scrub and dry ground, so that no two valleys are the same color */
+  if(natural||political){const q=new D.Rng('soil'+G.seed),TONE={forest:['#22381f','#5b7440'],plains:['#5e6f36','#c2b878'],farm:['#76723a','#d2c07c'],hills:['#5c5736','#b0a274'],desert:['#a47c4a','#ecd6a4'],mount:['#5c574c','#a8a294'],marsh:['#33523f','#7d9268'],tundra:['#8f9c97','#f4f8f6']};
+    for(const c of G.land){if(++k9%20===0)yield;g.save();g.clip(m.p2[c.r]);for(let i=0;i<9;i++){const x=c.x+q.r(-42,42),y=c.y+q.r(-42,42),R=q.r(9,27),k=g.createRadialGradient(x,y,0,x,y,R),t=TONE[c.terr]?.[q.chance(.5)?1:0]||'#777755';k.addColorStop(0,D.rgba(t,.34));k.addColorStop(1,D.rgba(t,0));g.fillStyle=k;g.beginPath();g.ellipse(x,y,R,R*q.r(.55,1),q.r(0,3),0,Math.PI*2);g.fill()}
+      if(!natural)for(let i=0;i<(c.terr==='desert'?14:22);i++){g.fillStyle=q.chance(.6)?'#1d2a1838':'#e6dcb02e';g.beginPath();g.arc(c.x+q.r(-44,44),c.y+q.r(-44,44),q.r(.5,1.5),0,Math.PI*2);g.fill()}g.restore()}}
+  /* each country's color runs along the inside of its border, the way an atlas shows it */
+  if(political){const by={};for(const e of m.ed){const a=e.a<0?-1:S.R[e.a].owner,b=e.b<0?-1:S.R[e.b].owner;if(a===b)continue;if(a>=0&&b>=0){(by[a]??=new Path2D()).addPath(e.p);(by[b]??=new Path2D()).addPath(e.p)}}
+    for(const n of S.N){if(!by[n.i]||!n.alive)continue;yield;g.save();const cp=new Path2D();for(const x of S.R)if(x.owner===n.i)cp.addPath(m.p2[x.id]);g.clip(cp);for(const[w,a]of[[30,.20],[19,.26],[9,.50]])stroke(g,by[n.i],D.rgba(n.col,a),w);g.restore()}}
   yield;
   D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
@@ -246,14 +254,14 @@ function* plate(m,s,detail,close){
     if(border&&political)stroke(g,e.p,'#0e213d38',6);
   }
   yield;
-  stroke(g,regions,natural?'#ffffff26':'#17333f68',close?.7:1.4);
+  stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);
   stroke(g,national,'#1727399c',close?2.2:4.2);
   stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);
   for(const v of m.riv){
-    stroke(g,v.p,'#14475396',5.6);stroke(g,v.p,'#36aacf',3.6);stroke(g,v.p,'#8de8eb',1.45);
+    stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);
   }
   stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
-  stroke(g,m.coast,'#fae7b9d6',2.4);
+  stroke(g,m.coast,'#c9b27e55',9);stroke(g,m.coast,'#dcc793a8',5);stroke(g,m.coast,'#f1e4bfe0',2);
   yield;
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
@@ -286,7 +294,7 @@ function* plate(m,s,detail,close){
 function seabed(m,s){
   const {G}=m,low=D.display.quality==='Low',N=low?768:1280,off=300,scale=N/(Math.max(G.W,G.H)+off*2),c=document.createElement('canvas');c.width=c.height=N;
   const g=c.getContext('2d');g.scale(scale,scale);g.translate(off,off);g.lineJoin=g.lineCap='round';
-  const n=low?16:30;for(let i=0;i<n;i++){const t=i/(n-1),w=210*Math.pow(1-t,1.65)+5;g.strokeStyle=D.rgba(D.mix('#1d6f95','#62e0d6',Math.pow(t,1.5)),(.034+.10*t*t)*30/n);g.lineWidth=w;g.stroke(m.coast)}
+  const n=low?16:30;for(let i=0;i<n;i++){const t=i/(n-1),w=210*Math.pow(1-t,1.65)+5;g.strokeStyle=D.rgba(D.mix('#1c5f83','#5fb9b4',Math.pow(t,1.6)),(.034+.10*t*t)*30/n);g.lineWidth=w;g.stroke(m.coast)}
   // The wash along the shore is soft, so it is part of this picture. Only the bright line where it breaks is drawn with every move.
   stroke(g,m.coast,'#8ff0e02e',17);stroke(g,m.coast,'#c9fff24d',8.5);
   // Broad darker and lighter patches keep the open water from being one flat color.
@@ -328,14 +336,14 @@ function coastIn(m,box){
 function cliffs(m){
   const s=m.scene,key=m.yaw+'/'+m.tilt;
   if(s.wallKey===key)return s.wall;
-  const X=8*m.rise/m.up*m.si,Y=8*m.rise/m.up*m.co,wall={'#aa9781':new Path2D(),'#766b60':new Path2D(),'#484952':new Path2D()};
+  const X=5.6*m.rise/m.up*m.si,Y=5.6*m.rise/m.up*m.co,wall={'#a39276':new Path2D(),'#75695a':new Path2D(),'#4a473f':new Path2D()};
   for(const e of m.ed){
     if(e.a>=0&&e.b>=0)continue;
     const pts=e.pts,side=(e.a<0?-1:1);
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1];
       if((dx*m.co-dy*m.si)*side>0)continue;
-      const l=(dy*-.7+dx*.4)*side/(Math.hypot(dx,dy)||1),p=wall[l>.35?'#aa9781':l>-.3?'#766b60':'#484952'];
+      const l=(dy*-.7+dx*.4)*side/(Math.hypot(dx,dy)||1),p=wall[l>.35?'#a39276':l>-.3?'#75695a':'#4a473f'];
       p.moveTo(...a);p.lineTo(...b);p.lineTo(b[0]-X,b[1]-Y);p.lineTo(a[0]-X,a[1]-Y);p.closePath();
     }
   }
@@ -346,13 +354,13 @@ function ocean(m,g){
   const {w,h,d,G}=m;
   g.setTransform(d,0,0,d,0,0);
   const sea=g.createRadialGradient(.48*w,.38*h,0,.48*w,.44*h,Math.max(w,h)*.84);
-  sea.addColorStop(0,'#17597c');sea.addColorStop(.56,'#0b3a5e');sea.addColorStop(1,'#05182d');
+  sea.addColorStop(0,'#154a69');sea.addColorStop(.56,'#0b314f');sea.addColorStop(1,'#051527');
   g.fillStyle=sea;g.fillRect(0,0,w,h);
   m.plane(g,-8);g.lineJoin=g.lineCap='round';
   const grid=new Path2D(),box=ground4(m),snap=v=>Math.floor(v/100)*100;
   for(let i=snap(box[0]);i<=box[2];i+=100){grid.moveTo(i,box[1]);grid.lineTo(i,box[3])}
   for(let i=snap(box[1]);i<=box[3];i+=100){grid.moveTo(box[0],i);grid.lineTo(box[2],i)}
-  stroke(g,grid,'#95cbea15',.7/m.c.z);
+  stroke(g,grid,'#95cbea0b',.6/m.c.z);
   g.imageSmoothingQuality='medium';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
   if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=ocean.crests||(ocean.crests=g.createPattern(waves(),'repeat'));g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
   const shore=coastIn(m,box);
@@ -425,14 +433,15 @@ function look(m,s){
   const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
   s.visible=[];s.detail=detail;s.close=close;
   for(const c of G.land){
-    const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap);
+    const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S,m.sim);
     ground.push(x.owner,x.ctrl,x.fallout>S.day?1:0,Math.floor(x.dev*8),m.tint(c.r));
     hard.push(x.owner,x.ctrl,x.fallout>S.day?1:0,x.dev>.35?1:0);
     if(!visible(m,c,100))continue;
-    all.push(c.r,t.sig,x.pop>=4?1:0);
+    all.push(c.r,t.sig,x.pop>=4?1:0,t.own||'');
     s.visible.push(t.land);
     if(detail&&(!low||close))s.visible.push(t.trees);
     if(detail||cap||x.seat||x.temple)s.visible.push(t.city);
+    if(t.base&&z>.5)s.visible.push(t.base);
   }
   return {ground:ground.join('|'),hard:hard.join('|'),names:S.N.map(n=>n.alive?n.name+n.cap:'').join(),all:all.join('|')+S.N.map(n=>n.alive?n.name:'').join(),rest,now:[m.lens,low].join()};
 }

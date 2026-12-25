@@ -446,3 +446,13 @@ node test/deadwar.js
 ```
 
 **Room on the phone.** Held upright, the flag, the four numbers and the menu share one slim row (58 px, it was 118), so panels start higher. An orange ring around the flag means you are at war. The title screen and the menu have a Full screen button wherever the browser or app allows it (`fullscreen.js`).
+
+## Modern combat and a map of real things
+
+- **Battlefield** (`arsenal3.js`). Tanks with add-on armor and drone cages, an attack helicopter with missile racks and a rotor radar, radar-guided air defense guns behind blast walls, and a patrol vehicle with a sensor mast. Vehicles wear field camouflage. Rings, panels and flags still show the side.
+- **Arsenal.** Two new weapons on the shared strike slot: **Cruise missile**, one point and the heaviest single hit, and **Attack drones**, six drones for six targets. The computer's choice of strikes is unchanged, so the odds on the card still hold.
+- **Carriers in the channel** (`seapower.js`). Closing a strait sends a free carrier to lie across it, with destroyers, mines and waiting tankers. She stays there (`S.st[l].cv`) until she is sunk, called home or in dry dock. She turns back more trade than patrol boats do, and trade routes go around a closed strait. From the strait's card you can send one to a strait you already hold.
+- **What a country has.** Air bases, naval yards, silos, radar, oil rigs, solar and wind appear where the campaign says they exist. Port blockades show the warships off the coast.
+- **Ground.** Natural terrain colors with each nation's color along the inside of its border.
+
+Run `node test/seapower.js` for the carrier rules, after `python3 build.py`.

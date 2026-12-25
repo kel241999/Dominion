@@ -55,8 +55,6 @@ function shapes(G){
  }
  return Z;
 }
-const carriers=D.drawCarriers;
-D.drawCarriers=function(m,g,t){D.drawZones(m,g,t);return carriers.call(this,m,g,t)};
 /* ---------------- a card for each sea ---------------- */
 U.seaZone=function(nm){
  D.audio.play('tap');U.map.sel=-1;

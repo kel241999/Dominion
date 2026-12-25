@@ -111,25 +111,6 @@ for(const [tab,ids] of [['mil_lab',[1,2,3]]]){
 }
 })(globalThis.D);
 (function(D){
-/* carriers at sea off their home coast. One in dry dock is not drawn, and a second one keeps its distance */
-D.drawCarriers=function(m,g,t){
- for(const n of m.S.N){
-  const cv=n.alive&&(n.cv||[]).filter(c=>!c.stay&&!(c.fix>m.S.day));
-  if(!cv?.length)continue;
-  const port=m.S.R.find(r=>r.owner===n.i&&r.ctrl===n.i&&m.G.land[r.id].coast);
-  if(!port)continue;
-  const a=m.G.land[port.id],b=m.G.cells[a.nb.find(i=>!m.G.cells[i].land)];
-  if(!b)continue;
-  cv.slice(0,2).forEach((c,k)=>{
-   const f=.74+k*.34+(D.display.reduced?0:.12*Math.sin(.35*t+n.i+k*2));
-   const [x,y]=m.screen(a.x+(b.x-a.x)*f-(b.y-a.y)*k*.3,a.y+(b.y-a.y)*f+(b.x-a.x)*k*.3);
-   g.save();g.translate(x,y);g.scale(1.1,1.1);
-   g.strokeStyle='#08192d';g.lineWidth=2;g.fillStyle=n.col;
-   g.beginPath();g.moveTo(-16,-6);g.lineTo(13,-6);g.lineTo(18,-1);g.lineTo(13,6);g.lineTo(-16,6);g.closePath();g.fill();g.stroke();
-   g.fillStyle='#102737';g.fillRect(-14,-4,26,8);
-   g.fillStyle='#fff';g.fillRect(-12,0,23,1);g.fillRect(2,-8,6,4);
-   g.font='bold 10px sans-serif';g.textAlign='center';g.strokeText('CV',0,17);g.fillText('CV',0,17);g.restore();
-  });
- }
-};
+/* carriers at sea are drawn in seapower.js */
+D.drawCarriers=()=>{};
 })(globalThis.D);

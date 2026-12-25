@@ -91,8 +91,10 @@ for(const [t,paths] of Object.entries(finals))paths.forEach((x,i)=>D.UPG[t][i].p
 D.ARSENAL={
   bomber:{n:'Stealth bomber',s:'Flying wing · wide saturation run.',cd:64,r:108,icon:'strike',color:'#9edbff'},
   strike:{n:'Airstrike',s:'Bomb a line across the field.',cd:42,r:62,icon:'strike',color:'#ffc978'},
-  salvo:{n:'Rocket barrage',s:'Scatter nine rockets over a wide area.',cd:45,r:90,icon:'salvo',color:'#ff936a'},
+  salvo:{n:'Guided rockets',s:'Scatter nine rockets over a wide area.',cd:45,r:90,icon:'salvo',color:'#ff936a'},
   lance:{n:'Lance missile',s:'Track one ground vehicle. Strong against heavy armor.',cd:34,r:70,icon:'lance',color:'#ffc978',miss:'Aim near an enemy vehicle'},
+  cruise:{n:'Cruise missile',s:'Skims the ground and destroys one point. The heaviest single hit.',cd:46,r:58,icon:'cruise',color:'#ffd9a0'},
+  fpv:{n:'Attack drones',s:'Six drones hunt six different targets on the ground.',cd:38,r:120,icon:'fpv',color:'#a8f0c0',miss:'Aim near enemy troops or vehicles'},
   pulse:{n:'EMP pulse',s:'Disable vehicles and aircraft for 6 seconds.',cd:30,r:112,icon:'bolt',color:'#78eaff',miss:'Aim near enemy vehicles or aircraft'},
   sky:{n:'Skyguard',s:'Launch interceptors at up to three aircraft.',cd:36,r:145,icon:'sky',color:'#b0acff',miss:'Aim near enemy aircraft'}
 };
@@ -210,9 +212,9 @@ class Battle{
   targets(k,x,y,s=0){
     const a=D.ARSENAL[k];if(!a?.miss)return [];
     const dist=u=>hyp(u.x-x,u.y-y);
-    const list=this.units.filter(u=>u.s!==s&&u.hp>0&&u.y>=0&&u.y<=H&&!(u.ls<0)&&u.ar>0&&
+    const list=this.units.filter(u=>u.s!==s&&u.hp>0&&u.y>=0&&u.y<=H&&!(u.ls<0)&&(u.ar>0||k==='fpv')&&
       (k==='pulse'||(k==='sky')===(u.ar===3))&&dist(u)<=a.r);
-    return list.sort((a,b)=>dist(a)-dist(b)).slice(0,k==='lance'?1:k==='sky'?3:list.length);
+    return list.sort((a,b)=>dist(a)-dist(b)).slice(0,k==='lance'?1:k==='sky'?3:k==='fpv'?6:list.length);
   }
   ability(k,x,y,s=0){
     const a=D.ABIL[k],strike=D.ARSENAL[k],slot=strike?'strike':k;
@@ -252,7 +254,11 @@ class Battle{
         this.proj.push({x:C(x+(i%2?1:-1)*(85+i*11),0,W),y:s?-20:H+20,
           tx,ty,t:T,T,dm,spl,s,vs,bomb:1,weapon:k,g});
       };
-      if(k==='salvo'){
+      if(k==='cruise'){
+        this.proj.push({x:C(x+(x<W/2?170:-170),0,W),y:s?-30:H+30,tx:x,ty:y,t:1.7,T:1.7,dm:400,spl:58,s,vs:[1,1.1,.95,0],bomb:1,weapon:k});
+      }else if(k==='fpv')targets.forEach((u,i)=>{
+        this.proj.push({x:C(x+(i-2.5)*46,0,W),y:s?-24-i*9:H+24+i*9,tx:u.x,ty:u.y,t:1.5+i*.16,T:1.5+i*.16,dm:118,spl:17,s,vs:[1,1.2,1.05,0],bomb:1,weapon:k,g:u});
+      });else if(k==='salvo'){
         for(let i=0;i<9;i++){
           const d=i?56:0,theta=i*Math.PI*.75;
           rocket(x+d*Math.cos(theta),y+d*Math.sin(theta),i,72,39,[1.25,1,.5,0]);

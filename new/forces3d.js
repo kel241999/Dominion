@@ -9,6 +9,8 @@ const mounts=['mortar','battery','arm','jug','art','def','walker','rec','ifv'];
 const number=s=>parseInt(s.slice(1),16);
 const models=new Map(),poses=new Map(),icons=new Map();
 const cache=(map,k,v,limit)=>{while(map.size>=limit)map.delete(map.keys().next().value);map.set(k,v);return v};
+/* more shapes, and how much room each one needs: seapower.js */
+const extra={},size={};
 function model(t,colors,step=0,kick=0,twin=false){
   const key=[t,...colors,step,kick,twin].join('/');
   if(models.has(key))return models.get(key);
@@ -16,6 +18,7 @@ function model(t,colors,step=0,kick=0,twin=false){
   const paint=number(colors[0]),dark=number(colors[1]),pale=number(D.mix(colors[0],'#ffffff',.38));
   const box=(...args)=>base.box(...args),gun=(...args)=>head.box(...args);
   const signs=[-1,1];
+  if(extra[t]){extra[t](base,head,{paint,dark,pale});return cache(models,key,{base:base.finish(),head:head.finish()},170)}
 
   if (t==='inf' || t==='arm' && !twin || t==='jet' || t==='ship') {
     if (t==='inf') {
@@ -209,7 +212,7 @@ function pose(t,colors,a,ta,tilt,step,kick,twin){
   if(poses.has(key)){
     const hit=poses.get(key);poses.delete(key);poses.set(key,hit);return hit;
   }
-  const parts=model(t,colors,step,kick,twin),limit=t==='bomber'?72:64;
+  const parts=model(t,colors,step,kick,twin),limit=size[t]||(t==='bomber'?72:64);
   if(!raster)raster=new D.Raster();
   const scale=low?1.25:2,w=limit*scale,angle=pitch*tau/360;
   raster.clear(w,w);
@@ -221,7 +224,7 @@ function pose(t,colors,a,ta,tilt,step,kick,twin){
   draw(parts.base,yaw);draw(parts.head,bearing);
   const img=document.createElement('canvas');img.width=img.height=w;
   img.getContext('2d').putImageData(raster.pixels,0,0);
-  return cache(poses,key,{img,limit},low?70:220);
+  return cache(poses,key,{img,limit},low?110:300);
 }
 function draw(g,t,colors,x,y,k,a,ta=a,tilt=37,step=0,kick=0,twin=false){
   const {img,limit}=pose(t,colors,a,ta,tilt,step,kick,twin),w=limit*k;
@@ -288,7 +291,9 @@ function mapUnit(m,g,n,a,p,X,Y,cs,moving){
   angle+=m.yaw*tau/360;
   const ta=(type==='air'||type==='helo')&&!D.display.reduced?m.t*17:angle;
   const s=type==='ship'?.83:troops.includes(type)?1.1:.96;
-  draw(g,type,[n.col,n.col2],X,Y+1.5*cs,cs*s,angle,ta,m.tilt,step);
+  /* field paint with a hint of the national color. The ring underneath says whose they are */
+  const c=n.field?.[0]===n.col?n.field:Object.defineProperty(n,'field',{value:[n.col,[D.mix(n.col,'#6d7358',.66),D.mix(n.col2,'#3a4034',.7)]],enumerable:false,configurable:true,writable:true}).field;
+  draw(g,type,c[1],X,Y+1.5*cs,cs*s,angle,ta,m.tilt,step);
 }
 function boat(m,g,x,y,angle,t,n,scale,patrol=false){
   if(x<-50||y<-50||x>m.w+50||y>m.h+50)return;
@@ -305,7 +310,8 @@ function boat(m,g,x,y,angle,t,n,scale,patrol=false){
 }
 function fleets(m,g,t){
   if(m.c.z<.6)return;
-  for(const q of D.straitsOf(m.G,m.S)){
+  /* the ships that hold a closed strait are drawn in seapower.js */
+  if(!D.passage)for(const q of D.straitsOf(m.G,m.S)){
     const lane=m.G.lanes[q.l],a=m.G.land[lane.a],b=m.G.land[lane.b],by=m.S.st?.[q.l]?.by;
     if(by==null||!m.S.N[by]?.alive)continue;
     const angle=Math.atan2(b.y-a.y,b.x-a.x)+m.yaw*tau/360;
@@ -333,5 +339,5 @@ function fleets(m,g,t){
     }
   }
 }
-D.forces={model,draw,icon,unit,preview,mapUnit,boat,fleets,local,shadow};
+D.forces={extra,size,model,draw,icon,unit,preview,mapUnit,boat,fleets,local,shadow};
 })(globalThis.D);
