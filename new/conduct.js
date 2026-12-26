@@ -103,7 +103,7 @@ M.go=function(u,x,y,dt){
 /* some of an advance goes round the side instead of down the middle */
 const drift=M.drift;M.drift=function(u,x,y,dt){
   if(motor(u.k))return this.go(u,x,y,dt);
-  if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.id%4;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70;if(Math.abs(u.x-side)>46||d>250)return drift.call(this,u,side,C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30),dt)}}}
+  if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.wing===undefined?u.id%4:u.wing<0?1:u.wing>0?2:0;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70;if(Math.abs(u.x-side)>46||d>250)return drift.call(this,u,side,C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30),dt)}}}
   return drift.call(this,u,x,y,dt)};
 /* turrets take time to come round */
 const TRAV={arm:3.4,jug:2.2,art:1.7,battery:1.8,def:3.6,ifv:5,rec:6,walker:4.4};

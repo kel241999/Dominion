@@ -23,7 +23,7 @@ function plan(b,s,start,end=start){
     if(dist(p,e)<13)Object.assign(p,e);
   if(dist(a,z)>140)z=lerp(a,z,140/dist(a,z));
   const t={a,z,s,hp:100},bad=reason=>({...t,reason});
-  if(b.phase!=='deploy')return bad('Build before the battle');
+  const live=b.phase!=='deploy';if(live&&!D.works)return bad('Build before the battle');
   if(b.stats[s].dug>=limit)return bad('Six trenches built');
   if(b.supply[s]<cost)return bad('Need 30 supply');
   const len=dist(a,z);
@@ -32,7 +32,7 @@ function plan(b,s,start,end=start){
   let overlap=0;
   for(let i=0;i<=n;i++){
     const p=lerp(a,z,i/n),{x,y}=p;
-    if(!inside(p)||!(s===0?b.zone(x,y):b.ty==='conq'?y<640:y<230))return bad('Stay in your deployment zone');
+    if(live){const e=D.works.may(b,s,p);if(e)return bad(e)}else if(!inside(p)||!(s===0?b.zone(x,y):b.ty==='conq'?y<640:y<230))return bad('Stay in your deployment zone');
     if([3,4,6,7,8].includes(b.cell(x,y))||b.bridges.some(([bx,by,h])=>Math.abs(x-bx)<17&&y>=by-10&&y<by+h))
       return bad('Avoid buildings, water, marsh and rocks');
     if((b.core&&dist(p,b.core)<40)||b.hq?.some(h=>dist(p,h)<38))return bad('Keep the base clear');
@@ -44,7 +44,7 @@ function plan(b,s,start,end=start){
 function dig(b,s,a,z){
   const t=plan(b,s,a,z);
   if(t.reason)return t.reason;
-  b.supply[s]-=cost;b.spent[s]+=cost;b.stats[s].dug++;b.trenches.push(t);
+  b.supply[s]-=cost;b.spent[s]+=cost;b.stats[s].dug++;if(b.phase==='fight')t.wait=t.T=6;b.trenches.push(t);
   return '';
 }
 function undo(b){
@@ -76,7 +76,8 @@ function wreck(b,u){
   if(b.wrecks.length>24)b.wrecks.shift();
 }
 function cover(b,p){
-  for(const t of b.trenches)if(t.hp>0&&dist(p,nearest(p,t))<15)return 'Trench';
+  for(const t of b.trenches)if(t.hp>0&&!(t.wait>0)&&dist(p,nearest(p,t))<15)return 'Trench';
+  if(D.works?.cover(b,p))return 'Gun nest';
   const v=b.cell(p.x,p.y);
   if(v===4)return 'Buildings';
   if(v===8)return 'Rubble';
@@ -89,7 +90,7 @@ function protection(b,u,k){
   if(D.urban?.light(u)&&D.urban.houseAt(b,u.x,u.y)>=0)return Math.min(.64,k);
   if(!foot(u))return k;
   const c=cover(b,u);
-  return c==='Trench'?Math.min(b.bust?.82:.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
+  return c==='Trench'||c==='Gun nest'?Math.min(b.bust?.82:.59,k):c==='Wreck'||c==='Rocks'?Math.min(.78,k):k;
 }
 function clear(b,a,z,k){
   const n=Math.ceil(dist(a,z)/5);
@@ -97,7 +98,7 @@ function clear(b,a,z,k){
   return true;
 }
 const danger=(b,p)=>b.fires.some(f=>dist(p,f)<f.r+6)||b.warn.some(f=>dist(p,f)<55);
-const weight={Trench:64,Buildings:50,Rubble:46,Trees:44,Wreck:41,Rocks:37};
+const weight={Trench:64,'Gun nest':60,Buildings:50,Rubble:46,Trees:44,Wreck:41,Rocks:37};
 function shelter(b,u,r,avoid,evac=false){
   let best=null,score=-Infinity;
   function consider(p){

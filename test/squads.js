@@ -7,7 +7,7 @@ assert(S.dig(b,0,pt));assert(S.dig(b,0,{x:150,y:40}));assert.equal(b.supply[0],c
 assert(S.undo(b));assert.equal(b.supply[0],cash);
 const u=b.units.at(-1);
 assert.equal(S.cover(b,u),'Trench');assert(S.protection(b,u,1)<.65);
-b.start();assert(!S.undo(b));assert(S.dig(b,0,pt));
+b.start();assert(!S.undo(b));assert.equal(S.dig(b,0,pt),"");assert(b.trenches.at(-1).wait>0);b.trenches.pop();b.supply[0]+=30;
 assert.deepEqual(b.casualties.map(c=>c.method),['carry','rope']);
 step(b,280);assert.equal(b.stats[0].rescued,2);assert.equal(b.lostN[0],0);
 assert.equal(b.units.filter(u=>u.aided).length,2);

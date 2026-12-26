@@ -2,6 +2,7 @@
 (function(D){
 'use strict';
 const S=D.squads,F=D.forces,tau=2*Math.PI;
+D.ICONS.build='M3 20h18M4 20v-5h7v5M13 20v-5h7v5M8.500 15v-5h7v5M12 10V4M9 7l3-3 3 3';
 function line(g,x,y,X,Y,w,c){
   g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=c;g.lineWidth=w;g.stroke();
 }
@@ -116,19 +117,29 @@ function info(b,u){
   const c=S.cover(b,u);
   return u.assist?' · Rescuing':u.take?.evade?' · Dodging':u.take&&!u.take.set?' · Seeking cover':c?' · '+c:' · Exposed';
 }
+/* everything you can build, cheapest first. The trench comes from squads.js, the rest from tactics.js */
+const KINDS=()=>[['trench',{n:'Trench',c:S.cost,s:'Drag a line. The best cover there is'}],...Object.entries(D.WORKS)];
+const kindOf=k=>k==='trench'?{n:'Trench',c:S.cost,line:140,s:'Drag a line. The best cover there is'}:D.WORKS[k];
 function controls(v){
-  const b=v.b;
-  return '<div class="dig-tools"><button class="dig-btn" data-b="dig" aria-pressed="'+!!v.digging+'">'+
-    (v.digging?'Done':'Trench <small>· '+S.cost+'</small>')+'</button>'+
-    (b.stats[0].dug?'<button class="dig-btn undo" data-b="undo" aria-label="Undo last trench">Undo</button>':'')+
-    '<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button></div>';
+  const b=v.b,k=v.digging,live=b.phase==='fight',sup=b.supply[0],back=b.phase==='deploy'&&(b.stats[0].dug||b.stats[0].works);
+  return (k?'<div class="works-bar">'+KINDS().map(([id,w])=>'<button data-b="work" data-k="'+id+'" class="'+(k===id?'on':'')+(sup<w.c?' off':'')+'"><b>'+w.n+'</b><em>'+w.c+'</em></button>').join('')+'</div>':'')+
+    '<div class="dig-tools"><button class="dig-btn" data-b="dig" aria-pressed="'+!!k+'">'+(k?'Done':'Build')+'</button>'+
+    (back?'<button class="dig-btn undo" data-b="undo" aria-label="Undo the last thing you built">Undo</button>':'')+
+    (live?'':'<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button>')+'</div>';
 }
-function toggle(v,on){
-  v.digging=on;v.drawing=v.pen=v.hov=v.drag=v.arm=v.sel=v.abil=null;v.plc=0;v.hn=0;
-  v.hint(on?'Drag a trench or tap for a short one. Each costs 30 supply.':'',true);
+function tell(v){const w=kindOf(v.digging);v.hint(w.n+' · '+w.c+' supply. '+w.s,true)}
+function toggle(v,on,kind){
+  v.digging=on?kind||v.lastWork||'trench':null;if(on)v.lastWork=v.digging;v.drawing=v.pen=v.hov=v.drag=v.arm=v.sel=v.abil=null;v.plc=0;v.hn=0;
+  if(on)tell(v);else v.hint('',true);
+}
+function undo(v){
+  const b=v.b,k=v.built?.pop();let t='';
+  if(k==='trench'){if(S.undo(b))t='Trench removed · '+S.cost+' supply returned'}else t=D.works.undo(b);
+  if(!t&&S.undo(b))t='Trench removed · '+S.cost+' supply returned';return t;
 }
 function handle(v,type,e,pt){
-  if(!v.digging||v.b.phase!=='deploy'||v.pause)return false;
+  const b=v.b,k=v.digging;
+  if(!k||b.phase!=='deploy'&&b.phase!=='fight'||v.pause)return false;
   if(type==='down'&&e.target!==v.cv)return false;
   const [x,y]=v.Q(...pt(e));
   if(type==='down'&&!v.pen){
@@ -136,19 +147,46 @@ function handle(v,type,e,pt){
     try{v.cv.setPointerCapture(e.pointerId)}catch{}
   }
   if(!v.pen||v.pen.id!==e.pointerId)return false;
-  v.drawing=S.plan(v.b,0,v.pen.start,{x,y});
+  const a=v.pen.start,z={x,y};
+  v.drawing=k==='trench'?S.plan(b,0,a,z):D.works.plan(b,0,k,a,z);
   if(type==='up'){
     if(e.type==='pointerup'){
-      const err=S.dig(v.b,0,v.pen.start,{x,y});
+      const err=k==='trench'?S.dig(b,0,a,z):D.works.raise(b,0,k,a,z);
       if(err){v.say(err);D.audio.play('no')}
       else{
-        D.audio.play('build');v.hint('Trench built · Drag from an end to extend it',true);
-        if(v.b.supply[0]<S.cost||v.b.stats[0].dug>=6)toggle(v,false);
+        const w=kindOf(k);(v.built=v.built||[]).push(k);
+        D.audio.play('build');v.hint(b.phase==='fight'?w.n+' under construction':w.n+' built',true);
+        if(b.phase==='fight'||b.supply[0]<20)toggle(v,false);
       }
     }
     v.pen=v.drawing=null;v.hn=0;
   }
   return true;
 }
-D.squadView={controls,toggle,handle,info,status,ground,path,aid,carrying};
+/* the flat view: simple shapes, the same colors as the sides */
+function work(v,w,ghost){
+  const g=v.g,K=kindOf(w.k),col=ghost?(w.reason?'#ff886a':'#72ffe3'):v.col[w.s]?.[0]||'#c9bd9c',dead=w.hp<=0,a=w.a,z=w.z;
+  g.save();g.globalAlpha=dead?.35:w.wait>0?.55:1;g.lineCap='round';
+  if(z){const l=Math.hypot(z.x-a.x,z.y-a.y),n=Math.max(1,Math.round(l/(w.k==='hog'?15:9)));line(g,a.x,a.y,z.x,z.y,w.k==='hog'?3:9,ghost?col+'55':w.k==='hog'?'#0003':'#8a867c44');
+    for(let i=0;i<=n;i++){const x=a.x+(z.x-a.x)*i/n,y=a.y+(z.y-a.y)*i/n;if(w.k==='hog'){line(g,x-5,y-5,x+5,y+5,3,'#4d4038');line(g,x-5,y+5,x+5,y-5,3,'#6a5a4c')}else{g.strokeStyle='#d8d4c8';g.lineWidth=1.2;g.beginPath();g.arc(x,y,4.5,0,tau);g.stroke()}}
+    line(g,a.x,a.y,z.x,z.y,1.2,col)}
+  else if(w.k==='mine'){for(const p of w.pts||[a]){g.fillStyle='#33382c';g.beginPath();g.arc(p.x,p.y,4,0,tau);g.fill();g.strokeStyle=col;g.lineWidth=1.4;g.stroke()}}
+  else{const r=w.k==='base'?17:13;g.fillStyle=w.k==='aid'?'#e6e2d0':w.k==='base'?'#6d6f52':'#a88c5e';g.beginPath();if(w.k==='nest')g.arc(a.x,a.y,r,0,tau);else g.rect(a.x-r,a.y-r*.7,r*2,r*1.4);g.fill();g.strokeStyle=col;g.lineWidth=2.4;g.stroke();
+    if(w.k==='aid'){g.fillStyle='#c8382c';g.fillRect(a.x-2,a.y-7,4,14);g.fillRect(a.x-7,a.y-2,14,4)}else if(w.k==='nest'&&!ghost){const q=w.aim??(w.s?Math.PI/2:-Math.PI/2);line(g,a.x,a.y,a.x+Math.cos(q)*15,a.y+Math.sin(q)*15,3,'#25282a')}}
+  if(!ghost&&!dead&&w.wait>0){const x=z?(a.x+z.x)/2:a.x,y=z?(a.y+z.y)/2:a.y;g.strokeStyle='#ffd98a';g.lineWidth=3;g.beginPath();g.arc(x,y,19,-tau/4,tau*(1-w.wait/w.T-.25));g.stroke()}
+  g.restore();
+}
+/* enemy mines stay out of sight until a scout is close */
+const shows=(b,w)=>w.k!=='mine'||w.s===0||b.units.some(u=>u.s===0&&u.hp>0&&u.spot&&Math.hypot(u.x-w.a.x,u.y-w.a.y)<u.spot);
+const ground0=ground;ground=v=>{ground0(v);for(const w of v.b.works||[])if(shows(v.b,w))work(v,w)};
+const path0=path;path=v=>{const d=v.drawing;if(d?.k){v.drawing=null;work(v,d,true);path0(v);v.drawing=d}else path0(v)};
+/* what the enemy general is up to, in words that fit how the phone is held */
+function plans(v,e){
+  const side=k=>v.land?{left:'the top',right:'the bottom'}[k]:{left:'the left',right:'the right'}[k];
+  if(e.k==='help')return'Their second line is moving up to help';
+  if(e.wave)return e.k==='center'?'Scouts: most of this wave takes the middle road':'Scouts: most of this wave comes down '+side(e.k);
+  if(e.back)return e.k==='center'?'Counterattack, straight at you':'Counterattack around '+side(e.k);
+  return{center:'They are coming straight up the middle',pincer:'They are coming around both sides',wait:'They are digging in. Expect a counterattack'}[e.k]||'They are hooking around '+side(e.k);
+}
+D.squadView={controls,toggle,undo,tell,handle,info,status,ground:v=>ground(v),path:v=>path(v),aid,carrying,shows,plans};
 })(globalThis.D);

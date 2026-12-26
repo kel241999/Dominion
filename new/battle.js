@@ -115,14 +115,14 @@ D.UPG.rifle=D.UPG.inf;D.UPG.helo=D.UPG.air;
 const SQUADS=(t,ty)=>ty==='conv'?1:{inf:3,rifle:2,marine:2,rpg:2}[t]||1;D.squadsOf=SQUADS;
 /* how strong one of their squads is next to one of yours, per battle type, before the odds are set. The last stand keeps its own tide */
 const TIDE=D.TIDE={city:1,fort:1,conv:1,conq:1,last:1.26};
-/* How strong each enemy squad is next to yours, so that the odds on the card are the odds on the field. Fitted on 15,296 battles
+/* How strong each enemy squad is next to yours, so that the odds on the card are the odds on the field. Fitted on 4,648 battles
    with test/fairsample.js and test/fairfit.py. "you" is a relaxed player giving the orders, "gen" the generals on their own.
    Power counts the armies, their reserves and any column on the way. Taking command yourself is worth a little more than the card. */
-const FAIR={you:{city:[16.85,-6.8,1.31,-5.92,0.15],fort:[19.58,-8.22,0.97,-6.1,-0.39],conq:[4.91,-4.6,2.36,-3.81,-0.01],field:[0.08,-4.09,1.59,-1.36,0.16],skir:[1.36,-5.29,0.78,-0.6,0.07],conv:[6.14,-6.15,0.64,-2.89,0.07]},gen:{city:[15.74,-7.02,1.25,-5.52,-0.03],fort:[20.3,-8.27,1.04,-6.39,-0.38],conq:[3.16,-4.19,2.1,-2.96,0.02],field:[-0.39,-4.03,1.66,-1.31,0.41],skir:[0.68,-4.94,0.85,-0.58,0.14],conv:[3.16,-5.45,1.12,-2.35,0.17]}};
+const FAIR={you:{city:[13.74,-6.44,2.01,-5.8,0.52],fort:[13.1,-6.2,2.91,-6.38,0.25],conq:[3.81,-5.72,4.44,-5.41,0.26],field:[0.57,-4.12,1.47,-1.41,0.34],skir:[0.52,-3.71,0.11,0.13,0.18],conv:[4.36,-7.71,2.43,-4.12,0.69]},gen:{city:[13.29,-6.38,1.31,-4.96,0.16],fort:[13.22,-6.27,1.57,-5.12,-0.05],conq:[2.23,-3.98,3.3,-3.68,-0.15],field:[-0.52,-3.73,1.7,-1.23,0.03],skir:[-1.97,-7.2,0.81,0.53,0.37],conv:[5.25,-5.1,1.55,-3.36,0.03]}};
 /* the lie of the land: how much each battleground helps (+) or hurts (-) your side, in the order of D.GROUND */
-const LIE={city:[-0.09,0.3,0.07,0.52,0.28,-0.39,-0.03,-0.45,-0.09,0.28,0.25,0.17,-0.18],fort:[0.1,0.12,-0.06,0.26,0.34,0.0,-0.71,0.02,-0.17,0.06,0.28,0.04,-0.19],conq:[0.13,0.22,-0.26,-0.2,0.05,-0.0,0.01,0.09,-0.11,-0.08,0.2,-0.03,0.05],field:[-0.02,-0.05,0.02,0.28,-0.0,-0.0,-0.06,-0.35,-0.24,-0.1,-0.29,0.16,0.05],skir:[-0.21,0.14,-0.26,-0.0,0.2,0.11,0.1,0.06,0.39,-0.01,0.08,-0.67,0.16],conv:[-0.05,0.03,0.03,-0.3,0.22,0.05,0.13,0.06,-0.25,-0.01,0.5,-0.37,0.01]};
+const LIE={city:[-0.03,0.17,-0.05,0.4,0.27,0.07,0.01,-0.44,-0.0,-0.08,0.06,-0.11,0.0],fort:[-0.15,0.4,-0.09,0.03,0.23,-0.13,-0.5,0.25,-0.4,0.08,0.29,-0.04,0.05],conq:[0.01,0.12,0.08,-0.16,0.51,-0.27,0.02,-0.01,0.27,0.06,-0.1,0.05,-0.51],field:[-0.19,0.12,0.15,-0.15,-0.09,-0.39,0.14,0.01,-0.02,0.24,-0.07,-0.19,0.19],skir:[0.09,0.02,-0.21,0.08,0.38,-0.23,-0.22,0.28,0.07,0.26,-0.02,-0.53,0.08],conv:[-0.01,0.03,-0.2,0.13,-0.35,0.24,0.0,0.07,0.22,0.01,-0.31,0.2,0.04]};
 /* checked on fresh battles, these two still came out harder than the card, so they are eased */
-const EASE={conq:.3,skir:.35};
+const EASE={conq:.05,skir:-.1,conv:.2};
 D.fair=(ty,o,p0,p1,big,k,gen)=>{const f=FAIR[gen?'gen':'you'][ty],i=k&&D.GROUND?Object.keys(D.GROUND).indexOf(k):-1;o=C(o,.04,.96);if(!gen)o=1-Math.pow(1-o,1.35);
   return C(Math.exp((f[0]+(LIE[ty][i]||0)+f[2]*Math.log(Math.max(.5,p0))+f[3]*Math.log(Math.max(.5,p1))+f[4]*(big?1:0)-Math.log(o/(1-o))-(gen?0:EASE[ty]||0))/-f[1]),gen?.4:.55,gen?2.2:1.5)};
 class Battle{
@@ -464,7 +464,7 @@ const die0=M.die;M.die=function(v,s,u){if(v.s===1&&v.sw&&v.u!==-1){this.dk=this.
 M.autoDeploy=function(s){const keep=this.ty==='conq'?60:40;for(let k=0;k<14;k++)if(!this.aiPlace(s,keep))break};
 M.aiPlace=function(s,keep=0){const r=this.r,av=this.ros[s].filter(u=>!u.s),have={};for(const u of this.units)if(u.s===s&&u.hp>0)have[u.t]=(have[u.t]||0)+1;let pool=[...new Set(av.map(u=>u.t))];if(!pool.length&&this.resv[s]>0)pool=['inf','def','rec','arm'];if(!pool.length)return false;
   const def=this.stance[s]==='def',w={rifle:1.6,helo:1.4,ifv:1.5,rpg:1.3,walker:2.3,mortar:1.4,battery:1.6,patrol:1.1,inf:2.2,def:def?2.4:.8,arm:2,art:1.5,rec:1,sup:.9,air:1.3,med:.9,marine:1.6,ranger:1.5,pathfinder:1.2,seal:1.6,delta:1.8,fbi:1.5,cia:1.2,scout:1.1,swarm:1.5};pool=pool.filter(t=>this.cost(t,s)+keep<=this.supply[s]);if(!pool.length)return false;
-  const t=r.weighted(pool,t=>w[t]/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
+  const t=r.weighted(pool,t=>w[t]*(D.counter?D.counter(this,s,t):1)/(1+(have[t]||0)*(t==='inf'||t==='arm'||t==='def'?.35:1.3)));
   for(let q=0;q<26;q++){let x,y;if(s===0){if(this.ty==='city'||this.ty==='fort'){const L=r.pick(this.lanes),f=t==='art'||t==='sup'||t==='med'?r.r(.82,.95):r.r(.5,.86),p=D.along(L,L.L*f);x=p[0]+r.r(-46,46);y=p[1]+r.r(-26,26)}else if(this.ty==='conv'){const L=this.lanes[0],p=D.along(L,L.L*r.r(.12,.8));x=p[0]+r.r(-60,60);y=p[1]}else{x=r.r(50,W-50);y=t==='art'?H-50:r.r(this.ty==='conq'?670:560,H-40)}}
     else{x=r.r(50,W-50);y=this.ty==='conq'?r.r(14,60):r.r(30,180)}
     if(T[t].k!=='air'&&(s===1&&!this.ok(x,y,T[t].k)||this.cell(x,y)===3))continue;/* nobody is told to wait in deep water */const e=this.deploy(t,x,y,s);if(typeof e==='object')return true}return false};

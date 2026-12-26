@@ -243,7 +243,7 @@ class BattleView{
     if(b.phase!=='deploy'&&!b.c.endless&&!b.c.drill&&!this.watch){const n=b.foes(),q=n===1?'1 enemy squad left':n+' enemy squads left';h+=`<div class="bw foe" aria-hidden="true">${D.ic('people')}${n}</div>`;if(q!==this.hf){this.hf=q;E('.bo span').textContent=q}}
     if(h!==this.h1){this.h1=h;E('.bbars').innerHTML=h}
     SV.status(this);if(this.watch)return;
-    {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.digging&&this.t>=this.hu?'Drag to dig · Tap Done to return to units':this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
+    {const n=b.phase==='deploy'?b.units.filter(u=>u.s===0&&u.t!=='trk').length:-1,q=this.digging&&this.t>=this.hu&&b.phase==='deploy'?'Tap or drag to build · Done returns to units':this.ht&&this.t<this.hu?this.ht:n===0?'Tap a card below, then tap the field. Or drag the card there.':n>0&&n<3?'Drag a unit to move it. Keep some supply for later.':n>0?(b.ty==='conq'?'Ready? Attack when you like.':'Ready? Start when you like.'):'';if(q!==this.hq){this.hq=q;const e=E('.bhint');e.textContent=q;e.classList.toggle('on',!!q)}}
     const sup=Math.floor(b.supply[0]),ro=b.roster(0),L=[...(D.agents||[]),...D.formations].filter(k=>ro[k]||(D.reserveUnit(k)&&b.resv[0]>0));
     /* The tray is put together when the list of units changes. After that only what changed is touched: the portraits are big, and building
        the whole tray again every time the supply ticked cost more than the fight itself */
@@ -254,7 +254,7 @@ class BattleView{
     if(this.tray){const T=this.tray;if(T.n!==sup)T.sup.textContent=T.n=sup;
       for(const q of T.L){const n=ro[q.k]?ro[q.k].n:0,c=b.cost(q.k),cl='uc'+(this.arm===q.k?' on':'')+(sup<c||!c?' off':'')+(n?'':' res'),x=String(c||'0'),y=String(n||(c&&b.resv[0]?'R'+b.resv[0]:0));
         if(q.cl!==cl)q.e.className=q.cl=cl;if(q.x!==x)q.cost.textContent=q.x=x;if(q.y!==y)q.left.textContent=q.y=y}}
-    const c=b.phase==='deploy'?SV.controls(this):`<div class="seg3">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
+    const c=b.phase==='deploy'||this.digging&&b.phase==='fight'?SV.controls(this):`<div class="seg3 four">${[['adv','Advance'],['def','Hold'],['ret','Fall back']].map(([k,n])=>`<button data-o="${k}" class="${b.stance[0]===k?'on':''}">${D.ic(k)}${n}</button>`).join('')}${b.phase==='fight'&&!b.c.drill?`<button data-b="dig">${D.ic('build')}Build</button>`:''}</div>`;if(c!==this.h3){this.h3=c;E('.bcmd').innerHTML=c}
     const a=b.phase==='fight'?['strike','smoke','rally'].map(k=>{
       const arsenal=k==='strike',armed=arsenal?D.ARSENAL[this.abil]:this.abil===k;
       const q=b.cd[k],label=arsenal?'Arsenal':D.ABIL[k].n,icon=armed?.icon||k;
@@ -262,7 +262,7 @@ class BattleView{
       return `<button class="ab${armed?' on':''}${q>0?' cd':''}" data-p="${k}" aria-label="${armed?'Cancel '+(armed.n||label):label}" style="--p:${(q/timer*100).toFixed(0)}%">${q>0?`<b>${Math.ceil(q)}s</b>`:D.ic(icon)}<span>${armed?'Cancel':label}</span></button>`;
     }).join(''):'';
     if(a!==this.h4){this.h4=a;E('.bab').innerHTML=a}
-    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">${S.crew?S.crew+" crew · ":S.survivors?"Dismounted crew · ":""}HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div>${!this.plot&&b.phase==='fight'&&b.houses.length&&(D.urban.heavy(S)||D.urban.shelter(S))?'<div class="coverhint">'+(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move':'Tap a mint building to take cover')+'</div>':''}${this.routeControls(S)}<div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
+    const S=this.sel,bs=E('.bsel');if(S&&S.hp>0&&S.s===0&&S.t!=='trk'){const o=b.upg(S),m=`<div class="bs1"><img src="${D.unitURI(S.t,this.col[0][0],this.col[0][1])}" alt=""><div><b>${D.UNIT[S.t].n} ${S.markLevel?D.marks[S.markLevel]:''}</b><span>${D.RANK[S.rk]}. ${S.kl||0} down${SV.info(b,S)}</span></div><i><em style="width:${(S.hp/S.mx*100).toFixed(0)}%${S.hp<S.mx*.3?';background:#ff6a4a':S.hp<S.mx*.6?';background:#ffb45c':''}"></em></i><button class="rb" data-b="desel" aria-label="Close">${D.ic('x')}</button></div><div class="fieldstats">${S.crew?S.crew+" crew · ":S.survivors?"Dismounted crew · ":""}HP ${Math.ceil(S.hp)} · DMG ${S.dm.toFixed(1)} · RNG ${Math.round(S.rg)} · ${S.rt.toFixed(2)}/s${S.nv!==undefined&&S.ar===0&&!b.c.endless?' · NERVE '+Math.round(S.nv/10)*10:''}${S.spl?' · BLAST '+Math.round(S.spl):''}${D.jammedDrone(b,S)?' · JAMMED':''}</div>${!this.plot&&b.phase==='fight'&&b.houses.length&&(D.urban.heavy(S)||D.urban.shelter(S))?'<div class="coverhint">'+(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move':'Tap a mint building to take cover')+'</div>':''}${this.routeControls(S)}<div class="bs2">${o.map((x,i)=>x?`<button class="ug${sup<x.c||x.lock?' off':''}" data-g="${x.i}"><b>${[0,"I","II","III"][x.tier]} · ${esc(x.n)}</b><span>${x.lock?'Other path chosen':esc(x.s)}</span><em>${x.lock?'':x.c}</em></button>`:`<div class="ug done"><b>${D.UPG[S.t][i][2][0]}</b><span>Tier III in service</span></div>`).join('')}</div>`;if(m!==this.h5){this.h5=m;bs.innerHTML=m}if(bs.hidden)bs.hidden=false;this.bft=E('.bf').getBoundingClientRect().top-this.root.getBoundingClientRect().top}else if(!bs.hidden){bs.hidden=true;this.h5='';this.sel=null}
   }
   routeControls(u){
     if(this.b.phase!=='fight'||this.watch)return '';
@@ -270,7 +270,7 @@ class BattleView{
     const button=(key,label,on=false)=>'<button data-b="nav-'+key+'" class="'+(on?'chosen':'')+'">'+label+'</button>';
     return '<div class="routepad">'+(editing?
       '<div>'+['←','↑','↓','→'].map((a,i)=>button(i,a)).join('')+'</div><div>'+button('undo','Undo')+button('cancel','Cancel')+button('go','Go · '+this.plot.points.length,true)+'</div>':
-      '<div>'+button('auto','Auto',!u.routeStops&&u.mode!=='move'&&!u.manualHold)+button('plan','Route ↗',u.mode==='move')+button('hold','Hold',u.manualHold)+'</div>')+'</div>';
+      '<div>'+button('auto','Auto',!u.routeStops&&u.mode!=='move'&&!u.manualHold)+button('plan','Route ↗',u.mode==='move')+button('hold','Hold',u.manualHold)+(u.k==='air'?'':button('back','Pull back',!!u.rout?.ord))+'</div>')+'</div>';
   }
   waypoint(x,y){
     const p=this.plot,u=p.unit;
@@ -289,6 +289,7 @@ class BattleView{
       this.hint('Tap map points or arrows, then Go');return;
     }
     if(key==='auto'||key==='hold'){b.direct(u,key);this.plot=null;return}
+    if(key==='back'){const e=b.withdraw(u);this.plot=null;this.say(e||'Pulling back');D.audio.play(e?'no':'horn');return}
     if(this.plot?.unit!==u)return;
     const p=this.plot.points;
     if(key==='undo'){p.pop();return}
@@ -366,8 +367,9 @@ class BattleView{
     r.addEventListener('pointerup',up);r.addEventListener('pointercancel',up);
     r.addEventListener('click',e=>{const k=e.target.closest('[data-b],[data-o],[data-p],[data-g]');if(!k)return;const q=k.dataset;D.audio.init();
       if(q.b?.startsWith('nav-'))return this.navigate(q.b.slice(4));
-      if(q.b==='dig'&&b.phase==='deploy'){SV.toggle(this,!this.digging);D.audio.play('tap')}
-      else if(q.b==='undo'){if(D.squads.undo(b)){D.audio.play('tap');this.hint('Trench removed · 30 supply returned');this.hn=0}}
+      if(q.b==='work'){this.lastWork=q.k;if(this.digging!==q.k)SV.toggle(this,true,q.k);D.audio.play('tap')}
+      else if(q.b==='dig'&&(b.phase==='deploy'||b.phase==='fight')){SV.toggle(this,!this.digging);D.audio.play('tap')}
+      else if(q.b==='undo'){const t=SV.undo(this);if(t){D.audio.play('tap');this.hint(t);this.hn=0}}
       else if(q.b==='start'){if(this.digging)SV.toggle(this,false);if(!b.units.some(u=>u.s===0&&u.t!=='trk')){this.say('Place at least one unit first');D.audio.play('no');return}b.start();this.arm=null;this.hn=0}
       else if(q.b==='combat3d'){
         D.display.combat3d=!D.display.combat3d;D.applyDisplay();this.menu();
@@ -408,7 +410,7 @@ class BattleView{
     p.hidden=false;D.audio.play('open');
   }
   gifts(){const b=this.b,p=this.E('.bpause');this.arm=null;this.abil=null;this.drag=null;p.hidden=false;p.innerHTML=`<div class="bp gf"><h3>Wave ${b.wi+1} is beaten</h3><p>Choose one gift before the next one comes.</p>${b.offer.map(k=>{const g=D.GIFT[k];return`<button class="gft" data-b="gift" data-k="${k}">${D.ic(g[2])}<span><b>${g[0]}</b>${g[1]}</span></button>`}).join('')}</div>`}
-  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field. Drag units to move, tap to upgrade. Tap an enemy and everyone in reach shoots at it first. Hills give reach and harder hits, deep water slows and exposes troops. Vehicles cross at bridges and fords. Before battle, draw trenches for 30 supply each. Either side can use them. The mint mark means cover. Medics carry wounded squads and nearby troops can pull them back. New orders interrupt rescues.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
+  menu(){if(this.b.phase==='pick')return;this.pause=true;const p=this.E('.bpause');p.hidden=false;p.innerHTML=`<div class="bp"><h3>Paused</h3><label>Effects volume <input type="range" data-i="volume" value="${D.display.volume}" min="0" max="100"></label><p>${this.watch?'You are watching. Nothing here needs your orders.':'Tap a card, then the field. Drag units to move, tap to upgrade. Tap an enemy and everyone in reach shoots at it first. Hills give reach and harder hits, deep water slows and exposes troops. Vehicles cross at bridges and fords. Build puts up trenches, wire, tank traps, mines, gun nests, an aid tent and a forward base, before the fight and during it. Build in depth: wire and traps in front, a trench, the gun behind it, tent and base at the back. Troops who lose their nerve run and rally, and surrender when they are cut off. Pull back takes a squad out behind smoke. The mint mark means cover. Medics carry wounded squads and nearby troops can pull them back. New orders interrupt rescues.'}</p><button class="btn" data-b="combat3d">3D battles · ${D.display.combat3d?'On':'Off'}</button><button class="btn pri" data-b="resume">Back to the battle</button>${this.o.quit&&!this.b.c.endless?`<button class="btn" data-b="skip">${this.watch?'Skip to the result':'Let the generals finish it'}</button>`:''}${this.o.leave?`<button class="btn" data-b="quit">${this.o.leave}</button>`:''}</div>`}
 }
 const jet=g=>{g.beginPath();g.moveTo(30,0);g.lineTo(6,-5);g.lineTo(-8,-24);g.lineTo(-15,-24);g.lineTo(-9,-5);g.lineTo(-22,-4);g.lineTo(-29,-12);g.lineTo(-32,-12);g.lineTo(-28,0);g.lineTo(-32,12);g.lineTo(-29,12);g.lineTo(-22,4);g.lineTo(-9,5);g.lineTo(-15,24);g.lineTo(-8,24);g.lineTo(6,5);g.closePath();g.fill()};
 D.BattleView=BattleView;
