@@ -193,7 +193,7 @@ class BattleView{
     if(u===this.sel){g.strokeStyle='#fff';g.lineWidth=2.500;g.beginPath();g.arc(u.x,u.y,u.r+6+Math.sin(t*5),0,TAU);g.stroke()}
     if(u.mode==='hold'&&u.hold>4&&u.s===0&&u.ar===0&&u.up[1]>1){g.strokeStyle='#c3aa7a';g.lineWidth=5;g.beginPath();g.arc(u.x,u.y,u.r+5,-2.800,-.300);g.stroke()}
     if(this.solid&&SV.carrying(u))return;
-    if(this.solid)D.forces.unit(this,u,mv);
+    if(this.solid||u.flight)D.forces.unit(this,u,mv);
     else{const s=D.sprite(u.t,c[0],c[1],'',fr),z=s.z*k,foot=u.t==='inf'||u.t==='marine'||u.t==='rifle'||u.t==='rpg'||D.special.includes(u.t)||D.agents?.includes(u.t);g.save();g.translate(u.x,u.y);g.save();g.rotate(foot&&u.tg?u.ta:u.a);if(!D.hasTurret(u.t)&&fl<.08)g.translate(-1.500,0);g.drawImage(s,-z/2,-z/2,z,z);g.restore();
     if(D.hasTurret(u.t)){g.rotate(u.ta);if(fl<.14)g.translate(-(u.t==='art'?6:3.500)*(1-fl/.14),0);g.drawImage(D.sprite(u.t,c[0],c[1],'2'),-z/2,-z/2,z,z)}
     if(u.t==='air'&&!u.modules.includes("veil")){g.rotate(this.still?0:t*26);const r=D.sprite('rotor','#000000','#000000');g.drawImage(r,-z/2,-z/2,z,z)}g.restore()}
@@ -404,7 +404,7 @@ class BattleView{
     p.innerHTML=`<section class="bp arsenal" role="dialog" aria-label="Battle arsenal">
       <header><h3>Arsenal</h3><span>${wait?'Ready in '+wait+'s':'Ready'}</span><button class="rb" data-b="resume" aria-label="Close arsenal">${D.ic('x')}</button></header>
       <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All weapons share one cooldown.</p>
-      ${Object.entries(D.ARSENAL).filter(([id])=>id!=="bomber"||b.c.sides[0].bomber).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
+      ${Object.entries(D.ARSENAL).sort(([a],[b])=>Number(/[J]et$|jammer/.test(b))-Number(/[J]et$|jammer/.test(a))).filter(([id])=>id!=="bomber"||b.c.sides[0].bomber).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
         ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}</span><strong>${a.cd}s</strong></button>`).join('')}
       <button class="btn" data-b="resume">Resume battle</button></section>`;
     p.hidden=false;D.audio.play('open');

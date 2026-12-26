@@ -172,10 +172,8 @@ A.changeVP=()=>{if(U.mine()&&U.sim.replaceVP(U.sim.me))refresh('Vice president a
 A.challengeLaw=k=>{const s=U.sim;if(!U.mine())return;const v=s.petition(s.me,k);if(v)refresh(v.block?'Law overturned':'Law upheld')};
 U.PN.gov_bench=()=>{
  const s=U.sim,n=s.n(U.vn);
- const docket=(n.docket||[]).map(v=>`<details class="console"><summary><b>${D.LAWS[v.k].n} · ${v.block?'Struck down':'Upheld'}</b><br>${v.against}–${7-v.against} to overturn · ${s.date(v.day)}</summary><p>${E(v.leader)} · ${D.LAWS[v.k].lv[v.t]}</p><p>${v.why}</p>${v.votes.map(j=>`<div class="justice">${E(j.nm)}<span>${j.no?'Overturn':'Uphold'}</span></div>`).join('')}</details>`).join('');
- return `<section class="ops"><div class="signal">SUPREME COURT · SEVEN JUSTICES</div>
- <p>Four votes can block a ruler, even after a veto override. Justices review civil liberties, surveillance, conscription, immigration and emergency powers. In unions of states they also hear challenges to federal economic and social policies. Wartime exceptions face review when peace returns.</p>
- <div class="console">${D.bench(s,n).map(j=>`<div class="justice"><div><b>${E(j.nm)}</b><p>${j.style[0]} · ${j.style[1]}</p></div><span>${['Rights','Centrist','Executive'][j.lean]} · ${Math.ceil(j.months/12)}y</span></div>`).join('')}</div>
+ const docket=(n.docket||[]).map(v=>`<details class="console"><summary><b>${D.LAWS[v.k].n} · ${v.block?'Struck down':'Upheld'}</b><br>${v.against}–${v.votes.length-v.against} to overturn · ${s.date(v.day)}</summary><p>${E(v.leader)} · ${D.LAWS[v.k].lv[v.t]}</p><p>${v.why}</p>${v.author?`<p>Opinion by ${E(v.author)} · ${v.dissent?'Dissent by '+E(v.dissent):'Unanimous'}</p>`:''}${v.votes.map(j=>`<div class="justice"><div>${E(j.nm)}${j.reason?`<p>${E(j.reason)}</p>`:''}</div><span>${j.no?'Overturn':'Uphold'}</span></div>`).join('')}</details>`).join('');
+ return `<section class="ops">${U.justices(s,n)}
  <h3>Constitutional challenges</h3>
  ${D.reviewKeys.map(k=>{
  const t=n.laws[k].l,issue=D.challenge(s,n,{k,t});if(!issue)return '';

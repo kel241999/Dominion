@@ -253,7 +253,7 @@ function shadow(g,x,y,w,h){
 function unit(v,u,moving){
   const g=v.g,colors=v.col[u.s],ts=v.still?0:v.b.t;
   const lift=u.k==='air'?10+Math.sin(ts*3+u.id)*1.5:0;
-  const body=u.modules?.includes('veil')&&u.t==='air'?'bomber':u.t;
+  const body=u.flight?'jet':u.modules?.includes('veil')&&u.t==='air'?'bomber':u.t;
   const a=(troops.includes(u.t)&&u.tg?u.ta:u.a)+(v.land?Math.PI/2:0);
   const ta=(body==='air'||body==='helo')?ts*24:u.ta+(v.land?Math.PI/2:0);
   const k=(u.f<1?.86:1)*(body==='jug'?1.89:body==='bomber'?.76:body==='scout'?1.28:1.04);

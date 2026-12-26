@@ -38,8 +38,6 @@ D.standBattle=(seed,terr,a,b,A,Bn,o)=>new D.Battle(Object.assign({seed,type:'cit
 const M=D.Sim.prototype,C=D.clamp;
 D.institution=n=>({parl:'Parliament',mon:'Royal Parliament',pres:'Congress & Supreme Court',junta:'Military Council',one:'Party Assembly'})[n.gov];
 D.override=(n,b)=>D.GOV[n.gov].demo&&b.y*3>=n.chamber*2;
-/* Seven staggered seats. Reading the bench never advances simulation RNG.
-   Decisions are stable while a case is pending on the same bench. */
 D.judges=[
  ['Civil libertarian','Protects personal freedom',18,'Order'],
  ['Federalist','Guards state authority',20,'Services'],
@@ -49,11 +47,6 @@ D.judges=[
  ['Diplomat','Defers on foreign policy',-16,'World'],
  ['Originalist','Limits federal taxation',19,'Money']
 ];
-D.bench=(s,n)=>Array.from({length:7},(_,i)=>{
- const term=Math.floor(((s.S.mo||0)+i*24)/168),r=new D.Rng(s.S.seed+'/court/'+n.i+'/'+i+'/'+term);
- const lean=r.i(0,2);
- return {nm:r.pick(D.FIRST)+' '+r.pick(D.LAST),lean,style:D.judges[(D.hash(s.S.seed+'styles'+n.i)+i+term*3)%7],months:168-(((s.S.mo||0)+i*24)%168)};
-});
 D.challenge=(s,n,b)=>{
  const war=s.atWar(n.i),k=b.k,t=b.t;
  if(n.gov==='pres'){
@@ -72,15 +65,6 @@ D.challenge=(s,n,b)=>{
  if(k==='immig'&&t===0&&!war)return [48,'A blanket closure may deny due process.',1];
  return null;
 };
-D.verdict=(s,n,b)=>{
- const issue=D.challenge(s,n,b);
- if(!issue)return null;
- const [risk,why,remedy]=issue,bench=D.bench(s,n);
- const binding=n.gov==='pres'&&(b.k==='lib'||b.k==='emerg'&&!s.atWar(n.i));
- const votes=bench.map(j=>binding||D.hash(j.nm+n.i+b.k+b.t)%100<risk+(!j.style[3]||j.style[3]===D.LAWS[b.k].g?j.style[2]:0)+(1-j.lean)*21-(D.GOV[n.gov].demo?0:24));
- const against=votes.filter(Boolean).length;
- return {k:b.k,t:b.t,why,remedy,against,block:against>=4,votes:bench.map((j,i)=>({nm:j.nm,no:votes[i]}))};
-};
 D.unconstitutional=(s,n,b)=>!!D.verdict(s,n,b)?.block;
 M.rule=function(n,b,standing=false){
  const v=D.verdict(this,n,b);
@@ -93,7 +77,7 @@ M.rule=function(n,b,standing=false){
    if(standing)this.setLaw(n,b.k,v.remedy);
  }
  if(standing)this.news('law',n.i,n.name+' Supreme Court '+(v.block?'overturns ':'upholds ')+D.LAWS[b.k].lv[b.t],
-   [v.why,v.against+' of seven justices voted to overturn the law. '+(v.block?'The new standard is '+D.LAWS[b.k].lv[v.remedy]+'.':'The law stands.')],{i:this.isMe(n.i)?2:1,r:n.cap});
+   [v.why,v.against+' of nine justices voted to overturn the law. '+(v.block?'The new standard is '+D.LAWS[b.k].lv[v.remedy]+'.':'The law stands.')],{i:this.isMe(n.i)?2:1,r:n.cap});
  return v;
 };
 D.reviewKeys=D.LAWK;
@@ -119,7 +103,7 @@ M.assent=function(n,b,veto){
  else if((b.ruling=this.rule(n,b))?.block)b.status='Struck down';
  else {this.setLaw(n,b.k,b.t,b);b.status=over?'Overridden':'Signed'}
  b.ok=['Signed','Overridden'].includes(b.status);
- const reason=b.ruling?b.ruling.against+' of 7 justices voted against the measure. '+b.ruling.why:b.status==='Overridden'?'Two thirds of the chamber backed the bill despite the veto.':'';
+ const reason=b.ruling?b.ruling.against+' of 9 justices voted against the measure. '+b.ruling.why:b.status==='Overridden'?'Two thirds of the chamber backed the bill despite the veto.':'';
  this.news('law',n.i,n.name+' · '+L.n+' · '+b.status,[L.lv[b.f]+' → '+L.lv[b.t]+'. '+(b.ok?'The change takes effect.':'The law is unchanged.')+' '+reason],{i:this.isMe(n.i)?2:1,r:n.cap});
  return b.status
 };

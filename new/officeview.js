@@ -92,7 +92,7 @@ A.floorAct=([i,k])=>{
 };
 U.billVoices=(n,b)=>{
  const s=U.sim,v=D.verdict(s,n,b),L=s.floor(n).filter(x=>s.floorShift(x,b));
- return `<section class="ops">${v?`<div class="console"><b>Supreme Court · ${v.block?'Likely blocked':'Likely upheld'}</b><p>${v.why}</p><details><summary>${v.against} of 7 lean against · See votes</summary>${v.votes.map(j=>`<p>${E(j.nm)} · ${j.no?'Overturn':'Uphold'}</p>`).join('')}</details></div>`:''}
+ return `<section class="ops">${v?`<div class="console"><b>Supreme Court · ${v.block?'Likely blocked':'Likely upheld'}</b><p>${v.why}</p><details><summary>${v.against} of 9 lean against · See votes</summary>${v.votes.map(j=>`<p>${E(j.nm)} · ${j.no?'Overturn':'Uphold'} · ${E(j.reason)}</p>`).join('')}</details></div>`:''}
  ${L.length?`<div class="console"><b>Members lobbying their party</b>${L.map(x=>`<p>${E(x.nm)} · ${s.floorShift(x,b)>0?'For':'Against'} · ${E(n.parties[x.party].nm)}</p>`).join('')}</div>`:''}</section>`
 };
 let delegate='foreign';

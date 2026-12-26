@@ -81,7 +81,7 @@ M.decideGuns=function(n,via,initial=false){
   const yes=this.gunVote(n);c.open=yes>50;c.reason='Referendum · '+yes+'% for open carry';
  }else{
   const yes=D.bench(this,n).filter(j=>D.hash(j.nm+'/carry')%100<28+j.lean*12+this.L(n,'lib')*3).length;
-  c.open=yes>=4;c.reason='Supreme Court · '+yes+'–'+(7-yes)+' on open carry';
+  c.open=yes>=5;c.reason='Supreme Court · '+yes+'–'+(9-yes)+' on open carry';
  }
  c.next=initial?0:this.S.day+1440;
  if(!initial)this.news('law',n.i,n.name+(c.open?' permits':' restricts')+' open carry',[c.reason],{i:2});

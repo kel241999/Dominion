@@ -230,6 +230,7 @@ class Battle{
     if(strike){
       const count=this.stats[s].weapons??={};count[k]=(count[k]||0)+1;
     }
+    if(strike&&D.launchSupport?.(this,k,x,y,s))return true;
     if(k==='bomber'){
       for(let i=-5;i<=5;i++){
         const t=.5+(i+5)*.08;

@@ -413,6 +413,7 @@ function labels(m,g){
     if(cap||z>1.36||x.pop>=4){
       const dy=14+Math.min(58,13*z*m.up);
       label((cap?'★  ':'')+x.nm,X,Y+dy,cap?16:14,cap?'#ffe7a3':'#f9fcff',cap?'700':'600',cap&&z>1.3);
+      if(D.ui.live&&z>2.22)D.cityLabel(m,x,label,X,Y,dy);
       if(z>2.75&&D.sites(x).length){
         const b=D.sites(x)[0];label(D.siteName(x,b).slice(x.nm.length+1)+(b.level?' · '+D.siteState(b):''),X,Y+dy+19,13,b.level?'#ffab82':'#e0f4ff','600');
       }
@@ -448,6 +449,11 @@ function look(m,s){
     s.visible.push(t.land);
     if(detail&&(!low||close))s.visible.push(t.trees);
     if(detail||cap||x.seat||x.temple)s.visible.push(t.city);
+    if(close&&D.ui.live){
+      const key=D.districtKey(S,x,cap)+t.sig;
+      if(t.dKey!==key){t.district=D.districtMesh(c,x,t,S,cap);t.dKey=key}
+      s.visible.push(t.district);all.push(key);
+    }
     if(t.base&&z>.5)s.visible.push(t.base);
   }
   return {ground:ground.join('|'),hard:hard.join('|'),names:S.N.map(n=>n.alive?n.name+n.cap:'').join(),all:all.join('|')+S.N.map(n=>n.alive?n.name:'').join(),rest,now:[m.lens,low].join()};

@@ -78,7 +78,7 @@ class SeaView{
     <div class="waters"><canvas width="840" height="1240" aria-label="Fleet battle. Tap an enemy vessel to focus fire."></canvas></div>
     <footer><div class="seaInfo"></div>
     <div class="maneuver"><button data-sea="line">Line</button><button data-sea="push">Press</button><button data-sea="screen">Air defense</button></div>
-    <div class="maneuver"><button data-sea="scan">UAV</button><button data-sea="strike">Air strike</button><button data-sea="auto">${drill?'Leave':'Auto finish'}</button></div></footer></div>`;
+    <div class="maneuver"><button data-sea="scan">UAV</button><button data-sea="strike">Air strike</button><button data-sea="stores" style="color:#9df7ef">Arsenal</button><button data-sea="auto">${drill?'Leave':'Auto finish'}</button></div></footer><div class="navWeapons" hidden style="position:absolute;inset:6% 4%;z-index:9;max-width:520px;margin:auto;overflow:auto;touch-action:pan-y;background:#081f30f7;border:1px solid #79ddcd88;border-radius:16px;padding:15px"></div></div>`;
   this.root=host.firstElementChild;this.cv=host.querySelector('canvas');this.g=this.cv.getContext('2d');this.bg=water();
   this.buttons=Object.fromEntries([...host.querySelectorAll('button')].map(el=>[el.dataset.sea,el]));
   this.info=host.querySelector('.seaInfo');
@@ -86,6 +86,7 @@ class SeaView{
   this.root.onclick=e=>{
    const k=e.target.closest('button')?.dataset.sea;
    if(b.out){if(k==='pause')end();return}
+   if(D.fleetMenu(this,k))return;
    if(k==='auto'){
     if(drill)return end();
     b.auto=true;b.recall(0);b.run();this.finish();return;

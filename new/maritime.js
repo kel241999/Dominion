@@ -50,7 +50,7 @@ class FleetBattle{
   for(const v of this.units)if(v.k==='sub'&&v.hp>0){
    let heard=!!this.sides[v.s].tracked||v.loud+LOUD>this.time;
    if(!heard){const k=this.orders[1-v.s].stance==='screen'?1.25:1;for(const u of this.units)if(u.s!==v.s&&u.hp>0&&hunter(u)&&range(u,v)<SONAR[u.k]*k){heard=true;break}}
-   if(heard)v.held=this.time+1.6;
+   if(heard)v.held=Math.max(v.held,this.time+1.6);
    /* the nearest warship turns on it, unless it has orders of its own */
    if(heard){let best=null,m=175;for(const u of this.units)if(u.s!==v.s&&u.hp>0&&hunter(u)&&!u.go&&!u.aim){const d=range(u,v);if(d<m){m=d;best=u}}
     if(best){if(!(best.hunt?.until>this.time))best.to=null;best.hunt={x:v.x,y:v.y,until:this.time+5}}}
@@ -209,7 +209,7 @@ class FleetBattle{
     subs:this.sides.map((f,s)=>deep[s]?Math.min(f.subs,Math.round(f.subs*(1-sub[s]/deep[s])*.6)):0),
     /* what is left of each carrier, as a share of what sailed */
     cv:this.sides.map((f,s)=>this.units.filter(u=>u.s===s&&u.k==='deck').map(u=>({id:f.ids?.[u.cv],left:u.hp/u.h0}))),
-    wings:this.sides.map((f,s)=>this.units.filter(u=>u.s===s&&u.k==='jet'&&!(u.hp>0)).length)};
+    wings:this.sides.map((f,s)=>this.units.filter(u=>u.s===s&&u.k==='jet'&&!u.extra&&!(u.hp>0)).length)};
   }
  }
  run(){while(!this.out)this.step();return this.out}
