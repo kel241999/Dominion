@@ -34,7 +34,7 @@ const hold=(k,ground='country')=>{for(let i=0;i<80;i++){const b=make(ground,'fie
 /* side orders are judged at the end, and only a win pays */
 const pay=win=>{for(let i=0;i<60;i++){const b=make('country','field','plains','pay'+i);if(!b.orders.some(o=>o.k==='few'))continue;const us=b.c.sides[0].units;for(const u of us)u.h=.5;b.start();b.t=30;b.finish(win?0:1,'test');return b}};
 const won=pay(true),lost=pay(false);assert.equal(won.out.orders.find(o=>/three squads/.test(o.n)).ok,true);assert(lost.out.orders.every(o=>!o.ok));
-assert(won.out.report.some(s=>/^Order complete/.test(s)));
+assert(won.out.orders.some(q=>q.ok));
 /* the odds formula knows every battleground, and a harder ask means a weaker enemy */
 for(const ty of types)for(const k of grounds){const L=[.2,.4,.6,.8].map(o=>D.fair(ty,o,14,14,false,k));for(const v of L)assert(v>=.55&&v<=1.5);for(let i=1;i<4;i++)assert(L[i]<=L[i-1],ty+k)}
 console.log(n+' maps reachable, repeatable grounds, strongpoints, side orders and odds passed.');

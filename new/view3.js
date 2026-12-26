@@ -35,7 +35,7 @@ class View3 extends Old{
   /* ---------- sound and words from the first view, light and smoke from the scene ---------- */
   events(){const b=this.b;if(!this.on3){const L=b.drain();if(!L.length)return;b.drain=()=>L;try{super.events()}finally{delete b.drain}for(const e of L)this.news(e);return}const L=b.drain();if(!L.length)return;this.scene.events(L);b.drain=()=>L;D.audio.skip=MUTE;try{super.events()}finally{delete b.drain;D.audio.skip=null}this.shk=0;let k=0;for(const f of this.fx)if(KEEP[f.k])this.fx[k++]=f;this.fx.length=k;
     for(const e of L)this.news(e)}
-  news(e){const A=D.audio;if(e.k==='plan'){if(this.watch)return;const t=SV.plans(this,e);if(e.wave)this.nx=t;else this.say(t);if(!e.wave)A.play('horn');return}if(e.k==='site'){const n=D.SITE[e.site].n;this.say(e.s===0?`${n} taken`:`They took the ${n.toLowerCase()}`);if(e.s===0)this.hint(D.SITE[e.site].s,1);A.play(e.s===0?'goal':'fail')}
+  news(e){const A=D.audio;if(e.k==='plan'){if(this.watch)return;const t=SV.plans(this,e);if(e.wave)this.nx=t;else this.say(t);if(!e.wave)A.play('horn');return}if(e.k==='broke'){if(e.s===0&&!this.watch&&!(this.brokeT>this.t)){this.brokeT=this.t+9;this.hint(D.UNIT[e.t].n+' broke: '+e.why,1)}return}if(e.k==='site'){const n=D.SITE[e.site].n;this.say(e.s===0?`${n} taken`:`They took the ${n.toLowerCase()}`);if(e.s===0)this.hint(D.SITE[e.site].s,1);A.play(e.s===0?'goal':'fail')}
     else if(e.k==='rear'&&e.s===0&&!this.watch)this.fx.push({k:'txt',t:0,T:1,x:e.x,y:e.y,x2:'Hit from behind',c:'#ffd08a'});
     else if(e.k==='start'&&!this.watch&&!D.toldFocus){D.toldFocus=1;this.nx=this.nx||'Tap an enemy and everyone in reach shoots at it first'}
     else if(e.k==='end'&&this.scene)this.scene.cam.end=1}

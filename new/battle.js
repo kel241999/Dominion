@@ -10,16 +10,16 @@ const T=D.BU={
  scout:{c:85,hp:125,sp:76,rg:148,dm:3.5,rt:1.7,ar:3,vs:[1,.65,.2,.4],r:11,k:'air',spot:158,mark:.16},
  swarm:{c:145,hp:205,sp:72,rg:120,dm:10,rt:2.45,ar:3,vs:[1,1,.68,.25],r:15,k:'air',spl:27},
  ranger:{c:135,hp:205,sp:49,rg:115,dm:8,rt:2.85,ar:0,vs:[1,.86,.38,.45],r:13,k:'foot',capture:2,close:55},
- pathfinder:{c:115,hp:155,sp:44,rg:155,dm:10,rt:1.45,ar:0,vs:[1,.7,.25,.4],r:12,k:'foot',spot:190,mark:.22},
+ pathfinder:{c:95,hp:155,sp:44,rg:155,dm:10,rt:1.45,ar:0,vs:[1,.7,.25,.4],r:12,k:'foot',spot:190,mark:.22},
  seal:{c:125,hp:195,sp:42,rg:136,dm:8,rt:2.65,ar:0,vs:[1,.85,.36,.55],r:13,k:'swim',spot:128,mark:.18},
  delta:{c:145,hp:245,sp:37,rg:106,dm:9,rt:3.1,ar:0,vs:[1,.95,.52,.5],r:14,k:'foot',capture:2,close:68},
  inf:{c:60,hp:135,sp:25,rg:112,dm:5.6,rt:2.6,ar:0,vs:[1,.7,.22,.75],r:13,k:'foot'},
  /* roof: the main gun cannot point at aircraft, the machine gun on the roof can. dm each time it fires, rt times a second, rg reach */
  arm:{c:170,hp:540,sp:30,rg:142,dm:54,rt:.55,ar:2,vs:[.75,1.1,1,.5],spl:15,r:18,k:'trk',sh:340,roof:{dm:7,rt:2.8,rg:134}},
- def:{c:95,hp:430,sp:9,rg:134,dm:6.4,rt:5.4,ar:1,vs:[1,.8,.3,.8],r:17,k:'foot',ward:78},
- rec:{c:50,hp:150,sp:64,rg:152,dm:7,rt:2.4,ar:1,vs:[1,.85,.25,.6],r:14,k:'whl',spot:125},
+ def:{c:105,hp:430,sp:9,rg:134,dm:6.4,rt:5.4,ar:1,vs:[1,.8,.3,.8],r:17,k:'foot',ward:78},
+ rec:{c:60,hp:150,sp:64,rg:152,dm:7,rt:2.4,ar:1,vs:[1,.85,.25,.6],r:14,k:'whl',spot:125},
  sup:{c:100,hp:230,sp:30,rg:92,dm:4,rt:2,ar:1,vs:[1,.7,.2,.4],r:16,k:'whl',feed:122},
- art:{c:150,hp:160,sp:14,rg:390,mn:95,dm:64,rt:.27,ar:1,vs:[1,1.05,.72,0],spl:46,r:17,k:'trk',sh:240,arc:1},
+ art:{c:170,hp:160,sp:14,rg:390,mn:95,dm:64,rt:.27,ar:1,vs:[1,1.05,.72,0],spl:46,r:17,k:'trk',sh:240,arc:1},
  air:{c:210,hp:300,sp:90,rg:128,dm:9.6,rt:3.5,ar:3,vs:[1,1.1,.75,.9],r:18,k:'air'},
  med:{c:80,hp:160,sp:35,rg:80,dm:3,rt:1.4,ar:0,vs:[1,.5,.1,.1],r:13,k:'foot',heal:108},
  trk:{c:0,hp:420,sp:14,rg:0,dm:0,rt:0,ar:1,vs:[0,0,0,0],r:17,k:'whl'},
@@ -115,14 +115,14 @@ D.UPG.rifle=D.UPG.inf;D.UPG.helo=D.UPG.air;
 const SQUADS=(t,ty)=>ty==='conv'?1:{inf:3,rifle:2,marine:2,rpg:2}[t]||1;D.squadsOf=SQUADS;
 /* how strong one of their squads is next to one of yours, per battle type, before the odds are set. The last stand keeps its own tide */
 const TIDE=D.TIDE={city:1,fort:1,conv:1,conq:1,last:1.26};
-/* How strong each enemy squad is next to yours, so that the odds on the card are the odds on the field. Fitted on 4,648 battles
+/* How strong each enemy squad is next to yours, so that the odds on the card are the odds on the field. Fitted on 4,286 battles
    with test/fairsample.js and test/fairfit.py. "you" is a relaxed player giving the orders, "gen" the generals on their own.
    Power counts the armies, their reserves and any column on the way. Taking command yourself is worth a little more than the card. */
-const FAIR={you:{city:[13.74,-6.44,2.01,-5.8,0.52],fort:[13.1,-6.2,2.91,-6.38,0.25],conq:[3.81,-5.72,4.44,-5.41,0.26],field:[0.57,-4.12,1.47,-1.41,0.34],skir:[0.52,-3.71,0.11,0.13,0.18],conv:[4.36,-7.71,2.43,-4.12,0.69]},gen:{city:[13.29,-6.38,1.31,-4.96,0.16],fort:[13.22,-6.27,1.57,-5.12,-0.05],conq:[2.23,-3.98,3.3,-3.68,-0.15],field:[-0.52,-3.73,1.7,-1.23,0.03],skir:[-1.97,-7.2,0.81,0.53,0.37],conv:[5.25,-5.1,1.55,-3.36,0.03]}};
+const FAIR={you:{city:[12.97,-5.47,2.04,-5.78,0.39],fort:[15.61,-7.35,2.26,-6.57,-0.02],conq:[3.69,-4.89,3.3,-4.56,0.34],field:[0.61,-4.14,1.6,-1.56,0.24],skir:[-1.96,-6.11,1.07,0.05,0.85],conv:[5.92,-5.62,1.32,-3.61,0.14]},gen:{city:[10.41,-5.83,2.67,-5.74,0.92],fort:[14.99,-7.24,1.66,-5.71,-0.34],conq:[1.65,-3.72,2.24,-2.71,0.16],field:[-0.94,-4.12,1.78,-1.21,-0.14],skir:[-0.55,-6.02,0.61,0.07,0.3],conv:[2.92,-5.78,2.53,-3.9,-0.04]}};
 /* the lie of the land: how much each battleground helps (+) or hurts (-) your side, in the order of D.GROUND */
-const LIE={city:[-0.03,0.17,-0.05,0.4,0.27,0.07,0.01,-0.44,-0.0,-0.08,0.06,-0.11,0.0],fort:[-0.15,0.4,-0.09,0.03,0.23,-0.13,-0.5,0.25,-0.4,0.08,0.29,-0.04,0.05],conq:[0.01,0.12,0.08,-0.16,0.51,-0.27,0.02,-0.01,0.27,0.06,-0.1,0.05,-0.51],field:[-0.19,0.12,0.15,-0.15,-0.09,-0.39,0.14,0.01,-0.02,0.24,-0.07,-0.19,0.19],skir:[0.09,0.02,-0.21,0.08,0.38,-0.23,-0.22,0.28,0.07,0.26,-0.02,-0.53,0.08],conv:[-0.01,0.03,-0.2,0.13,-0.35,0.24,0.0,0.07,0.22,0.01,-0.31,0.2,0.04]};
-/* checked on fresh battles, these two still came out harder than the card, so they are eased */
-const EASE={conq:.05,skir:-.1,conv:.2};
+const LIE={city:[0.02,0.0,0.16,0.26,-0.17,0.25,-0.02,-0.34,-0.06,0.01,0.17,0.06,-0.07],fort:[0.0,0.12,0.05,0.14,0.13,-0.29,-0.23,0.12,-0.02,0.13,0.33,-0.11,-0.24],conq:[-0.16,-0.07,0.28,-0.43,0.45,-0.25,0.31,0.09,-0.04,-0.19,-0.01,0.04,-0.13],field:[-0.18,0.06,0.15,-0.15,-0.07,-0.29,0.41,0.13,0.15,0.2,-0.05,-0.23,-0.01],skir:[0.07,-0.03,-0.11,-0.02,0.21,0.09,0.08,0.16,0.02,0.14,0.09,-0.49,-0.08],conv:[0.11,0.01,-0.13,-0.04,0.09,0.15,-0.06,-0.18,0.37,-0.0,-0.37,0.13,-0.02]};
+/* checked on fresh battles, these two came out easier than the card, so they are stiffened */
+const EASE={conq:-.6,skir:-.25};
 D.fair=(ty,o,p0,p1,big,k,gen)=>{const f=FAIR[gen?'gen':'you'][ty],i=k&&D.GROUND?Object.keys(D.GROUND).indexOf(k):-1;o=C(o,.04,.96);if(!gen)o=1-Math.pow(1-o,1.35);
   return C(Math.exp((f[0]+(LIE[ty][i]||0)+f[2]*Math.log(Math.max(.5,p0))+f[3]*Math.log(Math.max(.5,p1))+f[4]*(big?1:0)-Math.log(o/(1-o))-(gen?0:EASE[ty]||0))/-f[1]),gen?.4:.55,gen?2.2:1.5)};
 class Battle{
@@ -364,7 +364,7 @@ M.unit_=function(u,dt){
   const hurtOut=!u.routeStops&&!u.manualHold&&u.hp<u.mx*.2&&!u.sw&&!u.dig&&u.mode!=='ret'&&this.phase==='fight';
   if(hurtOut&&!u.brk){u.brk=1;if(this.r.chance(.5)){u.mode='ret';this.emit('say',{x:u.x,y:u.y,x2:'Falling back',s:u.s})}}
   switch(u.mode){
-    case'hold':{u.hold+=dt;const v=!u.manualHold&&!g&&this.hq&&this.nearFoe(u);if(v)this.drift(u,v.x,v.y,dt);else if(hyp(u.px-u.x,u.py-u.y)>26&&u.k!=='air')this.go(u,u.px,u.py,dt);if(u.k==='air'&&!g){const a=this.t*.7+u.id;this.go(u,u.px+Math.cos(a)*16,u.py+Math.sin(a)*16,dt)}break}
+    case'hold':{u.hold+=dt;const v=!u.manualHold&&!g&&(this.hq||this.ty==='conq'&&u.s===1&&!u.guard)&&this.nearFoe(u);if(v)this.drift(u,v.x,v.y,dt);else if(hyp(u.px-u.x,u.py-u.y)>26&&u.k!=='air')this.go(u,u.px,u.py,dt);if(u.k==='air'&&!g){const a=this.t*.7+u.id;this.go(u,u.px+Math.cos(a)*16,u.py+Math.sin(a)*16,dt)}break}
     case'move':if(!u.way||!u.way.length){u.mode='hold';u.px=u.x;u.py=u.y;break}if(this.go(u,u.way[0][0],u.way[0][1],dt)||hyp(u.way[0][0]-u.x,u.way[0][1]-u.y)<9){
       const stop=u.way.shift();
       if(u.routeStops?.length&&stop[0]===u.routeStops[0][0]&&stop[1]===u.routeStops[0][1]){
@@ -375,7 +375,7 @@ M.unit_=function(u,dt){
       if(!this.rush){if(u.t==='art'&&u.ls>L.L*.36&&(u.park=(u.park||0)+dt)<16)mv=false;if((u.t==='sup'||u.t==='med')&&u.ls>L.L*.6&&(u.park=(u.park||0)+dt)<9)mv=false}
       if(mv){u.ls+=this.spd(u)*dt*(g&&u.ar===2?.7:1);const[x,y,a]=D.along(L,u.ls),ox=Math.cos(a+1.571)*u.lo,oy=Math.sin(a+1.571)*u.lo;u.a=turn(u.a,a,dt*5);u.x+=(x+ox-u.x)*Math.min(1,dt*5);u.y+=(y+oy-u.y)*Math.min(1,dt*5);u.wk+=this.spd(u)*dt;u.mv=this.t}
       if(this.core&&hyp(u.x-this.core.x,u.y-this.core.y)<(this.core.fort?52:40)){this.breach(u)}break}
-    case'hunt':{const c=this.quarry(u);if(!c){break}const d=hyp(c.x-u.x,c.y-u.y);if(c===this.core&&d<42){this.breach(u);break}if(d>u.rg*(u.k==='air'?.62:.7)){if(u.k==='air')this.go(u,c.x,c.y,dt);else this.drift(u,c.x,c.y,dt)}else if(u.k==='air')this.orbit(u,c,u.rg*.6,.2+dt*.55,dt);break}
+    case'hunt':{const c=this.quarry(u);if(!c){break}const d=hyp(c.x-u.x,c.y-u.y);if(c===this.core&&d<42){this.breach(u);break}if(c===this.core&&u.k!=='air'||d>u.rg*(u.k==='air'?.62:.7)){if(u.k==='air')this.go(u,c.x,c.y,dt);else this.drift(u,c.x,c.y,dt)}else if(u.k==='air')this.orbit(u,c,u.rg*.6,.2+dt*.55,dt);break}
     case'adv':{const o=this.ty==='skir'?this.post(u):this.goal(u.s);if(!o)break;const d=hyp(o.x-u.x,o.y-u.y),stop=u.arc?u.rg*.72:(u.t==='sup'||u.t==='med')?70:26+(u.id%4)*9;
       if(u.k==='air'){if(g)this.orbit(u,g,u.rg*.65,.3,dt);else if(d>40)this.go(u,o.x,o.y,dt);break}
       if(g&&!u.arc){if(u.wait>0){u.wait-=dt;if(u.wait<=0)u.go=this.r.r(1,2.4)}else{u.go-=dt;if(u.go<=0)u.wait=u.ar===2?this.r.r(.8,1.6):this.r.r(1.6,3.4);else if(d>stop)this.drift(u,o.x,o.y,dt)}}else if(d>stop&&!(u.arc&&g))this.drift(u,o.x,o.y,dt);break}
@@ -383,7 +383,7 @@ M.unit_=function(u,dt){
   }
 };
 /* in the open field, holding troops go to a fight close to their post or at their command post, then come back */
-M.nearFoe=function(u){if(u.k==='air'||u.arc||u.t==='med'||u.t==='sup')return null;const q=this.hq[u.s];let b=null,m=150;for(const v of this.units)if(v.s!==u.s&&v.hp>0&&v.k!=='air'&&v.y>0&&v.y<H){const d=Math.min(hyp(v.x-u.px,v.y-u.py),hyp(v.x-q.x,v.y-q.y)+50);if(d<m){m=d;b=v}}return b};
+M.nearFoe=function(u){if(u.k==='air'||u.arc||u.t==='med'||u.t==='sup')return null;const q=this.hq?.[u.s];let b=null,m=150;for(const v of this.units)if(v.s!==u.s&&v.hp>0&&v.k!=='air'&&v.y>0&&v.y<H){const d=Math.min(hyp(v.x-u.px,v.y-u.py),q?hyp(v.x-q.x,v.y-q.y)+50:1e9);if(d<m){m=d;b=v}}return b};
 M.leave=function(u){if(u.ro){u.ro.end=u.hp/u.mx;u.ro.out=1;u.ro.dd=(u.ro.dd||0)+u.dd}u.hp=0;u.dead=1;u.gone=1};
 M.drift=function(u,x,y,dt){const f=this.field(x,y,u.k),cx=C(Math.floor(u.x/G),0,GX-1),cy=C(Math.floor(u.y/G),0,GY-1);let b=1e9,bx=x,by=y;if(hyp(x-u.x,y-u.y)>34){for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){if(!a&&!c)continue;const vx=cx+a,vy=cy+c;if(vx<0||vy<0||vx>=GX||vy>=GY)continue;const v=f[vy*GX+vx]+(a&&c?.2:0);if(v<b){b=v;bx=vx*G+10;by=vy*G+10}}}this.go(u,bx,by,dt)};
 M.quarry=function(u){if(this.ty==='conv'){let b=null,m=1e9;for(const v of this.units)if(v.s!==u.s&&v.hp>0){const d=hyp(v.x-u.x,v.y-u.y)-(v.t==='trk'&&v.ls>0?150:0)-(v.ls<0?-999:0);if(d<m){m=d;b=v}}return b}let b=null,m=u.k==='air'?260:0;for(const v of this.units)if(v.s!==u.s&&v.hp>0){const d=hyp(v.x-u.x,v.y-u.y);if(d<m){m=d;b=v}}return b||this.core};
@@ -441,7 +441,7 @@ M.die=function(v,s,u){D.squads.wreck(this,v);v.dead=1;if(v.pay&&s===0&&this.gift
   if(this.mor){const c=T[v.t].c*(v.f||1);this.mor[v.s]=Math.max(0,this.mor[v.s]-c/Math.max(900,D.sum(this.ros[v.s].map(q=>T[q.t].c)))*56)}if(this.tix)this.tix[v.s]=Math.max(0,this.tix[v.s]-4.5)};
 /* ---- winning and losing ---- */
 M.rules=function(dt){const U=this.units,al=s=>U.some(u=>u.s===s&&u.hp>0&&u.t!=='trk');
-  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b+=u.capture||1;else a+=u.capture||1}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.075,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
+  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&!(u.rout&&!u.rout.ord)&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b+=u.capture||1;else a+=u.capture||1}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.075,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
   let w=null,why='';
   if(this.ty==='city'){if(this.core.hp<=0){w=1;why='The city fell'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='Every wave was stopped'}}
   if(this.ty==='fort'){this.left-=dt;if(this.core.hp<=0){w=1;why='The fort was overrun'}else if(this.left<=0){w=0;why='Relief has arrived'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='The attack is broken'}}
@@ -450,11 +450,12 @@ M.rules=function(dt){const U=this.units,al=s=>U.some(u=>u.s===s&&u.hp>0&&u.t!=='
   if(this.ty==='conq'){this.left-=dt;if(this.sec<3&&this.posts[this.sec].o===0){this.sec++;if(this.sec<3){this.left+=45;this.emit('sector',{n:this.sec});this.fallBack()}}if(this.sec>=3){w=0;why='Every sector is yours'}else if(this.left<=0){w=1;why='The attack ran out of time'}else if(this.t>6&&!al(0)&&!this.ros[0].some(u=>!u.s)&&this.resv[0]<=0){w=1;why='The attacking force is spent'}else if(this.t>6&&!al(1)&&this.resv[1]<=0&&!(this.c.rein?.[1]&&!this.c.rein[1].in)){w=0;why='Nobody is left to defend it'}}
   if(this.ty==='field'){/* a command post is only lost to a force that outnumbers its guard: one jeep slipping past is not a defeat */for(let s=0;s<2;s++){let n=0;for(const u of U)if(u.hp>0&&u.k!=='air'){const d=hyp(u.x-this.hq[s].x,u.y-this.hq[s].y);if(u.s!==s){if(d<56)n++}else if(d<120)n--}if(n>0)this.mor[s]=Math.max(0,this.mor[s]-dt*(1+Math.min(3,n)))}if(this.mor[1]<=0){w=0;why='Their line broke'}else if(this.mor[0]<=0){w=1;why='Your line broke'}else if(this.t>this.tmax){w=this.mor[0]>=this.mor[1]?0:1;why='Night fell on the field'}
     for(let s=0;s<2;s++)if(w===null&&this.t>8&&!al(s)&&(!this.ros[s].some(u=>!u.s)&&this.resv[s]<=0)){w=1-s;why=s?'Nobody is left to fight you':'You have nobody left'}}
+  /* aircraft alone cannot take a town */if(w===null&&(this.ty==='city'||this.ty==='fort')&&!this.c.endless&&!this.c.drill&&this.tk%15===0){let air=0;for(const u of U)if(u.s===1&&u.hp>0){if(u.k==='air')air++;else{air=-1e9;break}}this.lone=air>0&&air===this.foes()?(this.lone||0)+15/30:0;if(this.lone>15){w=0;why='Their aircraft turned back'}}
   if(w===null&&this.ty==='city'&&this.t>this.tmax){w=0;why='The attackers withdrew'}
   if(w!==null)this.finish(w,why)};
 M.finish=function(w,why){if(this.phase==='end')return;D.squads.finish(this);this.phase='end';this.win=w;this.why=why;const r=this.r,hp={},xp={},lost=[];
   for(const s of[0,1]){const med=this.units.some(u=>u.s===s&&u.t==='med'&&u.hp>0);for(const q of this.ros[s]){if(q.out)continue;const e=this.units.find(u=>u.ro===q&&u.hp>0);if(e){q.end=e.hp/e.mx;q.dd=e.dd}}
-    if(s===0||this.ty==='field'||this.ty==='skir')for(const q of this.ros[s]){if(!q.s){hp[q.i]=s===w?q.h:C(q.h-r.r(.06,.2),.12,1);xp[q.i]=2;continue}let h=q.end??0;if(h<=0)h=r.chance(med?.42:.6)?0:r.r(.14,.3);hp[q.i]=C(h,0,1);xp[q.i]=Math.round(C(5+(q.dd||0)/55,5,30)+(s===w?4:0));if(h<=0)lost.push([s,q.t,q.res])}}
+    if(s===0||this.ty==='field'||this.ty==='skir')for(const q of this.ros[s]){if(!q.s){hp[q.i]=s===w?q.h:C(q.h-r.r(.06,.2),.12,1);xp[q.i]=2;continue}let h=q.end??0;/* captured is captured */if(h<=0)h=q.taken?0:r.chance(med?.42:.6)?0:r.r(.14,.3);hp[q.i]=C(h,0,1);xp[q.i]=Math.round(C(5+(q.dd||0)/55,5,30)+(s===w?4:0));if(h<=0)lost.push([s,q.t,q.res])}}
   if(!(this.ty==='field'||this.ty==='skir')){/* enemy formations: judged by how many of their squads made it */
     const tot={},dead={};if(this.wv){for(const k of this.wv)for(const[u]of k)if(u.i!==-1)tot[u.i]=(tot[u.i]||0)+1;for(const i in this.dk||{})dead[i]=this.dk[i]}
     for(const u of this.c.sides[1].units){const t=tot[u.i]||1,k=this.ty==='conq'?(this.units.some(e=>e.u===u.i&&e.s===1&&e.hp>0)?0:1):C((dead[u.i]||0)/t,0,1);let h=u.h-k*(w===0?.95:.8)*r.r(.75,1);if(w===0)h-=.08;if(h<.12&&r.chance(.3))h=.16;hp[u.i]=C(h,0,1);xp[u.i]=w===1?10:6;if(hp[u.i]<=.1)lost.push([1,u.t,0])}}
@@ -474,8 +475,9 @@ M.fallBack=function(){const p=this.posts[this.sec],r=this.r;for(const u of this.
 /* the defenders' reserves in a conquest: a handful of squads, bought at the price you pay for yours. They come up one or two at a time, and when they are gone nobody else comes */
 M.callUp=function(){const r=this.r,m=Math.min(this.resv[1],r.i(1,2));if(m<=0||this.t<(this.up1??26))return;let k=0;for(;k<m;k++){const t=r.weighted(['inf','rec','rpg','arm'],t=>({inf:4,rec:1,rpg:1,arm:this.t>60?1:.2})[t]),c=Math.round(T[t].c*1.3);if(this.supply[1]<c)break;this.supply[1]-=c;this.spent[1]+=c;this.resv[1]--;const e=this.mk(t,1,C(260+r.r(-190,190),30,W-30),-12,{i:-1,x:0,h:1},this.hard*TIDE.conq);e.sw=1;e.mode='adv';e.pay=Math.round(T[t].c*.3)}if(k){this.up1=this.t+r.r(20,28);this.emit('reserve',{n:k,left:this.resv[1]})}};
 M.brain=function(s,dt){const a=this.ai[s];a.t-=dt;if(a.t>0)return;a.t=1.1+this.r.f()*.9;a.n++;const r=this.r;
-  if(s===1&&this.wv)return;
-  if(s===1&&this.ty==='conq'){this.foeStrike();this.callUp();return}
+  /* supply they would never spend buys a barrage, with the same warning as anywhere else */
+  if(s===1&&this.wv){if(!this.c.endless&&!this.c.drill&&this.t>25&&this.supply[1]>=160){const n=this.warn.length;this.foeStrike();if(this.warn.length>n)this.supply[1]-=160}return}
+  if(s===1&&this.ty==='conq'){this.foeStrike();this.callUp();/* what is left over makes the best squads better */if(this.supply[1]>240&&r.chance(.35)){const L=this.units.filter(u=>u.s===1&&u.hp>u.mx*.4&&D.UPG[u.t]&&u.k!=='air'&&u.up[0]+u.up[1]<2);if(L.length){const u=r.weighted(L,u=>1+u.dd/300),i=r.i(0,1);if(!this.buyUp(u,i))this.buyUp(u,1-i)}}return}
   if(this.aiPlace(s,0)&&this.supply[s]>160)this.aiPlace(s,0);
   /* the unit that does the most damage gets the upgrades, except that a helicopter gets one at most: few things can reach it, and a stack of them made one machine unbeatable */
   if(this.supply[s]>130&&r.chance(.6)){const L=this.units.filter(u=>u.s===s&&u.hp>u.mx*.4&&D.UPG[u.t]&&u.ro&&!(u.k==='air'&&u.up[0]+u.up[1]));if(L.length){const u=r.weighted(L,u=>(1+u.dd/300)*(u.k==='air'?.4:1)),i=r.i(0,1);if(!this.buyUp(u,i))this.buyUp(u,1-i)}}

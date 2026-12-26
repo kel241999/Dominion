@@ -7,9 +7,9 @@ const step=(b,s)=>{for(let i=0;i<s*30;i++)b.step(1/30)};
 const bare=(type='field',seed='bare')=>{const b=make(type,seed);b.supply=[2000,2000];b.start();b.brain=()=>{};for(const u of b.units){u.hp=0;u.gone=1}b.works.length=0;b.trenches.length=0;b.houses=[];b.g.fill(0);b.flow={};b.sites=[];b.rules=()=>{};b.siteTick=()=>{};b.hmap?.fill(-1);b.tall=null;return b};
 const put=(b,t,s,x,y,o={})=>Object.assign(b.mk(t,s,x,y,{i:-1,x:12,h:1},1),{mode:'hold',px:x,py:y},o);
 /* building: costs, limits, zones, undo */
-{const b=make('field');b.supply[0]=1000;const a=b.supply[0];assert.equal(D.works.raise(b,0,'nest',{x:260,y:650}),'');assert.equal(b.supply[0],a-70);assert(D.works.raise(b,0,'nest',{x:262,y:652}));assert(D.works.raise(b,0,'wire',{x:200,y:200},{x:300,y:200}),'not in their half');
+{const b=make('field');assert.deepEqual(b.eng,[90,90]);{const c=b.supply[0];assert.equal(D.works.raise(b,0,'nest',{x:100,y:700}),'');assert.equal(b.supply[0],c,'engineers pay first');assert.equal(b.eng[0],45);D.works.undo(b);assert.equal(b.eng[0],90)}b.eng=[0,0];b.supply[0]=1000;const a=b.supply[0];assert.equal(D.works.raise(b,0,'nest',{x:260,y:650}),'');assert.equal(b.supply[0],a-D.WORKS.nest.c);assert(D.works.raise(b,0,'nest',{x:262,y:652}));assert(D.works.raise(b,0,'wire',{x:200,y:200},{x:300,y:200}),'not in their half');
  assert.equal(D.works.raise(b,0,'base',{x:120,y:740}),'');assert(D.works.raise(b,0,'base',{x:420,y:740}),'one base');assert(D.works.undo(b));assert(D.works.undo(b));assert.equal(b.supply[0],a);assert.equal(D.works.undo(b),'');
- b.supply[0]=30;assert(/supply/.test(D.works.raise(b,0,'nest',{x:260,y:650})));console.log('Building: passed')}
+ b.supply[0]=20;assert(/supply/.test(D.works.raise(b,0,'nest',{x:260,y:650})));console.log('Building: passed')}
 /* during the fight it takes time, somebody to do it, and no enemy close by */
 {const b=bare();assert(/Nobody/.test(D.works.raise(b,0,'nest',{x:260,y:650})));const u=put(b,'inf',0,250,680);assert.equal(D.works.raise(b,0,'nest',{x:260,y:650}),'');const w=b.works[0];assert(w.wait>0&&!D.works.done(w));step(b,9);assert(D.works.done(w));put(b,'inf',1,380,620);assert(/enemy/.test(D.works.raise(b,0,'aid',{x:330,y:660})));
  assert.equal(D.squads.dig(b,0,{x:200,y:700},{x:260,y:700}),'');assert(b.trenches[0].wait>0);console.log('Building under way: passed')}
@@ -37,3 +37,9 @@ const walk=(t,k)=>{const b=bare(),u=put(b,t,1,260,300,{mode:'move'});if(k){b.pha
  assert(D.counter({units:[...Array(4)].map(()=>({s:0,hp:1,ar:2,t:'arm',k:'trk'})),c:{}},1,'rpg')>3);console.log('Generals: passed')}
 /* the endless last stand and the drill keep their own rules */
 {const b=D.squads.drill();b.start();step(b,20);assert(!b.units.some(u=>u.rout));assert.equal(b.plan[1],null);console.log('Drill untouched: passed')}
+/* found by four testers playing at once */
+{let back=0,got=0;for(let i=0;i<30;i++){const b=bare('field','y'+i);b.orders=[];const u=b.deploy('inf',260,700,0);for(const q of b.units)if(q!==u){q.hp=0;q.gone=1}Object.assign(u,{x:260,y:480,hp:20,nv:1,mode:'hold',px:260,py:480,rt:0});for(const x of [230,290])put(b,'inf',1,x,440,{rt:0});for(let k=0;k<20&&!u.taken;k++)b.step(1/30);if(!u.taken)continue;got++;b.finish(0,'x');if(b.out.hp[u.u]>0)back++}assert(got>5);assert.equal(back,0,'captured squads stay captured');
+ const b=bare(),u=put(b,'inf',0,260,500,{rt:0}),e=(put(b,'inf',0,300,520,{rt:0}),put(b,'inf',1,260,400,{rt:0}));u.nv=0;step(b,1);assert(u.rout);e.hp=0;e.gone=1;b.move(u,100,700);step(b,40);assert(hyp(u.x-100,u.y-700)<20,'orders to a running squad stand');
+ const q=make('field','u');assert.equal(D.works.raise(q,0,'base',{x:300,y:524}),'');assert(typeof q.deploy('inf',300,452)==='object');q.eng[0]=0;D.works.undo(q);assert.equal(q.works.length,1,'no free ride forward');
+ const m=bare();m.phase='deploy';for(const x of [230,290])assert.equal(D.works.raise(m,0,'nest',{x,y:600}),'');m.phase='fight';put(m,'med',0,260,612,{dm:0});step(m,2);assert.equal(m.works.filter(w=>w.on).length,1,'one crew, one nest');
+ let plan=0;for(let i=0;i<4;i++){const f=make('field','pl'+i);f.autoDeploy(0);f.start();for(let k=0;k<30*24;k++){f.step(1/30);for(const v of f.drain())if(v.k==='plan'&&v.p)plan++}}assert(plan>=3,'the plan is announced');console.log('Tester findings: passed')}

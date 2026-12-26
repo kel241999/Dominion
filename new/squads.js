@@ -2,13 +2,18 @@
    a destination, spends supply, or resolves a casualty. */
 (function(D){
 'use strict';
-const {hypot}=Math,C=D.clamp,W=520,H=820,cost=30,limit=6;
+const {hypot}=Math,C=D.clamp,W=520,H=820,cost=20,limit=6,ENG=90;
+/* engineer points only pay for building, and they go first */
+const purse=(b,s)=>b.supply[s]+(b.eng?.[s]||0);
+const pay=(b,s,c)=>{const f=Math.min(b.eng?.[s]||0,c);if(f)b.eng[s]-=f;b.supply[s]-=c-f;b.spent[s]+=c-f;return f};
+const repay=(b,s,c,f=0)=>{if(f)b.eng[s]+=f;b.supply[s]+=c-f;b.spent[s]-=c-f};
+
 const foot=u=>u.ar===0&&(u.k==='foot'||u.k==='swim');
 const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
 const alive=u=>u&&u.hp>0&&!u.gone;
 const lerp=(a,b,t)=>({x:D.lerp(a.x,b.x,t),y:D.lerp(a.y,b.y,t)});
 const inside=p=>p.x>=7&&p.x<W-7&&p.y>=7&&p.y<H-7;
-function init(b){
+function init(b){b.eng=b.c.endless||b.c.drill?[0,0]:[ENG,ENG];
   b.trenches=[];b.casualties=[];b.wrecks=[];
   for(const f of b.stats)Object.assign(f,{shelter:0,evade:0,dug:0,losses:0,rescued:0,rope:0,carry:0,drag:0});
 }
@@ -25,7 +30,7 @@ function plan(b,s,start,end=start){
   const t={a,z,s,hp:100},bad=reason=>({...t,reason});
   const live=b.phase!=='deploy';if(live&&!D.works)return bad('Build before the battle');
   if(b.stats[s].dug>=limit)return bad('Six trenches built');
-  if(b.supply[s]<cost)return bad('Need 30 supply');
+  if(purse(b,s)<cost)return bad('Need 20 supply');
   const len=dist(a,z);
   if(!(len>=22))return bad('Drag a longer line');
   const n=Math.ceil(len/5);
@@ -44,13 +49,13 @@ function plan(b,s,start,end=start){
 function dig(b,s,a,z){
   const t=plan(b,s,a,z);
   if(t.reason)return t.reason;
-  b.supply[s]-=cost;b.spent[s]+=cost;b.stats[s].dug++;if(b.phase==='fight')t.wait=t.T=6;b.trenches.push(t);
+  t.free=pay(b,s,cost);b.stats[s].dug++;if(b.phase==='fight')t.wait=t.T=6;b.trenches.push(t);
   return '';
 }
 function undo(b){
   if(b.phase!=='deploy')return false;
   for(let i=b.trenches.length-1;i>=0;i--)if(b.trenches[i].s===0){
-    b.trenches.splice(i,1);b.stats[0].dug--;b.supply[0]+=cost;b.spent[0]-=cost;return true;
+    const [t]=b.trenches.splice(i,1);b.stats[0].dug--;repay(b,0,cost,t.free);return true;
   }
   return false;
 }
@@ -105,7 +110,7 @@ function shelter(b,u,r,avoid,evac=false){
     const d=dist(u,p);
     if(d>r||d<5||!inside(p)||danger(b,p)||!b.ok(p.x,p.y,u.k))return;
     if(avoid&&dist(p,avoid)<dist(u,avoid)+10)return;
-    const kind=cover(b,p);
+    const kind=cover(b,{x:p.x,y:p.y,s:u.s});
     if(!kind&&!avoid&&!evac)return;
     if(u.mode==='hold'&&!evac&&!avoid&&hypot(p.x-u.px,p.y-u.py)>45)return;
     const back=(p.y-u.y)*(u.s?-1:1);
@@ -131,7 +136,7 @@ function order(b,u){
   u.breachHouse=u.shelterHouse=null;cancel(u);u.autonomy=b.t+1.1;
 }
 function free(b,u){
-  return alive(u)&&u.breachHouse==null&&foot(u)&&u.mode!=='ret'&&u.mode!=='move'&&!(u.autonomy>b.t)&&!(u.offline>b.t)&&!u.assist;
+  return alive(u)&&u.breachHouse==null&&foot(u)&&u.mode!=='ret'&&u.mode!=='move'&&!(u.autonomy>b.t)&&!(u.offline>b.t)&&!u.assist&&!u.rout;
 }
 function decide(b,u){
   if(!inside(u)||u.take||u.nextCover>b.t||u.breachHouse!=null)return;
@@ -202,7 +207,7 @@ function resolve(b,c,saved){
   b.casualties.splice(b.casualties.indexOf(c),1);
   if(!saved){b.die(u,c.s,c.source);return}
   const f=b.stats[u.s];f.rescued++;f[c.method]++;
-  u.hp=u.mx*(h.t==='med'?.38:.24);u.hit=b.t;u.cd=.9;u.brk=0;u.think=0;u.hold=0;
+  u.hp=u.mx*(h.t==='med'?.38:.24);u.nv=Math.max(u.nv??80,50);u.rout=null;u.hit=b.t;u.cd=.9;u.brk=0;u.think=0;u.hold=0;
   u.px=u.x;u.py=u.y;u.way=null;u.dead=0;
   if(u.mode!=='lane'&&u.mode!=='hunt')u.mode=b.stance[u.s]==='adv'?'adv':'hold';
   if(!b.units.includes(u))b.units.push(u);
@@ -271,5 +276,5 @@ function drill(){
   dig(b,0,{x:80,y:415},{x:205,y:415});dig(b,0,{x:352,y:445},{x:468,y:445});
   return b;
 }
-D.squads={drill,init,start,plan,dig,undo,cost,cover,protection,blast,wreck,steer,order,fall,tick,finish,report,foot};
+D.squads={pay,repay,purse,drill,init,start,plan,dig,undo,cost,cover,protection,blast,wreck,steer,order,fall,tick,finish,report,foot};
 })(globalThis.D);

@@ -121,21 +121,21 @@ function info(b,u){
 const KINDS=()=>[['trench',{n:'Trench',c:S.cost,s:'Drag a line. The best cover there is'}],...Object.entries(D.WORKS)];
 const kindOf=k=>k==='trench'?{n:'Trench',c:S.cost,line:140,s:'Drag a line. The best cover there is'}:D.WORKS[k];
 function controls(v){
-  const b=v.b,k=v.digging,live=b.phase==='fight',sup=b.supply[0],back=b.phase==='deploy'&&(b.stats[0].dug||b.stats[0].works);
+  const b=v.b,k=v.digging,live=b.phase==='fight',sup=S.purse(b,0),eng=Math.floor(b.eng?.[0]||0),back=b.phase==='deploy'&&(b.stats[0].dug||b.stats[0].works);
   return (k?'<div class="works-bar">'+KINDS().map(([id,w])=>'<button data-b="work" data-k="'+id+'" class="'+(k===id?'on':'')+(sup<w.c?' off':'')+'"><b>'+w.n+'</b><em>'+w.c+'</em></button>').join('')+'</div>':'')+
     '<div class="dig-tools"><button class="dig-btn" data-b="dig" aria-pressed="'+!!k+'">'+(k?'Done':'Build')+'</button>'+
     (back?'<button class="dig-btn undo" data-b="undo" aria-label="Undo the last thing you built">Undo</button>':'')+
-    (live?'':'<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button>')+'</div>';
+    (k&&eng?'<span class="eng"><b>'+eng+'</b> engineer points left</span>':'')+(live?'':'<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button>')+'</div>';
 }
-function tell(v){const w=kindOf(v.digging);v.hint(w.n+' · '+w.c+' supply. '+w.s,true)}
+function tell(v){const w=kindOf(v.digging);v.hint(w.n+'. '+w.s,true)}
 function toggle(v,on,kind){
   v.digging=on?kind||v.lastWork||'trench':null;if(on)v.lastWork=v.digging;v.drawing=v.pen=v.hov=v.drag=v.arm=v.sel=v.abil=null;v.plc=0;v.hn=0;
   if(on)tell(v);else v.hint('',true);
 }
 function undo(v){
   const b=v.b,k=v.built?.pop();let t='';
-  if(k==='trench'){if(S.undo(b))t='Trench removed · '+S.cost+' supply returned'}else t=D.works.undo(b);
-  if(!t&&S.undo(b))t='Trench removed · '+S.cost+' supply returned';return t;
+  if(k==='trench'){if(S.undo(b))t='Trench removed'}else t=D.works.undo(b);
+  if(!t&&S.undo(b))t='Trench removed';return t;
 }
 function handle(v,type,e,pt){
   const b=v.b,k=v.digging;
@@ -181,12 +181,14 @@ const shows=(b,w)=>w.k!=='mine'||w.s===0||b.units.some(u=>u.s===0&&u.hp>0&&u.spo
 const ground0=ground;ground=v=>{ground0(v);for(const w of v.b.works||[])if(shows(v.b,w))work(v,w)};
 const path0=path;path=v=>{const d=v.drawing;if(d?.k){v.drawing=null;work(v,d,true);path0(v);v.drawing=d}else path0(v)};
 /* what the enemy general is up to, in words that fit how the phone is held */
-function plans(v,e){
+function plans(v,ev){
+  const e={...ev,k:ev.p};
   const side=k=>v.land?{left:'the top',right:'the bottom'}[k]:{left:'the left',right:'the right'}[k];
   if(e.k==='help')return'Their second line is moving up to help';
   if(e.wave)return e.k==='center'?'Scouts: most of this wave takes the middle road':'Scouts: most of this wave comes down '+side(e.k);
   if(e.back)return e.k==='center'?'Counterattack, straight at you':'Counterattack around '+side(e.k);
   return{center:'They are coming straight up the middle',pincer:'They are coming around both sides',wait:'They are digging in. Expect a counterattack'}[e.k]||'They are hooking around '+side(e.k);
 }
+D.apart=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),[x,y]=[p(a),p(b)];return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
 D.squadView={controls,toggle,undo,tell,handle,info,status,ground:v=>ground(v),path:v=>path(v),aid,carrying,shows,plans};
 })(globalThis.D);

@@ -212,7 +212,7 @@ function* plate(m,s,detail,close){
   const cold=winter(S);
   const roads=new Path2D(),r=new D.Rng('fields'+G.seed);
   for(const c of G.land){
-    if(++k9%24===0)yield flush(g);
+    if(++k9%12===0)yield flush(g);
     const i=c.r,x=S.R[i],p=m.p2[i];
     let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.66):m.tint(i);
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
@@ -261,15 +261,15 @@ function* plate(m,s,detail,close){
     if(border&&political)stroke(g,e.p,'#0e213d38',6);
   }
   yield flush(g);
-  stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);
-  stroke(g,national,'#1727399c',close?2.2:4.2);
-  stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);
+  stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);yield flush(g);
+  stroke(g,national,'#1727399c',close?2.2:4.2);yield flush(g);
+  stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);yield flush(g);
   for(const v of m.riv){
-    stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);
+    stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);if(++k9%4===0)yield flush(g);
   }
-  stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
-  stroke(g,m.coast,'#c9b27e55',9);stroke(g,m.coast,'#dcc793a8',5);stroke(g,m.coast,'#f1e4bfe0',2);
   yield flush(g);
+  stroke(g,roads,'#3c393e99',2.1);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);yield flush(g);
+  for(const[c,w]of[['#c9b27e55',9],['#dcc793a8',5],['#f1e4bfe0',2]]){stroke(g,m.coast,c,w);yield flush(g)}
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
     const T=s.cells[c.r]?.land.tops;if(!T)continue;if(++k9%12===0)yield flush(g);

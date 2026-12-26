@@ -459,16 +459,18 @@ Run `node test/seapower.js` for the carrier rules, after `python3 build.py`.
 
 ## Field works, nerve and generals with a plan
 
-- **Build.** The old trench button is now Build: trench 30, wire 20, tank traps 35, mines 40, gun nest 70, aid tent 60 and one forward base 110. It works before and during a battle. Mid-fight it takes a few seconds, needs a squad nearby and no enemy close. The forward base gives supply and lets you bring troops in next to it, and it blows up on whoever stands by it.
+- **Build.** The old trench button is now Build: trench 20, wire 10, tank traps 20, mines 30, gun nest 45, aid tent 40 and one forward base 80. Both sides start with 90 engineer points that only pay for building and are spent before supply (`S.pay`, `b.eng`). It works before and during a battle. Mid-fight it takes a few seconds, needs a squad nearby and no enemy close. The forward base gives supply and lets you bring troops in next to it, and it blows up on everyone near it.
 - **Nerve.** Losses, heavy fire, flank attacks and tanks wear a squad down. It breaks, runs and rallies. A broken squad with nowhere to go surrenders.
 - **Pull back.** A selected squad withdraws behind its own smoke.
 - **Fire and movement.** Infantry works in pairs: one squad fires while the other moves.
 - **Generals.** In open battles the enemy picks a plan: up the middle, one flank, both flanks, or dig in and counterattack. It buys units that beat yours, attacks in groups, helps a sector in trouble and uses smoke when stalled. In conquest it fortifies every sector, deeper when badly outgunned.
 - Last stand and the training drill keep their old rules. Nothing is added to campaign saves.
 
-Rules live in `new/tactics.js`, controls in `new/squadview.js`, models in `new/field3.js`. `FAIR` and `LIE` were fitted again on 4,648 battles. Known gap: campaign conquests on middling odds still come out easier than the card, because enemy strength stops at 1.5 times yours.
+Rules live in `new/tactics.js`, controls in `new/squadview.js`, models in `new/field3.js`. `FAIR` and `LIE` were fitted again on 4,286 battles. On fresh battles a 50% conquest card came out at 56%.
 
 ```sh
 node test/tactics.js
 node test/fair.js 6 40 40
 ```
+- Waves with only aircraft left turn back after 15 seconds. Captured squads never come home. One squad mans one gun nest.
+- The map repaint is cut into smaller steps (`plate` in `new/atlas.js`), so no step draws every border, river and coast at once.

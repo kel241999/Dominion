@@ -2,12 +2,12 @@
 const assert=require('node:assert/strict'),D=require('./eng')('new'),S=D.squads;
 const step=(b,n)=>{for(let i=0;i<n;i++)b.step(1/30)};
 const b=S.drill(),cash=b.supply[0],pt={x:260,y:455};
-assert.equal(S.dig(b,0,pt),'');assert.equal(b.supply[0],cash-30);
-assert(S.dig(b,0,pt));assert(S.dig(b,0,{x:150,y:40}));assert.equal(b.supply[0],cash-30);
+assert.equal(S.dig(b,0,pt),'');assert.equal(b.supply[0],cash-20);
+assert(S.dig(b,0,pt));assert(S.dig(b,0,{x:150,y:40}));assert.equal(b.supply[0],cash-20);
 assert(S.undo(b));assert.equal(b.supply[0],cash);
 const u=b.units.at(-1);
 assert.equal(S.cover(b,u),'Trench');assert(S.protection(b,u,1)<.65);
-b.start();assert(!S.undo(b));assert.equal(S.dig(b,0,pt),"");assert(b.trenches.at(-1).wait>0);b.trenches.pop();b.supply[0]+=30;
+b.start();assert(!S.undo(b));assert.equal(S.dig(b,0,pt),"");assert(b.trenches.at(-1).wait>0);b.trenches.pop();b.supply[0]+=20;
 assert.deepEqual(b.casualties.map(c=>c.method),['carry','rope']);
 step(b,280);assert.equal(b.stats[0].rescued,2);assert.equal(b.lostN[0],0);
 assert.equal(b.units.filter(u=>u.aided).length,2);

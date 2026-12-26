@@ -429,3 +429,15 @@ body{font-variant-numeric:tabular-nums}
 .seg3.four{grid-template-columns:repeat(4,minmax(0,1fr))}.seg3.four button{padding-left:4px;padding-right:4px}
 @media(orientation:landscape) and (max-height:560px){.works-bar{flex-wrap:wrap;overflow:visible;gap:4px;padding-bottom:4px}.works-bar button{min-width:0;flex:1 1 30%;min-height:36px;padding:4px 5px;font-size:13px}.works-bar button em{font-size:12px}}
 .bv:has(.works-bar) :is(.zoomb,.bab){display:none}.bv:has(.works-bar) .bcmd{flex:1 1 100%;min-width:0}
+
+/* the pause card always fits the phone, and the way back is the first button */
+.bpause .bp:not(.arsenal){max-height:calc(100dvh - var(--st) - var(--sb) - 24px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.bpause details{font-size:15px;color:var(--soft)}.bpause summary{min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer;list-style:none}.bpause summary::-webkit-details-marker{display:none}.bpause details p{margin:0}
+/* words go over markers, not under them */
+.bmsg,.bhint{z-index:3}
+@media(orientation:portrait){.works-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:5px}.works-bar button{min-width:0;padding:5px 2px;font-size:14px}}
+@media(orientation:landscape) and (max-height:560px){.bv:has(.bsel:not([hidden])) .brow{display:none}}
+@media(max-height:700px){.bsel .fieldstats{display:none}}
+.bsel .routepad button{min-height:42px}.bsel .bs1 .rb{min-width:42px;min-height:42px}
+.marks3 button::after{content:'';position:absolute;inset:-8px}
+.dig-tools .eng{align-self:center;font-size:14px;color:#ffdc94;line-height:1.1}.dig-tools .eng b{font:700 19px/1 var(--c)}

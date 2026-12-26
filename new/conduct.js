@@ -103,7 +103,7 @@ M.go=function(u,x,y,dt){
 /* some of an advance goes round the side instead of down the middle */
 const drift=M.drift;M.drift=function(u,x,y,dt){
   if(motor(u.k))return this.go(u,x,y,dt);
-  if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.wing===undefined?u.id%4:u.wing<0?1:u.wing>0?2:0;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70;if(Math.abs(u.x-side)>46||d>250)return drift.call(this,u,side,C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30),dt)}}}
+  if(u.mode==='adv'&&!u.arc&&u.job==null&&this.ty!=='skir'){const k=u.wing===undefined?u.id%4:u.wing<0?1:u.wing>0?2:0;if(k===1||k===2){const d=hyp(x-u.x,y-u.y);if(d>190){const side=k===1?70:W-70,ty=C(Math.round((u.y+C(y-u.y,-110,110))/80)*80+10,30,H-30);/* never by way of a rock or a lake */if(d>250&&this.ok(side,ty,u.k)&&![3,4,7].includes(this.cell(side,ty)))return drift.call(this,u,side,ty,dt)}}}
   return drift.call(this,u,x,y,dt)};
 /* turrets take time to come round */
 const TRAV={arm:3.4,jug:2.2,art:1.7,battery:1.8,def:3.6,ifv:5,rec:6,walker:4.4};
@@ -135,7 +135,7 @@ function exitPoint(b,u,risks,foot){
       if(x<12||x>W-12||y<12||y>H-12||!b.ok(x,y,foot?'foot':u.k)||b.cell(x,y)===3)break;
       let gap=36;
       for(const p of risks)if(p.s!==u.s)gap=Math.min(gap,hyp(x-p.x,y-p.y)-p.r);
-      const v=gap-d*.14+(foot&&gap>0&&D.squads.cover(b,{x,y})?14:0)+Math.cos(a-u.a)*2;
+      const v=gap-d*.14+(foot&&gap>0&&D.squads.cover(b,{x,y,s:u.s})?14:0)+Math.cos(a-u.a)*2;
       if(v>score){score=v;best={x,y}}
     }
   }
