@@ -270,14 +270,14 @@ class Landscape{
   constructor(G){
     this.G=G;this.noise=D.noise('relief/'+G.seed);this.cells=[];
   }
-  region(c,x,capital,S,sim){
+  region(c,x,capital,S){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
     if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
     const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
     if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
-    const has=S&&D.assets&&sim?D.assets(S,this.G,sim)[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
+    const has=S?this.has?.[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
     if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;
   }

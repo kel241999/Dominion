@@ -8477,14 +8477,14 @@ class Landscape{
   constructor(G){
     this.G=G;this.noise=D.noise('relief/'+G.seed);this.cells=[];
   }
-  region(c,x,capital,S,sim){
+  region(c,x,capital,S){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
     if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
     const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
     if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
-    const has=S&&D.assets&&sim?D.assets(S,this.G,sim)[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
+    const has=S?this.has?.[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
     if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;
   }
@@ -8688,6 +8688,13 @@ D.paintLakes=function(g,G){
 // The snow line moves in four steps a year. It used to creep a little every month, and every time the whole ground was painted again.
 // The steps fall on the same days as the quarterly look at towns and scars, so one repaint serves both.
 const winter=S=>Math.round((.5+.5*Math.cos(Math.floor(S.day%360/90)*Math.PI/2))*3)/3;
+// Soft patches and scattered scrub, drawn once and stamped, because a phone feels every gradient.
+const blots={};
+function blot(col){if(blots[col])return blots[col];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),k=g.createRadialGradient(32,32,0,32,32,32);k.addColorStop(0,D.rgba(col,.8));k.addColorStop(1,D.rgba(col,0));g.fillStyle=k;g.fillRect(0,0,64,64);return blots[col]=c}
+let scrubs;
+function scrub(){if(scrubs)return scrubs;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=new D.Rng('scrub');for(let i=0;i<150;i++){g.fillStyle=r.chance(.6)?'#1d2a1840':'#e6dcb030';g.beginPath();g.arc(r.r(3,253),r.r(3,253),r.r(1,3),0,Math.PI*2);g.fill()}return scrubs=c}
+// A browser saves up strokes and paints them all at once, which freezes the map for a moment. Reading one dot makes it paint what it has.
+const flush=g=>{g.getImageData(0,0,1,1)};
 // Paints the ground. It stops after every few strokes, so that a change of season or owner can be painted between frames (see D.atlasWork).
 function* plate(m,s,detail,close){
   const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;
@@ -8699,7 +8706,7 @@ function* plate(m,s,detail,close){
   const cold=winter(S);
   const roads=new Path2D(),r=new D.Rng('fields'+G.seed);
   for(const c of G.land){
-    if(++k9%24===0)yield;
+    if(++k9%24===0)yield flush(g);
     const i=c.r,x=S.R[i],p=m.p2[i];
     let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.66):m.tint(i);
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
@@ -8725,20 +8732,20 @@ function* plate(m,s,detail,close){
       roads.lineTo(.64*c.x+.36*b.x,.46*c.y+.54*b.y);roads.lineTo(b.x,b.y);
     }
   }
-  yield;
+  yield flush(g);
   if(w>1024){
     g.save();g.globalCompositeOperation='overlay';g.globalAlpha=natural?.85:political?.72:.37;
-    g.fillStyle=g.createPattern(D.relief(),'repeat');g.fillRect(-off,-off,G.W+160,G.H+160);g.restore();
+    g.fillStyle=g.createPattern(D.relief(),'repeat');for(let k=0,h=(G.H+160)/5;k<5;k++){g.fillRect(-off,-off+k*h,G.W+160,h);yield flush(g)}g.restore();
   }
-  yield;
+  yield flush(g);
   /* soil, scrub and dry ground, so that no two valleys are the same color */
   if(natural||political){const q=new D.Rng('soil'+G.seed),TONE={forest:['#22381f','#5b7440'],plains:['#5e6f36','#c2b878'],farm:['#76723a','#d2c07c'],hills:['#5c5736','#b0a274'],desert:['#a47c4a','#ecd6a4'],mount:['#5c574c','#a8a294'],marsh:['#33523f','#7d9268'],tundra:['#8f9c97','#f4f8f6']};
-    for(const c of G.land){if(++k9%20===0)yield;g.save();g.clip(m.p2[c.r]);for(let i=0;i<9;i++){const x=c.x+q.r(-42,42),y=c.y+q.r(-42,42),R=q.r(9,27),k=g.createRadialGradient(x,y,0,x,y,R),t=TONE[c.terr]?.[q.chance(.5)?1:0]||'#777755';k.addColorStop(0,D.rgba(t,.34));k.addColorStop(1,D.rgba(t,0));g.fillStyle=k;g.beginPath();g.ellipse(x,y,R,R*q.r(.55,1),q.r(0,3),0,Math.PI*2);g.fill()}
-      if(!natural)for(let i=0;i<(c.terr==='desert'?14:22);i++){g.fillStyle=q.chance(.6)?'#1d2a1838':'#e6dcb02e';g.beginPath();g.arc(c.x+q.r(-44,44),c.y+q.r(-44,44),q.r(.5,1.5),0,Math.PI*2);g.fill()}g.restore()}}
+    for(const c of G.land){if(++k9%12===0)yield flush(g);g.save();const t=TONE[c.terr]||TONE.plains;for(let i=0;i<5;i++){const R=q.r(13,27);g.globalAlpha=.42;g.drawImage(blot(t[i%2]),c.x+q.r(-28,28)-R,c.y+q.r(-28,28)-R*.8,R*2,R*1.6)}g.restore()}
+    if(!natural){yield flush(g);g.save();g.fillStyle=g.createPattern(scrub(),'repeat');g.scale(.5,.5);g.fillRect(-2*off,-2*off,2*G.W+4*off,2*G.H+4*off);g.restore()}}
   /* each country's color runs along the inside of its border, the way an atlas shows it */
   if(political){const by={};for(const e of m.ed){const a=e.a<0?-1:S.R[e.a].owner,b=e.b<0?-1:S.R[e.b].owner;if(a===b)continue;if(a>=0&&b>=0){(by[a]??=new Path2D()).addPath(e.p);(by[b]??=new Path2D()).addPath(e.p)}}
-    for(const n of S.N){if(!by[n.i]||!n.alive)continue;yield;g.save();const cp=new Path2D();for(const x of S.R)if(x.owner===n.i)cp.addPath(m.p2[x.id]);g.clip(cp);for(const[w,a]of[[30,.20],[19,.26],[9,.50]])stroke(g,by[n.i],D.rgba(n.col,a),w);g.restore()}}
-  yield;
+    for(const n of S.N){if(!by[n.i]||!n.alive)continue;yield flush(g);g.save();const cp=new Path2D();for(const x of S.R)if(x.owner===n.i)cp.addPath(m.p2[x.id]);g.clip(cp);for(const[w,a]of[[17,.52]])stroke(g,by[n.i],D.rgba(n.col,a),w);g.restore()}}
+  yield flush(g);
   D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
   for(const e of m.ed){
@@ -8747,7 +8754,7 @@ function* plate(m,s,detail,close){
     (border?national:regions).addPath(e.p);
     if(border&&political)stroke(g,e.p,'#0e213d38',6);
   }
-  yield;
+  yield flush(g);
   stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);
   stroke(g,national,'#1727399c',close?2.2:4.2);
   stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);
@@ -8756,10 +8763,10 @@ function* plate(m,s,detail,close){
   }
   stroke(g,roads,'#3c393e99',2.1);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);
   stroke(g,m.coast,'#c9b27e55',9);stroke(g,m.coast,'#dcc793a8',5);stroke(g,m.coast,'#f1e4bfe0',2);
-  yield;
+  yield flush(g);
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
-    const T=s.cells[c.r]?.land.tops;if(!T)continue;if(++k9%12===0)yield;
+    const T=s.cells[c.r]?.land.tops;if(!T)continue;if(++k9%12===0)yield flush(g);
     for(const p of T){
       const dx=p.h*.74,dy=p.h*.49,R=p.R*.62,k=g.createRadialGradient(p.x+dx*.45,p.y+dy*.45,R*.2,p.x+dx*.45,p.y+dy*.45,R+p.h*.5);
       k.addColorStop(0,c.terr==='mount'?'#07182a6e':'#0a1c2538');k.addColorStop(1,'#07182a00');
@@ -8768,7 +8775,7 @@ function* plate(m,s,detail,close){
   }
   if(detail){
     for(const c of G.land){
-      const t=s.cells[c.r],a=S.R[c.r];if(++k9%20===0)yield;
+      const t=s.cells[c.r],a=S.R[c.r];if(++k9%20===0)yield flush(g);
       const d=Math.min(13,6+a.inf*.72);
       g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2);
       g.fillStyle='#f7ebe370';
@@ -8925,9 +8932,9 @@ function look(m,s){
   // A little slack at both steps, so a pinch around them does not paint the ground again and again.
   const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
   const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
-  s.visible=[];s.detail=detail;s.close=close;
+  s.visible=[];s.detail=detail;s.close=close;s.has=D.assets&&m.sim?D.assets(S,G,m.sim):null;
   for(const c of G.land){
-    const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S,m.sim);
+    const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S);
     ground.push(x.owner,x.ctrl,x.fallout>S.day?1:0,Math.floor(x.dev*8),m.tint(c.r));
     hard.push(x.owner,x.ctrl,x.fallout>S.day?1:0,x.dev>.35?1:0);
     if(!visible(m,c,100))continue;
