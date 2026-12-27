@@ -474,3 +474,7 @@ node test/fair.js 6 40 40
 ```
 - Waves with only aircraft left turn back after 15 seconds. Captured squads never come home. One squad mans one gun nest.
 - The map repaint is cut into smaller steps (`plate` in `new/atlas.js`), so no step draws every border, river and coast at once.
+
+## First families and the Sacred See
+
+Government → Family and Sacred See (`new/house.js`). Spouses and children have personalities that move votes. Marry, divorce, or pursue the spouses of leaders, monarchs and generals, which leaves scars between nations. The See usually sits in the strongest nation. Run `node test/house.js` after `python3 build.py`.
