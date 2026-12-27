@@ -557,6 +557,8 @@ body{font-variant-numeric:tabular-nums}
 .bsel .routepad button{min-height:42px}.bsel .bs1 .rb{min-width:42px;min-height:42px}
 .marks3 button::after{content:'';position:absolute;inset:-8px}
 .dig-tools .eng{align-self:center;font-size:14px;color:#ffdc94;line-height:1.1}.dig-tools .eng b{font:700 19px/1 var(--c)}
+
+.you{display:inline-block;font:700 12px/1 var(--c);color:#12292d;background:var(--gold);border-radius:5px;padding:3px 6px;margin:0 6px;vertical-align:2px}.lg .my td{background:#f2c25b26}.lg .my td:first-child{box-shadow:inset 4px 0 0 var(--gold);padding-left:9px}.lg tr[data-a]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -15163,7 +15165,7 @@ function football(){
   /* the whole width of the field fits, with room to see downfield, on a phone held either way or on a desk */
   const view=()=>{const k=Math.min(G.w/W,G.hh/31);return{k,ox:(G.w-W*k)/2}};
   const gap=[3,4,6][Math.floor(Math.random()*3)],them=[20,21,24,27,28][Math.floor(Math.random()*5)],us=them-gap;
-  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}">${E(G.us.nm)} ${us}</b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} ${them}</b>`,`<b>${Math.floor(Math.max(0,clock)/60)}:${String(Math.floor(Math.max(0,clock)%60)).padStart(2,'0')}</b><span>${st==='end'?'':`${D.ord(down)} and ${los+togo>=100?'goal':Math.max(1,Math.round(togo))}`}</span>`);
+  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}"><em class="you">YOU</em>${E(G.us.nm)} ${us}</b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} ${them}</b>`,`<b>${Math.floor(Math.max(0,clock)/60)}:${String(Math.floor(Math.max(0,clock)%60)).padStart(2,'0')}</b><span>${st==='end'?'':`${D.ord(down)} and ${los+togo>=100?'goal':Math.max(1,Math.round(togo))}`}</span>`);
   const spot=y=>y>50?`their ${Math.round(100-y)}`:`your ${Math.round(y)}`;
   /* both teams lined up, waiting for the call */
   const lineup=()=>{off=[{x:20,y:los-5},{x:16.5,y:los-5},...[16,18.6,21.4,24].map(x=>({x,y:los-.8})),...[4,29,36].map(x=>({x,y:los-.6}))];def=[...[15.5,18.4,21.8,24.8].map(x=>({x,y:los+1})),...[[12,5],[28,5],[5,7],[35,7],[20,Math.min(109-los,15)]].map(([x,y])=>({x,y:los+y}))];ball=car=null};
@@ -15235,7 +15237,7 @@ function football(){
       g.lineWidth=3;g.strokeStyle='#5cc0ff';g.beginPath();g.moveTo(ox,Y(los));g.lineTo(ox+fw,Y(los));g.stroke();if(los+togo<100){g.strokeStyle='#ffd94f';g.beginPath();g.moveTo(ox,Y(los+togo));g.lineTo(ox+fw,Y(los+togo));g.stroke()}
       if(st==='live')for(const p of off)if(p.rec){g.setLineDash([5,6]);g.strokeStyle='rgba(255,255,255,.34)';g.lineWidth=2;g.beginPath();for(let t=T;t<T+1.4;t+=.1){const [x,y]=along(p,t);t===T?g.moveTo(X(x),Y(y)):g.lineTo(X(x),Y(y))}g.stroke();g.setLineDash([])}
       const man=(p,c,r=1.32*big)=>{const x=X(p.x),y=Y(p.y),a=-(p.a??(c===G.us.c?Math.PI/2:-Math.PI/2)),b=Math.sin(G.t*13+p.x*3)*(st==='pick'?0:1.4);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x+2,y+4,9*r,6*r,0,0,TAU);g.fill();g.save();g.translate(x,y);g.rotate(a);g.fillStyle=D.mix(c[0],'#000000',.28);g.fillRect(-4*big,(-6.5+b)*big,6.5*big,5*big);g.fillRect(-4*big,(1.5-b)*big,6.5*big,5*big);g.fillStyle=c[0];g.beginPath();g.ellipse(0,0,5.4*r,9.4*r,0,0,TAU);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.stroke();g.fillStyle=c[1];g.beginPath();g.arc(1,0,4.8*r,0,TAU);g.fill();g.fillStyle=D.mix(c[0],'#000000',.2);g.fillRect(-4.6*big,-1.3*big,12*big,2.6*big);g.restore();if(p.c&&st!=='air'){g.fillStyle='#8a4a24';g.beginPath();g.ellipse(x+8*big,y-4*big,6*big,3.6*big,-.6,0,TAU);g.fill()}};
-      for(const d of def)man(d,G.them.c);for(const p of off)man(p,G.us.c);
+      for(const d of def)man(d,G.them.c);for(const p of off){g.strokeStyle='#ffe08a';g.lineWidth=2.5;g.beginPath();g.arc(X(p.x),Y(p.y),15*big,0,TAU);g.stroke();man(p,G.us.c)}
       if(st==='live'){
         for(const p of off)if(p.rec){const s=near(p.x,p.y),c=lv==='pro'?'#ffffff':s>2.7?'#5dffb0':s>1.6?'#ffe066':'#ff8a75';g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.arc(X(p.x),Y(p.y),19*big,0,TAU);g.stroke()}
         const q=C(T/(h.pocket*(1+G.edge*.3)),0,1);g.strokeStyle=q>.7?'#ff7a5a':'#ffffff';g.lineWidth=4;g.beginPath();g.arc(X(qb.x),Y(qb.y),20*big,-Math.PI/2,-Math.PI/2+TAU*(1-q));g.stroke();g.fillStyle='#8a4a24';g.beginPath();g.ellipse(X(qb.x)+7,Y(qb.y)-5,5,3,-.6,0,TAU);g.fill()}
@@ -15248,7 +15250,7 @@ function football(){
 function soccer(){
   const h=G.h,P=PEN[G.o.lv],us=[],them=[];let st='aim',T=0,aim=[0,.45],hold=0,ball=null,keep={x:0,y:0,t:0},who=0,kick=null,dive=null,wait=0;
   const goals=a=>a.filter(Boolean).length,dots=a=>[...Array(Math.max(5,us.length,them.length))].map((_,i)=>`<i class="${a[i]===undefined?'':a[i]?'on':'no'}"></i>`).join('');
-  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}">${E(G.us.nm)} <span class="dots">${dots(us)}</span></b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} <span class="dots">${dots(them)}</span></b>`,`<b>${goals(us)}–${goals(them)}</b><span>${us.length<5||them.length<5?'Best of five':'Sudden death'}</span>`);
+  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}"><em class="you">YOU</em>${E(G.us.nm)} <span class="dots">${dots(us)}</span></b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} <span class="dots">${dots(them)}</span></b>`,`<b>${goals(us)}–${goals(them)}</b><span>${us.length<5||them.length<5?'Best of five':'Sudden death'}</span>`);
   const foot=t=>{G.root.querySelector('footer').innerHTML=`<p>${t}</p>`};
   const box=()=>{const w=Math.min(G.w*.9,G.hh*.86,560),H=w/2.6,y=G.hh*.47;return{x:G.w/2,y,w,h:H}};/* y is the goal line */
   const pt=([a,b])=>{const q=box();return[q.x+a*q.w/2,q.y-b*q.h]},inv=(x,y)=>{const q=box();return[C((x-q.x)/(q.w/2),-1.25,1.25),C((q.y-y)/q.h,0,1.3)]};
@@ -15317,16 +15319,20 @@ const done=msg=>{U.events(U.sim.drain());U.hud();U.panel();U.autosave(1);if(msg)
 let lv='hs';
 const crest=t=>`<i class="crest" style="background:linear-gradient(90deg,${t.c[0]} 50%,${t.c[1]} 50%)"></i>`;
 
+const YOU='<em class="you">YOU</em>';
+/* your team at each level, chosen by tapping the table. Kept with the campaign */
+const myTeam=(q,g)=>{const i=g.t.findIndex(t=>t.nm===q.my?.[lv]);return i<0?0:i};
+A.myteam=i=>{const s=U.sim,q=s.sports(s.me),t=s.league(s.me,lv).t[+i];if(!U.mine()||!t)return;(q.my??={})[lv]=t.nm;done(t.nm+' is your team')};
 PN.gov_sports=()=>{
-  const s=U.sim,n=s.n(U.vn),q=s.sports(n),mine=U.mine(),head=mine&&me().office==='head',k=q.k,g=s.league(n,lv),st=s.seasonStage(n,lv),o=D.placing(k,g.t),F=g.fin,open=F&&!F.s,mood=s.sportMood(n),y=n.blocs.youth,c=S().cup,fb=k==='fb';
+  const s=U.sim,n=s.n(U.vn),q=s.sports(n),mine=U.mine(),head=mine&&me().office==='head',k=q.k,g=s.league(n,lv),st=s.seasonStage(n,lv),o=D.placing(k,g.t),F=g.fin,open=F&&!F.s,mood=s.sportMood(n),y=n.blocs.youth,c=S().cup,fb=k==='fb',my=mine?myTeam(q,g):-1,tag=i=>i===my?YOU:'';
   const w=x=>mine?s.sportWait(x):0,cost=v=>{const was=q.f[lv];q.f[lv]=v;const z=s.sportCost(n,lv);q.f[lv]=was;return z};
   return `<section class="ops">
   <div class="signal">NATIONAL SPORT · ${D.SPORT[k].n.toUpperCase()}</div>
   ${c&&!c.done&&mine&&(c.a===n.i||c.b===n.i)?`<div class="console cup"><small>${D.SPORT[c.k].cup} ${c.y}</small><h2>${E(s.n(c.a).name)} against ${E(s.n(c.b).name)}</h2><p>The whole world is watching. Win it and the country will not sleep for a week.</p>${btn('cupplay','Play the final',false,'pri')}${btn('cupsim','Watch it on television')}</div>`:''}
   <div class="seg">${D.LVS.map(x=>{const f=q.lg?.[x]?.fin;return `<button data-a="slv:${x}" class="${x===lv?'on':''}">${D.LV[x].n}${mine&&f&&!f.s?' ●':''}</button>`}).join('')}</div>
-  ${open&&mine?`<div class="console cup"><small>${D.cap(D.LV[lv].title)}</small><h2>${crest(g.t[F.a])}${E(g.t[F.a].nm)}</h2><h2>${crest(g.t[F.b])}${E(g.t[F.b].nm)}</h2><p>Pick a side and play it, or let them settle it. ${{hs:'Teenagers remember who showed up.',col:'The student section has been in line since Tuesday.',pro:'Nobody in the country is doing anything else tonight.'}[lv]}</p><div class="paths">${btn('finalplay:a','Play as '+E(g.t[F.a].nm),false,'pri')}${btn('finalplay:b','Play as '+E(g.t[F.b].nm),false,'pri')}</div>${btn('finalsim','Just watch')}</div>`:''}
-  <div class="console"><b>${D.LV[lv].n} ${D.SPORT[k].n.toLowerCase()}</b><p>${E(st.t)}</p>
-  <table class="lg"><thead><tr><th></th><th>W</th>${fb?'':'<th>D</th>'}<th>L</th><th>${fb?'PF':'GF'}</th><th>${fb?'PA':'GA'}</th></tr></thead><tbody>${o.map((i,j)=>{const t=g.t[i];return `<tr class="${j===3?'cut':''}${i===g.ch?' champ':''}"><td><div class="tm">${crest(t)}<span><b>${E(t.nm)}</b>${t.m?`<small>${t.m}</small>`:''}</span></div></td><td>${t.w}</td>${fb?'':`<td>${t.d}</td>`}<td>${t.l}</td><td>${t.f}</td><td>${t.a}</td></tr>`}).join('')}</tbody></table>
+  ${open&&mine?`<div class="console cup"><small>${D.cap(D.LV[lv].title)}</small><h2>${crest(g.t[F.a])}${E(g.t[F.a].nm)}${tag(F.a)}</h2><h2>${crest(g.t[F.b])}${E(g.t[F.b].nm)}${tag(F.b)}</h2><p>Pick a side and play it, or let them settle it. ${{hs:'Teenagers remember who showed up.',col:'The student section has been in line since Tuesday.',pro:'Nobody in the country is doing anything else tonight.'}[lv]}</p><div class="paths">${btn('finalplay:a','Play as '+E(g.t[F.a].nm),false,'pri')}${btn('finalplay:b','Play as '+E(g.t[F.b].nm),false,'pri')}</div>${btn('finalsim','Just watch')}</div>`:''}
+  <div class="console"><b>${D.LV[lv].n} ${D.SPORT[k].n.toLowerCase()}</b><p>${E(st.t)}</p>${mine?`<p class="gold">Your team: ${E(g.t[my].nm)}. Tap another team to switch.</p>`:''}
+  <table class="lg"><thead><tr><th></th><th>W</th>${fb?'':'<th>D</th>'}<th>L</th><th>${fb?'PF':'GF'}</th><th>${fb?'PA':'GA'}</th></tr></thead><tbody>${o.map((i,j)=>{const t=g.t[i];return `<tr class="${j===3?'cut':''}${i===g.ch?' champ':''}${i===my?' my':''}" ${mine?`data-a="myteam:${i}"`:''}><td><div class="tm">${crest(t)}<span><b>${E(t.nm)}${tag(i)}</b>${t.m?`<small>${t.m}</small>`:''}</span></div></td><td>${t.w}</td>${fb?'':`<td>${t.d}</td>`}<td>${t.l}</td><td>${t.f}</td><td>${t.a}</td></tr>`}).join('')}</tbody></table>
   ${g.last.length&&g.ch<0&&!F?`<p>Last week: ${g.last.map(([a,b,x,y])=>`${E(g.t[a].nm)} ${x}, ${E(g.t[b].nm)} ${y}`).slice(0,2).join(' · ')}</p>`:''}
   ${g.semi?`<p>Semifinals: ${g.semi.map(z=>`${E(g.t[z.a].nm)} ${z.s[0]}, ${E(g.t[z.b].nm)} ${z.s[1]}`).join(' · ')}</p>`:''}
   ${F&&F.s?`<p class="gold">Final: ${E(g.t[F.a].nm)} ${F.s[0]}, ${E(g.t[F.b].nm)} ${F.s[1]}${F.s[2]?' on penalties':''}</p>`:''}</div>
@@ -15348,7 +15354,7 @@ A.fund=i=>{if(U.sim.fundSport(U.sim.me,lv,+i)){D.audio.play('tap');U.panel()}};
 A.attend=()=>{const t=U.sim.attend(lv);if(t){D.audio.play('rally');done(t)}};
 A.schol=()=>{if(U.sim.scholarships()){D.audio.play('goal');done('A thousand letters went out this morning')}};
 const side=(t,s)=>({nm:t.nm,c:t.c,s:s??t.s});
-A.practice=()=>{const s=U.sim,n=s.me,g=s.league(n,lv),o=D.placing(n.sport.k,g.t);U.gameDay({k:n.sport.k,lv,us:side(g.t[o[0]]),them:side(g.t[o[1]]),after:'Back to work',done(){U.panel()},quit(){U.panel()}})};
+A.practice=()=>{const s=U.sim,n=s.me,g=s.league(n,lv),o=D.placing(n.sport.k,g.t);U.gameDay({k:n.sport.k,lv,us:side(g.t[myTeam(n.sport,g)]),them:side(g.t[o.find(i=>i!==myTeam(n.sport,g))]),after:'Back to work',done(){U.panel()},quit(){U.panel()}})};
 A.finalplay=x=>{
   const s=U.sim,n=s.me,g=s.league(n,lv),f=g.fin;if(!f||f.s)return;const a=x==='a'?f.a:f.b,b=x==='a'?f.b:f.a,L=lv;
   U.gameDay({k:n.sport.k,lv:L,us:side(g.t[a]),them:side(g.t[b]),after:'Hand over the trophy',done(r){const z=r.s,t=x==='a'?z:[z[1],z[0],z[2]==='a'?'b':z[2]==='b'?'a':''];s.settleFinal(n,L,t);s.earned(L,r.win);done(r.win?'Champions. You will be in every photo':'You lost, and they loved you for playing')},quit(){U.toast('The final waits until the end of the month')}});

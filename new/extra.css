@@ -441,3 +441,5 @@ body{font-variant-numeric:tabular-nums}
 .bsel .routepad button{min-height:42px}.bsel .bs1 .rb{min-width:42px;min-height:42px}
 .marks3 button::after{content:'';position:absolute;inset:-8px}
 .dig-tools .eng{align-self:center;font-size:14px;color:#ffdc94;line-height:1.1}.dig-tools .eng b{font:700 19px/1 var(--c)}
+
+.you{display:inline-block;font:700 12px/1 var(--c);color:#12292d;background:var(--gold);border-radius:5px;padding:3px 6px;margin:0 6px;vertical-align:2px}.lg .my td{background:#f2c25b26}.lg .my td:first-child{box-shadow:inset 4px 0 0 var(--gold);padding-left:9px}.lg tr[data-a]{cursor:pointer}

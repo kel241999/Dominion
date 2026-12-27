@@ -8,16 +8,20 @@ const done=msg=>{U.events(U.sim.drain());U.hud();U.panel();U.autosave(1);if(msg)
 let lv='hs';
 const crest=t=>`<i class="crest" style="background:linear-gradient(90deg,${t.c[0]} 50%,${t.c[1]} 50%)"></i>`;
 
+const YOU='<em class="you">YOU</em>';
+/* your team at each level, chosen by tapping the table. Kept with the campaign */
+const myTeam=(q,g)=>{const i=g.t.findIndex(t=>t.nm===q.my?.[lv]);return i<0?0:i};
+A.myteam=i=>{const s=U.sim,q=s.sports(s.me),t=s.league(s.me,lv).t[+i];if(!U.mine()||!t)return;(q.my??={})[lv]=t.nm;done(t.nm+' is your team')};
 PN.gov_sports=()=>{
-  const s=U.sim,n=s.n(U.vn),q=s.sports(n),mine=U.mine(),head=mine&&me().office==='head',k=q.k,g=s.league(n,lv),st=s.seasonStage(n,lv),o=D.placing(k,g.t),F=g.fin,open=F&&!F.s,mood=s.sportMood(n),y=n.blocs.youth,c=S().cup,fb=k==='fb';
+  const s=U.sim,n=s.n(U.vn),q=s.sports(n),mine=U.mine(),head=mine&&me().office==='head',k=q.k,g=s.league(n,lv),st=s.seasonStage(n,lv),o=D.placing(k,g.t),F=g.fin,open=F&&!F.s,mood=s.sportMood(n),y=n.blocs.youth,c=S().cup,fb=k==='fb',my=mine?myTeam(q,g):-1,tag=i=>i===my?YOU:'';
   const w=x=>mine?s.sportWait(x):0,cost=v=>{const was=q.f[lv];q.f[lv]=v;const z=s.sportCost(n,lv);q.f[lv]=was;return z};
   return `<section class="ops">
   <div class="signal">NATIONAL SPORT · ${D.SPORT[k].n.toUpperCase()}</div>
   ${c&&!c.done&&mine&&(c.a===n.i||c.b===n.i)?`<div class="console cup"><small>${D.SPORT[c.k].cup} ${c.y}</small><h2>${E(s.n(c.a).name)} against ${E(s.n(c.b).name)}</h2><p>The whole world is watching. Win it and the country will not sleep for a week.</p>${btn('cupplay','Play the final',false,'pri')}${btn('cupsim','Watch it on television')}</div>`:''}
   <div class="seg">${D.LVS.map(x=>{const f=q.lg?.[x]?.fin;return `<button data-a="slv:${x}" class="${x===lv?'on':''}">${D.LV[x].n}${mine&&f&&!f.s?' ●':''}</button>`}).join('')}</div>
-  ${open&&mine?`<div class="console cup"><small>${D.cap(D.LV[lv].title)}</small><h2>${crest(g.t[F.a])}${E(g.t[F.a].nm)}</h2><h2>${crest(g.t[F.b])}${E(g.t[F.b].nm)}</h2><p>Pick a side and play it, or let them settle it. ${{hs:'Teenagers remember who showed up.',col:'The student section has been in line since Tuesday.',pro:'Nobody in the country is doing anything else tonight.'}[lv]}</p><div class="paths">${btn('finalplay:a','Play as '+E(g.t[F.a].nm),false,'pri')}${btn('finalplay:b','Play as '+E(g.t[F.b].nm),false,'pri')}</div>${btn('finalsim','Just watch')}</div>`:''}
-  <div class="console"><b>${D.LV[lv].n} ${D.SPORT[k].n.toLowerCase()}</b><p>${E(st.t)}</p>
-  <table class="lg"><thead><tr><th></th><th>W</th>${fb?'':'<th>D</th>'}<th>L</th><th>${fb?'PF':'GF'}</th><th>${fb?'PA':'GA'}</th></tr></thead><tbody>${o.map((i,j)=>{const t=g.t[i];return `<tr class="${j===3?'cut':''}${i===g.ch?' champ':''}"><td><div class="tm">${crest(t)}<span><b>${E(t.nm)}</b>${t.m?`<small>${t.m}</small>`:''}</span></div></td><td>${t.w}</td>${fb?'':`<td>${t.d}</td>`}<td>${t.l}</td><td>${t.f}</td><td>${t.a}</td></tr>`}).join('')}</tbody></table>
+  ${open&&mine?`<div class="console cup"><small>${D.cap(D.LV[lv].title)}</small><h2>${crest(g.t[F.a])}${E(g.t[F.a].nm)}${tag(F.a)}</h2><h2>${crest(g.t[F.b])}${E(g.t[F.b].nm)}${tag(F.b)}</h2><p>Pick a side and play it, or let them settle it. ${{hs:'Teenagers remember who showed up.',col:'The student section has been in line since Tuesday.',pro:'Nobody in the country is doing anything else tonight.'}[lv]}</p><div class="paths">${btn('finalplay:a','Play as '+E(g.t[F.a].nm),false,'pri')}${btn('finalplay:b','Play as '+E(g.t[F.b].nm),false,'pri')}</div>${btn('finalsim','Just watch')}</div>`:''}
+  <div class="console"><b>${D.LV[lv].n} ${D.SPORT[k].n.toLowerCase()}</b><p>${E(st.t)}</p>${mine?`<p class="gold">Your team: ${E(g.t[my].nm)}. Tap another team to switch.</p>`:''}
+  <table class="lg"><thead><tr><th></th><th>W</th>${fb?'':'<th>D</th>'}<th>L</th><th>${fb?'PF':'GF'}</th><th>${fb?'PA':'GA'}</th></tr></thead><tbody>${o.map((i,j)=>{const t=g.t[i];return `<tr class="${j===3?'cut':''}${i===g.ch?' champ':''}${i===my?' my':''}" ${mine?`data-a="myteam:${i}"`:''}><td><div class="tm">${crest(t)}<span><b>${E(t.nm)}${tag(i)}</b>${t.m?`<small>${t.m}</small>`:''}</span></div></td><td>${t.w}</td>${fb?'':`<td>${t.d}</td>`}<td>${t.l}</td><td>${t.f}</td><td>${t.a}</td></tr>`}).join('')}</tbody></table>
   ${g.last.length&&g.ch<0&&!F?`<p>Last week: ${g.last.map(([a,b,x,y])=>`${E(g.t[a].nm)} ${x}, ${E(g.t[b].nm)} ${y}`).slice(0,2).join(' · ')}</p>`:''}
   ${g.semi?`<p>Semifinals: ${g.semi.map(z=>`${E(g.t[z.a].nm)} ${z.s[0]}, ${E(g.t[z.b].nm)} ${z.s[1]}`).join(' · ')}</p>`:''}
   ${F&&F.s?`<p class="gold">Final: ${E(g.t[F.a].nm)} ${F.s[0]}, ${E(g.t[F.b].nm)} ${F.s[1]}${F.s[2]?' on penalties':''}</p>`:''}</div>
@@ -39,7 +43,7 @@ A.fund=i=>{if(U.sim.fundSport(U.sim.me,lv,+i)){D.audio.play('tap');U.panel()}};
 A.attend=()=>{const t=U.sim.attend(lv);if(t){D.audio.play('rally');done(t)}};
 A.schol=()=>{if(U.sim.scholarships()){D.audio.play('goal');done('A thousand letters went out this morning')}};
 const side=(t,s)=>({nm:t.nm,c:t.c,s:s??t.s});
-A.practice=()=>{const s=U.sim,n=s.me,g=s.league(n,lv),o=D.placing(n.sport.k,g.t);U.gameDay({k:n.sport.k,lv,us:side(g.t[o[0]]),them:side(g.t[o[1]]),after:'Back to work',done(){U.panel()},quit(){U.panel()}})};
+A.practice=()=>{const s=U.sim,n=s.me,g=s.league(n,lv),o=D.placing(n.sport.k,g.t);U.gameDay({k:n.sport.k,lv,us:side(g.t[myTeam(n.sport,g)]),them:side(g.t[o.find(i=>i!==myTeam(n.sport,g))]),after:'Back to work',done(){U.panel()},quit(){U.panel()}})};
 A.finalplay=x=>{
   const s=U.sim,n=s.me,g=s.league(n,lv),f=g.fin;if(!f||f.s)return;const a=x==='a'?f.a:f.b,b=x==='a'?f.b:f.a,L=lv;
   U.gameDay({k:n.sport.k,lv:L,us:side(g.t[a]),them:side(g.t[b]),after:'Hand over the trophy',done(r){const z=r.s,t=x==='a'?z:[z[1],z[0],z[2]==='a'?'b':z[2]==='b'?'a':''];s.settleFinal(n,L,t);s.earned(L,r.win);done(r.win?'Champions. You will be in every photo':'You lost, and they loved you for playing')},quit(){U.toast('The final waits until the end of the month')}});

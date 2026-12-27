@@ -59,7 +59,7 @@ function football(){
   /* the whole width of the field fits, with room to see downfield, on a phone held either way or on a desk */
   const view=()=>{const k=Math.min(G.w/W,G.hh/31);return{k,ox:(G.w-W*k)/2}};
   const gap=[3,4,6][Math.floor(Math.random()*3)],them=[20,21,24,27,28][Math.floor(Math.random()*5)],us=them-gap;
-  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}">${E(G.us.nm)} ${us}</b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} ${them}</b>`,`<b>${Math.floor(Math.max(0,clock)/60)}:${String(Math.floor(Math.max(0,clock)%60)).padStart(2,'0')}</b><span>${st==='end'?'':`${D.ord(down)} and ${los+togo>=100?'goal':Math.max(1,Math.round(togo))}`}</span>`);
+  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}"><em class="you">YOU</em>${E(G.us.nm)} ${us}</b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} ${them}</b>`,`<b>${Math.floor(Math.max(0,clock)/60)}:${String(Math.floor(Math.max(0,clock)%60)).padStart(2,'0')}</b><span>${st==='end'?'':`${D.ord(down)} and ${los+togo>=100?'goal':Math.max(1,Math.round(togo))}`}</span>`);
   const spot=y=>y>50?`their ${Math.round(100-y)}`:`your ${Math.round(y)}`;
   /* both teams lined up, waiting for the call */
   const lineup=()=>{off=[{x:20,y:los-5},{x:16.5,y:los-5},...[16,18.6,21.4,24].map(x=>({x,y:los-.8})),...[4,29,36].map(x=>({x,y:los-.6}))];def=[...[15.5,18.4,21.8,24.8].map(x=>({x,y:los+1})),...[[12,5],[28,5],[5,7],[35,7],[20,Math.min(109-los,15)]].map(([x,y])=>({x,y:los+y}))];ball=car=null};
@@ -131,7 +131,7 @@ function football(){
       g.lineWidth=3;g.strokeStyle='#5cc0ff';g.beginPath();g.moveTo(ox,Y(los));g.lineTo(ox+fw,Y(los));g.stroke();if(los+togo<100){g.strokeStyle='#ffd94f';g.beginPath();g.moveTo(ox,Y(los+togo));g.lineTo(ox+fw,Y(los+togo));g.stroke()}
       if(st==='live')for(const p of off)if(p.rec){g.setLineDash([5,6]);g.strokeStyle='rgba(255,255,255,.34)';g.lineWidth=2;g.beginPath();for(let t=T;t<T+1.4;t+=.1){const [x,y]=along(p,t);t===T?g.moveTo(X(x),Y(y)):g.lineTo(X(x),Y(y))}g.stroke();g.setLineDash([])}
       const man=(p,c,r=1.32*big)=>{const x=X(p.x),y=Y(p.y),a=-(p.a??(c===G.us.c?Math.PI/2:-Math.PI/2)),b=Math.sin(G.t*13+p.x*3)*(st==='pick'?0:1.4);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x+2,y+4,9*r,6*r,0,0,TAU);g.fill();g.save();g.translate(x,y);g.rotate(a);g.fillStyle=D.mix(c[0],'#000000',.28);g.fillRect(-4*big,(-6.5+b)*big,6.5*big,5*big);g.fillRect(-4*big,(1.5-b)*big,6.5*big,5*big);g.fillStyle=c[0];g.beginPath();g.ellipse(0,0,5.4*r,9.4*r,0,0,TAU);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.stroke();g.fillStyle=c[1];g.beginPath();g.arc(1,0,4.8*r,0,TAU);g.fill();g.fillStyle=D.mix(c[0],'#000000',.2);g.fillRect(-4.6*big,-1.3*big,12*big,2.6*big);g.restore();if(p.c&&st!=='air'){g.fillStyle='#8a4a24';g.beginPath();g.ellipse(x+8*big,y-4*big,6*big,3.6*big,-.6,0,TAU);g.fill()}};
-      for(const d of def)man(d,G.them.c);for(const p of off)man(p,G.us.c);
+      for(const d of def)man(d,G.them.c);for(const p of off){g.strokeStyle='#ffe08a';g.lineWidth=2.5;g.beginPath();g.arc(X(p.x),Y(p.y),15*big,0,TAU);g.stroke();man(p,G.us.c)}
       if(st==='live'){
         for(const p of off)if(p.rec){const s=near(p.x,p.y),c=lv==='pro'?'#ffffff':s>2.7?'#5dffb0':s>1.6?'#ffe066':'#ff8a75';g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.arc(X(p.x),Y(p.y),19*big,0,TAU);g.stroke()}
         const q=C(T/(h.pocket*(1+G.edge*.3)),0,1);g.strokeStyle=q>.7?'#ff7a5a':'#ffffff';g.lineWidth=4;g.beginPath();g.arc(X(qb.x),Y(qb.y),20*big,-Math.PI/2,-Math.PI/2+TAU*(1-q));g.stroke();g.fillStyle='#8a4a24';g.beginPath();g.ellipse(X(qb.x)+7,Y(qb.y)-5,5,3,-.6,0,TAU);g.fill()}
@@ -144,7 +144,7 @@ function football(){
 function soccer(){
   const h=G.h,P=PEN[G.o.lv],us=[],them=[];let st='aim',T=0,aim=[0,.45],hold=0,ball=null,keep={x:0,y:0,t:0},who=0,kick=null,dive=null,wait=0;
   const goals=a=>a.filter(Boolean).length,dots=a=>[...Array(Math.max(5,us.length,them.length))].map((_,i)=>`<i class="${a[i]===undefined?'':a[i]?'on':'no'}"></i>`).join('');
-  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}">${E(G.us.nm)} <span class="dots">${dots(us)}</span></b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} <span class="dots">${dots(them)}</span></b>`,`<b>${goals(us)}–${goals(them)}</b><span>${us.length<5||them.length<5?'Best of five':'Sudden death'}</span>`);
+  const bar=()=>head(`<b style="color:${D.mix(G.us.c[0],'#ffffff',.35)}"><em class="you">YOU</em>${E(G.us.nm)} <span class="dots">${dots(us)}</span></b><b style="color:${D.mix(G.them.c[0],'#ffffff',.35)}">${E(G.them.nm)} <span class="dots">${dots(them)}</span></b>`,`<b>${goals(us)}–${goals(them)}</b><span>${us.length<5||them.length<5?'Best of five':'Sudden death'}</span>`);
   const foot=t=>{G.root.querySelector('footer').innerHTML=`<p>${t}</p>`};
   const box=()=>{const w=Math.min(G.w*.9,G.hh*.86,560),H=w/2.6,y=G.hh*.47;return{x:G.w/2,y,w,h:H}};/* y is the goal line */
   const pt=([a,b])=>{const q=box();return[q.x+a*q.w/2,q.y-b*q.h]},inv=(x,y)=>{const q=box();return[C((x-q.x)/(q.w/2),-1.25,1.25),C((q.y-y)/q.h,0,1.3)]};
