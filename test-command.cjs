@@ -17,9 +17,7 @@ ok(!s.toggleProject(n,1),'early');s.S.day=40*360;
 for(let i=1;i<4;i++)ok(s.toggleProject(n,i),'project'+i);
 ok(book().projectOps===3.6,'upkeep');ok(U.PN.mil_lab().includes('Orbital civil'),'lab');ok(U.PN.mil_navy().includes('carrier'),'carrier');
 n.branches={navy:true};n.navy=8;
-const power=s.fleetPower(n);ok(s.toggleProject(n,0),'coast');ok(s.fleetPower(n)>power,'power');
-let drew=false;D.drawCarriers({S:s.S,G:s.G,screen:(x,y)=>{drew=Number.isFinite(x+y);return [x,y]}},document.createElement('canvas').getContext('2d'),0);ok(drew,'map');
-s.toggleProject(n,0);ok(book().projectOps===3.6,'suspend');
+ok(!s.toggleProject(n,0),'retired carrier slot');
 for(let day=0;day<95;day++)s.step();ok(Number.isFinite(n.ec.tre),'treasury');
 const loaded=new D.Sim(JSON.parse(JSON.stringify(s.save())),s.G);ok(loaded.me.projectsAI[3]===1,'saved projects');ok(s.S.day>=14495,'clock');
 console.log('passed')

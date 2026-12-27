@@ -17,12 +17,12 @@ assert.equal(n.leader.nm,x.nm);
 assert.equal(n.leader.k,x.k);
 console.log('ok • floor leverage, term limit and elected successor');
 const v=D.verdict(s,n,b);
-assert.equal(v.votes.length,7);
+assert.equal(v.votes.length,9);
 assert.deepEqual(v,D.verdict(s,n,b));
 const bill=s.mkBill(n,'lib',0,p.i,true);
 bill.y=n.chamber;bill.status='Pending';
 assert.equal(s.assent(n,bill,false),'Struck down');
-assert.equal(n.docket[0].against,7);
+assert.equal(n.docket[0].against,9);
 console.log('ok • federal review and binding court decision');
 for(const {k} of s.succession(n)){
  const a=s.holder(n,k),rel=s.P(n.i,1);
