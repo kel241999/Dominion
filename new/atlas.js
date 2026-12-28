@@ -438,7 +438,7 @@ function look(m,s){
   const {G,S}=m,z=m.c.z,low=D.display.quality==='Low';
   // A little slack at both steps, so a pinch around them does not paint the ground again and again.
   const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
-  const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
+  const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv&&m.sim.spotsArmy(a)).map(a=>a.r+'.'+a.n).join();
   s.visible=[];s.detail=detail;s.close=close;s.has=D.assets&&m.sim?D.assets(S,G,m.sim):null;
   for(const c of G.land){
     const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S);

@@ -26,6 +26,15 @@ M.settle=function(f,o){
  return settle.call(this,f,o)
 };
 
+M.forceIntel=function(id){
+ const viewer=this.S.me;
+ return !viewer||viewer.n===id||!!this.me.files?.[id]||this.sure(viewer.n,id)>=60;
+};
+M.spotsArmy=function(a){
+ if(this.forceIntel(a.n))return true;
+ const home=this.S.me.n;
+ return this.S.R[a.r].ctrl===home||this.G.adj[a.r].some(e=>!e.sea&&this.S.R[e.r].ctrl===home);
+};
 M.knows=function(a,b){return a===b||b.declared||!!a.files?.[b.i]?.stock};
 M.scanOdds=function(a,b){
  return C(.38+(a.spy||0)*.08+(a.intel[b.i]||0)*.003+(a.cia?.12:0)-(b.fbi?.16:0)-(b.sweep>this.S.day?.22:0),.12,.94)

@@ -16,17 +16,21 @@ M.visitorMarket=function(n,t=n.tour||empty){
  const rating=C(Math.round(10+D.hash(n.name)%9+n.stab*.15+n.pride*.09+appeal-(war?28:0)-(day<t.hit?24:0)),0,100);
  const volume=rating/100*[1.15,1,.83][g]*(war?.43:1)*(day<t.hit?.52:1);
  const visitors=Math.round(G*volume*110000),gross=visitors*1.6e-7,ops=G*(upkeep+[0,.00065,.002][g]);
+ const police=D.hash(n.name)%3===0,patrol=t.patrol||0;
+ const crossings=Math.round(Math.sqrt(G)*45*(1-patrol*.32));
+ const resolved=Math.round((crossings+visitors*[.003,.001,.00025][g])*(police?.28:.06));
  const overstays=Math.round(visitors*[.003,.001,.00025][g]);
  // Targeting comes from hostile relations and armed groups, independently of visa status.
  let rivals=0;
  for(const b of this.S.N)if(b!==n&&b.alive&&this.S.O?.[b.i]?.[n.i]<-35)rivals++;
  const threat=Math.min(1,(war?.65:0)+rivals*.18);
  const risk=volume*(.002+.046*threat)*[1.5,1,.32][g];
- return {rating,visitors,gross,ops,overstays,rivals,war,risk,shield:[0,.08,.32][g],demand:.018*volume};
+ return {rating,visitors,gross,ops:ops+G*patrol*.00075,overstays,crossings,resolved,police,rivals,war,risk,shield:[0,.08,.32][g],demand:.018*volume};
 };
 M.visitorOrder=function(n,k,i){
  if(!n?.alive||!Number.isInteger(i)||i<0)return false;
  const t=state(n);
+ if(k==='patrol'&&i<=2){t.patrol=i;return true}
  if(k==='gate'&&i<gates.length){t.gate=i;return true}
  if(k!=='build'||i>=sites.length||t.built&(1<<i)||n.ec.tre<cost(n,i))return false;
  D.payOnce(n,'attractions',cost(n,i));t.built|=1<<i;return true;
@@ -63,6 +67,7 @@ M.visitorMonth=function(n,z){
  const day=this.S.day,t=state(n),v=this.visitorMarket(n);
  const r=new D.Rng('visits/'+this.S.seed+'/'+n.i+'/'+day);
  t.total=(t.total||0)+v.overstays;
+ t.undocumented=Math.max(0,(t.undocumented||0)+v.crossings+v.overstays-v.resolved);
  t.stress=C(t.stress+v.overstays/Math.max(1,n.ec.gdp)*.55-5,0,100);
  if(t.stress>=80){
   t.stress=35;n.appr=Math.max(0,n.appr-3);n.stab=Math.max(0,n.stab-2);
@@ -92,6 +97,8 @@ U.PN.econ_tourism=function(){
  '<p><b>'+v.visitors.toLocaleString('en-US')+' arrivals · '+money(net(v))+' net / month</b></p>'+
  '<p>Receipts '+money(v.gross)+' · Operations '+money(v.ops)+' · GDP demand +'+(100*v.demand).toFixed(2)+'%</p>'+
  (v.war?'<p>War is deterring visitors.</p>':'')+(t.hit>s.S.day?'<p>Travel warning until '+s.date(t.hit)+'</p>':'')+
+ '<h3>Border patrol</h3><p>'+v.crossings+' estimated unauthorized crossings/month · '+v.resolved+' residency cases resolved/month by '+(v.police?'immigration police':'civil immigration officers')+'. Estimated undocumented residents: '+(t.undocumented||0)+'</p>'+
+ ['Routine','Expanded','Intensive'].map((name,i)=>btn('patrol',i,name,i===(t.patrol||0))).join('')+
  '<h3>Entry policy</h3><p>'+v.overstays+' estimated visa overstays / month · Public concern '+Math.round(t.stress)+'/100. Panic at 80 costs 3 approval and 2 stability.</p>'+
  '<p>'+v.rivals+' hostile nations · '+(eligible&&t.hit<=s.S.day&&!n.civicSec.groups.some(g=>g.plot?.visitor)?(100*v.risk).toFixed(2):'0')+'% monthly chance of a new tourism plot. Check Military → Intel for threats.</p>'+
  '<p class="say">Open entry brings 15% more arrivals. Enhanced screening cuts arrivals by 17%, flags new plots and improves prevention. Hostile nations and war raise targeting risk.</p>'+

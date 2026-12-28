@@ -818,7 +818,7 @@ const W0=1000,H0=1400;
 D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean','World of oceans'];
 /* the largest map is drawn on a bigger sheet, so regions keep their size and the extra room is water */
 // IDs 0–6 must keep their original geometry, including RNG draw order.
-D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores','Sapphire archipelago','Windward islands');
+D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores','Sapphire archipelago','Windward islands','Peninsulas and outer islands');
 D.worldShape=seed=>7+D.hash('atlas:'+seed)%9;
 D.sheet=shape=>shape>=6?[1360,1900]:[W0,H0];
 /* oceans: name, where its label would like to sit, and how wide the letters may spread */
@@ -835,6 +835,13 @@ function atlas(seed,shape,W,H){
  };
  let channel=()=>false;
  switch(shape){
+  case 16:{
+   peak(.28,.49,.23,.36);
+   for(const y of [.30,.65])for(const x of [.42,.51,.60])peak(x,y,.12,.055);
+   for(const y of [.15,.43,.76,.89])peak(.80,y,.09,.06);
+   channel=x=>x>.69&&x<.74;
+   break;
+  }
   case 14:case 15:{
    for(let i=0;i<5;i++)for(let j=0;j<4;j++) {
     const x=.125+j*.25,y=.1+i*.2;
@@ -9196,7 +9203,7 @@ function look(m,s){
   const {G,S}=m,z=m.c.z,low=D.display.quality==='Low';
   // A little slack at both steps, so a pinch around them does not paint the ground again and again.
   const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
-  const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv).map(a=>a.r+'.'+a.n).join();
+  const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv&&m.sim.spotsArmy(a)).map(a=>a.r+'.'+a.n).join();
   s.visible=[];s.detail=detail;s.close=close;s.has=D.assets&&m.sim?D.assets(S,G,m.sim):null;
   for(const c of G.land){
     const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S);
@@ -9960,7 +9967,7 @@ class MapView extends D.WorldCamera{
     this.fl=this.fl.filter(f=>f.t<f.T)}
   /* a foreign army at rest is left off the widest view of the largest map */
   far(k){return this.G.shape>=6&&k<.8}
-  quiet(a,k){return this.far(k)&&!(S_me(this)===a.n)&&!a.f&&!a.mv&&!this.sim.atWar(a.n)&&a.id!==this.arm}
+  quiet(a,k){return !this.sim.spotsArmy(a)|| this.far(k)&&!(S_me(this)===a.n)&&!a.f&&!a.mv&&!this.sim.atWar(a.n)&&a.id!==this.arm}
   apos(a,fr){const G=this.G,c=G.land[a.r];if(a.mv&&a.mv.p.length&&!a.f){const b=G.land[a.mv.p[0]],t=C(1-(a.mv.left-(fr||0))/Math.max(1,a.mv.tot),0,1),e=G.adj[a.r].find(q=>q.r===a.mv.p[0]);if(e&&e.sea){const l=G.lanes[e.lane],m=1-t;return[m*m*c.x+2*m*t*l.cx+t*t*b.x,m*m*c.y+2*m*t*l.cy+t*t*b.y,b.x-c.x,1]}return[D.lerp(c.x,b.x,t),D.lerp(c.y,b.y,t),b.x-c.x,0]}return[c.x,c.y,0,0]}
   armies(g,fr,cs){const S=this.S,at={},t=this.t,me=S.me?S.me.n:-1;this.tok=[];
     const zk=C(this.c.z/.4,.5,6);if(this.far(zk))cs*=.84;
@@ -12208,7 +12215,7 @@ PN.mil_wars=function(){const s=U.sim,w=S().wars,f=S().fights,m=me();let h='';con
   const past=S().hist.filter(x=>x.t==='peace'&&x.k&&x.d>0).slice(-8).reverse();if(past.length)h+=`<h3>Wars that ended</h3><div class="card">${past.map(x=>`<div class="li"><div class="g"><b>${esc(x.h)}</b><span>${s.date(x.d)}. ${esc((x.s||'').slice(0,120))}</span></div></div>`).join('')}</div>`;return h};
 PN.mil_lab=function(){const n=N(),t=n.tech,s=U.sim,mi=U.mine();return`<h3>Research</h3><p class="say">${t.lab} campus${t.lab>1?'es':''} at work. Education and funding set the pace.</p>${Object.entries(D.TECH).map(([k,T])=>{const on=t.fo===k,d=t[k]>=8;return`<button class="card" style="display:block;width:100%;${on?'box-shadow:inset 0 0 0 2px var(--ink)':''}" ${mi&&!d?`data-a="focus:${k}"`:''}><div class="row"><div class="g"><b>${T.n}</b><div style="font-size:14px;color:var(--dim)">${T.s}</div>${k==='mil'&&!d?'<p>To finish · '+U.orderText(D.armsOrder(t[k]))+'</p><span class="bad">'+s.shortage(n,D.armsOrder(t[k]))+'</span>':''}</div><b class="c" style="font-size:22px">${t[k]} of 8</b></div><div class="lv" style="grid-template-columns:repeat(8,1fr)">${T.t.map((_,i)=>`<i class="${i<t[k]?'f':''}"></i>`).join('')}</div><div style="margin-top:10px;font-size:15px">${d?'Nothing left to discover':on?`Working on ${T.t[t[k]].toLowerCase()}, ${pct(C(t.p/s.techCost(t[k]),0,1)*100)}`:`Next: ${T.t[t[k]].toLowerCase()}`}</div></button>`}).join('')}`};
 const rng=(q,f)=>q.ok?f(q.mid):`${f(q.lo)} to ${f(q.hi)}`;
-PN.mil_intel=function(){const n=N(),s=U.sim,mi=U.mine();return(mi?`<div class="card"><b>Spy budget</b><p style="font-size:14px;color:var(--dim);margin:3px 0 10px">More spending narrows the guesses below.</p><div class="chips">${['None','Small','Solid','Heavy'].map((l,i)=>`<button class="chip ${(n.spy||0)===i?'on':''}" data-a="spy:${i}">${l}</button>`).join('')}</div></div>`:'')+(mi?`<div class="card"><b>Neutrality</b><p style="font-size:14px;color:var(--dim);margin:3px 0 10px">${s.isNeu(n.i)?`In force until ${s.date(n.neu)}. No alliances, and no wars of your choosing.`:'Promise to stay out of wars and alliances for five years. Attackers lose the trust of everyone, but no one is bound to help you.'}</p><button class="btn" data-a="neu">${s.isNeu(n.i)?'Give it up early':'Declare neutrality (15 influence)'}</button></div>`:'')+`<h3>Rivals and friends</h3><div class="card">${s.live().filter(b=>b!==n).sort((a,b)=>s.P(n.i,b.i).t-s.P(n.i,a.i).t).map(b=>{const p=s.P(n.i,b.i),q=s.est(n.i,b.i,s.pow(b.i),'pow');return`<button class="li" data-a="nation:${b.i}">${fl(b)}<div class="g"><b>${esc(b.name)}</b><span>${me()?`Army ${rng(q,v=>Math.round(v))}, yours ${Math.round(s.pow(n.i))}`:`Army ${Math.round(s.pow(b.i))} against ${Math.round(s.pow(n.i))}`}</span><div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--dim)">Tension${bar(p.t,p.t>55?'var(--war)':'var(--gold)','flex:1')}</div></div><div class="r">${me()?`${pct(s.sure(n.i,b.i))}<small>certain</small>`:`${sg(S().O[b.i][n.i],0)}<small>opinion</small>`}</div></button>`}).join('')}</div>`};
+PN.mil_intel=function(){const n=N(),s=U.sim,mi=U.mine();return(mi?`<div class="card"><b>Spy budget</b><p style="font-size:14px;color:var(--dim);margin:3px 0 10px">More spending narrows the guesses below.</p><div class="chips">${['None','Small','Solid','Heavy'].map((l,i)=>`<button class="chip ${(n.spy||0)===i?'on':''}" data-a="spy:${i}">${l}</button>`).join('')}</div></div>`:'')+(mi?`<div class="card"><b>Neutrality</b><p style="font-size:14px;color:var(--dim);margin:3px 0 10px">${s.isNeu(n.i)?`In force until ${s.date(n.neu)}. No alliances, and no wars of your choosing.`:'Promise to stay out of wars and alliances for five years. Attackers lose the trust of everyone, but no one is bound to help you.'}</p><button class="btn" data-a="neu">${s.isNeu(n.i)?'Give it up early':'Declare neutrality (15 influence)'}</button></div>`:'')+`<h3>Rivals and friends</h3><div class="card">${s.live().filter(b=>b!==n).sort((a,b)=>s.P(n.i,b.i).t-s.P(n.i,a.i).t).map(b=>{const p=s.P(n.i,b.i),q=s.est(n.i,b.i,s.pow(b.i),'pow');return`<button class="li" data-a="nation:${b.i}">${fl(b)}<div class="g"><b>${esc(b.name)}</b><span>${me()?`Army ${s.forceIntel(b.i)?rng(q,v=>Math.round(v)):'unknown'}, yours ${Math.round(s.pow(n.i))}`:`Army ${Math.round(s.pow(b.i))} against ${Math.round(s.pow(n.i))}`}</span><div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--dim)">Tension${bar(p.t,p.t>55?'var(--war)':'var(--gold)','flex:1')}</div></div><div class="r">${me()?`${pct(s.sure(n.i,b.i))}<small>certain</small>`:`${sg(S().O[b.i][n.i],0)}<small>opinion</small>`}</div></button>`}).join('')}</div>`};
 PN.news_wire=function(){const f={all:'All',war:'War',pol:'Politics',econ:'Economy',dip:'Diplomacy',sport:'Sports',nat:'Nature'},G={war:['war','battle','peace','terr','crisis','inc'],pol:['elect','law','lead','scandal','coup','unrest'],econ:['econ','tech','year'],dip:['treaty','betray','sanc','aid','council'],nat:['nature'],sport:['sport']},L=S().news.filter(n=>U.nf==='all'?n.i>1||n.t==='year'||U.isMe(n.n[0]):G[U.nf].includes(n.t));return`<div class="chips" style="margin:2px 0 8px">${Object.entries(f).map(([k,l])=>`<button class="chip ${U.nf===k?'on':''}" data-a="nf:${k}">${l}</button>`).join('')}</div>${L.length?L.slice(0,40).map((n,i)=>`<button class="st ${i?'':'big'}" data-a="story:${n.id}"><h4>${esc(n.h)}</h4>${i?'':`<p>${esc(n.b[0])}</p>`}<span>${n.n.slice(0,3).map(k=>fl(S().N[k])).join('')}${U.sim.date(n.d)}</span></button>`).join(''):'<p class="say">Nothing on this desk yet. Let some time pass.</p>'}`};
 PN.news_rank=function(){const s=U.sim,L=s.rank(),m=me(),N=S().N,top=f=>s.live().slice().sort((a,b)=>f(b)-f(a))[0],mine=m?L.findIndex(q=>q[0]===m.n)+1:0;const T=[['Largest economy','econ',n=>n.ec.gdp],['Happiest people','smile',n=>n.hap],['Strongest army','mil',n=>s.pow(n.i)],['Most advanced','spark',n=>n.tech.ind+n.tech.soc+n.tech.mil+n.tech.sig],['Most trusted','ally',n=>n.rep]];
   return`<p class="say" style="margin-top:2px">Every year the Wire ranks the world on wealth, happiness, science, strength and trust.${mine?` You are ${D.ord(mine)}.`:''}</p><div class="card">${L.map(([i,v],k)=>{const n=N[i],was=(S().rk||{})[i],d=was?was-(k+1):0;return`<button class="li" data-a="nation:${i}"><b class="c" style="width:24px;flex:none;font-size:24px;text-align:center">${k+1}</b>${fl(n)}<div class="g"><b>${esc(n.name)}${m&&m.n===i?' (you)':''}</b>${bar(v,n.col,'margin-top:7px')}</div><div class="r">${v}<small class="${d>0?'ok':d<0?'bad':''}">${d>0?'up '+d:d<0?'down '+-d:'steady'}</small></div></button>`}).join('')}</div><h3>Best in the world</h3><div class="card">${T.map(([t,i,f])=>{const n=top(f);return`<button class="li" style="min-height:52px" data-a="nation:${n.i}">${ic(i)}<div class="g"><b>${t}</b><span>${esc(n.name)}</span></div>${fl(n)}</button>`}).join('')}</div>${m?`<h3>Your legacy</h3><div class="kp"><div><span>${m.leg} points</span><b>${D.legacy(m.leg).n}</b><small>from promises and elections</small></div><div><span>Battles</span><b>${m.bt.w}–${m.bt.l}</b><small>won and lost, ${m.won} election${m.won===1?'':'s'} won</small></div></div>`:''}`};
@@ -12363,7 +12370,7 @@ U.tap=function(k,id,x,y){U.settle();const s=U.sim;A.init();if(!U.live){if(U.ngo&
   if(k==='army'){const a=s.army(id);if(a&&me()&&a.n===me().n)U.armySheet(id);else if(a)U.region(a.r);return}
   if(k==='region'){if(U.map.sel===id&&U.sheet){U.shut();return}A.play('tap');U.region(id)}else if(U.sheet)U.shut()};
 U.fightSheet=function(f){const s=U.sim;U.open(()=>{if(!S().fights.includes(f))return null;const a=S().N[f.an],b=S().N[f.bn];return{t:`Battle of ${S().R[f.r].nm}`,s:`${a.name} attacks ${b.name}`,b:`<div class="row" style="justify-content:space-between;margin:4px 0 12px"><div class="row">${fl(a)}<b>${esc(a.name)}</b></div><div class="row"><b>${esc(b.name)}</b>${fl(b)}</div></div>${bar(s.winOdds(f)*100,a.col,`height:12px;background:${b.col}`)}<p style="margin-top:10px;color:var(--soft);font-size:15px">Observers give ${esc(a.name)} a ${pct(s.winOdds(f)*100)} chance. The result will count either way.</p>${transportButton(f.r)}`,f:`<button class="btn pri" data-a="watch:${f.id}">${ic('eye')}Watch the battle</button>`}},{peek:1})};
-U.region=function(id){const s=U.sim;U.map.sel=id;U.open(()=>{const x=S().R[id],n=S().N[x.owner],c=s.G.land[id],mine=me()&&x.owner===me().n,occ=x.ctrl!==x.owner,q=s.q(n,x),ar=S().armies.filter(a=>a.r===id&&a.u.length),can=me()&&S().armies.filter(a=>a.n===me().n&&!a.f&&a.u.length&&a.r!==id);const routes=can?can.filter(a=>!a.mv?.cv).map(a=>[a,s.path(a,id)]):[];const near=routes.filter(z=>z[1]).sort((a,b)=>a[1].length-b[1].length).slice(0,2);U.map.sel=id;
+U.region=function(id){const s=U.sim;U.map.sel=id;U.open(()=>{const x=S().R[id],n=S().N[x.owner],c=s.G.land[id],mine=me()&&x.owner===me().n,occ=x.ctrl!==x.owner,q=s.q(n,x),ar=S().armies.filter(a=>a.r===id&&a.u.length&&s.spotsArmy(a)),can=me()&&S().armies.filter(a=>a.n===me().n&&!a.f&&a.u.length&&a.r!==id);const routes=can?can.filter(a=>!a.mv?.cv).map(a=>[a,s.path(a,id)]):[];const near=routes.filter(z=>z[1]).sort((a,b)=>a[1].length-b[1].length).slice(0,2);U.map.sel=id;
   return{pre:fl(n),t:esc(x.nm)+(n.cap===id?', capital':''),s:`${esc(n.name)}. ${D.TERR[c.terr].n}${x.res?', '+D.RES[x.res].toLowerCase():''}`,b:`<button class="btn" style="margin-bottom:12px" data-a="stateMap:${id}">${ic('lens')}View city in 3D</button>${U.cityBrief(s,n,x)}${x.fallout>S().day?`<div class="card command"><b class="bad">Fallout until ${s.date(x.fallout)}</b><p>Regional output reduced by 45%. Population lost in strikes · ${Math.round(x.blastLoss*1e6).toLocaleString("en-US")}</p></div>`:""}${occ?`<p class="bad" style="margin-bottom:8px">Occupied by ${esc(S().N[x.ctrl].name)}</p>`:''}${x.core!==x.owner?`<p class="gold" style="margin-bottom:8px">${esc(S().N[x.core].name)} claims this land${!occ?`<span style="display:block;font-size:14px;color:var(--dim)">Settling in: ${pct(Math.min(1,x.ig??(x.yr||0)/120)*100)}. Peace, calm streets and good roads speed it up</span>`:''}</p>`:''}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[['people',x.pop.toFixed(1)+'M'],['f',(x.farm*q*x.wx*S().k.f).toFixed(1)],['n',(x.nrg*q*S().k.n).toFixed(1)],['g',(x.fac*q).toFixed(1)]].map(([i,v])=>`<div>${ic(i)}<b class="c" style="display:block;font-size:20px">${v}</b></div>`).join('')}</div><div style="margin-top:12px;display:grid;gap:8px;font-size:14px">${[['Roads',x.inf*10,''],['Unrest',x.unr*100,x.unr>.4?'var(--war)':''],...(x.dev>.03?[['Damage',x.dev*100,'var(--war)']]:[]),...(x.wx<.9?[['Harvest',x.wx*100,'var(--gold)']]:[])].map(([l,v,k])=>`<div style="display:flex;align-items:center;gap:10px"><span style="width:62px;color:var(--dim)">${l}</span>${bar(v,k,'flex:1')}</div>`).join('')}</div>${x.fort?`<p style="margin-top:10px;font-size:14px;color:var(--soft)">Fortress level ${x.fort}</p>`:''}${U.siteRows(n,x)}${ar.length?`<div class="chips" style="margin-top:12px">${ar.map(a=>`<button class="chip" data-a="${me()&&a.n===me().n?'army:'+a.id:'nation:'+a.n}">${fl(S().N[a.n])}${me()&&a.n===me().n?many(a.u.length,'unit'):`About ${many(Math.max(1,Math.round(s.est(me()?me().n:a.n,a.n,a.u.length,'u'+a.id).mid)),'unit')}`}</button>`).join('')}</div>`:''}${s.straits?s.straits().filter(q=>q.a===id||q.b===id).map(q=>`<div class="chips" style="margin-top:10px"><button class="chip" data-a="strait:${q.l}">${ic('trade')}${esc(q.nm)}${s.closed(q.l)?', closed':''}</button></div>`).join(''):''}${routes.some(([a,p])=>!p&&s.transportReady(a,id))?transportButton(id,true):''}${near.length&&(mine||s.war(me().n,x.ctrl)||s.P(me().n,x.owner)?.al)?`<div class="chips" style="margin-top:10px">${near.map(([a])=>`<button class="chip" data-a="sendhere:${a.id}:${id}">${ic('next')}Send ${esc(a.nm)}</button>`).join('')}</div>`:''}`,f:`<button class="btn" data-a="nation:${n.i}">${fl(n)}${esc(n.name)}</button>${mine&&!occ?`<button class="btn pri" data-a="rb:${id}">${ic('hammer')}Build here</button>`:''}${me()&&x.owner!==me().n?`<button class="btn pri" data-a="cov:${id}">${ic('eye')}Covert ops</button>`:''}`}},{peek:1,quiet:1})};
 ACT.restore=([id,kind])=>{
   if(!U.sim.fundSite(+id,kind)){U.toast('Restoration funding unavailable');return}
@@ -12434,6 +12441,7 @@ const feel=o=>o>60?'Devoted':o>30?'Friendly':o>8?'Warm':o>-12?'Neutral':o>-35?'C
 const chipset=st=>st.length?`<div class="chips" style="margin-top:12px">${st.map(([t,c])=>`<span class="chip ${c}" style="min-height:32px">${t}</span>`).join('')}</div>`:'';
 U.nation=function(i){const s=U.sim;U.open(()=>{const b=S().N[i],m=me(),o=m&&m.n!==i,v=o?m.n:i,p=o?s.P(m.n,i):null,q=s.sure(v,i),E=(k,val,f)=>rng(s.est(v,i,val,k),f),strength=()=>{
     // Exclude the baseline used to keep power ratios finite.
+    if(!s.forceIntel(i))return "Unknown · intelligence required";
     const power=Math.max(0,s.pow(i)-1);
     if(!power)return 'No field army';
     const est=s.est(v,i,power,'pow'),fmt=x=>Math.round(x)||'&lt;1';
@@ -13213,6 +13221,15 @@ M.settle=function(f,o){
  return settle.call(this,f,o)
 };
 
+M.forceIntel=function(id){
+ const viewer=this.S.me;
+ return !viewer||viewer.n===id||!!this.me.files?.[id]||this.sure(viewer.n,id)>=60;
+};
+M.spotsArmy=function(a){
+ if(this.forceIntel(a.n))return true;
+ const home=this.S.me.n;
+ return this.S.R[a.r].ctrl===home||this.G.adj[a.r].some(e=>!e.sea&&this.S.R[e.r].ctrl===home);
+};
 M.knows=function(a,b){return a===b||b.declared||!!a.files?.[b.i]?.stock};
 M.scanOdds=function(a,b){
  return C(.38+(a.spy||0)*.08+(a.intel[b.i]||0)*.003+(a.cia?.12:0)-(b.fbi?.16:0)-(b.sweep>this.S.day?.22:0),.12,.94)
@@ -16865,17 +16882,21 @@ M.visitorMarket=function(n,t=n.tour||empty){
  const rating=C(Math.round(10+D.hash(n.name)%9+n.stab*.15+n.pride*.09+appeal-(war?28:0)-(day<t.hit?24:0)),0,100);
  const volume=rating/100*[1.15,1,.83][g]*(war?.43:1)*(day<t.hit?.52:1);
  const visitors=Math.round(G*volume*110000),gross=visitors*1.6e-7,ops=G*(upkeep+[0,.00065,.002][g]);
+ const police=D.hash(n.name)%3===0,patrol=t.patrol||0;
+ const crossings=Math.round(Math.sqrt(G)*45*(1-patrol*.32));
+ const resolved=Math.round((crossings+visitors*[.003,.001,.00025][g])*(police?.28:.06));
  const overstays=Math.round(visitors*[.003,.001,.00025][g]);
  // Targeting comes from hostile relations and armed groups, independently of visa status.
  let rivals=0;
  for(const b of this.S.N)if(b!==n&&b.alive&&this.S.O?.[b.i]?.[n.i]<-35)rivals++;
  const threat=Math.min(1,(war?.65:0)+rivals*.18);
  const risk=volume*(.002+.046*threat)*[1.5,1,.32][g];
- return {rating,visitors,gross,ops,overstays,rivals,war,risk,shield:[0,.08,.32][g],demand:.018*volume};
+ return {rating,visitors,gross,ops:ops+G*patrol*.00075,overstays,crossings,resolved,police,rivals,war,risk,shield:[0,.08,.32][g],demand:.018*volume};
 };
 M.visitorOrder=function(n,k,i){
  if(!n?.alive||!Number.isInteger(i)||i<0)return false;
  const t=state(n);
+ if(k==='patrol'&&i<=2){t.patrol=i;return true}
  if(k==='gate'&&i<gates.length){t.gate=i;return true}
  if(k!=='build'||i>=sites.length||t.built&(1<<i)||n.ec.tre<cost(n,i))return false;
  D.payOnce(n,'attractions',cost(n,i));t.built|=1<<i;return true;
@@ -16912,6 +16933,7 @@ M.visitorMonth=function(n,z){
  const day=this.S.day,t=state(n),v=this.visitorMarket(n);
  const r=new D.Rng('visits/'+this.S.seed+'/'+n.i+'/'+day);
  t.total=(t.total||0)+v.overstays;
+ t.undocumented=Math.max(0,(t.undocumented||0)+v.crossings+v.overstays-v.resolved);
  t.stress=C(t.stress+v.overstays/Math.max(1,n.ec.gdp)*.55-5,0,100);
  if(t.stress>=80){
   t.stress=35;n.appr=Math.max(0,n.appr-3);n.stab=Math.max(0,n.stab-2);
@@ -16941,6 +16963,8 @@ U.PN.econ_tourism=function(){
  '<p><b>'+v.visitors.toLocaleString('en-US')+' arrivals · '+money(net(v))+' net / month</b></p>'+
  '<p>Receipts '+money(v.gross)+' · Operations '+money(v.ops)+' · GDP demand +'+(100*v.demand).toFixed(2)+'%</p>'+
  (v.war?'<p>War is deterring visitors.</p>':'')+(t.hit>s.S.day?'<p>Travel warning until '+s.date(t.hit)+'</p>':'')+
+ '<h3>Border patrol</h3><p>'+v.crossings+' estimated unauthorized crossings/month · '+v.resolved+' residency cases resolved/month by '+(v.police?'immigration police':'civil immigration officers')+'. Estimated undocumented residents: '+(t.undocumented||0)+'</p>'+
+ ['Routine','Expanded','Intensive'].map((name,i)=>btn('patrol',i,name,i===(t.patrol||0))).join('')+
  '<h3>Entry policy</h3><p>'+v.overstays+' estimated visa overstays / month · Public concern '+Math.round(t.stress)+'/100. Panic at 80 costs 3 approval and 2 stability.</p>'+
  '<p>'+v.rivals+' hostile nations · '+(eligible&&t.hit<=s.S.day&&!n.civicSec.groups.some(g=>g.plot?.visitor)?(100*v.risk).toFixed(2):'0')+'% monthly chance of a new tourism plot. Check Military → Intel for threats.</p>'+
  '<p class="say">Open entry brings 15% more arrivals. Enhanced screening cuts arrivals by 17%, flags new plots and improves prevention. Hostile nations and war raise targeting risk.</p>'+
@@ -20740,6 +20764,16 @@ function trooper(u){if(!u.trooper){const r=new D.Rng('field'+u.i+u.t+(u.promotio
 M.opsOrder=function(n,k,id,val){
  const z=ops(n),day=this.S.day,b=this.n(id),other=b?.alive&&b!==n;
  const pay=c=>{if(n.ec.tre<c)return false;D.payOnce(n,'operations',c);return true};
+ if(k==='standoff'&&other&&!this.P(n.i,id).al&&!this.cfire(n.i,id)&&!this.isNeu(n.i)&&!this.isNeu(id)&&this.S.O[n.i][id]<-20){
+  const pair=this.P(n.i,id);
+  if(pair.exchangeDue>day||!pay(3))return false;
+  const intercepted=this.r.chance(.45);
+  const stock=intercepted?n:b;
+  stock.mil.arms=Math.max(0,stock.mil.arms-2);
+  pair.t=Math.min(100,pair.t+8);pair.exchangeDue=day+60;
+  this.news('battle',n.i,'Limited air exchange with '+b.name,[intercepted?'Defenders intercepted the raid. Attacker lost two arms stocks.':'The raid hit military stores. Defender lost two arms stocks.','Tension +8. Territory unchanged.'],{i:2,hist:true});
+  return true;
+ }
  if(k==='tariff'&&other&&[0,.1,.25,.5].includes(val)){z.tariffs[id]=val;return true}
  if(k==='link'&&other&&(z.links[id]||lead(this,n))){z.links[id]=!z.links[id];return true}
  if(k==='base'&&owns(this,n,id)&&!z.bases[id]&&pay(6)){z.bases[id]=true;return true}
@@ -20809,6 +20843,7 @@ U.PN.mil_operations=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);if(!U.mine())return 
  h+='<h3>Mountain reserves</h3>'+(z.vault?E(z.vault.type)+' · '+E(s.S.R[z.vault.r].nm)+button('release','Return reserve to active inventory'):land.filter(x=>s.G.land[x.id].terr==='mount').map(x=>'<p>'+E(x.nm)+'</p>'+button('vaultAI','Build AI bunker · $10B',x.id)+button('vaultN','Build nuclear bunker · $10B',x.id)).join('')||'<p>No controlled mountain regions.</p>');
  if(n.plantOffline)h+=button('repair','Rebuild weapons plant · $8B');
  for(const b of s.live().filter(b=>b!==n)){const v=ops(b).vault;h+='<details><summary>'+E(b.name)+'</summary>'+button('investigate','Investigate with CIA · $1B',b.i);
+ if(!s.P(n.i,b.i).al&&!s.cfire(n.i,b.i)&&!s.isNeu(n.i)&&!s.isNeu(b.i)&&s.S.O[n.i][b.i]<-20)h+=s.P(n.i,b.i).exchangeDue>s.S.day?' · Air exchange cooling down':button('standoff','Order limited air exchange · $3B',b.i);
  if(v?.known[n.i])h+='<p>'+E(v.type)+' · '+E(s.S.R[v.r].nm)+'</p>';
  if(s.war(n.i,b.i)){if(v?.known[n.i])h+=button('buster','Strike disclosed bunker · $4B',b.i);if(!b.plantOffline)h+=button('plant','Strike weapons production · $5B',b.i)}h+='</details>'}
  return h+'</section>'};

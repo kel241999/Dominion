@@ -5,7 +5,7 @@ const W0=1000,H0=1400;
 D.SHAPES=['One great land','Twin continents','Three lands','The broken ring','Scattered isles','Meridian Ocean','World of oceans'];
 /* the largest map is drawn on a bigger sheet, so regions keep their size and the extra room is water */
 // IDs 0–6 must keep their original geometry, including RNG draw order.
-D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores','Sapphire archipelago','Windward islands');
+D.SHAPES.push('Island chains','Inland sea','Great divide','Continental heartland','Polar strait','Crescent coast','Shattered shores','Sapphire archipelago','Windward islands','Peninsulas and outer islands');
 D.worldShape=seed=>7+D.hash('atlas:'+seed)%9;
 D.sheet=shape=>shape>=6?[1360,1900]:[W0,H0];
 /* oceans: name, where its label would like to sit, and how wide the letters may spread */
@@ -22,6 +22,13 @@ function atlas(seed,shape,W,H){
  };
  let channel=()=>false;
  switch(shape){
+  case 16:{
+   peak(.28,.49,.23,.36);
+   for(const y of [.30,.65])for(const x of [.42,.51,.60])peak(x,y,.12,.055);
+   for(const y of [.15,.43,.76,.89])peak(.80,y,.09,.06);
+   channel=x=>x>.69&&x<.74;
+   break;
+  }
   case 14:case 15:{
    for(let i=0;i<5;i++)for(let j=0;j<4;j++) {
     const x=.125+j*.25,y=.1+i*.2;

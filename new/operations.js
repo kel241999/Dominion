@@ -39,6 +39,16 @@ function trooper(u){if(!u.trooper){const r=new D.Rng('field'+u.i+u.t+(u.promotio
 M.opsOrder=function(n,k,id,val){
  const z=ops(n),day=this.S.day,b=this.n(id),other=b?.alive&&b!==n;
  const pay=c=>{if(n.ec.tre<c)return false;D.payOnce(n,'operations',c);return true};
+ if(k==='standoff'&&other&&!this.P(n.i,id).al&&!this.cfire(n.i,id)&&!this.isNeu(n.i)&&!this.isNeu(id)&&this.S.O[n.i][id]<-20){
+  const pair=this.P(n.i,id);
+  if(pair.exchangeDue>day||!pay(3))return false;
+  const intercepted=this.r.chance(.45);
+  const stock=intercepted?n:b;
+  stock.mil.arms=Math.max(0,stock.mil.arms-2);
+  pair.t=Math.min(100,pair.t+8);pair.exchangeDue=day+60;
+  this.news('battle',n.i,'Limited air exchange with '+b.name,[intercepted?'Defenders intercepted the raid. Attacker lost two arms stocks.':'The raid hit military stores. Defender lost two arms stocks.','Tension +8. Territory unchanged.'],{i:2,hist:true});
+  return true;
+ }
  if(k==='tariff'&&other&&[0,.1,.25,.5].includes(val)){z.tariffs[id]=val;return true}
  if(k==='link'&&other&&(z.links[id]||lead(this,n))){z.links[id]=!z.links[id];return true}
  if(k==='base'&&owns(this,n,id)&&!z.bases[id]&&pay(6)){z.bases[id]=true;return true}
@@ -108,6 +118,7 @@ U.PN.mil_operations=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);if(!U.mine())return 
  h+='<h3>Mountain reserves</h3>'+(z.vault?E(z.vault.type)+' · '+E(s.S.R[z.vault.r].nm)+button('release','Return reserve to active inventory'):land.filter(x=>s.G.land[x.id].terr==='mount').map(x=>'<p>'+E(x.nm)+'</p>'+button('vaultAI','Build AI bunker · $10B',x.id)+button('vaultN','Build nuclear bunker · $10B',x.id)).join('')||'<p>No controlled mountain regions.</p>');
  if(n.plantOffline)h+=button('repair','Rebuild weapons plant · $8B');
  for(const b of s.live().filter(b=>b!==n)){const v=ops(b).vault;h+='<details><summary>'+E(b.name)+'</summary>'+button('investigate','Investigate with CIA · $1B',b.i);
+ if(!s.P(n.i,b.i).al&&!s.cfire(n.i,b.i)&&!s.isNeu(n.i)&&!s.isNeu(b.i)&&s.S.O[n.i][b.i]<-20)h+=s.P(n.i,b.i).exchangeDue>s.S.day?' · Air exchange cooling down':button('standoff','Order limited air exchange · $3B',b.i);
  if(v?.known[n.i])h+='<p>'+E(v.type)+' · '+E(s.S.R[v.r].nm)+'</p>';
  if(s.war(n.i,b.i)){if(v?.known[n.i])h+=button('buster','Strike disclosed bunker · $4B',b.i);if(!b.plantOffline)h+=button('plant','Strike weapons production · $5B',b.i)}h+='</details>'}
  return h+'</section>'};
