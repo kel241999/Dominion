@@ -3,6 +3,7 @@
 'use strict';
 const B=D.Battle.prototype,F=D.FleetBattle.prototype,C=D.clamp,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const support={
+ paraDrop:{n:'Airborne team',icon:'jet',s:'Two human paratroopers and a combat robot descend together. Choose clear ground.',cd:67,r:30,color:'#8be4ba'},
  capJet:{n:'Fighter patrol',icon:'jet',s:'Two fighters patrol a sector for 24s. Hunt aircraft first, then strafe.',cd:48,r:165,color:'#73ddff'},
  sweepJet:{n:'Strike fighters',icon:'jet',s:'Two fast jets make cannon passes against ground units for 16s.',cd:41,r:124,color:'#f8c680'},
  jammer:{n:'Electronic warfare',icon:'jet',s:'A jamming aircraft disrupts hostile vehicles and air defenses for 15s.',cd:39,r:112,color:'#bcafff'},
@@ -10,9 +11,36 @@ const support={
  incendiary:{n:'Incendiary mortars',icon:'salvo',s:'A short line of burning ground denies a crossing.',cd:37,r:52,color:'#ff8c55'}
 };
 Object.assign(D.ARSENAL,support);Object.assign(D.ABIL,support);
+D.dropSites=function(b,x,y){
+ const team=['ranger','ranger','walker'],places=[];
+ for(const [i,t] of team.entries()){
+   const spots=[[0,0],[-21,8],[21,8],[0,-25],[-32,-19],[32,-19],[0,32]];
+   const spot=spots.map(([dx,dy])=>({x:x+dx,y:y+dy,t})).find(p=>p.x>12&&p.x<508&&p.y>14&&p.y<806&&
+    b.ok(p.x,p.y,D.BU[t].k)&&!places.some(q=>dist(q,p)<18)&&!b.units.some(q=>q.hp>0&&dist(q,p)<q.r+5));
+   if(!spot)return null;
+   places.push({...spot,delay:2.5+i*.5});
+ }
+ return places;
+};
+const battleStep=B.step;
+B.step=function(dt){
+ battleStep.call(this,dt);
+ if(this.phase!=='fight'||!this.airDrops?.length)return;
+ for(const p of this.airDrops)if(!p.landed&&this.t>=p.due){
+   p.landed=true;
+   const u=this.mk(p.t,p.s,p.x,p.y,{i:-1,x:12,h:1});
+   u.mode='adv';u.airborne=true;
+   this.emit('say',{x:p.x,y:p.y,s:p.s,x2:p.t==='walker'?'Robot landed':'Paratrooper landed'});
+ }
+ this.airDrops=this.airDrops.filter(p=>!p.landed);
+};
 D.launchSupport=function(b,k,x,y,s){
  const a=support[k];if(!a)return false;
  b.emit('launch',{x,y,r:a.r,weapon:k,s});
+ if(k==='paraDrop'){
+  const sites=D.dropSites(b,x,y);if(!sites)return false;
+  (b.airDrops??=[]).push(...sites.map(p=>({...p,s,due:b.t+p.delay})));return true
+ }
  if(k==='barrage'||k==='incendiary'){
   const fire=k==='incendiary';
   for(let i=0;i<5;i++){
@@ -81,6 +109,8 @@ B.brain=function(s,dt){
 };
 const isAir=u=>u.k==='jet'||u.k==='strike',escort=u=>u.k==='ship'||u.k==='guard';
 const systems={
+ mines:['Sea mines','Deploy three temporary mine markers near an escort',24],
+ sweep:['Minesweeper','Assign an escort to clear nearby hostile mine markers for 18s',22],
  flak:['CIWS burst','Close defense against aircraft',11],
  sonarNet:['Sonobuoys','Reveal submarines for 9s',21],
  depthRun:['Depth charges','Hit a detected sub',16],
@@ -99,6 +129,7 @@ F.weaponInfo=function(s,k){
  if(timer>0)return {why:timer+'s'};
  let u=ship,v;
  switch(k){
+ case 'mines':case 'sweep':v=u;break;
  case 'flak':
   for(const a of own.filter(escort)){v=near(foe.filter(isAir),a,225);if(v){u=a;break}}
   break;
@@ -121,7 +152,11 @@ F.command=function(s,k,v){
  const z=this.weaponInfo(s,k);if(z.why)return false;
  const o=this.orders[s],u=z.u,t=z.v;
  o[k]=this.time+systems[k][2];
- if(k==='sonarNet'){
+ if(k==='mines'){
+  const hazards=this.hazards??=[];
+  for(const dx of [-26,0,26])hazards.push({s,x:C(u.x+dx,12,408),y:C(u.y+(s?32:-32),12,608),until:this.time+48});
+ }else if(k==='sweep'){u.sweepUntil=this.time+18;o.sweeper=u.id}
+ else if(k==='sonarNet'){
   for(const a of this.units)if(a.s!==s&&a.k==='sub'&&a.hp>0){a.vis=true;a.held=Math.max(a.held||0,this.time+9)}
  }else if(k==='chaff')o.protectedUntil=this.time+6;
  else if(k==='raidJet'){for(const j of z.jets){j.task=t;j.until=this.time+8}}
@@ -136,6 +171,22 @@ F.command=function(s,k,v){
   if(!this.auto)this.fx.push({x:u.x,y:u.y,X:t.x,Y:t.y,t:this.time,s,hit:true,torp,deep,down:!t.hp})
  }
  return true
+};
+const fleetStep=F.step;
+F.step=function(){
+ if(!this.out&&this.hazards?.length){
+  this.hazards=this.hazards.filter(m=>{
+   if(m.until<=this.time)return false;
+   const nearby=this.units.filter(u=>u.s!==m.s&&u.hp>0&&!isAir(u)&&u.k!=='sub');
+   if(nearby.some(u=>u.sweepUntil>this.time&&dist(u,m)<82)){const o=this.orders[1-m.s];o.cleared=(o.cleared||0)+1;return false}
+   const hit=nearby.find(u=>dist(u,m)<27);
+   if(!hit)return true;
+   hit.hp=Math.max(0,hit.hp-42);if(!hit.hp)this.orders[m.s].kills++;
+   if(!this.auto)this.fx.push({x:m.x,y:m.y,X:hit.x,Y:hit.y,t:this.time,s:m.s,hit:true,down:!hit.hp});
+   return false;
+  });
+ }
+ fleetStep.call(this);
 };
 const choose=F.choose;
 F.choose=function(u){
@@ -159,6 +210,8 @@ const admiral=F.admiral;
 F.admiral=function(s){
  admiral.call(this,s);
  if(this.time<3||this.tick%60!==0)return;
+ if(this.hazards?.some(m=>m.s!==s)&&this.command(s,'sweep'))return;
+ if(this.tick%240===0&&this.command(s,'mines'))return;
  for(const k of ['flak','depthRun','torpRun','patrolJet','deckGuns','sonarNet','chaff','raidJet']){
   if(this.command(s,k))break
  }

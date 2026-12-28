@@ -230,6 +230,7 @@ class Battle{
     if(k==='bomber'&&!this.c.sides[s].bomber)return false;
     if(this.phase!=='fight'||!a||!Number.isFinite(x+y)||x<0||x>W||y<0||y>H)return false;
     if(s===0&&this.cd[slot]>0)return false;
+    if(k==='paraDrop'&&!D.dropSites(this,x,y))return false;
     const targets=this.targets(k,x,y,s);
     if(a.miss&&!targets.length)return false;
     if(s===0){

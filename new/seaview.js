@@ -154,8 +154,10 @@ class SeaView{
   const note=this.sel?.hp>0?labels[this.sel.k]+' picked · tap the sea to send it, a red ship to attack':this.say&&this.say[1]>t?this.say[0]:contact?'Submarine contact! Destroyers and cutters can hit it':'';
   const totals=[0,0];
   for(const u of b.units)if(!flying(u))totals[u.s]+=u.hp;
+  const hazards=b.hazards||[],sweeper=b.units.find(u=>u.s===0&&u.hp>0&&u.sweepUntil>t);
+  const mineChart=hazards.length||sweeper?'<svg aria-label="Mine chart" viewBox="0 0 84 80" style="width:60px;height:55px;background:#14394a">'+hazards.map(m=>'<circle cx="'+m.x/5+'" cy="'+m.y/8+'" r="2.5" fill="'+(m.s?'#ff946f':'#ffe194')+'"/>').join('')+b.units.filter(u=>u.hp>0&&(u.k==='ship'||u.k==='guard')).map(u=>'<rect x="'+(u.x/5-1.5)+'" y="'+(u.y/8-2)+'" width="3" height="4" fill="'+(u.s?'#e89587':'#8bdfda')+'"/>').join('')+'</svg>':'';
   const share=100*totals[0]/Math.max(1,totals[0]+totals[1]);
-  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${D.fleetTimeLimit-Math.floor(t)}s · ${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
+  this.info.innerHTML=`${mineChart}<div class="seaHealth"><i style="width:${share}%"></i></div><b>${D.fleetTimeLimit-Math.floor(t)}s · ${sweeper?'Sweeper active · ':''}${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
  }
  draw(){
   const b=this.b,g=this.g,t=b.time,o=b.orders[0],focus=b.target(0),still=D.display.reduced;

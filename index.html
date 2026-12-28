@@ -4257,6 +4257,7 @@ class Battle{
     if(k==='bomber'&&!this.c.sides[s].bomber)return false;
     if(this.phase!=='fight'||!a||!Number.isFinite(x+y)||x<0||x>W||y<0||y>H)return false;
     if(s===0&&this.cd[slot]>0)return false;
+    if(k==='paraDrop'&&!D.dropSites(this,x,y))return false;
     const targets=this.targets(k,x,y,s);
     if(a.miss&&!targets.length)return false;
     if(s===0){
@@ -10614,6 +10615,16 @@ class BattleView{
     this.waypoint(x+(a-x)*scale,y+(c-y)*scale);
   }
   drawRoute(){
+    if(this.b.airDrops?.length){
+      const g=this.g;g.save();g.setTransform(this.d,0,0,this.d,0,0);
+      for(const p of this.b.airDrops){
+        const [x,y]=this.P(p.x,p.y),lift=Math.max(0,p.due-this.b.t)*16;
+        g.save();g.translate(x,y-lift);g.strokeStyle='#183c43';g.fillStyle=p.s?'#ff9878':'#8de2bf';
+        g.beginPath();g.arc(0,-8,10,Math.PI,2*Math.PI);g.closePath();g.fill();g.stroke();
+        g.beginPath();g.moveTo(-9,-8);g.lineTo(0,3);g.lineTo(9,-8);g.stroke();
+        if(p.t==='walker')g.fillRect(-4,2,8,7);else{g.beginPath();g.arc(0,5,3,0,2*Math.PI);g.fill()}g.restore();
+      }g.restore();
+    }
     if(this.abil&&this.hov&&D.ARSENAL[this.abil]){
       const g=this.g,[x,y]=this.P(...this.hov),weapon=D.ARSENAL[this.abil];
       g.save();g.setTransform(this.d,0,0,this.d,0,0);g.translate(x,y);
@@ -16521,7 +16532,7 @@ function state(n){
  const seed=D.hash(n.name);
  return n.civicSec??={service:[0,0,0],until:0,log:'',groups:org.map((title,i)=>({
  title,leader:names[(seed+i)%10]+' '+['Var','Dale','Rho','Senn','Kell'][(seed+i*3)%5],
- power:[14,41,72][i]+seed%13,lock:0}))};
+ power:[22,48,77][i]+seed%13,lock:0}))};
 }
 D.securityState=state;
 function shares(n){
@@ -16537,7 +16548,9 @@ M.recordService=function(n,count){
 const vote=M.voteFactor,casus=M.casus,month=M.month;
 M.voteFactor=function(n,p){
  const z=n.civicSec;
- return vote.call(this,n,p)*(z?.party===p.i&&z.until>this.S.day?1+z.boost/100:1);
+ const backlash=z?.straitCrisis;
+ const shift=backlash&&backlash.until>this.S.day&&backlash.party===p.i?1-.08*(backlash.until-this.S.day)/180:1;
+ return vote.call(this,n,p)*shift*(z?.party===p.i&&z.until>this.S.day?1+z.boost/100:1);
 };
 M.casus=function(a,b){
  const out=casus.call(this,a,b),w=this.n(a).civicSec?.war;
@@ -16582,6 +16595,13 @@ M.civicOrder=function(n,k,i){
 };
 M.securityMonth=function(n){
  const z=state(n),day=this.S.day,sat=this.sats(n,'surv'),r=new D.Rng('security:'+this.S.seed+':'+day+':'+n.i);
+ // One regional faction per world. Existing campaigns acquire it on the next monthly tick.
+ if(this.S.straitHost==null){
+  const ports=this.live().filter(b=>this.coastal(b.i));
+  if(ports.length)this.S.straitHost=ports.reduce((a,b)=>D.hash(this.S.seed+'/strait/'+a.i)<D.hash(this.S.seed+'/strait/'+b.i)?a:b).i;
+ }
+ if(n.i===this.S.straitHost&&!z.groups.some(g=>g.strait))
+  z.groups.push({title:'Covenant of the Strait',leader:'Iven Orra',power:88,lock:0,strait:true});
  if(z.debt&&day>=z.debt.due){const who=donors[z.debt.i][0];this.civicOrder(n,'refuse');report(this,n,z,'The favor for '+who+' expired unpaid. '+who+' is now funding the opposition.')}
  // Computer-run governments with a CIA strike the most dangerous group they can reach.
  if(!this.isMe(n.i)&&n.cia&&n.ec.tre>6){
@@ -16591,15 +16611,15 @@ M.securityMonth=function(n){
  this.visitorMonth(n,z);
  for(const g of z.groups){
  if(!g.power)continue;
- if(day>=g.lock&&r.chance(.12))g.power=Math.min(100,g.power+2);
- if(!g.plot&&g.power>=65&&day>=g.lock&&r.chance(.035)){
+ if(day>=g.lock&&r.chance(.22))g.power=Math.min(100,g.power+(g.strait?5:3));
+ if(!g.plot&&g.power>=65&&day>=g.lock&&r.chance(g.strait?.12:.055)){
  const rivals=this.live().filter(b=>b!==n&&this.S.O[b.i][n.i]<-35&&!this.P(n.i,b.i).al);
- g.plot={due:day+90,faith:r.chance(.5),backer:rivals.length&&r.chance(.45)?r.pick(rivals).i:null};
+ g.plot={due:day+90,maritime:!!g.strait,faith:!g.strait&&r.chance(.5),backer:rivals.length&&r.chance(.45)?r.pick(rivals).i:null};
  }
  const p=g.plot;if(!p)continue;
  if(day<p.due){
  if(!p.seen&&(sat||r.chance((n.cia?.22:0)+(n.fbi?.16:0)))){
- p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.visitor?'a tourist district':p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
+ p.seen=true;report(this,n,z,(sat?'AI satellite warning':'Agency warning')+' · '+g.title+' threatens '+(p.maritime?'merchant shipping':p.visitor?'a tourist district':p.faith?'a faith community':'a civic building')+' by '+this.date(p.due)+'. Review Military / Intel.');
  }
  if(!this.isMe(n.i)&&p.seen&&n.fbi)this.civicOrder(n,'fbi',z.groups.indexOf(g));
  continue;
@@ -16609,6 +16629,15 @@ M.securityMonth=function(n){
  g.power=Math.max(1,g.power-6);
  if(r.chance(Math.min(.94,(p.visitor?this.visitorMarket(n).shield:0)+(z.guard?.38:0)+(n.fbi?.13:0)+(n.cia?.09:0)+(sat?.22:0)+(n.sweep>day?.12:0)))){
  report(this,n,z,g.title+' attack prevented by security services.');continue;
+ }
+ if(p.maritime){
+  z.straitCrisis={until:day+180,party:n.pm};
+  const incumbent=n.parties.find(p=>p.i===n.pm);if(incumbent)incumbent.mom-=.14;
+  if(!this.isMe(n.i))this.news('inc',n.i,'Merchant traffic disrupted in '+n.name,[g.title+' claimed responsibility. Foreign shippers face six months of disruption at its ports.'],{i:2});
+  const h=this.horizon(n);h.relations=C(h.relations-6,0,100);
+  n.appr=C(n.appr-3,0,100);
+  report(this,n,z,g.title+' claimed a port disruption in the name of its religious charter. Shipping delays and scapegoating hurt community relations. Support for the governing party falls for six months.');
+  continue;
  }
  if(p.visitor){
   n.tour.hit=day+180;n.stab=Math.max(0,n.stab-6);n.appr=Math.max(0,n.appr-4);
@@ -16658,12 +16687,13 @@ panel('gov_people',(s,n,z,day,btn)=>{
  return h+'<p class="say">One year of campaign support. Treasury receives funds now. A favor is due in 90 days. Sponsors can move the stock market. Granting a favor makes a rally more likely, while refusal raises sell-off risk.</p>'+donors.map(([name,f,c,cost,v,bad],i)=>'<p><b>'+name+'</b> · '+f+' $'+cost+'B'+(bad?' · Corrupt, +9 corruption and −5 approval':'')+'</p>'+btn('pact',i,'Accept $'+c+'B · +'+v+'% vote weight')).join('');
 });
 panel('mil_intel',(s,n,z,day,btn)=>{
- const sat=s.sats(n,'surv');
- return '<h3>Terrorist groups &amp; protective intelligence</h3>'+(z.guard?'<b>Secret Service active · +38 points prevention</b>':btn('guard',0,'Establish Secret Service · $3B',n.ec.tre<3))+
+ const sat=s.sats(n,'surv'),host=s.S.straitHost==null?null:s.n(s.S.straitHost);
+ const regional=host?.alive&&host!==n?'<p>Covenant of the Strait · '+E(host.name)+' · '+(host.civicSec?.groups.find(g=>g.strait)?.power??88)+'/100 strength</p>':'';
+ return regional+'<h3>Terrorist groups &amp; protective intelligence</h3>'+(z.guard?'<b>Secret Service active · +38 points prevention</b>':btn('guard',0,'Establish Secret Service · $3B',n.ec.tre<3))+
  '<p class="say">'+(sat?'AI satellite watch online · 90 days of warning':'For early warning, bring National AI and a surveillance satellite online.')+'</p>'+
- (z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
+ (z.straitCrisis?.until>day?'<p>Port disruption · overseas deliveries −20%. Governing-party vote penalty fades by '+s.date(z.straitCrisis.until)+'.</p>':'')+(z.log?'<p>'+E(z.log)+'</p>':'')+(z.war?.until>day?'<p>War pressure against '+E(s.n(z.war.target).name)+' fades by '+s.date(z.war.until)+'</p>':'')+
  '<p class="say">Groups at 65+ can attack. CIA reduces strength by 24. FBI cancels a plot and removes 15. Each mission locks that group for 90 days.</p>'+
- z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.plot?.seen?' · ⚠ '+(g.plot.visitor?'Tourist district':g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
+ z.groups.map((g,i)=>'<div style="border-top:1px solid #8298ae44;padding:12px 0"><b>'+g.title+' · '+(g.power?g.power+'/100':'Dismantled')+'</b><p>'+g.leader+(g.strait?' · Sectarian maritime faction seeking religious rule over the strait':'')+(g.plot?.seen?' · ⚠ '+(g.plot.maritime?'Merchant shipping':g.plot.visitor?'Tourist district':g.plot.faith?'Faith community':'Public building')+' · '+s.date(g.plot.due):'')+'</p>'+
  (!g.power?'':day<g.lock?'Available '+s.date(g.lock):['cia','fbi'].map(k=>btn(k,i,k.toUpperCase()+(n[k]?' · $1B':' required'),!n[k]||n.ec.tre<1)).join(''))+'</div>').join('');
 });
 })(globalThis.D);
@@ -17227,7 +17257,7 @@ M.shipping=function(){
    return Math.min(...wars.map(w=>this.seaSupply(w,n.i).cargo));
  });
  const ports=this.S.N.map(n=>this.coastal(n.i)),neighbors=this.S.N.map(n=>new Set(this.neigh(n.i)));
- return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b]);
+ return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b])*(this.S.N[a].civicSec?.straitCrisis?.until>this.S.day||this.S.N[b].civicSec?.straitCrisis?.until>this.S.day?.8:1);
 };
 D.convoyText=q=>'Front supply '+Math.round(q.cargo*100)+'% · Overseas delivery up to '+Math.round(Math.min(1,q.cargo)*100)+'% · Rations '+Math.round(q.food*100)+'%';
 M.frontSupply=function(f,i){
@@ -17877,8 +17907,10 @@ class SeaView{
   const note=this.sel?.hp>0?labels[this.sel.k]+' picked · tap the sea to send it, a red ship to attack':this.say&&this.say[1]>t?this.say[0]:contact?'Submarine contact! Destroyers and cutters can hit it':'';
   const totals=[0,0];
   for(const u of b.units)if(!flying(u))totals[u.s]+=u.hp;
+  const hazards=b.hazards||[],sweeper=b.units.find(u=>u.s===0&&u.hp>0&&u.sweepUntil>t);
+  const mineChart=hazards.length||sweeper?'<svg aria-label="Mine chart" viewBox="0 0 84 80" style="width:60px;height:55px;background:#14394a">'+hazards.map(m=>'<circle cx="'+m.x/5+'" cy="'+m.y/8+'" r="2.5" fill="'+(m.s?'#ff946f':'#ffe194')+'"/>').join('')+b.units.filter(u=>u.hp>0&&(u.k==='ship'||u.k==='guard')).map(u=>'<rect x="'+(u.x/5-1.5)+'" y="'+(u.y/8-2)+'" width="3" height="4" fill="'+(u.s?'#e89587':'#8bdfda')+'"/>').join('')+'</svg>':'';
   const share=100*totals[0]/Math.max(1,totals[0]+totals[1]);
-  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${D.fleetTimeLimit-Math.floor(t)}s · ${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
+  this.info.innerHTML=`${mineChart}<div class="seaHealth"><i style="width:${share}%"></i></div><b>${D.fleetTimeLimit-Math.floor(t)}s · ${sweeper?'Sweeper active · ':''}${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
  }
  draw(){
   const b=this.b,g=this.g,t=b.time,o=b.orders[0],focus=b.target(0),still=D.display.reduced;
@@ -20288,6 +20320,7 @@ U.justices=(s,n)=>{
 'use strict';
 const B=D.Battle.prototype,F=D.FleetBattle.prototype,C=D.clamp,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const support={
+ paraDrop:{n:'Airborne team',icon:'jet',s:'Two human paratroopers and a combat robot descend together. Choose clear ground.',cd:67,r:30,color:'#8be4ba'},
  capJet:{n:'Fighter patrol',icon:'jet',s:'Two fighters patrol a sector for 24s. Hunt aircraft first, then strafe.',cd:48,r:165,color:'#73ddff'},
  sweepJet:{n:'Strike fighters',icon:'jet',s:'Two fast jets make cannon passes against ground units for 16s.',cd:41,r:124,color:'#f8c680'},
  jammer:{n:'Electronic warfare',icon:'jet',s:'A jamming aircraft disrupts hostile vehicles and air defenses for 15s.',cd:39,r:112,color:'#bcafff'},
@@ -20295,9 +20328,36 @@ const support={
  incendiary:{n:'Incendiary mortars',icon:'salvo',s:'A short line of burning ground denies a crossing.',cd:37,r:52,color:'#ff8c55'}
 };
 Object.assign(D.ARSENAL,support);Object.assign(D.ABIL,support);
+D.dropSites=function(b,x,y){
+ const team=['ranger','ranger','walker'],places=[];
+ for(const [i,t] of team.entries()){
+   const spots=[[0,0],[-21,8],[21,8],[0,-25],[-32,-19],[32,-19],[0,32]];
+   const spot=spots.map(([dx,dy])=>({x:x+dx,y:y+dy,t})).find(p=>p.x>12&&p.x<508&&p.y>14&&p.y<806&&
+    b.ok(p.x,p.y,D.BU[t].k)&&!places.some(q=>dist(q,p)<18)&&!b.units.some(q=>q.hp>0&&dist(q,p)<q.r+5));
+   if(!spot)return null;
+   places.push({...spot,delay:2.5+i*.5});
+ }
+ return places;
+};
+const battleStep=B.step;
+B.step=function(dt){
+ battleStep.call(this,dt);
+ if(this.phase!=='fight'||!this.airDrops?.length)return;
+ for(const p of this.airDrops)if(!p.landed&&this.t>=p.due){
+   p.landed=true;
+   const u=this.mk(p.t,p.s,p.x,p.y,{i:-1,x:12,h:1});
+   u.mode='adv';u.airborne=true;
+   this.emit('say',{x:p.x,y:p.y,s:p.s,x2:p.t==='walker'?'Robot landed':'Paratrooper landed'});
+ }
+ this.airDrops=this.airDrops.filter(p=>!p.landed);
+};
 D.launchSupport=function(b,k,x,y,s){
  const a=support[k];if(!a)return false;
  b.emit('launch',{x,y,r:a.r,weapon:k,s});
+ if(k==='paraDrop'){
+  const sites=D.dropSites(b,x,y);if(!sites)return false;
+  (b.airDrops??=[]).push(...sites.map(p=>({...p,s,due:b.t+p.delay})));return true
+ }
  if(k==='barrage'||k==='incendiary'){
   const fire=k==='incendiary';
   for(let i=0;i<5;i++){
@@ -20366,6 +20426,8 @@ B.brain=function(s,dt){
 };
 const isAir=u=>u.k==='jet'||u.k==='strike',escort=u=>u.k==='ship'||u.k==='guard';
 const systems={
+ mines:['Sea mines','Deploy three temporary mine markers near an escort',24],
+ sweep:['Minesweeper','Assign an escort to clear nearby hostile mine markers for 18s',22],
  flak:['CIWS burst','Close defense against aircraft',11],
  sonarNet:['Sonobuoys','Reveal submarines for 9s',21],
  depthRun:['Depth charges','Hit a detected sub',16],
@@ -20384,6 +20446,7 @@ F.weaponInfo=function(s,k){
  if(timer>0)return {why:timer+'s'};
  let u=ship,v;
  switch(k){
+ case 'mines':case 'sweep':v=u;break;
  case 'flak':
   for(const a of own.filter(escort)){v=near(foe.filter(isAir),a,225);if(v){u=a;break}}
   break;
@@ -20406,7 +20469,11 @@ F.command=function(s,k,v){
  const z=this.weaponInfo(s,k);if(z.why)return false;
  const o=this.orders[s],u=z.u,t=z.v;
  o[k]=this.time+systems[k][2];
- if(k==='sonarNet'){
+ if(k==='mines'){
+  const hazards=this.hazards??=[];
+  for(const dx of [-26,0,26])hazards.push({s,x:C(u.x+dx,12,408),y:C(u.y+(s?32:-32),12,608),until:this.time+48});
+ }else if(k==='sweep'){u.sweepUntil=this.time+18;o.sweeper=u.id}
+ else if(k==='sonarNet'){
   for(const a of this.units)if(a.s!==s&&a.k==='sub'&&a.hp>0){a.vis=true;a.held=Math.max(a.held||0,this.time+9)}
  }else if(k==='chaff')o.protectedUntil=this.time+6;
  else if(k==='raidJet'){for(const j of z.jets){j.task=t;j.until=this.time+8}}
@@ -20421,6 +20488,22 @@ F.command=function(s,k,v){
   if(!this.auto)this.fx.push({x:u.x,y:u.y,X:t.x,Y:t.y,t:this.time,s,hit:true,torp,deep,down:!t.hp})
  }
  return true
+};
+const fleetStep=F.step;
+F.step=function(){
+ if(!this.out&&this.hazards?.length){
+  this.hazards=this.hazards.filter(m=>{
+   if(m.until<=this.time)return false;
+   const nearby=this.units.filter(u=>u.s!==m.s&&u.hp>0&&!isAir(u)&&u.k!=='sub');
+   if(nearby.some(u=>u.sweepUntil>this.time&&dist(u,m)<82)){const o=this.orders[1-m.s];o.cleared=(o.cleared||0)+1;return false}
+   const hit=nearby.find(u=>dist(u,m)<27);
+   if(!hit)return true;
+   hit.hp=Math.max(0,hit.hp-42);if(!hit.hp)this.orders[m.s].kills++;
+   if(!this.auto)this.fx.push({x:m.x,y:m.y,X:hit.x,Y:hit.y,t:this.time,s:m.s,hit:true,down:!hit.hp});
+   return false;
+  });
+ }
+ fleetStep.call(this);
 };
 const choose=F.choose;
 F.choose=function(u){
@@ -20444,6 +20527,8 @@ const admiral=F.admiral;
 F.admiral=function(s){
  admiral.call(this,s);
  if(this.time<3||this.tick%60!==0)return;
+ if(this.hazards?.some(m=>m.s!==s)&&this.command(s,'sweep'))return;
+ if(this.tick%240===0&&this.command(s,'mines'))return;
  for(const k of ['flak','depthRun','torpRun','patrolJet','deckGuns','sonarNet','chaff','raidJet']){
   if(this.command(s,k))break
  }

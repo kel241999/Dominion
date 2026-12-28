@@ -302,7 +302,7 @@ M.shipping=function(){
    return Math.min(...wars.map(w=>this.seaSupply(w,n.i).cargo));
  });
  const ports=this.S.N.map(n=>this.coastal(n.i)),neighbors=this.S.N.map(n=>new Set(this.neigh(n.i)));
- return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b]);
+ return (a,b)=>!ports[a]||!ports[b]||neighbors[a].has(b)?1:Math.min(1,risk[a],risk[b])*(this.S.N[a].civicSec?.straitCrisis?.until>this.S.day||this.S.N[b].civicSec?.straitCrisis?.until>this.S.day?.8:1);
 };
 D.convoyText=q=>'Front supply '+Math.round(q.cargo*100)+'% · Overseas delivery up to '+Math.round(Math.min(1,q.cargo)*100)+'% · Rations '+Math.round(q.food*100)+'%';
 M.frontSupply=function(f,i){

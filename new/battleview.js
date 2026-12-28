@@ -304,6 +304,16 @@ class BattleView{
     this.waypoint(x+(a-x)*scale,y+(c-y)*scale);
   }
   drawRoute(){
+    if(this.b.airDrops?.length){
+      const g=this.g;g.save();g.setTransform(this.d,0,0,this.d,0,0);
+      for(const p of this.b.airDrops){
+        const [x,y]=this.P(p.x,p.y),lift=Math.max(0,p.due-this.b.t)*16;
+        g.save();g.translate(x,y-lift);g.strokeStyle='#183c43';g.fillStyle=p.s?'#ff9878':'#8de2bf';
+        g.beginPath();g.arc(0,-8,10,Math.PI,2*Math.PI);g.closePath();g.fill();g.stroke();
+        g.beginPath();g.moveTo(-9,-8);g.lineTo(0,3);g.lineTo(9,-8);g.stroke();
+        if(p.t==='walker')g.fillRect(-4,2,8,7);else{g.beginPath();g.arc(0,5,3,0,2*Math.PI);g.fill()}g.restore();
+      }g.restore();
+    }
     if(this.abil&&this.hov&&D.ARSENAL[this.abil]){
       const g=this.g,[x,y]=this.P(...this.hov),weapon=D.ARSENAL[this.abil];
       g.save();g.setTransform(this.d,0,0,this.d,0,0);g.translate(x,y);
