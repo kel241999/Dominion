@@ -3928,10 +3928,10 @@ function assign(b,c,h){
 function fall(b,v,s,source){
   cancel(v);
   if(!foot(v)||v.aided||v.rv||!inside(v)||b.phase!=='fight'||v.mode==='ret')return false;
-  const h=helper(b,v);if(!h)return false;
+  const h=helper(b,v);
   const c={unit:v,s,source,until:b.t+13,helper:null,failed:false};
   v.aided=true;v.tg=null;v.down=true;
-  b.casualties.push(c);assign(b,c,h);
+  b.casualties.push(c);if(h)assign(b,c,h);
   return true;
 }
 function resolve(b,c,saved){
@@ -3982,6 +3982,19 @@ function tick(b,dt){
     if(c.stage==='treat'){
       c.progress+=dt/(h.t==='med'?1.1:1.7);
       if(c.progress>=1)resolve(b,c,true);
+    }
+  }
+  // Nearby infantry can patch up a buddy between engagements.
+  if(b.tk%30===0){
+    const available=b.units.filter(u=>foot(u)&&alive(u)&&!u.down&&!u.assist&&!u.tg&&u.mode!=='ret'&&!(u.hit>b.t-4));
+    const busy=new Set();
+    for(const patient of available){
+      if(busy.has(patient)||patient.hp>=patient.mx*.65)continue;
+      const buddy=available.find(u=>u!==patient&&u.s===patient.s&&!busy.has(u)&&dist(u,patient)<28&&clear(b,u,patient,u.k));
+      if(!buddy)continue;
+      busy.add(patient);busy.add(buddy);
+      patient.hp=Math.min(patient.mx*.65,patient.hp+patient.mx*.03);
+      patient.bandaged=b.t+1.1;
     }
   }
   for(const u of b.units)if((b.tk+u.id)%9===0&&(foot(u)||D.urban?.light(u)))decide(b,u);
@@ -5028,14 +5041,28 @@ D.sight=function(b,x0,y0,x1,y1){
 /* a marked enemy: everyone who can see and hurt it shoots at it first */
 M.focusOn=function(v,s=0){if(!v||v.hp<=0||v.s===s)return false;const F=this.focus=this.focus||[null,null];if(F[s]===v){F[s]=null;return false}F[s]=v;for(const u of this.units)if(u.s===s)u.think=0;return true};
 D.focusOf=(b,s=0)=>{const v=b.focus?.[s];return v&&v.hp>0&&!v.gone&&!v.down?v:null};
+// Cover is a tile state. Firing briefly reveals concealed formations.
+D.fieldCover=function(b,u){
+ if(u.k==='air'||u.down||u.mv>=b.t-.5)return '';
+ const tile=b.cell(u.x,u.y);
+ if(u.ar===2&&tile===2)return 'Hull-down';
+ if(!foot(u))return '';
+ if(tile===2)return 'Crest cover';
+ if(tile===4||tile===8)return 'Tight cover';
+ return '';
+};
+function concealed(b,u,v){
+ if(u.arc||u.k==='air'||v.mk>0||Math.hypot(u.x-v.x,u.y-v.y)<78)return false;
+ return D.fieldCover(b,v)==='Crest cover'&&!(v.fl>=b.t-2);
+}
 const pick=M.pick;M.pick=function(u){
-  const F=this.focus&&D.focusOf(this,u.s);if(F&&u.vs[F.ar]>.24&&!(u.roof&&F.ar===3)&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
+  const F=this.focus&&D.focusOf(this,u.s);if(F&&!concealed(this,u,F)&&u.vs[F.ar]>.24&&!(u.roof&&F.ar===3)&&F.y>-4&&F.y<H+4&&!(F.ls<0)){const d=hyp(F.x-u.x,F.y-u.y);if(d<u.rg*(this.cell(u.x,u.y)===2&&u.k!=='air'?1.14:1)&&d>=(u.mn||0)&&(u.arc||u.k==='air'||F.ar===3||D.sight(this,u.x,u.y,F.x,F.y)))return F}
   if(u.arc||u.k==='air')return pick.call(this,u);
   let b=null,m=1e9;const K=this.sky,on=this.cell(u.x,u.y),rg=u.rg*(on===2?1.14:on===4&&u.ar===0?1.1:1)*(u.t==='rec'||u.t==='seal'||u.t==='pathfinder'?1:K==='night'||K==='fog'?.88:K==='dust'?.9:1);
   for(const v of this.units){if(v.s===u.s||v.hp<=0||v.ls<0||v.down)continue;const e=u.roof&&v.ar===3?0:u.vs[v.ar];if(!e||v.y<-4||v.y>H+4)continue;const dx=v.x-u.x,dy=v.y-u.y,d2=dx*dx+dy*dy;if(d2>rg*rg)continue;
     const inC=v.ar!==3&&this.cell(v.x,v.y)===4,siege=inC&&D.urban?.heavy(u)&&D.urban.houseAt(this,u.x,u.y)!==D.urban.houseAt(this,v.x,v.y);
     const z=Math.sqrt(d2)-e*46+(inC?(siege?-58:15):0)-(v.t==='rpg'&&u.ar===2?22:0)-(v.hp<v.mx*.35?14:0)+(v.t==='trk'?-30:0)-(v===u.tg?12:0);
-    if(z<m&&(v.ar===3||D.sight(this,u.x,u.y,v.x,v.y))){m=z;b=v}}
+    if(z<m&&!concealed(this,u,v)&&(v.ar===3||D.sight(this,u.x,u.y,v.x,v.y))){m=z;b=v}}
   return b};
 /* ---------- shooting: distance, movement, cover and nerves decide what hits ---------- */
 const fire=M.fire;M.fire=function(u,g,d){
@@ -5060,6 +5087,10 @@ const hurt=M.hurt;M.hurt=function(v,d,s,u){
   if(foot(v)){if((v.sup||0)>PIN&&!this.top&&!this.bust&&!wade)k*=.84}
   else if(veh(v)&&u&&!this.top&&!this.bust&&v.t!=='def'){/* thick in front, thin behind */
     const o=this.shotFrom||u,q=wrap(Math.atan2(o.y-v.y,o.x-v.x)-v.a);k*=q<1.05?.85:q<2.25?1.1:1.42;if(q>=2.25&&d>30&&!(v.rh>this.t)){v.rh=this.t+4;this.emit('rear',{x:v.x,y:v.y,s})}}
+  if(u&&!this.top&&!this.bust&&!u.arc&&u.k!=='air'){
+    const posture=D.fieldCover(this,v);
+    if(posture)k*=posture==='Hull-down'?.76:.88;
+  }
   const h=v.hp;hurt.call(this,v,d*k,s,u);const lost=h-v.hp;
   if(lost>0&&v.hp>0)v.sup=Math.min(100,(v.sup||0)+lost/v.mx*(foot(v)?118:24)*(this.top?1.5:u?LOUD[u.t]||1:1))};
 const land=M.land;M.land=function(p){/* water swallows part of a blast */if(p.spl>12&&!p.air&&this.cell(p.tx,p.ty)===3)p={...p,spl:p.spl*.85,dm:p.dm*.88};this.top=!!(p.arc||p.bomb||p.lob||p.weapon);this.shotFrom=this.top?null:{x:p.x,y:p.y};land.call(this,p);
@@ -10183,6 +10214,8 @@ function status(v){
   const value=bits.join(' · ');if(e.textContent!==value)e.textContent=value;
 }
 function info(b,u){
+  if(u.bandaged>b.t)return ' · Receiving buddy aid';
+  const posture=D.fieldCover?.(b,u);if(posture)return ' · '+posture;
   if(u.breachHouse!=null)return ' · Demolishing';
   if(D.urban.light(u))return D.urban.houseAt(b,u.x,u.y)>=0?' · Sheltered':'';
   if(!S.foot(u))return '';
@@ -10199,7 +10232,7 @@ function controls(v){
     (back?'<button class="dig-btn undo" data-b="undo" aria-label="Undo the last thing you built">Undo</button>':'')+
     (k&&eng?'<span class="eng"><b>'+eng+'</b> engineer points left</span>':'')+(live?'':'<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button>')+'</div>';
 }
-function tell(v){const w=kindOf(v.digging);v.hint(w.n+'. '+w.s,true)}
+function tell(v){const w=kindOf(v.digging);v.hint(v.digging==='trench'?'Drag a trench. Start near a gold endpoint to connect another segment.':w.n+'. '+w.s,true)}
 function toggle(v,on,kind){
   v.digging=on?kind||v.lastWork||'trench':null;if(on)v.lastWork=v.digging;v.drawing=v.pen=v.hov=v.drag=v.arm=v.sel=v.abil=null;v.plc=0;v.hn=0;
   if(on)tell(v);else v.hint('',true);
@@ -10228,7 +10261,7 @@ function handle(v,type,e,pt){
       else{
         const w=kindOf(k);(v.built=v.built||[]).push(k);
         D.audio.play('build');v.hint(b.phase==='fight'?w.n+' under construction':w.n+' built',true);
-        if(b.phase==='fight'||b.supply[0]<20)toggle(v,false);
+        if((b.phase==='fight'&&k!=='trench')||S.purse(b,0)<w.c)toggle(v,false);
       }
     }
     v.pen=v.drawing=null;v.hn=0;
@@ -10571,6 +10604,25 @@ class BattleView{
     this.waypoint(x+(a-x)*scale,y+(c-y)*scale);
   }
   drawRoute(){
+    if(this.abil&&this.hov&&D.ARSENAL[this.abil]){
+      const g=this.g,[x,y]=this.P(...this.hov),weapon=D.ARSENAL[this.abil];
+      g.save();g.setTransform(this.d,0,0,this.d,0,0);g.translate(x,y);
+      g.lineWidth=2;g.strokeStyle=weapon.color||'#ffd986';
+      for(let i=0;i<4;i++){g.beginPath();g.moveTo(7,-12);g.lineTo(12,-12);g.lineTo(12,-7);g.stroke();g.rotate(Math.PI/2)}
+      g.fillStyle='#14242bef';g.font='bold 12px system-ui';g.textAlign='center';
+      const w=g.measureText(weapon.n).width+14;g.fillRect(-w/2,16,w,19);
+      g.fillStyle='#fff';g.fillText(weapon.n,0,30);g.restore();
+    }
+    if(this.digging==='trench'){
+      const g=this.g;
+      g.save();g.setTransform(this.d,0,0,this.d,0,0);
+      for(const t of this.b.trenches)if(t.hp>0)for(const point of [t.a,t.z]){
+        const [x,y]=this.P(point.x,point.y);
+        g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fillStyle='#20322f';g.fill();
+        g.strokeStyle='#ffd67f';g.lineWidth=2;g.stroke();
+      }
+      g.restore();
+    }
     const u=this.sel;
     if(this.plot&&(!u||this.plot.unit!==u||u.hp<=0||this.abil||this.arm))this.plot=null;
     if(!u||u.hp<=0||this.watch)return;
@@ -10671,8 +10723,9 @@ class BattleView{
     p.innerHTML=`<section class="bp arsenal" role="dialog" aria-label="Battle arsenal">
       <header><h3>Arsenal</h3><span>${wait?'Ready in '+wait+'s':'Ready'}</span><button class="rb" data-b="resume" aria-label="Close arsenal">${D.ic('x')}</button></header>
       <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All weapons share one cooldown.</p>
+      <details class="field-notes"><summary>Field notes · cover and squad drills</summary><p>“it uses terrain or obstacles to shield a unit from direct enemy fire and observation while still allowing that unit to engage the enemy effectively” Stationary tanks on ridge tiles gain Hull-down. Infantry gain Crest cover on ridges or Tight cover in buildings and rubble. Firing briefly reveals troops on a crest.</p><p>“Keep a buddy close.” Infantry patch up wounded teammates between engagements and attempt rescues before the casualty timer expires. Open Build and join trench endpoints to design a connected line.</p></details>
       ${Object.entries(D.ARSENAL).sort(([a],[b])=>Number(/[J]et$|jammer/.test(b))-Number(/[J]et$|jammer/.test(a))).filter(([id])=>id!=="bomber"||b.c.sides[0].bomber).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
-        ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}</span><strong>${a.cd}s</strong></button>`).join('')}
+        ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}<small style="display:block;color:var(--soft);margin-top:4px">Field radius ${a.r} · Recharge ${a.cd}s</small></span><strong style="color:${a.color}">◎</strong></button>`).join('')}
       <button class="btn" data-b="resume">Resume battle</button></section>`;
     p.hidden=false;D.audio.play('open');
   }

@@ -195,10 +195,10 @@ function assign(b,c,h){
 function fall(b,v,s,source){
   cancel(v);
   if(!foot(v)||v.aided||v.rv||!inside(v)||b.phase!=='fight'||v.mode==='ret')return false;
-  const h=helper(b,v);if(!h)return false;
+  const h=helper(b,v);
   const c={unit:v,s,source,until:b.t+13,helper:null,failed:false};
   v.aided=true;v.tg=null;v.down=true;
-  b.casualties.push(c);assign(b,c,h);
+  b.casualties.push(c);if(h)assign(b,c,h);
   return true;
 }
 function resolve(b,c,saved){
@@ -249,6 +249,19 @@ function tick(b,dt){
     if(c.stage==='treat'){
       c.progress+=dt/(h.t==='med'?1.1:1.7);
       if(c.progress>=1)resolve(b,c,true);
+    }
+  }
+  // Nearby infantry can patch up a buddy between engagements.
+  if(b.tk%30===0){
+    const available=b.units.filter(u=>foot(u)&&alive(u)&&!u.down&&!u.assist&&!u.tg&&u.mode!=='ret'&&!(u.hit>b.t-4));
+    const busy=new Set();
+    for(const patient of available){
+      if(busy.has(patient)||patient.hp>=patient.mx*.65)continue;
+      const buddy=available.find(u=>u!==patient&&u.s===patient.s&&!busy.has(u)&&dist(u,patient)<28&&clear(b,u,patient,u.k));
+      if(!buddy)continue;
+      busy.add(patient);busy.add(buddy);
+      patient.hp=Math.min(patient.mx*.65,patient.hp+patient.mx*.03);
+      patient.bandaged=b.t+1.1;
     }
   }
   for(const u of b.units)if((b.tk+u.id)%9===0&&(foot(u)||D.urban?.light(u)))decide(b,u);

@@ -111,6 +111,8 @@ function status(v){
   const value=bits.join(' · ');if(e.textContent!==value)e.textContent=value;
 }
 function info(b,u){
+  if(u.bandaged>b.t)return ' · Receiving buddy aid';
+  const posture=D.fieldCover?.(b,u);if(posture)return ' · '+posture;
   if(u.breachHouse!=null)return ' · Demolishing';
   if(D.urban.light(u))return D.urban.houseAt(b,u.x,u.y)>=0?' · Sheltered':'';
   if(!S.foot(u))return '';
@@ -127,7 +129,7 @@ function controls(v){
     (back?'<button class="dig-btn undo" data-b="undo" aria-label="Undo the last thing you built">Undo</button>':'')+
     (k&&eng?'<span class="eng"><b>'+eng+'</b> engineer points left</span>':'')+(live?'':'<button class="go" data-b="start">'+(b.ty==='conq'?'Attack':'Start battle')+'</button>')+'</div>';
 }
-function tell(v){const w=kindOf(v.digging);v.hint(w.n+'. '+w.s,true)}
+function tell(v){const w=kindOf(v.digging);v.hint(v.digging==='trench'?'Drag a trench. Start near a gold endpoint to connect another segment.':w.n+'. '+w.s,true)}
 function toggle(v,on,kind){
   v.digging=on?kind||v.lastWork||'trench':null;if(on)v.lastWork=v.digging;v.drawing=v.pen=v.hov=v.drag=v.arm=v.sel=v.abil=null;v.plc=0;v.hn=0;
   if(on)tell(v);else v.hint('',true);
@@ -156,7 +158,7 @@ function handle(v,type,e,pt){
       else{
         const w=kindOf(k);(v.built=v.built||[]).push(k);
         D.audio.play('build');v.hint(b.phase==='fight'?w.n+' under construction':w.n+' built',true);
-        if(b.phase==='fight'||b.supply[0]<20)toggle(v,false);
+        if((b.phase==='fight'&&k!=='trench')||S.purse(b,0)<w.c)toggle(v,false);
       }
     }
     v.pen=v.drawing=null;v.hn=0;

@@ -304,6 +304,25 @@ class BattleView{
     this.waypoint(x+(a-x)*scale,y+(c-y)*scale);
   }
   drawRoute(){
+    if(this.abil&&this.hov&&D.ARSENAL[this.abil]){
+      const g=this.g,[x,y]=this.P(...this.hov),weapon=D.ARSENAL[this.abil];
+      g.save();g.setTransform(this.d,0,0,this.d,0,0);g.translate(x,y);
+      g.lineWidth=2;g.strokeStyle=weapon.color||'#ffd986';
+      for(let i=0;i<4;i++){g.beginPath();g.moveTo(7,-12);g.lineTo(12,-12);g.lineTo(12,-7);g.stroke();g.rotate(Math.PI/2)}
+      g.fillStyle='#14242bef';g.font='bold 12px system-ui';g.textAlign='center';
+      const w=g.measureText(weapon.n).width+14;g.fillRect(-w/2,16,w,19);
+      g.fillStyle='#fff';g.fillText(weapon.n,0,30);g.restore();
+    }
+    if(this.digging==='trench'){
+      const g=this.g;
+      g.save();g.setTransform(this.d,0,0,this.d,0,0);
+      for(const t of this.b.trenches)if(t.hp>0)for(const point of [t.a,t.z]){
+        const [x,y]=this.P(point.x,point.y);
+        g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fillStyle='#20322f';g.fill();
+        g.strokeStyle='#ffd67f';g.lineWidth=2;g.stroke();
+      }
+      g.restore();
+    }
     const u=this.sel;
     if(this.plot&&(!u||this.plot.unit!==u||u.hp<=0||this.abil||this.arm))this.plot=null;
     if(!u||u.hp<=0||this.watch)return;
@@ -404,8 +423,9 @@ class BattleView{
     p.innerHTML=`<section class="bp arsenal" role="dialog" aria-label="Battle arsenal">
       <header><h3>Arsenal</h3><span>${wait?'Ready in '+wait+'s':'Ready'}</span><button class="rb" data-b="resume" aria-label="Close arsenal">${D.ic('x')}</button></header>
       <p>Battle paused. ${wait?'Resume to recharge.':'Choose a weapon, then tap the field.'} All weapons share one cooldown.</p>
+      <details class="field-notes"><summary>Field notes · cover and squad drills</summary><p>“it uses terrain or obstacles to shield a unit from direct enemy fire and observation while still allowing that unit to engage the enemy effectively” Stationary tanks on ridge tiles gain Hull-down. Infantry gain Crest cover on ridges or Tight cover in buildings and rubble. Firing briefly reveals troops on a crest.</p><p>“Keep a buddy close.” Infantry patch up wounded teammates between engagements and attempt rescues before the casualty timer expires. Open Build and join trench endpoints to design a connected line.</p></details>
       ${Object.entries(D.ARSENAL).sort(([a],[b])=>Number(/[J]et$|jammer/.test(b))-Number(/[J]et$|jammer/.test(a))).filter(([id])=>id!=="bomber"||b.c.sides[0].bomber).map(([id,a])=>`<button class="weapon" style="--tint:${a.color}" data-b="weapon" data-k="${id}" ${wait?'disabled':''}>
-        ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}</span><strong>${a.cd}s</strong></button>`).join('')}
+        ${D.ic(a.icon)}<span><b>${a.n}</b>${a.s}<small style="display:block;color:var(--soft);margin-top:4px">Field radius ${a.r} · Recharge ${a.cd}s</small></span><strong style="color:${a.color}">◎</strong></button>`).join('')}
       <button class="btn" data-b="resume">Resume battle</button></section>`;
     p.hidden=false;D.audio.play('open');
   }
