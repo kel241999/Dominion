@@ -60,7 +60,7 @@ M.resolveIntel=function(){
   if(op&&op.due<=day){
    delete n.mission;const b=this.n(op.id);
    if(b?.alive&&this.r.chance(this.scanOdds(n,b))){
-    this.survey(n,b);n.latest=b.name+' · Report filed'
+    if(op.bunker&&b.operations?.vault)b.operations.vault.known[n.i]=true;this.survey(n,b);n.latest=b.name+' · Report filed'
    }else{
     n.latest='No reliable intelligence from '+(b?.name||'this nation');
     if(mine)this.emit('toast',n.latest);
