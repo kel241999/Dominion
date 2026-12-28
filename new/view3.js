@@ -44,7 +44,7 @@ class View3 extends Old{
     if(this.again&&performance.now()>this.again&&!document.hidden){this.again=0;this.bad3=0}
     if(!this.on3){super.frame(dt);this.fn=(this.fn||0)-dt;if(this.fn<=0){this.fn=.2;this.chores()}return}
     if(!this.layout())return;const b=this.b,S=this.scene;this.pacing(dt);dt=Math.min(dt,.1);this.t+=dt;
-    if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);S.fill();this.acc-=1/30}if(n>=9)this.acc=0}else S.fill();
+    if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp*D.combatPlayback;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);S.fill();this.acc-=1/30}if(n>=9)this.acc=0}else S.fill();
     if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();
     const live=b.phase==='fight',g=this.pause?0:live?dt*Math.min(this.sp,3):b.phase==='end'?dt*.55:dt;let k=0;for(const f of this.fx){f.t+=g;if(f.t<f.T)this.fx[k++]=f}this.fx.length=k;
     S.frame(dt,live?C(this.acc*30,0,1):1,g);this.draw();this.drawRoute();if((this.wn=(this.wn||0)+1)%2===0&&D.din){D.din.warm();if(this.wn%10===0)D.din.bed(S,this.pause||b.phase==='end'||this.done)}this.hn=(this.hn||0)-dt;if(this.hn<=0){this.hn=.14;this.hud();this.chores()}}

@@ -133,7 +133,7 @@ class SeaView{
  }
  frame(dt){
   const b=this.b;if(this.pause||b.out)return;
-  this.acc+=Math.min(.2,dt);
+  this.acc+=Math.min(.2,dt)*D.combatPlayback;
   if(this.acc<.05)return;
   while(this.acc>=.05&&!b.out){b.step();this.acc-=.05}
   if(b.out)return this.finish();
@@ -155,7 +155,7 @@ class SeaView{
   const totals=[0,0];
   for(const u of b.units)if(!flying(u))totals[u.s]+=u.hp;
   const share=100*totals[0]/Math.max(1,totals[0]+totals[1]);
-  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${90-Math.floor(t)}s · ${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
+  this.info.innerHTML=`<div class="seaHealth"><i style="width:${share}%"></i></div><b>${D.fleetTimeLimit-Math.floor(t)}s · ${v&&shown(v)?labels[v.k]+' '+(v.id+1):'Clear'}${route}</b><span>${note?note:!this.started?'Tap a red ship to focus fire. Tap your own, then the sea, to send it.':scan?'UAV tracking · '+Math.ceil(o.uav-t)+'s left':order+(deck?'':' · Carrier required for UAV & strikes')}</span>`;
  }
  draw(){
   const b=this.b,g=this.g,t=b.time,o=b.orders[0],focus=b.target(0),still=D.display.reduced;

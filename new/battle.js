@@ -125,6 +125,10 @@ const LIE={city:[0.02,0.0,0.16,0.26,-0.17,0.25,-0.02,-0.34,-0.06,0.01,0.17,0.06,
 const EASE={conq:-.6,skir:-.25};
 D.fair=(ty,o,p0,p1,big,k,gen)=>{const f=FAIR[gen?'gen':'you'][ty],i=k&&D.GROUND?Object.keys(D.GROUND).indexOf(k):-1;o=C(o,.04,.96);if(!gen)o=1-Math.pow(1-o,1.35);
   return C(Math.exp((f[0]+(LIE[ty][i]||0)+f[2]*Math.log(Math.max(.5,p0))+f[3]*Math.log(Math.max(.5,p1))+f[4]*(big?1:0)-Math.log(o/(1-o))-(gen?0:EASE[ty]||0))/-f[1]),gen?.4:.55,gen?2.2:1.5)};
+// Layout coordinates are normalized so the same terrain and orders work in both renderers.
+// One old unit length now occupies 75% of its former map distance.
+D.fieldScale=.75;
+D.combatPlayback=.78;
 class Battle{
   constructor(c){
     this.c=c;this.r=new D.Rng('b:'+c.seed);this.ty=c.type;this.t=0;this.phase='deploy';this.units=[];this.proj=[];this.ev=[];this.zones=[];this.fires=[];this.id=1;this.sel=null;this.stance=['def','adv'];this.kills=[0,0];this.lostN=[0,0];this.spent=[0,0];this.out=null;this.tk=0;
@@ -160,15 +164,20 @@ class Battle{
   ok(x,y,k){const v=this.cell(x,y);return (v!==3||k==='swim'||k==='foot')&&v!==7}
   /* ---- objectives ---- */
   init_city(){this.core={x:260,y:762,hp:100,mx:100};this.supply=[470,0];this.wv=this.waves(this.c.big?6:5);this.zone=(x,y)=>y>250&&y<H-14;this.tmax=330;this.stance=['def','adv']}
-  init_fort(){this.core={x:260,y:600,hp:100,mx:100,fort:1};this.supply=[520,0];this.left=this.c.len||120;this.wv=this.waves(5);this.zone=(x,y)=>hyp(x-260,y-600)<255&&y<H-14;this.tmax=400;for(const[x,y]of[[200,545],[320,545],[190,640],[330,640]])this.set(x,y,0)}
+  init_fort(){this.core={x:260,y:600,hp:100,mx:100,fort:1};this.supply=[520,0];this.left=this.c.len||155;this.wv=this.waves(5);this.zone=(x,y)=>hyp(x-260,y-600)<255&&y<H-14;this.tmax=400;for(const[x,y]of[[200,545],[320,545],[190,640],[330,640]])this.set(x,y,0)}
   init_conv(){this.supply=[430,0];this.trucks=6;this.arr=0;this.lostT=0;this.need=3;this.wv=this.waves(4);this.zone=(x,y)=>y>70&&y<H-14;this.tmax=260;const P=this.lanes[0];for(let i=0;i<6;i++){const u=this.mk('trk',0,P.pts[P.pts.length-1][0],H+10,{i:-1,x:0,h:1});u.lane=0;u.ls=-i*44;u.up=1;u.mode='truck'}}
-  init_skir(){this.supply=[430,430];this.tix=[100,100];this.stance=['adv','adv'];const B=this.river&&this.bridges.length>2?this.bridges.slice().sort((a,b)=>a[0]-b[0]).slice(0,3).map(b=>[b[0],b[1]+b[2]/2-8]):null;this.posts=(B||[[112,415],[260,400],[408,415]]).map(([x,y])=>({x,y,v:0,o:-1}));this.fixPosts();this.zone=(x,y)=>y>540&&y<H-14;this.tmax=170}
-  init_conq(){const b=this.c.big;this.supply=[560,260];this.inc=[6.5,4.5];this.posts=[[260+this.r.r(-70,70),572],[260+this.r.r(-90,90),345],[260,118]].map(([x,y])=>{if(this.river){const ry=this.river.reduce((b,p)=>Math.abs(p[0]-x)<Math.abs(b[0]-x)?p:b)[1];if(Math.abs(y-ry)<66)y=ry+(y>=ry?68:-68)}return{x,y,v:-1,o:1}});this.fixPosts();this.sec=0;this.left=b?270:240;this.zone=(x,y)=>y>660&&y<H-10;this.tmax=400;this.stance=['adv','def'];this.dug()}
-  init_field(){this.supply=[640,640];this.mor=[100,100];this.hq=[{x:260,y:782},{x:260,y:38}];for(const h of this.hq)this.set(h.x,h.y,0);this.zone=(x,y)=>y>520&&y<H-10;this.tmax=300;/* a meeting in the open: both sides come on until somebody orders otherwise */this.stance=['adv','adv'];}
+  init_skir(){this.supply=[430,430];this.tix=[100,100];this.stance=['adv','adv'];const B=this.river&&this.bridges.length>2?this.bridges.slice().sort((a,b)=>a[0]-b[0]).slice(0,3).map(b=>[b[0],b[1]+b[2]/2-8]):null;this.posts=(B||[[112,415],[260,400],[408,415]]).map(([x,y])=>({x,y,v:0,o:-1}));this.fixPosts();this.zone=(x,y)=>y>540&&y<H-14;this.tmax=230}
+  init_conq(){const b=this.c.big;this.supply=[560,260];this.inc=[6.5,4.5];this.posts=[[260+this.r.r(-70,70),572],[260+this.r.r(-90,90),345],[260,118]].map(([x,y])=>{if(this.river){const ry=this.river.reduce((b,p)=>Math.abs(p[0]-x)<Math.abs(b[0]-x)?p:b)[1];if(Math.abs(y-ry)<66)y=ry+(y>=ry?68:-68)}return{x,y,v:-1,o:1}});this.fixPosts();this.sec=0;this.left=b?325:290;this.zone=(x,y)=>y>660&&y<H-10;this.tmax=400;this.stance=['adv','def'];this.dug()}
+  init_field(){this.supply=[640,640];this.mor=[100,100];this.hq=[{x:260,y:782},{x:260,y:38}];for(const h of this.hq)this.set(h.x,h.y,0);this.zone=(x,y)=>y>520&&y<H-10;this.tmax=375;/* a meeting in the open: both sides come on until somebody orders otherwise */this.stance=['adv','adv'];}
   fixPosts(){for(const p of this.posts){for(let dx=-20;dx<=20;dx+=20)for(let dy=-20;dy<=20;dy+=20){const z=this.cell(p.x+dx,p.y+dy);if(z===7||(z===3&&!this.river))this.set(p.x+dx,p.y+dy,0)}}}
   /* ---- units ---- */
   mk(t,s,x,y,u,f=1){/* a strong enemy sends better aircraft, but not one that takes on a whole army by itself: few things can reach it, so extra strength counts double up there */const B=T[t],S=this.c.sides[s],F=B.ar===3&&f>1?Math.sqrt(f):f,q=(1+(u.x||0)/190)*(1+.055*(S.alliedGear?.[u.i]?.tech??S.tech??0)),e={id:this.id++,t,s,x,y,px:x,py:y,a:s?Math.PI/2:-Math.PI/2,ta:s?Math.PI/2:-Math.PI/2,mx:B.hp*q*F,hp:B.hp*q*F*(u.h??1),sp:B.sp,rg:B.rg,dm:B.dm*q*F*C(.7+.3*(S.ready||1),.7,1.1),rt:B.rt,vs:B.vs,ar:B.ar,spl:B.spl||0,r:B.r*(f<1?.86:1),cd:this.r.f(),tg:null,mode:'hold',hold:0,up:[0,0],u:u.i??-1,rk:D.rank(u.x||0),x0:u.x||0,dd:0,k:B.k,ward:B.ward,feed:B.feed,spot:B.spot,heal:B.heal,mn:B.mn,arc:B.arc,sh:B.sh,wait:0,go:this.r.r(1,3),f,hit:0,fl:0,wk:this.r.f()*6};e.born=this.t;e.dm*=u.command||1;
-    if(S.homeBase)e.dm*=1.15;if(u.airBattery){e.airBattery=true;e.vs=[...e.vs];e.vs[3]=2;e.rg*=1.4}e.jointEligible=S.services&&u.i>=0&&!u.res&&!u.garrison;if(e.jointEligible)e.dm*=D.joint(S.services,t);e.mark=B.mark;e.capture=B.capture;e.close=B.close;e.roof=B.roof;D.equip(this,e);this.units.push(e);return e}
+    if(S.homeBase)e.dm*=1.15;if(u.airBattery){e.airBattery=true;e.vs=[...e.vs];e.vs[3]=2;e.rg*=1.4}e.jointEligible=S.services&&u.i>=0&&!u.res&&!u.garrison;if(e.jointEligible)e.dm*=D.joint(S.services,t);e.mark=B.mark;e.capture=B.capture;e.close=B.close;e.roof=B.roof;D.equip(this,e);
+    if(!this.c.drill){
+      for(const stat of ['sp','rg','r','mn','spl','ward','feed','spot','heal'])if(e[stat])e[stat]*=D.fieldScale;
+      e.dm*=.82;
+    }
+    this.units.push(e);return e}
   waves(n){/* the enemy's own formations, light ones first, with its reserves in the later waves */
     const r=this.r,S=this.c.sides[1],L=S.units.slice(),out=[];
     L.sort((a,b)=>T[a.t].c-T[b.t].c+r.r(-60,60));const A=L.flatMap(u=>Array(SQUADS(u.t,this.ty)).fill(0).map(()=>[u,1]));
@@ -176,7 +185,7 @@ class Battle{
     n=Math.min(n,Math.max(2,A.length>>1));const w=[...Array(n)].map((_,i)=>.7+i*.15),tot=D.sum(w);let k=0;
     for(let i=0;i<n;i++){const m=i===n-1?A.length-k:Math.max(1,Math.round(A.length*w[i]/tot));out.push(r.shuffle(A.slice(k,k+m)));k+=m}
     /* a rich or well-armed enemy sends its juggernaut last, in place of two squads */const z=out[n-1];if(((S.tech||0)>=3||this.c.big)&&z.length>3)z.splice(z.length>>1,2,[{i:-1,t:'jug',x:0,h:1},.8]);
-    this.wi=-1;this.gapW=this.ty==='conv'?11:this.ty==='fort'?9:10;this.next=2.5;this.q=[];this.qt=0;return out}
+    this.wi=-1;this.gapW=this.ty==='conv'?16:this.ty==='fort'?14:15;this.next=2.5;this.q=[];this.qt=0;return out}
   spawnWave(){this.wi++;const w=this.wv[this.wi];this.q=w.slice();this.qt=0;this.next=this.gapW+w.length*.35;this.emit('wave',{n:this.wi+1,of:this.wv.length,big:w.some(z=>z[0].t==='jug')});if(this.wi>0){this.supply[0]+=30+this.wi*9}}
   spawnOne([u,f]){const r=this.r;let e;const m=this.c.endless?TIDE.last*this.hard*(1+this.wi*.05):TIDE[this.ty]*this.hard*(1+this.wi*.03);
     if(this.ty==='conv'){const s=r.chance(.5)?-14:W+14,y=r.r(120,640);e=this.mk(u.t,1,s,y,u,f*m);e.mode='hunt'}
@@ -298,7 +307,7 @@ M.step=function(dt){
    this.supply[s]+=110;if(s===0)for(const u of q.units)this.ros[0].push({i:u.i,t:u.t,x:u.x,h:u.h,command:u.command,s:0,res:0,re:1});else if(this.wv){for(const u of q.units.slice(0,3))this.q.push([{i:-1,t:u.t,x:u.x,h:u.h},1])}else this.resv[1]+=Math.min(3,q.units.length);this.emit('relief',{s,nm:q.nm,n:q.units.length})}}
   this.zones=this.zones.filter(z=>(z.t-=dt)>0);
   for(const f of this.fires){f.t-=dt;f.q=(f.q||0)-dt;if(f.q<=0){f.q=.5;for(const u of U)if(u.s!==f.s&&u.hp>0&&u.ar<3&&hyp(u.x-f.x,u.y-f.y)<f.r)this.hurt(u,7*(u.ar===2?.4:1),f.s,null)}}this.fires=this.fires.filter(f=>f.t>0);
-  if(this.wv){if(this.q.length){this.qt-=dt;if(this.qt<=0){this.spawnOne(this.q.shift());this.qt=this.c.endless?C(.5-this.wi*.03,.22,.6):.8}}else if(this.wi<this.wv.length-1){this.next-=dt;const clear=!U.some(u=>u.s===1&&u.hp>0);if(clear&&this.next>3)this.next=3;if(this.next<=0)this.spawnWave()}}
+  if(this.wv){if(this.q.length){this.qt-=dt;if(this.qt<=0){this.spawnOne(this.q.shift());this.qt=this.c.endless?C(.5-this.wi*.03,.22,.6):.8}}else if(this.wi<this.wv.length-1){this.next-=dt;const clear=!U.some(u=>u.s===1&&u.hp>0);if(clear&&this.next>6)this.next=6;if(this.next<=0)this.spawnWave()}}
   if(this.wv)this.rush=this.wi>=this.wv.length-1&&!this.q.length&&U.filter(u=>u.s===1&&u.hp>0).length<7;
   D.squads.tick(this,dt);
   /* auras */
@@ -442,14 +451,14 @@ M.die=function(v,s,u){D.squads.wreck(this,v);v.dead=1;if(v.pay&&s===0&&this.gift
   if(this.mor){const c=T[v.t].c*(v.f||1);this.mor[v.s]=Math.max(0,this.mor[v.s]-c/Math.max(900,D.sum(this.ros[v.s].map(q=>T[q.t].c)))*56)}if(this.tix)this.tix[v.s]=Math.max(0,this.tix[v.s]-4.5)};
 /* ---- winning and losing ---- */
 M.rules=function(dt){const U=this.units,al=s=>U.some(u=>u.s===s&&u.hp>0&&u.t!=='trk');
-  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&!(u.rout&&!u.rout.ord)&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b+=u.capture||1;else a+=u.capture||1}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.075,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
+  if(this.posts)for(const p of this.posts){let a=0,b=0;for(const u of U)if(u.hp>0&&u.k!=='air'&&u.y>0&&!(u.rout&&!u.rout.ord)&&hyp(u.x-p.x,u.y-p.y)<60){if(u.s)b+=u.capture||1;else a+=u.capture||1}const n=C(a,0,4)-C(b,0,4);if(n&&!(this.ty==='conq'&&this.posts.indexOf(p)!==this.sec)){p.v=C(p.v+n*dt*.052,-1,1);const o=p.v>=1?0:p.v<=-1?1:p.o;if(o!==p.o){p.o=o;this.emit('flag',{x:p.x,y:p.y,s:o});this.supply[o]+=50}}}
   let w=null,why='';
   if(this.ty==='city'){if(this.core.hp<=0){w=1;why='The city fell'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='Every wave was stopped'}}
   if(this.ty==='fort'){this.left-=dt;if(this.core.hp<=0){w=1;why='The fort was overrun'}else if(this.left<=0){w=0;why='Relief has arrived'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='The attack is broken'}}
   if(this.ty==='conv'){if(this.arr+this.lostT>=this.trucks){w=this.arr>=this.need?0:1;why=`${this.arr} of ${this.trucks} trucks got through`}}
-  if(this.ty==='skir'){const d=this.posts.filter(p=>p.o===0).length-this.posts.filter(p=>p.o===1).length;if(d)this.tix[d>0?1:0]=Math.max(0,this.tix[d>0?1:0]-Math.abs(d)*dt*1.5);if(this.tix[1]<=0){w=0;why='They gave up the posts'}else if(this.tix[0]<=0){w=1;why='You were pushed off the posts'}else if(this.t>this.tmax){w=this.tix[0]>=this.tix[1]?0:1;why='Dawn ended the fight'}}
+  if(this.ty==='skir'){const d=this.posts.filter(p=>p.o===0).length-this.posts.filter(p=>p.o===1).length;if(d)this.tix[d>0?1:0]=Math.max(0,this.tix[d>0?1:0]-Math.abs(d)*dt*1.05);if(this.tix[1]<=0){w=0;why='They gave up the posts'}else if(this.tix[0]<=0){w=1;why='You were pushed off the posts'}else if(this.t>this.tmax){w=this.tix[0]>=this.tix[1]?0:1;why='Dawn ended the fight'}}
   if(this.ty==='conq'){this.left-=dt;if(this.sec<3&&this.posts[this.sec].o===0){this.sec++;if(this.sec<3){this.left+=45;this.emit('sector',{n:this.sec});this.fallBack()}}if(this.sec>=3){w=0;why='Every sector is yours'}else if(this.left<=0){w=1;why='The attack ran out of time'}else if(this.t>6&&!al(0)&&!this.ros[0].some(u=>!u.s)&&this.resv[0]<=0){w=1;why='The attacking force is spent'}else if(this.t>6&&!al(1)&&this.resv[1]<=0&&!(this.c.rein?.[1]&&!this.c.rein[1].in)){w=0;why='Nobody is left to defend it'}}
-  if(this.ty==='field'){/* a command post is only lost to a force that outnumbers its guard: one jeep slipping past is not a defeat */for(let s=0;s<2;s++){let n=0;for(const u of U)if(u.hp>0&&u.k!=='air'){const d=hyp(u.x-this.hq[s].x,u.y-this.hq[s].y);if(u.s!==s){if(d<56)n++}else if(d<120)n--}if(n>0)this.mor[s]=Math.max(0,this.mor[s]-dt*(1+Math.min(3,n)))}if(this.mor[1]<=0){w=0;why='Their line broke'}else if(this.mor[0]<=0){w=1;why='Your line broke'}else if(this.t>this.tmax){w=this.mor[0]>=this.mor[1]?0:1;why='Night fell on the field'}
+  if(this.ty==='field'){/* a command post is only lost to a force that outnumbers its guard: one jeep slipping past is not a defeat */for(let s=0;s<2;s++){let n=0;for(const u of U)if(u.hp>0&&u.k!=='air'){const d=hyp(u.x-this.hq[s].x,u.y-this.hq[s].y);if(u.s!==s){if(d<56)n++}else if(d<120)n--}if(n>0)this.mor[s]=Math.max(0,this.mor[s]-dt*.72*(1+Math.min(3,n)))}if(this.mor[1]<=0){w=0;why='Their line broke'}else if(this.mor[0]<=0){w=1;why='Your line broke'}else if(this.t>this.tmax){w=this.mor[0]>=this.mor[1]?0:1;why='Night fell on the field'}
     for(let s=0;s<2;s++)if(w===null&&this.t>8&&!al(s)&&(!this.ros[s].some(u=>!u.s)&&this.resv[s]<=0)){w=1-s;why=s?'Nobody is left to fight you':'You have nobody left'}}
   /* aircraft alone cannot take a town */if(w===null&&(this.ty==='city'||this.ty==='fort')&&!this.c.endless&&!this.c.drill&&this.tk%15===0){let air=0;for(const u of U)if(u.s===1&&u.hp>0){if(u.k==='air')air++;else{air=-1e9;break}}this.lone=air>0&&air===this.foes()?(this.lone||0)+15/30:0;if(this.lone>15){w=0;why='Their aircraft turned back'}}
   if(w===null&&this.ty==='city'&&this.t>this.tmax){w=0;why='The attackers withdrew'}

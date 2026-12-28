@@ -13,6 +13,7 @@ const types={
 const SONAR={ship:84,guard:104},LOUD=3.2,DEPTH=94;
 const air=u=>u.k==='jet'||u.k==='strike',hunter=u=>u.k==='ship'||u.k==='guard',under=u=>u.k==='sub'&&!u.vis;
 D.SUB={sonar:SONAR,loud:LOUD,depth:DEPTH};
+D.fleetTimeLimit=125;
 class FleetBattle{
  constructor(seed,sides,auto=false){
   this.sides=sides;this.seed=seed;this.r=new D.Rng('fleet/'+seed);this.auto=auto;
@@ -36,7 +37,7 @@ class FleetBattle{
   this.surf=sides.map((f,s)=>this.units.some(u=>u.s===s&&!air(u)&&u.k!=='sub'));
  }
  add(s,k,x,y,scale=1){
-  const [hp,sp,rg,dmg,reload]=types[k],u={id:this.units.length,s,k,x,y,sp,rg,dmg:dmg*scale,reload,
+  const [hp,sp,rg,dmg,reload]=types[k],u={id:this.units.length,s,k,x,y,sp:sp*D.fieldScale,rg:rg*D.fieldScale,dmg:dmg*scale*.82,reload,
    hp:hp*scale,mx:hp*scale,cd:this.r.r(.25,1.4),a:s?Math.PI/2:-Math.PI/2};
   this.units.push(u);return u;
  }
@@ -202,7 +203,7 @@ class FleetBattle{
   for(const u of this.units)if(!air(u)){if(u.k==='sub'){sub[u.s]+=u.hp;deep[u.s]+=u.h0}else{hull[u.s]+=u.hp;max[u.s]+=u.h0}}
   /* submarines alone cannot hold the sea: when the last ship above water is gone they slip away */
   const held=s=>this.surf[s]?hull[s]>0:sub[s]>0;
-  if(!held(0)||!held(1)||this.tick>=1800){
+  if(!held(0)||!held(1)||this.tick>=D.fleetTimeLimit*20){
    const total=s=>held(s)?hull[s]+sub[s]:0,win=total(0)>total(1);
    const losses=this.sides.map((f,s)=>Math.min(f.ships,Math.max(win===!!s?1:0,Math.round(f.ships*(1-hull[s]/(max[s]||1))*.5))));
    this.out={win,la:losses[0],lb:losses[1],air:this.orders.map(o=>o.air),decks:this.sides.map((f,s)=>!!(f.decks??(f.deck?1:0))&&this.units.some(u=>u.s===s&&u.k==='deck'&&!(u.hp>0))),

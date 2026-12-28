@@ -111,7 +111,7 @@ class BattleView{
       case'wing':F('wing',1.35);A.play('jet');break;case'jet':F('jet',.9);A.play('jet');break;case'smoke':A.play('down');break;case'rally':F('rally',.9,{s:e.s});A.play('rally');break;case'oops':this.say(e.t);F('ring',.7,{r:46,c:'#ff8a62'});A.play('boom');this.hn=0;break;case'reserve':this.say(e.left?`Enemy reserves coming up · ${e.left} left`:'Their last reserves are coming up');A.play('horn');this.hn=0;break;case'relief':this.say(e.s===0?`The ${e.nm} has arrived: ${e.n} more units`:'Enemy reinforcements are coming in');A.play(e.s===0?'goal':'horn');this.hn=0;break;case'start':if(!this.watch)this.say('Here they come');A.play('drum');break;case'end':setTimeout(()=>this.finish(),1300);A.play(e.w===0||(this.b.c.endless&&this.b.wi>(this.o.best||0))?'win':'lose');this.say(this.b.c.endless?`The city held for ${D.num(Math.max(0,this.b.wi))} wave${this.b.wi===1?'':'s'}`:this.watch?`${this.b.c.sides[e.w].name} wins`:e.w===0?'Victory':'Defeat');break}}}
   finish(){if(this.done)return;this.done=1;this.o.end(this.b.out)}
   frame(dt){if(!this.layout())return;const b=this.b;dt=Math.min(dt,.1);this.t+=dt;
-    if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);this.acc-=1/30}if(n>=9)this.acc=0}
+    if(!this.pause&&b.phase==='fight'){this.acc+=dt*this.sp*D.combatPlayback;let n=0;while(this.acc>1/30&&n++<9){b.step(1/30);this.acc-=1/30}if(n>=9)this.acc=0}
     if(this.nx&&this.t>=this.hu){this.hint(this.nx,1);this.nx=''}this.events();const fd=this.pause?0:dt*Math.min(this.sp,2);const fx=this.fx,cap=D.display.quality==='Low'?70:180;
     let keep=0;
     for(let i=0;i<fx.length;i++){
@@ -395,7 +395,7 @@ class BattleView{
       }
       else if(q.b==='speed'){this.sp={1:.5,.5:2,2:3,3:1}[this.sp];k.textContent=(this.sp===.5?'½':this.sp)+'x';D.audio.play('tap')}
       else if(q.b==='gift'){this.E('.bpause').hidden=true;b.take(q.k);this.hn=0}else if(q.b==='menu'){if(this.digging)SV.toggle(this,false);this.menu()}else if(q.b==='resume'){this.pause=false;this.E('.bpause').hidden=true}else if(q.b==='quit'){this.E('.bpause').hidden=true;if(this.done)return;this.done=1;this.o.quit()}
-      else if(q.b==='skip'){this.E('.bpause').hidden=true;this.pause=true;if(b.phase==='deploy')b.start();b.c.auto0=1;let n=0;while(b.phase==='fight'&&n++<30*420)b.step(1/30);b.drain();if(b.phase!=='end')b.finish(0,'The fighting died down');this.finish()}
+      else if(q.b==='skip'){this.E('.bpause').hidden=true;this.pause=true;if(b.phase==='deploy')b.start();b.c.auto0=1;let n=0;while(b.phase==='fight'&&n++<30*600)b.step(1/30);b.drain();if(b.phase!=='end')b.finish(0,'The fighting died down');this.finish()}
       else if(q.b==='desel'){this.sel=null;this.hn=0}
       else if(q.o){b.order(0,q.o);D.audio.play('horn');this.say({adv:'Advance',def:'Hold your ground',ret:'Fall back'}[q.o]);this.hn=0}
       else if(q.b==='weapon'){

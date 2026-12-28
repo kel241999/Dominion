@@ -29,11 +29,12 @@ class Box{
   /* solid things nobody walks or shoots through */
   block(k,x,y,w,h,a=0,o={}){this.L.blocks.push({k,x:this.X(x),y,w,h,a:this.flip?-a:a,...o})}
   /* buildings: cover for infantry, and they can be brought down */
-  house(x,y,w,h,a=0,st='home',o={}){x=o.raw?x:this.X(x);if(x<16||x>W-16||y<16||y>H-12||this.b.houses.length>=88)return null;if(this.b.houses.some(q=>hyp(q[0]-x,q[1]-y)<(o.gap||25)))return null;if(this.wet(x,y)>-6||this.L.roads.some(q=>q.k!=='trail'&&near(q.pts,x,y)<q.w/2+7)||this.L.rock.some(q=>oval(q,x,y)<1.15))return null;if(this.end&&hyp(x-this.end[0],y-this.end[1])<(this.fort?106:60))return null;const q=[x,y,w,h,o.k??this.r.i(0,3),this.flip&&!o.raw?-a:a];q.st=st;q.tall=o.tall||0;this.b.houses.push(q);return q}
+  house(x,y,w,h,a=0,st='home',o={}){x=o.raw?x:this.X(x);if(x<16||x>W-16||y<16||y>H-12||this.b.houses.length>=88)return null;if(this.b.houses.some(q=>hyp(q[0]-x,q[1]-y)<(o.gap||25)))return null;if(this.wet(x,y)>-6||this.L.roads.some(q=>q.k!=='trail'&&near(q.pts,x,y)<q.w/2+7)||this.L.rock.some(q=>oval(q,x,y)<1.15))return null;if(this.end&&hyp(x-this.end[0],y-this.end[1])<(this.fort?106:60))return null;const scale=this.b.c.drill?1:D.fieldScale;
+    const q=[x,y,w*scale,h*scale,o.k??this.r.i(0,3),this.flip&&!o.raw?-a:a];q.st=st;q.tall=o.tall||0;this.b.houses.push(q);return q}
   /* how far inside water a point is: above zero is wet. j bends the shore of ponds and lakes, for the eye only */
   wet(x,y,j=0){let m=-1e9;const s=this.L.sea;if(s)m=(s.side==='n'?s.at(x)-y:s.side==='w'?s.at(y)-x:x-(W-s.at(y)));for(const q of this.L.water)m=Math.max(m,q.pts?q.w-near(q.pts,x,y):(1-oval(q,x,y))*Math.min(q.rx,q.ry)+j);return m}
   /* houses in a row along a road */
-  row(pts,off,step,st,p=.8,o={}){const S=pts.L?pts:{...D.spline(pts)};for(let s=o.from??20;s<S.L-(o.to??20);s+=step+this.r.r(-3,5)){const[x,y,a]=D.along(S,s);for(const k of o.side?[o.side]:[-1,1])if(this.r.chance(p)&&y>14&&y<H-10){const f=off+this.r.r(-2,3);this.house(x+Math.cos(a+1.571*k)*f,y+Math.sin(a+1.571*k)*f,this.r.i(15,20),this.r.i(13,17),a+(this.r.chance(.5)?1.571:0),st,{raw:1,...o})}}}
+  row(pts,off,step,st,p=.8,o={}){if(!this.b.c.drill)step*=.85;const S=pts.L?pts:{...D.spline(pts)};for(let s=o.from??20;s<S.L-(o.to??20);s+=step+this.r.r(-3,5)){const[x,y,a]=D.along(S,s);for(const k of o.side?[o.side]:[-1,1])if(this.r.chance(p)&&y>14&&y<H-10){const f=off+this.r.r(-2,3);this.house(x+Math.cos(a+1.571*k)*f,y+Math.sin(a+1.571*k)*f,this.r.i(15,20),this.r.i(13,17),a+(this.r.chance(.5)?1.571:0),st,{raw:1,...o})}}}
   scatter(n,f){for(let i=0;i<n;i++)f(this.r.r(24,W-24),this.r.r(30,H-30),i)}
 }
 /* ---------- the layouts ---------- */
