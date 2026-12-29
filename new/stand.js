@@ -191,8 +191,8 @@ M.nuclearRelations=function(){
   const p=this.P(i,j);if(!p)continue;
   const ai=active.includes(i)&&this.knows(b,a),bj=active.includes(j)&&this.knows(a,b),on=a.alive&&b.alive&&(ai||bj);
   const ally=on&&!this.war(i,j)&&(p.al||this.partners(i).includes(j));
-  const threatened=on&&((ai&&this.partners(j).length<2)||(bj&&this.partners(i).length<2));
-  const mode=ally?'trust':threatened?'tension':null;
+  // Owning a weapon adds no tension on its own. Older saves pinned at 100 are restored below.
+  const mode=ally?'trust':null;
   if(p.nuclear){
    const old=p.nuclear;
    old.t=C(old.t+p.t-(old.mode==='trust'?0:100),0,100);
@@ -205,8 +205,8 @@ M.nuclearRelations=function(){
   }
   if(!mode)continue;
   p.nuclear={mode,t:p.t,ij:S.O[i][j],ji:S.O[j][i]};
-  p.t=ally?0:100;
-  if(ally)S.O[i][j]=S.O[j][i]=100
+  p.t=0;
+  S.O[i][j]=S.O[j][i]=100
  }
 };
 M.hostile=function(a,b){return a.alive&&b?.alive&&!!this.war(a.i,b.i)&&!this.cfire(a.i,b.i)};

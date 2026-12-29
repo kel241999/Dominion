@@ -52,7 +52,7 @@ U.PN.mil_command=()=>{
  <p class="say">$50B funded · ${Math.ceil(left/30)} months left</p>
  <progress style="width:100%;accent-color:#ffbd83" max="100" value="${percent}"></progress>
  <p class="say">Completion · ${s.date(n.nuclearDue)}${s.rich(n)?'':' · Will remain offline until eligible'}</p></div>`:'';
- const policy='Reactors and programs stay secret. Spies can discover them. Tests and public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Non-allies face 100 tension unless protected by a defense pact of three or more. Armed nations retaliate automatically.';
+ const policy='Reactors and programs stay secret. Spies can discover them. Tests and public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Armed nations retaliate automatically.';
  return `<div class="signal">TREASURY · ${D.money(n.ec.tre)} &nbsp; GDP · ${D.money(n.ec.gdp)}</div>
  ${!head()?'<p class="say">Only the head of government can issue orders.</p>':''}
  ${U.aiCard(n)}

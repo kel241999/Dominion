@@ -5672,8 +5672,8 @@ M.nuclearRelations=function(){
   const p=this.P(i,j);if(!p)continue;
   const ai=active.includes(i)&&this.knows(b,a),bj=active.includes(j)&&this.knows(a,b),on=a.alive&&b.alive&&(ai||bj);
   const ally=on&&!this.war(i,j)&&(p.al||this.partners(i).includes(j));
-  const threatened=on&&((ai&&this.partners(j).length<2)||(bj&&this.partners(i).length<2));
-  const mode=ally?'trust':threatened?'tension':null;
+  // Owning a weapon adds no tension on its own. Older saves pinned at 100 are restored below.
+  const mode=ally?'trust':null;
   if(p.nuclear){
    const old=p.nuclear;
    old.t=C(old.t+p.t-(old.mode==='trust'?0:100),0,100);
@@ -5686,8 +5686,8 @@ M.nuclearRelations=function(){
   }
   if(!mode)continue;
   p.nuclear={mode,t:p.t,ij:S.O[i][j],ji:S.O[j][i]};
-  p.t=ally?0:100;
-  if(ally)S.O[i][j]=S.O[j][i]=100
+  p.t=0;
+  S.O[i][j]=S.O[j][i]=100
  }
 };
 M.hostile=function(a,b){return a.alive&&b?.alive&&!!this.war(a.i,b.i)&&!this.cfire(a.i,b.i)};
@@ -12447,7 +12447,7 @@ U.nation=function(i){const s=U.sim;U.open(()=>{const b=S().N[i],m=me(),o=m&&m.n!
     const est=s.est(v,i,power,'pow'),fmt=x=>Math.round(x)||'&lt;1';
     return est.ok||fmt(est.lo)===fmt(est.hi)?fmt(est.mid):rng(est,fmt);
   },op=o?S().O[i][m.n]:0,T=D.TRAIT[b.leader.k];if(!b.alive)return{pre:fl(b),t:esc(b.name),s:'No longer exists',b:`<p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`};
-  const st=[];if(o){if(p.nuclear)st.push(p.nuclear.mode==='trust'?['Nuclear ally · Trust 100','ok']:['Nuclear tension 100','bad']);if(s.war(m.n,i))st.push(['At war','bad']);if(p.al)st.push(['Alliance','ok']);if(p.tr)st.push(['Trade pact','ok']);if(p.na>S().day)st.push([`No-attack pact to ${s.year(p.na)}`,'ok']);if(p.tu>S().day)st.push([`Truce to ${s.year(p.tu)}`,'']);if(p.sa)st.push(['Sanctions','bad']);if(p.cr)st.push(['Ultimatum running','bad'])}if(b.neu>S().day)st.push([`Neutral to ${s.year(b.neu)}`,'']);
+  const st=[];if(o){if(p.nuclear?.mode==='trust')st.push(['Nuclear ally · Trust 100','ok']);if(s.war(m.n,i))st.push(['At war','bad']);if(p.al)st.push(['Alliance','ok']);if(p.tr)st.push(['Trade pact','ok']);if(p.na>S().day)st.push([`No-attack pact to ${s.year(p.na)}`,'ok']);if(p.tu>S().day)st.push([`Truce to ${s.year(p.tu)}`,'']);if(p.sa)st.push(['Sanctions','bad']);if(p.cr)st.push(['Ultimatum running','bad'])}if(b.neu>S().day)st.push([`Neutral to ${s.year(b.neu)}`,'']);
   const mm=o?b.mem.filter(e=>e.a===m.n&&Math.abs(s.memW(e))>2.5).sort((x,y)=>Math.abs(s.memW(y))-Math.abs(s.memW(x))).slice(0,5):[];
   return{pre:fl(b),t:esc(b.name),s:esc(b.long),b:`<div class="row"><div class="face">${D.face(b.leader.nm,b.parties[b.pm].c,b.gov==='junta')}</div><div class="g"><b>${esc(b.leader.nm)}</b><div style="font-size:14px;color:var(--dim)">${D.GOV[b.gov].head}, ${s.age(s.vital(b))}, ${T.n.replace('The ','the ').toLowerCase()}. ${esc(s.govName(b))}</div><div style="font-size:14px;color:var(--dim)">Next in line: ${esc(s.succession(b)[0].p.nm)}, ${s.age(s.succession(b)[0].p)}</div></div></div>${s.characterPanel(b,o?m.n:null,esc)}<p style="margin-top:10px;font-size:15px;color:var(--soft)">Goal: ${!o||q>42?esc(s.goalText(b))+'.':'unknown. Learn more about them to find out.'}</p>${o?`<div style="display:grid;gap:9px;margin-top:14px;font-size:14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">They are ${feel(op).toLowerCase()}</span>${bar((op+100)/2,op<-20?'var(--war)':op>20?'var(--ok)':'','flex:1')}</div><div style="display:flex;align-items:center;gap:10px"><span style="width:118px;color:var(--dim)">Tension ${Math.round(p.t)}</span>${bar(p.t,p.t>55?'var(--war)':'var(--gold)','flex:1')}</div></div>${chipset(st)}${warLine(b)}<h3>Deal with them</h3>${U.contacts(b)}<div class="bc2">${U.dipActs(i).map(a=>`<button data-a="dip:${a.k}:${i}" class="${a.off?'off':''}"><b>${a.t}</b><span>${esc(a.s)}</span><em>${a.c||''}</em></button>`).join('')}</div>`:''}${o?'':chipset(st)}<h3>${o?`Best estimates, ${pct(q)} certain`:'The numbers'}</h3><div class="kp"><div><span>Economy</span><b style="font-size:22px">${E('gdp',b.ec.gdp,D.money)}</b></div><div><span>Army strength</span><b style="font-size:22px">${strength()}</b></div><div><span>People</span><b style="font-size:22px">${s.pop(i).toFixed(0)}M</b></div><div><span>Happiness</span><b style="font-size:22px">${E('hap',b.hap,v=>Math.round(v))}</b></div><div><span>Stability</span><b style="font-size:22px">${E('stab',b.stab,v=>Math.round(v))}</b></div><div><span>Trusted</span><b style="font-size:22px">${Math.round(b.rep)} of 100</b></div></div>${mm.length?`<h3>What they remember about you</h3><div class="card">${mm.map(e=>`<div class="li" style="min-height:42px">${ic(e.w<0?'minus':'plus',e.w<0?'bad':'ok')}<div class="g"><b style="font-weight:500">${esc(cap(e.x))}</b></div></div>`).join('')}</div>`:''}<h3>Their politics</h3><div class="card">${b.parties.filter(p=>p.seats).sort((x,y)=>y.seats-x.seats).map(p=>`<div class="li" style="min-height:42px"><i class="pdot" style="background:${p.c}"></i><div class="g"><b>${esc(p.nm)}</b><span>${D.IDEO[p.id].n}</span></div><div class="r">${p.seats}</div></div>`).join('')}</div><h3>Their story</h3><p style="color:var(--soft)">${b.past.map(esc).join(' ')}</p>`,f:`<button class="btn" data-a="seen:${i}">${ic('pin')}Show on the map</button>`}})};
 ACT.seen=i=>{U.go('world');U.map.nation(+i)};
@@ -13027,7 +13027,7 @@ U.PN.mil_command=()=>{
  <p class="say">$50B funded · ${Math.ceil(left/30)} months left</p>
  <progress style="width:100%;accent-color:#ffbd83" max="100" value="${percent}"></progress>
  <p class="say">Completion · ${s.date(n.nuclearDue)}${s.rich(n)?'':' · Will remain offline until eligible'}</p></div>`:'';
- const policy='Reactors and programs stay secret. Spies can discover them. Tests and public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Non-allies face 100 tension unless protected by a defense pact of three or more. Armed nations retaliate automatically.';
+ const policy='Reactors and programs stay secret. Spies can discover them. Tests and public threats reveal your arsenal. Once aware, allies and regional defense partners have 100 trust. Armed nations retaliate automatically.';
  return `<div class="signal">TREASURY · ${D.money(n.ec.tre)} &nbsp; GDP · ${D.money(n.ec.gdp)}</div>
  ${!head()?'<p class="say">Only the head of government can issue orders.</p>':''}
  ${U.aiCard(n)}
