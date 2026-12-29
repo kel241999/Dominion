@@ -97,6 +97,10 @@ M.divideServices=function(list){
   if(!a.u.length)continue;
   const groups=new Map();
   for(const u of a.u){const k=D.service(u.t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(u)}
+  if(!a.solo&&groups.has('special')){
+   const alone=groups.get('special').filter(u=>{const h=D.isTeam(u)&&D.hosts[u.t].find(k=>groups.has(k));if(h)groups.get(h).push(u);return !h});
+   if(alone.length)groups.set('special',alone);else groups.delete('special');
+  }
   if(groups.size===1)continue;
   const keep=groups.has('army')?'army':D.corps(a);
   a.u=groups.get(keep);groups.delete(keep);
@@ -107,6 +111,33 @@ M.divideServices=function(list){
    if(f)for(const side of ['A','B'])if(f[side].includes(a.id))f[side].push(b.id);
   }
  }
+};
+/* The squad a team should join: one in the same region if there is one, then by the team's favorite service. */
+M.teamHost=function(u,from){
+ const rank=b=>(b.r===from.r?0:10)+D.hosts[u.t].indexOf(D.corps(b));
+ return this.S.armies.filter(b=>b!==from&&b.n===from.n&&!b.f&&!b.mv&&b.u.length<12&&D.takes(b,u.t))
+  .sort((p,q)=>rank(p)-rank(q)||p.u.length-q.u.length).find(b=>b.r===from.r||this.path(from,b.r));
+};
+/* Teams left on their own join a regular squad, unless they were sent out on a stealth mission. */
+M.attachTeams=function(){
+ for(const a of this.S.armies.slice()){
+  if(a.solo||a.f||a.mv||!a.u.length||!a.u.every(D.isTeam))continue;
+  for(const u of a.u.slice()){
+   const b=this.teamHost(u,a);
+   if(b){a.u.splice(a.u.indexOf(u),1);b.u.push(u)}
+  }
+  if(!a.u.length){this.retireOfficer(a,true);this.S.armies=this.S.armies.filter(v=>v!==a)}
+ }
+};
+M.stealthSplit=function(a){
+ if(a.f||a.mv)return false;
+ const teams=a.u.filter(D.isTeam);
+ if(!teams.length)return false;
+ if(teams.length===a.u.length){a.solo=true;a.au=0;return a}
+ a.u=a.u.filter(u=>!D.isTeam(u));
+ const b=this.newArmy(a.n,a.r,teams);
+ Object.assign(b,{solo:true,au:0,mor:a.mor,cd:a.cd});
+ return b;
 };
 M.canDeploy=function(a,r,foe=this.S.R[r].ctrl){
  if(D.corps(a)!=='guard')return true;
@@ -122,7 +153,7 @@ M.canMoveThrough=function(a,r){
 M.transferLock=function(a,u,b){
  if(!a||!this.isMe(a.n)||!u||!a.u.includes(u))return 'Unit unavailable';
  if(a.f||a.mv)return a.f?'In battle':'Halt this squad first';
- if(!b||a===b||b.n!==a.n||!b.u.length||D.corps(b)!==D.service(u.t))return 'Choose another squad in this branch';
+ if(!b||a===b||b.n!==a.n||!b.u.length||!(D.corps(b)===D.service(u.t)||D.isTeam(u)&&D.takes(b,u.t)))return 'Choose another squad in this branch';
  if(b.f||b.mv)return b.f?'In battle':'On the move';
  if(b.u.length>=12)return 'Full';
  if(b.r!==a.r&&!this.path(a,b.r))return 'No open route';
@@ -228,6 +259,7 @@ M.armiesParts=function*(){
   if(S.day%8===0)for(const n of this.live())if(this.atWar(n.i)){this.generals(n);yield}
   for(const a of S.armies)if(!a.u.length&&!a.f&&a.officer)this.retireOfficer(a,true);
   S.armies=S.armies.filter(a=>a.u.length||a.f);
+  this.attachTeams();
 };
 M.big=function(x){const R=this.S.R.filter(r=>r.owner===x.owner).sort((a,b)=>b.pop-a.pop);return x.id===this.n(x.owner).cap||R.indexOf(x)<Math.max(1,Math.round(R.length*.25))};
 M.arrive=function(a,from){const S=this.S,x=S.R[a.r],on=S.fights.find(f=>f.r===x.id);
@@ -352,7 +384,7 @@ M.warMonth=function(){const S=this.S;
     const fac=D.sum(S.R.filter(r=>r.ctrl===n.i).map(r=>r.fac*(1-r.dev)));m.mk=(m.plants*.42+fac*.018)*C(m.bud/2.2,.3,2.2)*n.ec.sat.m*(this.L(n,'emerg')>1?1.35:1);if(n.plantOffline){if(m.plants>0)delete n.plantOffline;else m.mk=0}if(surge)m.mk*=2;if(m.mk>0&&m.arms<40+m.plants*10&&!this.issue(n,D.orders.production))m.mk=0;
     m.arms=Math.min(40+m.plants*10,m.arms+m.mk);
     for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4;this.recordService?.(n,U[u.t].man*d*.4)}}
-    if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
+    if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const team=D.isTeam(q),rank=a=>team?D.hosts[q.t].indexOf(D.corps(a)):0,eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(team?!a.solo&&D.takes(a,q.t):!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>rank(p)-rank(s)||p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
   for(const w of S.wars.slice()){w.days+=30;w.pt*=.97;w.press=(w.press||0)*.9;const side=s=>w[s],tot=s=>D.sum(S.R.filter(x=>side(s).includes(x.owner)).map(x=>this.rval(x)))||1,occ=(s,o)=>D.sum(S.R.filter(x=>side(s).includes(x.owner)&&side(o).includes(x.ctrl)).map(x=>this.rval(x)))/tot(s)*100;
     const ob=occ('B','A'),oa=occ('A','B');w.oa=oa;w.ob=ob;w.ws=C(ob*1.1-oa*1.1+w.pt*.9,-100,100);
     for(const s of['A','B'])for(const i of side(s)){const n=this.n(i),sc=s==='A'?w.ws:-w.ws,home=S.R.some(x=>x.owner===i&&x.ctrl!==i);if(w.cf){n.wear*=.985;continue}n.wear=C(n.wear+(.9+Math.max(0,-sc)*.02+(w.days>720?.5:0))*(home?.7:1)*(this.L(n,'emerg')>1?.85:1)*(w[s][0]===i?1:.7),0,100)}

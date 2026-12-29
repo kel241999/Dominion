@@ -110,7 +110,12 @@ D.drones=['scout','swarm'];
 D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker','rifle','helo'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
 D.service=t=>({rifle:'marines',marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special',ranger:'special',pathfinder:'special'})[t]||'army';
-D.corps=a=>D.service(a.u[0]?.t);
+/* Special teams ride inside a regular squad, so the squad takes its name from the others in it.
+   Each team lists the services it can ride with, favorite first. The Coast Guard never takes them. */
+D.hosts={seal:['navy','marines','army','air'],delta:['army','marines','air','navy'],ranger:['army','marines','air','navy'],pathfinder:['air','army','marines','navy']};
+D.isTeam=u=>D.special.includes(u.t);
+D.corps=a=>D.service((a.u.find(u=>!D.isTeam(u))||a.u[0])?.t);
+D.takes=(a,t)=>a.u.some(u=>!D.isTeam(u))&&D.hosts[t].includes(D.corps(a));
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={

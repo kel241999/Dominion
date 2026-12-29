@@ -727,7 +727,12 @@ D.drones=['scout','swarm'];
 D.formations=[...D.UK,'ifv','rpg',...D.special,...D.drones,'marine','mortar','battery','patrol','walker','rifle','helo'];
 D.services={army:'Army',marines:'Marine Corps',navy:'Navy',air:'Air Force',guard:'Coast Guard',special:'Special Operations'};
 D.service=t=>({rifle:'marines',marine:'marines',mortar:'marines',battery:'navy',patrol:'guard',air:'air',scout:'air',swarm:'air',seal:'special',delta:'special',ranger:'special',pathfinder:'special'})[t]||'army';
-D.corps=a=>D.service(a.u[0]?.t);
+/* Special teams ride inside a regular squad, so the squad takes its name from the others in it.
+   Each team lists the services it can ride with, favorite first. The Coast Guard never takes them. */
+D.hosts={seal:['navy','marines','army','air'],delta:['army','marines','air','navy'],ranger:['army','marines','air','navy'],pathfinder:['air','army','marines','navy']};
+D.isTeam=u=>D.special.includes(u.t);
+D.corps=a=>D.service((a.u.find(u=>!D.isTeam(u))||a.u[0])?.t);
+D.takes=(a,t)=>a.u.some(u=>!D.isTeam(u))&&D.hosts[t].includes(D.corps(a));
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={
@@ -2392,6 +2397,10 @@ M.divideServices=function(list){
   if(!a.u.length)continue;
   const groups=new Map();
   for(const u of a.u){const k=D.service(u.t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(u)}
+  if(!a.solo&&groups.has('special')){
+   const alone=groups.get('special').filter(u=>{const h=D.isTeam(u)&&D.hosts[u.t].find(k=>groups.has(k));if(h)groups.get(h).push(u);return !h});
+   if(alone.length)groups.set('special',alone);else groups.delete('special');
+  }
   if(groups.size===1)continue;
   const keep=groups.has('army')?'army':D.corps(a);
   a.u=groups.get(keep);groups.delete(keep);
@@ -2402,6 +2411,33 @@ M.divideServices=function(list){
    if(f)for(const side of ['A','B'])if(f[side].includes(a.id))f[side].push(b.id);
   }
  }
+};
+/* The squad a team should join: one in the same region if there is one, then by the team's favorite service. */
+M.teamHost=function(u,from){
+ const rank=b=>(b.r===from.r?0:10)+D.hosts[u.t].indexOf(D.corps(b));
+ return this.S.armies.filter(b=>b!==from&&b.n===from.n&&!b.f&&!b.mv&&b.u.length<12&&D.takes(b,u.t))
+  .sort((p,q)=>rank(p)-rank(q)||p.u.length-q.u.length).find(b=>b.r===from.r||this.path(from,b.r));
+};
+/* Teams left on their own join a regular squad, unless they were sent out on a stealth mission. */
+M.attachTeams=function(){
+ for(const a of this.S.armies.slice()){
+  if(a.solo||a.f||a.mv||!a.u.length||!a.u.every(D.isTeam))continue;
+  for(const u of a.u.slice()){
+   const b=this.teamHost(u,a);
+   if(b){a.u.splice(a.u.indexOf(u),1);b.u.push(u)}
+  }
+  if(!a.u.length){this.retireOfficer(a,true);this.S.armies=this.S.armies.filter(v=>v!==a)}
+ }
+};
+M.stealthSplit=function(a){
+ if(a.f||a.mv)return false;
+ const teams=a.u.filter(D.isTeam);
+ if(!teams.length)return false;
+ if(teams.length===a.u.length){a.solo=true;a.au=0;return a}
+ a.u=a.u.filter(u=>!D.isTeam(u));
+ const b=this.newArmy(a.n,a.r,teams);
+ Object.assign(b,{solo:true,au:0,mor:a.mor,cd:a.cd});
+ return b;
 };
 M.canDeploy=function(a,r,foe=this.S.R[r].ctrl){
  if(D.corps(a)!=='guard')return true;
@@ -2417,7 +2453,7 @@ M.canMoveThrough=function(a,r){
 M.transferLock=function(a,u,b){
  if(!a||!this.isMe(a.n)||!u||!a.u.includes(u))return 'Unit unavailable';
  if(a.f||a.mv)return a.f?'In battle':'Halt this squad first';
- if(!b||a===b||b.n!==a.n||!b.u.length||D.corps(b)!==D.service(u.t))return 'Choose another squad in this branch';
+ if(!b||a===b||b.n!==a.n||!b.u.length||!(D.corps(b)===D.service(u.t)||D.isTeam(u)&&D.takes(b,u.t)))return 'Choose another squad in this branch';
  if(b.f||b.mv)return b.f?'In battle':'On the move';
  if(b.u.length>=12)return 'Full';
  if(b.r!==a.r&&!this.path(a,b.r))return 'No open route';
@@ -2523,6 +2559,7 @@ M.armiesParts=function*(){
   if(S.day%8===0)for(const n of this.live())if(this.atWar(n.i)){this.generals(n);yield}
   for(const a of S.armies)if(!a.u.length&&!a.f&&a.officer)this.retireOfficer(a,true);
   S.armies=S.armies.filter(a=>a.u.length||a.f);
+  this.attachTeams();
 };
 M.big=function(x){const R=this.S.R.filter(r=>r.owner===x.owner).sort((a,b)=>b.pop-a.pop);return x.id===this.n(x.owner).cap||R.indexOf(x)<Math.max(1,Math.round(R.length*.25))};
 M.arrive=function(a,from){const S=this.S,x=S.R[a.r],on=S.fights.find(f=>f.r===x.id);
@@ -2647,7 +2684,7 @@ M.warMonth=function(){const S=this.S;
     const fac=D.sum(S.R.filter(r=>r.ctrl===n.i).map(r=>r.fac*(1-r.dev)));m.mk=(m.plants*.42+fac*.018)*C(m.bud/2.2,.3,2.2)*n.ec.sat.m*(this.L(n,'emerg')>1?1.35:1);if(n.plantOffline){if(m.plants>0)delete n.plantOffline;else m.mk=0}if(surge)m.mk*=2;if(m.mk>0&&m.arms<40+m.plants*10&&!this.issue(n,D.orders.production))m.mk=0;
     m.arms=Math.min(40+m.plants*10,m.arms+m.mk);
     for(const a of us){if(a.f)continue;const x=S.R[a.r],ok=x.ctrl===n.i&&x.owner===n.i;for(const u of a.u)if(u.h<1&&(m.man>.2||!U[u.t].man)){const d=Math.min(1-u.h,ok?.13:.04);u.h+=d*C(m.ready,.5,1.1);u.h=Math.min(1,u.h);m.man-=U[u.t].man*d*.4;this.recordService?.(n,U[u.t].man*d*.4)}}
-    if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
+    if(n.tq){for(const q of n.tq)if((q.left-=surge?2:1)<=0){q.d=1;const team=D.isTeam(q),rank=a=>team?D.hosts[q.t].indexOf(D.corps(a)):0,eligible=us.filter(a=>a.u.length<12&&!a.f&&!a.mv&&S.R[a.r].owner===n.i&&(team?!a.solo&&D.takes(a,q.t):!a.u.length||D.corps(a)===D.service(q.t)));let a=eligible.find(a=>a.id===q.a)||eligible.sort((p,s)=>rank(p)-rank(s)||p.u.length-s.u.length)[0];if(!a){a=this.newArmy(n.i,n.cap);us.push(a)}a.u.push(this.unit(q.t))}n.tq=n.tq.filter(q=>!q.d)}}
   for(const w of S.wars.slice()){w.days+=30;w.pt*=.97;w.press=(w.press||0)*.9;const side=s=>w[s],tot=s=>D.sum(S.R.filter(x=>side(s).includes(x.owner)).map(x=>this.rval(x)))||1,occ=(s,o)=>D.sum(S.R.filter(x=>side(s).includes(x.owner)&&side(o).includes(x.ctrl)).map(x=>this.rval(x)))/tot(s)*100;
     const ob=occ('B','A'),oa=occ('A','B');w.oa=oa;w.ob=ob;w.ws=C(ob*1.1-oa*1.1+w.pt*.9,-100,100);
     for(const s of['A','B'])for(const i of side(s)){const n=this.n(i),sc=s==='A'?w.ws:-w.ws,home=S.R.some(x=>x.owner===i&&x.ctrl!==i);if(w.cf){n.wear*=.985;continue}n.wear=C(n.wear+(.9+Math.max(0,-sc)*.02+(w.days>720?.5:0))*(home?.7:1)*(this.L(n,'emerg')>1?.85:1)*(w[s][0]===i?1:.7),0,100)}
@@ -6123,6 +6160,7 @@ M.christen=function(i,c){
 M.modernize=function(){
   this.initializeHorizons();
   this.divideServices(this.S.armies);
+  this.attachTeams();
   const S=this.S,m=S.me;
   if(S.wars.length)this.oldFriends();
   for(const n of this.live()){
@@ -12199,17 +12237,17 @@ const ucell=(n,u,a)=>{const active=a&&U.sim.isMe(a.n);
  const cell=`<div title="${D.UNIT[u.t].n}"><img src="${D.unitURI(u.t,n.col,n.col2)}" alt="${D.UNIT[u.t].n}">${D.rank(u.x)?`<u>${'›'.repeat(D.rank(u.x))}</u>`:''}<i><em style="width:${u.h*100}%;${u.h<.4?'background:var(--war)':''}"></em></i></div>`;
  return active?`<button class="unitpick" data-a="reassign:${a.id}:${u.i}" aria-label="Move ${D.UNIT[u.t].n}, ${pct(u.h*100)} health, ${Math.round(u.x)} XP">${cell}</button>`:cell};
 let service='army';
-PN.mil_force=function(){const n=N(),s=U.sim,m=n.mil,mi=U.mine(),all=S().armies.filter(a=>a.n===n.i&&a.u.length),L=all.filter(a=>D.corps(a)===service),partner=D.partner[service],locked=D.branches[service]&&!n.branches?.[service];return`<div class="kp"><div><span>Recruits ready</span><b>${m.man.toFixed(0)}k</b><small>of ${(m.mx||0).toFixed(0)}k, set by conscription</small></div><div><span>Weapons in store</span><b>${m.arms.toFixed(0)}</b><small>+${(m.mk||0).toFixed(1)} a month</small></div></div>
+PN.mil_force=function(){const n=N(),s=U.sim,m=n.mil,mi=U.mine(),all=S().armies.filter(a=>a.n===n.i&&a.u.length),inSvc=(a,k)=>k==='special'?a.u.some(u=>D.service(u.t)==='special'):D.corps(a)===k,L=all.filter(a=>inSvc(a,service)),partner=D.partner[service],locked=D.branches[service]&&!n.branches?.[service];return`<div class="kp"><div><span>Recruits ready</span><b>${m.man.toFixed(0)}k</b><small>of ${(m.mx||0).toFixed(0)}k, set by conscription</small></div><div><span>Weapons in store</span><b>${m.arms.toFixed(0)}</b><small>+${(m.mk||0).toFixed(1)} a month</small></div></div>
   <div class="card" style="margin-top:10px"><div class="row"><div class="g"><b>Military budget</b><div style="font-size:14px;color:var(--dim)" id="mbs">${D.money(m.bud/100*n.ec.gdp/12)} a month. Readiness ${pct(m.ready*100)}${m.ready>1.005?', above full strength: the extra money buys drills and spares':''}</div></div><b class="c" style="font-size:25px" id="mbv">${m.bud.toFixed(1)}%</b></div>${mi?(s.may('budget')?`<p style="font-size:14px;color:var(--dim);margin-top:6px">${esc(s.may('budget'))}</p>`:`<input type="range" min=".5" max="8" step=".1" value="${m.bud.toFixed(1)}" data-i="mbud" data-c="mbudc" aria-label="Military budget as a share of the economy">`):''}</div>
   <h3>Service commands</h3>
-  <div class="serviceList">${Object.entries(D.services).map(([k,label])=>`<button aria-pressed="${service===k}" data-a="service:${k}">${label}<small>${all.filter(a=>D.corps(a)===k).length} in field · ${D.branches[k]&&!n.branches?.[k]?'Locked':(n.tq||[]).filter(q=>D.service(q.t)===k).length+' training'}</small></button>`).join('')}</div>
+  <div class="serviceList">${Object.entries(D.services).map(([k,label])=>`<button aria-pressed="${service===k}" data-a="service:${k}">${label}<small>${all.filter(a=>inSvc(a,k)).length} in field · ${D.branches[k]&&!n.branches?.[k]?'Locked':(n.tq||[]).filter(q=>D.service(q.t)===k).length+' training'}</small></button>`).join('')}</div>
   <h3>${D.services[service]}</h3>
   ${service==='guard'?'<p class="say">Defend your capital and neighboring home regions by land, or fight a drug cartel.</p>':''}
-  ${service==='special'?'<p class="say">Join any other service in the same region for +15% in battle. Coast Guard limits still apply.</p>':''}
+  ${service==='special'?'<p class="say">Special teams ride with Army, Navy, Air Force and Marine squads for +15% in battle. Open a squad to send its team on a stealth mission.</p>':''}
   ${mi&&['marines','navy'].includes(service)?`<div class="card"><b>Marine escorts · ${n.escorts||0} ready</b><p class="say">Escorts join naval battles automatically. A mixed fleet gets +15% strength. Build time 90 days.</p><button class="btn" data-a="escorts">Commission 2 escorts · ${D.money(n.ec.gdp*.003)}</button><p class="say">${U.orderText(D.orders.corvette)} · ${s.escortLock(n)||'Ready to order'}</p></div>`:''}
   ${partner?`<p class="say">Fight alongside the ${D.services[partner]} for +15% to both services during that battle. Select a formation to send them together from the same region.</p>`:''}
   ${locked&&mi?`<button class="btn pri" data-a="tab:mil:branches">Establish ${D.services[service]}</button>`:''}<div class="paths"><button class="btn" data-a="tab:mil:staff">Officers</button><button class="btn" data-a="tab:mil:intel">Field reports</button></div>${mi&&L.length?'<p class="say">Tap a unit to transfer it or a squad name for orders.</p>':''}${L.length?L.map(a=>`<div class="card"><button class="row" style="width:100%" data-a="army:${a.id}"><div class="g"><b>${esc(a.nm)}</b><div class="officername">${D.grades[D.grade(s.officer(a))]} ${esc(a.officer.nm)}</div><div style="font-size:14px;color:var(--dim)">${a.mv?.cv?'By carrier to '+esc(S().R[a.mv.p[0]].nm)+' · '+a.mv.left+'d':(a.f?'Fighting at':a.mv?'Marching from':'At')+' '+esc(S().R[a.r].nm)}${a.mor<.6?', shaken':''}${a.cd>0&&!a.f?', resting':''}</div></div>${ic('next')}</button><div class="us">${a.u.map(u=>ucell(n,u,a)).join('')}</div></div>`).join(''):'<p class="say">No formations in this service yet.</p>'}
-  ${(n.tq||[]).filter(q=>D.service(q.t)===service).length?`<p style="margin-top:12px;font-size:15px;color:var(--soft)">In training: ${D.list(n.tq.filter(q=>D.service(q.t)===service).map(q=>`${D.UNIT[q.t].n.toLowerCase()} (${s.mobilizing(n)?Math.ceil(q.left/2):q.left} mo)`))}</p>`:''}${mi?`<h3>Raise new units</h3><div class="paths"><button class="btn" data-a="tab:mil:branches">Unlock branches</button><button class="btn" data-a="tab:mil:armory">Armory</button></div><p class="say">Recruits stay in the ${D.services[service]}. Weapons and refits are in Armory.</p><button class="btn" data-a="tab:econ:resources">Supplies and imports</button><div class="ug2">${(()=>{const count=s.cnt(n.i),permission=s.may("recruit");return D.formations.filter(k=>D.service(k)===service).map(k=>{const w=s.recruitOk(n,k,count)||permission;return`<button data-a="rec:${k}" class="${w?'off':''}" style="opacity:${w?.82:1}"><img src="${D.unitURI(k,n.col,n.col2)}" alt=""><b>${D.UNIT[k].n}</b><span>${D.money(s.uCost(n,k))}<br>${k==='walker'&&!n.nationalAI?'National AI required':D.UNIT[k].arms+' arms, '+(D.UNIT[k].man?D.UNIT[k].man+'k':'uncrewed')}<br>${U.orderText(D.unitOrder(k))}</span>${w?`<strong style="display:block;margin-top:5px;font-size:13px;line-height:1.2;color:#ffca75;overflow-wrap:anywhere">${esc(w)}</strong>`:""}</button>`}).join('')})()}</div>`:''}`};
+  ${(n.tq||[]).filter(q=>D.service(q.t)===service).length?`<p style="margin-top:12px;font-size:15px;color:var(--soft)">In training: ${D.list(n.tq.filter(q=>D.service(q.t)===service).map(q=>`${D.UNIT[q.t].n.toLowerCase()} (${s.mobilizing(n)?Math.ceil(q.left/2):q.left} mo)`))}</p>`:''}${mi?`<h3>Raise new units</h3><div class="paths"><button class="btn" data-a="tab:mil:branches">Unlock branches</button><button class="btn" data-a="tab:mil:armory">Armory</button></div><p class="say">${service==='special'?'New teams join a regular squad.':'Recruits stay in the '+D.services[service]+'.'} Weapons and refits are in Armory.</p><button class="btn" data-a="tab:econ:resources">Supplies and imports</button><div class="ug2">${(()=>{const count=s.cnt(n.i),permission=s.may("recruit");return D.formations.filter(k=>D.service(k)===service).map(k=>{const w=s.recruitOk(n,k,count)||permission;return`<button data-a="rec:${k}" class="${w?'off':''}" style="opacity:${w?.82:1}"><img src="${D.unitURI(k,n.col,n.col2)}" alt=""><b>${D.UNIT[k].n}</b><span>${D.money(s.uCost(n,k))}<br>${k==='walker'&&!n.nationalAI?'National AI required':D.UNIT[k].arms+' arms, '+(D.UNIT[k].man?D.UNIT[k].man+'k':'uncrewed')}<br>${U.orderText(D.unitOrder(k))}</span>${w?`<strong style="display:block;margin-top:5px;font-size:13px;line-height:1.2;color:#ffca75;overflow-wrap:anywhere">${esc(w)}</strong>`:""}</button>`}).join('')})()}</div>`:''}`};
 PN.mil_wars=function(){const s=U.sim,w=S().wars,f=S().fights,m=me();let h='';const row=(w)=>{const mine=m&&(w.A.includes(m.n)||w.B.includes(m.n)),a=S().N[w.A[0]],b=S().N[w.B[0]],v=(w.ws+100)/2,ex=i=>S().N[i].wear;return`<div class="card"><b class="c" style="font-size:21px">${cap(w.nm)}</b><div style="font-size:14px;color:var(--dim)">Month ${Math.max(1,Math.round(w.days/30))}. Started over ${esc(D.list(w.why))}.</div><div class="row" style="margin-top:12px;justify-content:space-between"><div class="row" style="gap:8px">${w.A.map(i=>fl(S().N[i])).join('')}</div><span style="font-size:13px;color:var(--dim)">${w.cf?'Ceasefire':''}</span><div class="row" style="gap:8px">${w.B.map(i=>fl(S().N[i])).join('')}</div></div><i class="bar" style="margin-top:8px;height:11px;background:${b.col}"><em style="width:${v}%;background:${a.col}"></em></i><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-top:7px"><span>${esc(a.name)}: ${((w.cas[w.A[0]]||0)/1000).toFixed(1)}k lost, weariness ${Math.round(ex(w.A[0]))}</span></div><div style="text-align:right;font-size:14px;color:var(--soft)"><span>${esc(b.name)}: ${((w.cas[w.B[0]]||0)/1000).toFixed(1)}k lost, weariness ${Math.round(ex(w.B[0]))}</span></div>${mine?U.occupation(w,true):""}${mine&&(w.A[0]===m.n||w.B[0]===m.n)?`<button class="btn pri" style="margin-top:12px" data-a="peace:${w.id}">Offer peace terms</button>`:''}</div>`};
   h+=w.length?`<h3>Wars under way</h3>${w.map(row).join('')}`:`<h3>The world is at peace</h3><p class="say">For now. Watch the tension between rivals in the Intel tab.</p>`;if(f.length)h+=`<h3>Battles right now</h3><div class="card">${f.map(f=>`<button class="li" data-a="watch:${f.id}">${ic('war','bad')}<div class="g"><b>${S().R[f.r].nm}</b><span>${esc(S().N[f.an].name)} attacks ${esc(S().N[f.bn].name)}</span></div><span class="chip">${ic('eye')}Watch</span></button>`).join('')}</div>`;
   const past=S().hist.filter(x=>x.t==='peace'&&x.k&&x.d>0).slice(-8).reverse();if(past.length)h+=`<h3>Wars that ended</h3><div class="card">${past.map(x=>`<div class="li"><div class="g"><b>${esc(x.h)}</b><span>${s.date(x.d)}. ${esc((x.s||'').slice(0,120))}</span></div></div>`).join('')}</div>`;return h};
@@ -12257,7 +12295,7 @@ ${me()?`<small>${many(U.sim.allies(me().n).length,'ally','allies')} · ${Math.ro
  camp(k){const m=me(),s=U.sim,c=s.camp[k];if((m.cdn||{})[k]>S().day||m.pc<c.c){A.play('no');U.toast(m.pc<c.c?'Not enough influence':'Give it a month');return}if(k==='rally'){U.open(()=>({t:'Rally whom?',s:'One group hears you, and talks',b:`<div class="card">${Object.entries(my().blocs).sort((a,b)=>b[1].w-a[1].w).map(([q,b])=>`<button class="li" data-a="rally:${q}"><div class="g"><b>${D.BLOC[q].n}</b><span>${pct(b.w*100)} of people. ${pct(b.v[m.party]*100)} back you now</span></div>${ic('next')}</button>`).join('')}</div>`}));return}U.toast(s.campaign(k));A.play('goal');after()},
  rally(q){U.toast(U.sim.campaign('rally',q));A.play('goal');U.shut(true);after()},
  army(id){U.armySheet(+id)},escorts(){const s=U.sim,n=my(),why=s.may('recruit')||s.escortLock(n);if(why)return U.toast(why);if(s.escorts(n)){U.toast('Two Marine escorts ordered');after()}},
- together([id,b]){U.ACT.send(id);U.map.joint=+id;U.map.partner=+b},send(id){U.map.joint=0;const a=U.sim.army(+id);if(!a)return;U.go('world');U.map.arm=a.id;U.map.focus(a.r,2);U.toast(`Tap where ${a.nm} should go`)},stop(id){const a=U.sim.army(+id);if(a){a.mv=null;after()}},auto(id){const a=U.sim.army(+id);if(a){a.au=a.au?0:1;A.play('tap');after()}},merge(id){const a=U.sim.army(+id),b=S().armies.find(z=>z!==a&&z.n===a.n&&D.corps(z)===D.corps(a)&&z.r===a.r&&!z.f&&!z.mv&&z.u.length+a.u.length<=12);if(a&&b&&!a.f&&!a.mv){U.sim.retireOfficer(b,true);a.u.push(...b.u);b.u=[];S().armies=S().armies.filter(z=>z!==b);A.play('drop');after()}},split(id){const a=U.sim.army(+id);if(!a||a.f||a.mv||a.u.length<4)return;const k=a.u.filter((_,i)=>i%2);a.u=a.u.filter((_,i)=>!(i%2));const b=U.sim.newArmy(a.n,a.r,k);b.au=a.au;b.mor=a.mor;A.play('drop');after()},
+ together([id,b]){U.ACT.send(id);U.map.joint=+id;U.map.partner=+b},send(id){U.map.joint=0;const a=U.sim.army(+id);if(!a)return;U.go('world');U.map.arm=a.id;U.map.focus(a.r,2);U.toast(`Tap where ${a.nm} should go`)},stop(id){const a=U.sim.army(+id);if(a){a.mv=null;after()}},auto(id){const a=U.sim.army(+id);if(a){a.au=a.au?0:1;A.play('tap');after()}},stealth(id){const a=U.sim.army(+id),b=a&&U.sim.stealthSplit(a);if(b){A.play('drop');after();U.armySheet(b.id)}},rejoin(id){const a=U.sim.army(+id);if(!a||a.f||a.mv)return;a.solo=false;U.sim.attachTeams();if(S().armies.includes(a)&&a.u.every(D.isTeam))U.toast('No Army, Navy, Air Force or Marine squad has room within reach yet');A.play('drop');U.shut(true);after()},merge(id){const a=U.sim.army(+id),b=S().armies.find(z=>z!==a&&z.n===a.n&&D.corps(z)===D.corps(a)&&z.r===a.r&&!z.f&&!z.mv&&z.u.length+a.u.length<=12);if(a&&b&&!a.f&&!a.mv){U.sim.retireOfficer(b,true);a.u.push(...b.u);b.u=[];S().armies=S().armies.filter(z=>z!==b);A.play('drop');after()}},split(id){const a=U.sim.army(+id);if(!a||a.f||a.mv||a.u.length<4)return;const k=a.u.filter((_,i)=>i%2);a.u=a.u.filter((_,i)=>!(i%2));const b=U.sim.newArmy(a.n,a.r,k);b.au=a.au;b.mor=a.mor;A.play('drop');after()},
  sendhere([id,r]){const a=U.sim.army(+id);if(a&&U.sim.order(a,+r)){a.au=0;A.play('tap');U.toast(`${a.nm} is on the march`);U.shut(true)}else if(U.sim.transportReady(a,+r)&&!U.sim.path(a,+r)){openTransport(+r,[a])}else{const c=S().R[+r].ctrl;U.toast(a&&U.sim.cfire(a.n,c)?`A ceasefire holds with ${S().N[c].name}. Armies stay on their lines`:'No open road. Neutral borders stay closed.');A.play('no')}},
  watch(id){const f=S().fights.find(f=>f.id===+id);if(!f||f.w){U.toast('That battle is over');U.panel();return}U.shut(true);if(U.tab!=='world')U.go('world');const wb=D.battleFrom(U.sim,f,'B',true);f.w=1;U.dive(f.r,()=>U.battle(wb,{watch:1,leave:'Leave them to it',quit(){f.w=0;U.endBattle()},end(o){f.w=0;if(S().fights.includes(f)){const rep=U.sim.settle(f,{win:o.w===1,hp:o.hp,xp:o.xp});U.events(U.sim.drain())}U.endBattle();U.toast(o.why);U.panel()}}))},
  council(){U.councilSheet()},cv(v){const q=S().council.cur;if(q){q.me=+v;if(+v)for(const k in q.lob)q.lob[k]=Math.abs(q.lob[k])*+v;A.play(+v>0?'aye':'nay');after()}},lob(i){const q=S().council.cur,m=me();if(q&&m.pc>=8&&!q.lob[i]){m.pc-=8;q.lob[i]=(q.me||1)*.28;A.play('tap');U.toast(`${S().N[i].name} is listening`);after()}else A.play('no')},
@@ -12287,7 +12325,7 @@ ACT.reassign=([id,uid])=>{
  let selected=0;
  U.open(()=>{
   if(!a.u.includes(u))return null;
-  const options=S().armies.filter(b=>b!==a&&b.n===a.n&&b.u.length&&D.corps(b)===D.service(u.t));
+  const options=S().armies.filter(b=>b!==a&&b.n===a.n&&b.u.length&&(D.corps(b)===D.service(u.t)||D.isTeam(u)&&D.takes(b,u.t)));
   const cards=options.map(b=>{
    const why=s.transferLock(a,u,b),count=b.u.filter(v=>v.t===u.t).length;
    return `<button class="li manifest" data-a="pickSquad:${b.id}" aria-pressed="${selected===b.id}" ${why?'disabled':''}>
@@ -12297,8 +12335,8 @@ ACT.reassign=([id,uid])=>{
   const b=options.find(b=>b.id===selected);
   return {t:'Move '+D.UNIT[u.t].n,s:'From '+esc(a.nm)+' · '+esc(S().R[a.r].nm),
    b:`<div class="row"><div class="us">${U.ucell(my(),u)}</div><b>${pct(u.h*100)} health · ${Math.round(u.x)} XP</b></div>
-   <h3>Choose a squad · ${D.services[D.service(u.t)]}</h3>
-   ${cards?'<div class="card">'+cards+'</div>':'<p class="say">You need a second squad in this branch.</p>'}
+   <h3>Choose a squad · ${D.isTeam(u)?'Army, Navy, Air Force or Marines':D.services[D.service(u.t)]}</h3>
+   ${cards?'<div class="card">'+cards+'</div>':'<p class="say">You need a second squad that can take this unit.</p>'}
    ${a.u.length===1?'<p class="gold">Moving the last unit will disband '+esc(a.nm)+'.</p>':''}`,
    f:`<button class="btn" data-a="army:${id}">Back</button><button class="btn pri" data-a="moveOne:${id}:${uid}:${selected}" ${!b?'disabled':''}>Transfer unit</button>`};
  });
@@ -12377,7 +12415,7 @@ ACT.restore=([id,kind])=>{
   A.play('build');U.toast('Repairs accelerated');after()
 };
 ACT.rb=id=>{const n=my(),s=U.sim;U.open(()=>({t:`Build in ${S().R[id].nm}`,s:`${D.money(n.ec.tre)} in the treasury`,b:`<div class="bc2">${Object.entries(D.BUILD).filter(([k,b])=>b.reg).map(([k,b])=>{const c=s.bcost(n,k),w=s.may('build',k);return`<button data-a="bldat:${k}:${id}" class="${n.ec.tre<c||w?'off':''}"><b>${b.n}</b><span>${b.s}</span><em>${D.money(c)}, ${b.m} months</em></button>`}).join('')}</div>`}))};
-U.armySheet=function(id){const s=U.sim;U.map.sel=-1;const a=s.army(id);if(!a)return;U.open(()=>{const a=s.army(id);if(!a||!a.u.length)return null;const n=S().N[a.n],oth=!a.f&&!a.mv&&S().armies.some(z=>z!==a&&z.n===a.n&&D.corps(z)===D.corps(a)&&z.r===a.r&&!z.f&&!z.mv&&z.u.length+a.u.length<=12);return{pre:fl(n),t:D.services[D.corps(a)]+' · '+esc(a.nm),s:`${a.f?'Fighting at':a.mv?.cv?'Sailing from':a.mv?'Marching from':'At'} ${esc(S().R[a.r].nm)}${a.mv?' to '+esc(S().R[a.mv.p[a.mv.p.length-1]].nm)+(a.mv.cv?' · '+a.mv.left+' days':''):''}. Strength ${s.aPow(a).toFixed(0)}`,b:`<p class="say">${D.grades[D.grade(s.officer(a))]} ${esc(a.officer.nm)} · ${D.specialties[a.officer.skill][0]}</p><div class="us" style="margin:0 0 10px">${a.u.map(u=>U.ucell(n,u,a)).join('')}</div>${!a.f&&!a.mv?'<p class="say">Tap a unit to transfer it to another squad.</p>':''}<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:62px;color:var(--dim)">Morale</span>${bar(a.mor*100,a.mor<.55?'var(--war)':'','flex:1')}</div><div class="chips" style="margin-top:12px"><button class="chip ${a.au?'on':''}" data-a="auto:${id}">${a.au?'Generals in charge':'You give the orders'}</button>${a.mv?`<button class="chip" data-a="stop:${id}">Halt</button>`:''}${s.isMe(a.n)?s.wings(a).map(b=>`<button class="chip on" data-a="together:${id}:${b.id}">March with ${D.services[D.corps(b)]} · ${esc(b.nm)}${D.partner[D.corps(a)]===D.corps(b)&&s.wings(a).some(v=>D.corps(v)==='special')?' + Special Ops':''} · +15%</button>`).join(''):''}${oth?`<button class="chip" data-a="merge:${id}">Merge with neighbor</button>`:''}${a.u.length>=4&&!a.f&&!a.mv?`<button class="chip" data-a="split:${id}">Split in two</button>`:''}</div>`,f:a.f||a.mv?.cv?'':`<button class="btn pri" data-a="send:${id}">${ic('next')}Give marching orders</button>`}},{peek:U.tab==='world'})};
+U.armySheet=function(id){const s=U.sim;U.map.sel=-1;const a=s.army(id);if(!a)return;U.open(()=>{const a=s.army(id);if(!a||!a.u.length)return null;const n=S().N[a.n],oth=!a.f&&!a.mv&&S().armies.some(z=>z!==a&&z.n===a.n&&D.corps(z)===D.corps(a)&&z.r===a.r&&!z.f&&!z.mv&&z.u.length+a.u.length<=12);return{pre:fl(n),t:D.services[D.corps(a)]+(a.solo?' stealth mission':'')+' · '+esc(a.nm),s:`${a.f?'Fighting at':a.mv?.cv?'Sailing from':a.mv?'Marching from':'At'} ${esc(S().R[a.r].nm)}${a.mv?' to '+esc(S().R[a.mv.p[a.mv.p.length-1]].nm)+(a.mv.cv?' · '+a.mv.left+' days':''):''}. Strength ${s.aPow(a).toFixed(0)}`,b:`<p class="say">${D.grades[D.grade(s.officer(a))]} ${esc(a.officer.nm)} · ${D.specialties[a.officer.skill][0]}</p><div class="us" style="margin:0 0 10px">${a.u.map(u=>U.ucell(n,u,a)).join('')}</div>${!a.f&&!a.mv?'<p class="say">Tap a unit to transfer it to another squad.</p>':''}<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:62px;color:var(--dim)">Morale</span>${bar(a.mor*100,a.mor<.55?'var(--war)':'','flex:1')}</div><div class="chips" style="margin-top:12px"><button class="chip ${a.au?'on':''}" data-a="auto:${id}">${a.au?'Generals in charge':'You give the orders'}</button>${a.mv?`<button class="chip" data-a="stop:${id}">Halt</button>`:''}${s.isMe(a.n)?s.wings(a).map(b=>`<button class="chip on" data-a="together:${id}:${b.id}">March with ${D.services[D.corps(b)]} · ${esc(b.nm)}${D.partner[D.corps(a)]===D.corps(b)&&s.wings(a).some(v=>D.corps(v)==='special')?' + Special Ops':''} · +15%</button>`).join(''):''}${s.isMe(a.n)&&!a.f&&!a.mv?(a.solo?`<button class="chip" data-a="rejoin:${id}">Stealth mission over · rejoin a squad</button>`:a.u.some(D.isTeam)?`<button class="chip" data-a="stealth:${id}">Send special team on a stealth mission</button>`:''):''}${oth?`<button class="chip" data-a="merge:${id}">Merge with neighbor</button>`:''}${a.u.length>=4&&!a.f&&!a.mv?`<button class="chip" data-a="split:${id}">Split in two</button>`:''}</div>`,f:a.f||a.mv?.cv?'':`<button class="btn pri" data-a="send:${id}">${ic('next')}Give marching orders</button>`}},{peek:U.tab==='world'})};
 U.party=function(i){const n=S().N[U.vn],p=n.parties[i],I=D.IDEO[p.id],s=U.sim;const fans=Object.entries(n.blocs).sort((a,b)=>b[1].v[i]-a[1].v[i]).slice(0,3);U.open(()=>({pre:`<div class="face s">${D.face(p.ld,p.c,p.id==='mil')}</div>`,t:esc(p.nm),s:`${D.wingName(D.wing(p))} · ${I.n===D.wingName(D.wing(p))?'':I.n+' · '}led by ${esc(p.ld)}, ${s.age(s.bio(n,p))}`,b:`<div class="kp"><div><span>Seats</span><b>${p.seats}</b><small>of ${n.chamber}</small></div><div><span>Polls</span><b>${pct(p.sup*100)}</b><small>${p.mom>.12?'on the rise':p.mom<-.12?'slipping':'steady'}</small></div></div><h3>What they want</h3><div class="card">${p.pri.map(([k,d])=>`<div class="li" style="min-height:44px">${ic(k)}<div class="g"><b>${cap(D.lawSay(k,d))}</b><span>Now: ${D.LAWS[k].lv[n.laws[k].l]}</span></div></div>`).join('')}</div><h3>Who backs them</h3><p style="color:var(--soft)">${D.list(fans.map(([k,b])=>`${D.BLOC[k].n.toLowerCase()} (${pct(b.v[i]*100)})`))}</p><h3>In power</h3><p class="ok">${I.good}</p><p style="color:var(--war);margin-top:4px">${I.bad}</p>${U.mine()&&i!==me().party?`<h3>Feeling toward you</h3>${bar((p.rel+100)/2,p.rel<-20?'var(--war)':p.rel>20?'var(--ok)':'')}`:''}`}))};
 /* ---------- laws ---------- */
 const lawSheet=()=>{const n=my(),s=U.sim,k=U.ls.k,L=D.LAWS[k],l=n.laws[k],t=U.ls.t??l.l,d=Math.sign(t-l.l),G=n.ec.gdp/12;let x='';if(d){const q=(d>0?L.up:L.dn),b=s.myBill(k,t),w=s.whip(n,b),net=s.lawBooks(n,k,t),c=s.billCost(k,t),em=k==='emerg'&&s.may('emerg');x=`<div class="card" style="margin-top:14px"><p class="ok" style="display:flex;gap:8px">${ic('plus')}<span>${q[0]}</span></p><p style="display:flex;gap:8px;margin-top:8px;color:var(--war)">${ic('minus')}<span>${q[1]}</span></p></div><div class="kp" style="margin-top:10px"><div><span>Budget</span><b class="${net<-.02?'bad':net>.02?'ok':''}">${Math.abs(net)<.02?'No change':(net>0?'+':'')+D.money(net)}</b><small>a month, once in force</small></div><div><span>Full effect in</span><b>${D.moN(L.delay*Math.abs(t-l.l))}</b><small>step by step</small></div></div>${(()=>{const F=s.feel(n,k,t),up=F.filter(x=>x[1]>.9).slice(0,3),dn=F.filter(x=>x[1]<-.9).reverse().slice(0,3),q=(A,c)=>A.map(([b])=>`<span class="chip ${c}" style="min-height:34px;font-size:15px">${D.BLOC[b].n}</span>`).join('');return up.length||dn.length?`<h3>How people would take it</h3>${[[up,'Pleased','ok'],[dn,'Angry','bad']].filter(z=>z[0].length).map(([A,l,c])=>`<div style="display:flex;gap:8px;margin-top:8px"><span style="flex:none;width:56px;line-height:34px;font-size:14px;color:var(--dim)">${l}</span><div class="chips">${q(A,c)}</div></div>`).join('')}`:''})()}<h3>In the chamber</h3><div class="card">${n.parties.filter(p=>p.seats).sort((a,b)=>b.seats-a.seats).map(p=>{const z=w.P[p.i].q;return`<div class="li" style="min-height:42px"><i class="pdot" style="background:${p.c}"></i><div class="g"><b>${esc(p.nm)}</b></div><div class="r ${z>.6?'ok':z<.4?'bad':''}">${z>.8?'For':z>.6?'Leaning for':z>.4?'Split':z>.2?'Leaning against':'Against'}</div></div>`}).join('')}${U.senateLine?U.senateLine(n,b):''}</div>`;
@@ -12425,7 +12463,7 @@ U.battle=function(b,o){U.spd0=U.spd;$('#bt').classList.add('on');$('#dm').classL
 U.endBattle=function(){$('#bt').classList.remove('on');U.bv?.close?.();U.bv=null;setTimeout(()=>{if(!U.bv)$('#bt').innerHTML=''},400);A.mood('world');U.map.dirty=true};
 U.applyBattle=function(f,s,o){const n=my(),aw=s==='A'?o.w===0:o.w===1;for(const q of o.res){n.mil.arms=Math.max(0,n.mil.arms-D.UNIT[q.t].arms);n.mil.man=Math.max(0,n.mil.man-D.UNIT[q.t].man)}const add=o.res.filter(q=>q.h>.1);const rep=U.sim.settle(f,{win:aw,hp:o.hp,xp:o.xp,report:o.report});const ra=o.rein&&U.sim.army(o.rein);if(ra){for(const u of ra.u)if(o.hp[u.i]!==undefined){u.h=o.hp[u.i];u.x=Math.min(140,u.x+(o.xp[u.i]||0));if(u.h<=.1)rep.lost[s].push(u.t)}ra.u=ra.u.filter(u=>u.h>.1);ra.cd=12}
   for(const q of add){
-   const a=f[s].map(i=>U.sim.army(i)).find(a=>a&&a.n===n.i&&a.u.length&&a.u.length<12&&D.corps(a)===D.service(q.t))||U.sim.newArmy(n.i,n.cap);
+   const a=f[s].map(i=>U.sim.army(i)).find(a=>a&&a.n===n.i&&a.u.length&&a.u.length<12&&(D.isTeam(q)?!a.solo&&D.takes(a,q.t):D.corps(a)===D.service(q.t)))||U.sim.newArmy(n.i,n.cap);
    a.u.push(U.sim.unit(q.t,q.x||0,q.h));
   }U.events(U.sim.drain());U.mq.unshift({k:'bres',rep,s,f,o})};
 U.mResult=function({rep,s,f,o}){const n=my(),sim=U.sim,w=(s==='A')===rep.win,x=S().R[rep.r],p=n.parties[me().party],war=sim.war(rep.an,rep.bn),L=rep.lost[s],T=rep.lost[s==='A'?'B':'A'],mom=w?.07:-.07;if(me().office!=='strat')p.mom+=mom;me().bt[w?'w':'l']++;const cnt=q=>q.length?D.list(Object.entries(q.reduce((z,t)=>(z[t]=(z[t]||0)+1,z),{})).map(([k,v])=>`${v} ${D.UNIT[k].n.toLowerCase()}`)):'none';const row=(a,b)=>`<div class="li" style="min-height:44px"><div class="g"><span>${a}</span><b>${b}</b></div></div>`;

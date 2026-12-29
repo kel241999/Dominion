@@ -478,3 +478,7 @@ node test/fair.js 6 40 40
 ## First families and the Sacred See
 
 Government → Family and Sacred See (`new/house.js`). Spouses and children have personalities that move votes. Marry, divorce, or pursue the spouses of leaders, monarchs and generals, which leaves scars between nations. The See usually sits in the strongest nation. Run `node test/house.js` after `python3 build.py`.
+
+## Special teams ride with regular squads
+
+SEAL Teams, Delta Force, Rangers and Pathfinders now join an Army, Navy, Air Force or Marine squad instead of forming their own (never the Coast Guard). This applies to new recruits, the AI and old campaigns. A team goes alone only when it is sent on a stealth mission from the squad card, and rejoins when you say the mission is over. A stealth mission is a separate squad; it adds no hiding or combat effect. A team with no squad that can take it waits and joins when one is in reach. Run `node test/special-teams.js`.

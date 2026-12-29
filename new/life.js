@@ -277,6 +277,7 @@ M.christen=function(i,c){
 M.modernize=function(){
   this.initializeHorizons();
   this.divideServices(this.S.armies);
+  this.attachTeams();
   const S=this.S,m=S.me;
   if(S.wars.length)this.oldFriends();
   for(const n of this.live()){
