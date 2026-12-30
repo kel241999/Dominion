@@ -89,10 +89,10 @@
 .deckHead button{display:grid;place-items:center;padding:6px 9px;min-height:34px;background:#80dcff17;border:1px solid #9ce6ff52;border-radius:12px;color:#a1eeff;font:600 12px system-ui}
 .deckHead svg{width:18px;height:18px}.directory{grid-template-columns:repeat(2,minmax(0,1fr))}
 #gm #pt{padding-top:7px}
-@media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:25px;padding-block:2px}#gm #pt{padding-block:3px}}
+@media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:38px;min-width:46px;padding-block:4px}#gm #pt{padding-block:3px}}
 /* Observatory and public network */
 #gm #nav{grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;gap:2px;border-radius:24px;background:linear-gradient(120deg,#102043ea,#0b2138da 55%,#15203eee)!important}
-#gm #nav button{font:600 clamp(10px,2.8vw,12px)/1.1 system-ui;gap:4px;letter-spacing:.01em;min-width:0}
+#gm #nav button{font:600 clamp(11.2px,3vw,12.5px)/1.1 system-ui;gap:4px;letter-spacing:.01em;min-width:0}
 #gm #nav .ic{width:21px;height:21px}
 #gm #nav button.orbitDock{background:radial-gradient(ellipse at 50% 90%,#1b71a1,#193854 66%,#226686);box-shadow:inset 0 0 0 1px #8bfcff8c,inset 0 0 16px #35fdff40;color:#d7ffff}
 .orbitDock span{position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#e7ffff,#58defd 29%,#1c80ec 50%,#160d51);width:22px;height:22px;font-size:0;box-shadow:0 0 12px #62f7ffc9}
@@ -155,3 +155,9 @@
 .pTrend{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:12px 4px;border-bottom:1px solid #7fd0ff26;color:#eaf8ff}.pTrend i{font:700 19px system-ui;color:#6fcdf0;width:24px;text-align:center}.pTrend div{flex:1;min-width:0}.pTrend b{display:block;font:650 17px/1.25 system-ui;overflow:hidden;text-overflow:ellipsis}.pNet .pTrend small{letter-spacing:0;font:400 13px system-ui;color:#9dbbcc}.pTrend svg{width:64px;height:22px;fill:none;stroke:#79e9d6;stroke-width:1.8}.pTrend.hot svg{stroke:#ff9168}.pTrend.hot b{color:#ffc3a8}
 .pNet .pLong{margin:10px 2px;font-size:16px;line-height:1.5;color:#dcebf5}.pRe{display:flex;gap:10px;padding:10px 0;border-top:1px solid #7fd0ff22}.pRe .pAv{width:34px;height:34px}.pRe b{font:650 14px system-ui;color:#dff4ff}.pNet .pRe p{margin:2px 0 3px}.pNet .pRe small{letter-spacing:0;font:400 12.5px system-ui;color:#8fb0c4}
 #gm #tick{gap:9px}#gm #tick .pAv{flex:0 0 26px;width:26px;min-width:26px;height:26px;margin:-3px 0;padding:0}#gm #tick .pAv.org svg{width:14px;height:14px}#gm #tick span b{color:#8fe9ff;font-weight:600}#gm #tick em{margin-left:auto;flex:none;font:600 11.5px system-ui;color:#8ff5e0}#gm #tick>span:not(.pAv){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- phones ---------- */
+.boot2100{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:radial-gradient(circle at 50% 42%,#123a66,#050d1d 62%);color:#eafcff;font:600 22px system-ui;letter-spacing:.14em}.boot2100 span{font:400 14px system-ui;letter-spacing:.04em;color:#9fc9e2}.boot2100 i{width:64px;height:64px;border-radius:50%;border:2px solid #79dcff44;border-top-color:#8ff5e0;margin-bottom:14px;animation:boot2100 1.2s linear infinite}@keyframes boot2100{to{transform:rotate(1turn)}}
+.deckHead button{min-width:44px;min-height:44px}#gm #pt button,.pTags button{min-height:40px}
+@media(orientation:landscape) and (max-height:560px){#gm #pn{top:calc(80px + var(--st))}#gm #nav button{font-size:11.5px}.bv .uc{height:auto;min-height:92px;padding-bottom:4px}.bv .uc span{white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.08;overflow-wrap:normal;hyphens:auto}}
+@media(max-width:479px){.fl+small,.portrait small{font-size:12px}}

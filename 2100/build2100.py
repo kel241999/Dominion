@@ -11,6 +11,12 @@ head=re.sub(r'<meta name="claude:search".*?>','<meta name="description" content=
 head=head.replace('</style>',read('new/extra.css')+'\n'+(root/'bridge.css').read_text()+'</style>',1)
 assert 'content="Dominion 2030"' in head
 head=head.replace('content="Dominion 2030"','content="Dominion 2100"')
+# The page shows itself before the letters arrive, and it can live on a home screen.
+fonts=re.search(r'<link rel="stylesheet" href="(https://fonts\.googleapis[^"]+)">',head)
+head=head.replace(fonts.group(0),'<link rel="stylesheet" href="'+fonts.group(1)+'" media="print" onload="this.media=\'all\'">')
+head=head.replace('</title>','</title>\n<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">',1)
+assert '<div id="app"></div>' in head
+head=head.replace('<div id="app"></div>','<div id="app"><div class="boot2100"><i></i><b>DOMINION 2100</b><span>Coming into orbit</span></div></div>')
 GLSL=dict(re.findall(r'//@ (\w+)\n(.*?)(?=\n//@ |\Z)',(root/'matter.glsl').read_text(),re.S))
 def swap(s,a,b,n=1):
     assert s.count(a)>=1,'2100 build: missing '+a[:70]
@@ -39,7 +45,7 @@ WORDS={
   ("Light rifle squads cross water and capture ground quickly","Powered light squads cross water and capture ground quickly"),
   ("n:'Army helicopter',s:'Close air support against armor. Adds air control alongside the Air Force'","n:'Army gunship',s:'Ducted-fan air support against armor. Adds air control alongside the Air Force'"),
   ("n:'Battle tanks',s:'Breaks lines, weak in forest and city. A roof gun shoots at aircraft'","n:'Rail tanks',s:'Hover armor with a rail gun. Breaks lines, weak in forest and city. A roof laser shoots at aircraft'"),
-  ("n:'Air defense guns',s:'Radar-guided guns behind blast walls. They shield their neighbors'","n:'Air defense lasers',s:'Tracking lasers behind blast walls. They shield their neighbors'"),
+  ("n:'Air defense guns',s:'Radar-guided guns behind blast walls. They shield their neighbors'","n:'Flak lasers',s:'Tracking lasers behind blast walls. They shield their neighbors'"),
   ("Fast eyes, marks targets for others","Fast sensors on hover pads, marks targets for others"),
   ("Ammo and repairs, makes others better","Power cells and repair drones, makes others better"),
   ("n:'Artillery',s:'Huge range, helpless up close'","n:'Rail artillery',s:'Huge range, helpless up close'"),
@@ -177,6 +183,9 @@ def module(name):
     if name=='dip':
         s=s.replace('1972,2024','2042,2094').replace('(y-1970)','(y-2040)').replace('1995,2028','2065,2098')
     if name=='ui': s=swap(s,"${(m.mx||0).toFixed(0)}k","${(m.mx||s.pop(n.i)*(.35+.62*s.L(n,'draft'))).toFixed(0)}k")
+    if name=='ui':
+        # A paused map rests: fewer pictures the longer nobody touches it.
+        s=swap(s,"if(idle&&U.skip<1/31)return;","{const q=performance.now()-(U.stirred||0),still=U.live&&!R;if(idle&&U.skip<(still?q<5000?1/30:q<20000?1/12:q<60000?1/6:1/2:q<30000?1/31:1/20))return}")
     if name=='systems': s=swap(s,"D.TERR[b.c.terr]?.n||'Open ground'","b.terra?.k==='downtown'?'City blocks':D.TERR[b.c.terr]?.n||'Open ground'")
     if name=='store':
         # A save that only fitted in the small store is newer than the one in the database. Remember that, or Continue opens the old one.
@@ -192,4 +201,4 @@ field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('
 js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','social.js','cosmos.js','forge.js','metropolis.js','storm.js','armada.js','meridian.js'])
 js=js.replace('SELENE_ASSET',base64.b64encode((root/'selene.webp').read_bytes()).decode())
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
-(root/'index.html').write_text(head+'<script>\n'+js+'\nD.ui.boot();\n</script>\n</body>\n</html>\n')
+(root/'index.html').write_text(head+'<script>\n'+js+"\nfor(const k of ['pointerdown','pointermove','wheel','keydown','resize'])addEventListener(k,()=>{D.ui.stirred=performance.now()},{passive:true});\nD.ui.boot();\nif('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});\n</script>\n</body>\n</html>\n")

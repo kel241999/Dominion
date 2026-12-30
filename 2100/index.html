@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Dominion 2100</title>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="bridge.webp" as="image">
 <meta name="description" content="Dominion 2100. Command a nation from orbit in a world of autonomous armies and failing treaties.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b2225">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dominion 2100">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#0b2225;--pan:#122e32;--up:#1a3c40;--up2:#24494d;--line:#2d5054;--ink:#f4efe2;--soft:#c9d3cc;--dim:#9db4ae;--war:#ff7a5a;--ok:#79d9a8;--gold:#f2c86b;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--c:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:#35595d transparent}[hidden]{display:none!important}
@@ -652,10 +653,10 @@ body{font-variant-numeric:tabular-nums}
 .deckHead button{display:grid;place-items:center;padding:6px 9px;min-height:34px;background:#80dcff17;border:1px solid #9ce6ff52;border-radius:12px;color:#a1eeff;font:600 12px system-ui}
 .deckHead svg{width:18px;height:18px}.directory{grid-template-columns:repeat(2,minmax(0,1fr))}
 #gm #pt{padding-top:7px}
-@media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:25px;padding-block:2px}#gm #pt{padding-block:3px}}
+@media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:38px;min-width:46px;padding-block:4px}#gm #pt{padding-block:3px}}
 /* Observatory and public network */
 #gm #nav{grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;gap:2px;border-radius:24px;background:linear-gradient(120deg,#102043ea,#0b2138da 55%,#15203eee)!important}
-#gm #nav button{font:600 clamp(10px,2.8vw,12px)/1.1 system-ui;gap:4px;letter-spacing:.01em;min-width:0}
+#gm #nav button{font:600 clamp(11.2px,3vw,12.5px)/1.1 system-ui;gap:4px;letter-spacing:.01em;min-width:0}
 #gm #nav .ic{width:21px;height:21px}
 #gm #nav button.orbitDock{background:radial-gradient(ellipse at 50% 90%,#1b71a1,#193854 66%,#226686);box-shadow:inset 0 0 0 1px #8bfcff8c,inset 0 0 16px #35fdff40;color:#d7ffff}
 .orbitDock span{position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#e7ffff,#58defd 29%,#1c80ec 50%,#160d51);width:22px;height:22px;font-size:0;box-shadow:0 0 12px #62f7ffc9}
@@ -718,10 +719,16 @@ body{font-variant-numeric:tabular-nums}
 .pTrend{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:12px 4px;border-bottom:1px solid #7fd0ff26;color:#eaf8ff}.pTrend i{font:700 19px system-ui;color:#6fcdf0;width:24px;text-align:center}.pTrend div{flex:1;min-width:0}.pTrend b{display:block;font:650 17px/1.25 system-ui;overflow:hidden;text-overflow:ellipsis}.pNet .pTrend small{letter-spacing:0;font:400 13px system-ui;color:#9dbbcc}.pTrend svg{width:64px;height:22px;fill:none;stroke:#79e9d6;stroke-width:1.8}.pTrend.hot svg{stroke:#ff9168}.pTrend.hot b{color:#ffc3a8}
 .pNet .pLong{margin:10px 2px;font-size:16px;line-height:1.5;color:#dcebf5}.pRe{display:flex;gap:10px;padding:10px 0;border-top:1px solid #7fd0ff22}.pRe .pAv{width:34px;height:34px}.pRe b{font:650 14px system-ui;color:#dff4ff}.pNet .pRe p{margin:2px 0 3px}.pNet .pRe small{letter-spacing:0;font:400 12.5px system-ui;color:#8fb0c4}
 #gm #tick{gap:9px}#gm #tick .pAv{flex:0 0 26px;width:26px;min-width:26px;height:26px;margin:-3px 0;padding:0}#gm #tick .pAv.org svg{width:14px;height:14px}#gm #tick span b{color:#8fe9ff;font-weight:600}#gm #tick em{margin-left:auto;flex:none;font:600 11.5px system-ui;color:#8ff5e0}#gm #tick>span:not(.pAv){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- phones ---------- */
+.boot2100{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:radial-gradient(circle at 50% 42%,#123a66,#050d1d 62%);color:#eafcff;font:600 22px system-ui;letter-spacing:.14em}.boot2100 span{font:400 14px system-ui;letter-spacing:.04em;color:#9fc9e2}.boot2100 i{width:64px;height:64px;border-radius:50%;border:2px solid #79dcff44;border-top-color:#8ff5e0;margin-bottom:14px;animation:boot2100 1.2s linear infinite}@keyframes boot2100{to{transform:rotate(1turn)}}
+.deckHead button{min-width:44px;min-height:44px}#gm #pt button,.pTags button{min-height:40px}
+@media(orientation:landscape) and (max-height:560px){#gm #pn{top:calc(80px + var(--st))}#gm #nav button{font-size:11.5px}.bv .uc{height:auto;min-height:92px;padding-bottom:4px}.bv .uc span{white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.08;overflow-wrap:normal;hyphens:auto}}
+@media(max-width:479px){.fl+small,.portrait small{font-size:12px}}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="boot2100"><i></i><b>DOMINION 2100</b><span>Coming into orbit</span></div></div>
 <noscript>Dominion needs JavaScript to run.</noscript>
 <script>
 /* ==== core.js ==== */
@@ -913,7 +920,7 @@ D.UNIT={
  delta:{n:'Delta Force',s:'Double capture weight and +30% damage at close range',pw:2.05,money:2.4,man:1,arms:4,mo:6},
  inf:{n:'Infantry',s:'Holds ground, strong in cover',pw:1,money:.5,man:6,arms:1,mo:2},
  arm:{n:'Rail tanks',s:'Hover armor with a rail gun. Breaks lines, weak in forest and city. A roof laser shoots at aircraft',pw:2.6,money:1.7,man:3,arms:4,mo:5},
- def:{n:'Air defense lasers',s:'Tracking lasers behind blast walls. They shield their neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
+ def:{n:'Flak lasers',s:'Tracking lasers behind blast walls. They shield their neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
  rec:{n:'Recon',s:'Fast sensors on hover pads, marks targets for others',pw:.9,money:.5,man:2,arms:1,mo:2},
  sup:{n:'Support',s:'Power cells and repair drones, makes others better',pw:.8,money:.7,man:3,arms:1,mo:3},
  art:{n:'Rail artillery',s:'Huge range, helpless up close',pw:2.2,money:1.5,man:3,arms:3,mo:4},
@@ -12424,7 +12431,7 @@ U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.bv){D.pace(dt);U.bv.fra
     // Narrow panels cover the map. Keep processing prompts and camera motion.
     if(idle&&innerWidth<900&&innerHeight>innerWidth){U.skip=0;if(!U.modal)U.pump();return}
   }
-  if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
+  {const q=performance.now()-(U.stirred||0),still=U.live&&!R;if(idle&&U.skip<(still?q<5000?1/30:q<20000?1/12:q<60000?1/6:1/2:q<30000?1/31:1/20))return}if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L,later){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
   case'map':M.news=2;break;case'month':M.news=M.news||1;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
@@ -22997,7 +23004,9 @@ const S=D.SEAKIT;if(S){X.ship=(b,h,c)=>cast(b,S.ship.b,c,0,0,1,1.05);X.cargo=(b,
 Object.assign(F.size,{jug:104,art:92,arm:80,air:64,jet:64,bomber:80,ship:64,cargo:64,walker:64,battery:64});
 })(globalThis.D);
 
+for(const k of ['pointerdown','pointermove','wheel','keydown','resize'])addEventListener(k,()=>{D.ui.stirred=performance.now()},{passive:true});
 D.ui.boot();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
