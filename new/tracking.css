@@ -1,0 +1,21 @@
+#nav.withOrbit{grid-template-columns:repeat(6,minmax(0,1fr))}
+#nav.withOrbit button{font-size:clamp(10px,3vw,13px)}
+#nav.withOrbit button:last-child{color:#96e8cd}
+@media(orientation:landscape) and (max-height:560px){
+ #nav.withOrbit{grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(0,1fr))}
+ #nav.withOrbit button{font-size:11px;gap:1px}
+ #nav.withOrbit .ic{height:20px}
+}
+.tracking{padding:4px 0 14px}
+.trackEntry{width:100%;margin-bottom:12px}
+.trackTabs{display:flex;gap:5px;padding:4px;border:1px solid #67958c61;border-radius:12px;background:#051724}
+.trackTabs button,.trackAction{flex:1;padding:10px 8px;font:600 14px system-ui;border-radius:9px;color:#ceedec}
+.trackTabs button[aria-pressed=true],.trackAction{background:#92e2c9;color:#082428}
+.trackTabs button:disabled{color:#a4b8c1;opacity:.8}
+.tracking canvas{display:block;width:min(100%,51vh,440px);height:auto;margin:8px auto;background:radial-gradient(ellipse,#173743,#05111f 80%);border-radius:14px;border:1px solid #91d0d645;box-sizing:border-box}
+.tracking canvas[data-track=earth]{touch-action:none;cursor:grab}
+.tracking small{display:block;text-align:center;font:500 12px/1.5 system-ui;color:#c0d8dd}
+.trackAction{width:100%;margin:12px 0}
+.trackRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #96dbd528;padding:9px 0;font-size:14px}
+.trackRow b{text-align:right;color:#ddf4ef}
+.tracking p{color:#e8ce97;font-size:14px;line-height:1.35}

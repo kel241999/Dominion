@@ -482,3 +482,9 @@ Government → Family and Sacred See (`new/house.js`). Spouses and children have
 ## Special teams ride with regular squads
 
 SEAL Teams, Delta Force, Rangers and Pathfinders now join an Army, Navy, Air Force or Marine squad instead of forming their own (never the Coast Guard). This applies to new recruits, the AI and old campaigns. A team goes alone only when it is sent on a stealth mission from the squad card, and rejoins when you say the mission is over. A stealth mission is a separate squad; it adds no hiding or combat effect. A team with no squad that can take it waits and joins when one is in reach. Run `node test/special-teams.js`.
+
+## Orbit in DOMINION 2030
+
+Open Orbit on the navigation bar or Military → Space. Drag Earth or use arrow keys, then tap a capital to visit it. The schematic shows your surveillance (S) and warfare (W) spacecraft. An offline national AI dims satellites without deleting them. Manage launches opens the existing Space panel. The rocket program unlocks a simple Moon chart that tracks the existing lunar mining flight and mine. All status comes from the current campaign.
+
+The modern builder loads new/tracking.js and new/tracking.css separately so the 2100 builder keeps its own navigation. Run node tests/tracking.mjs after python3 build.py.
