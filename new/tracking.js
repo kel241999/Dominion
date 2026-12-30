@@ -19,7 +19,7 @@ function globe(canvas,s){
   return [v*Math.sin(a),Math.sin(b),v*Math.cos(a)]
  };
 
- const land=G.land.map(c=>({center:sphere(c.x,c.y),color:D.mix(s.S.N[s.S.R[c.r].owner].col,'#87ba90',.34),
+ const land=G.land.map(c=>({center:sphere(c.x,c.y),color:c.y<=D.iceLine(G)?D.mix(s.S.N[s.S.R[c.r].owner].col,'#e5faff',.81):D.mix(s.S.N[s.S.R[c.r].owner].col,'#87ba90',.34),
   pts:c.poly.filter((_,i)=>i%Math.max(1,Math.ceil(c.poly.length/24))===0).map(([x,y])=>sphere(x,y))}));
  const home=G.land[s.me?.cap]||G.land[0];
  let yaw=T*home.x/G.W,pitch=C(Math.PI*(.5-home.y/G.H),-.65,.65),hits=[],down=null;
@@ -169,6 +169,7 @@ function sheet(s,moon){
   '<canvas width="600" height="530" data-track="'+(moon?'moon':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':'Drag or use the arrow keys to rotate. Tap a capital to visit.')+'"></canvas>'+
   '<small>'+(moon?'Mission diagram · Not to scale':'Drag to rotate · Tap a capital to visit')+'</small>'+
   (n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
+  (moon?'':'<button class="trackAction" data-a="tab:mil:arctic">Arctic · '+(D.arcticOpen(s.S.day)?'Summer passage':'Pack ice')+' ↗</button>')+
   content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
   (upcoming?'<h3>Flight schedule</h3>'+upcoming:'')+'</section>'}
 }

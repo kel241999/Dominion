@@ -507,3 +507,11 @@ On the 2030 navigation bar, open Pulse → Social to follow nations, like posts 
 Only the 2030 build loads the new Modern art and social modules. The terrain renderer simplifies distant cities and lowers detail temporarily during gestures in software mode. The 2100 builder keeps its own art direction and network. The campaigns still use separate save keys.
 
 Run `python3 build.py` then `node tests/modern2030.mjs`. For a 393 × 760 software benchmark with @napi-rs/canvas installed, run `node test/modern-render.cjs` with an optional baseline HTML path. It measures CPU pan redraws, overlays, simulation steps, 2D draws and feed markup generation. GPU and device measurements require a browser.
+
+## 2030 Arctic
+
+Open **Military → Arctic** or use the shortcut in Map views or Orbit. Explore the Arctic centers the satellite map on the northern provinces. View route focuses the Sea control layer on a numbered passage. Patrols opens the normal sea zone orders.
+
+- The northern 18% of provinces use Arctic battle conditions. Ground units other than walkers slow by an extra 22% for the last 10 seconds of every 40-second cycle. Aircraft are unaffected. Arctic is also a terrain option in Quick Battle and Last Stand.
+- Summer freight runs on July 1, August 1 and September 1. Up to three sea zones with polar water and shore access qualify. Each uncontested holder gets $500M plus one unit of oil, metal or silicon. Ordinary patrols and sea trade continue year-round.
+- The terrain overlay is derived from the original map. The optional campaign field `arcticPaid` prevents duplicate settlement on reload. Test the build with `node tests/arctic2030.mjs`.

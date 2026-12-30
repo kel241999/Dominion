@@ -31,10 +31,49 @@ modern("if(detail||cap||x.seat||x.temple)s.visible.push(t.city);","if(detail||ca
 # Reduce software raster work during gestures. The settle timer restores full detail.
 modern('return moving?.85:1.75','return moving?.74:1.75')
 modern("if(detail&&(!low||close))s.visible.push(t.trees);","if(detail&&(!low||close)&&(gpu||close||!(m.an||m.vel||performance.now()-(m.tt||0)<100)))s.visible.push(t.trees);")
+# Arctic terrain, sea zones and weather. The campaign's original geography stays intact.
+modern("['navy','Navy'],['armory'", "['navy','Navy'],['arctic','Arctic'],['armory'")
+modern('data-a="continents">Continents and who holds them</button>', 'data-a="continents">Continents and who holds them</button><button class="btn" style="margin-bottom:10px" data-a="tab:mil:arctic">Arctic · ice and shipping</button>')
+modern("const box=`<h3>Sea zones</h3>", "const box=`<h3>Sea zones</h3><button class=\"btn\" data-a=\"tab:mil:arctic\">Arctic freight ↗</button>")
+modern("const orders=[];if(own){", "b+=D.arcticSummary(s,z);const orders=[];if(own){")
+modern("/* the patrol itself,", "if(lens)D.arcticLabel(s,q,g,x,y+H);\n  /* the patrol itself,")
+modern("/* who holds each sea, under its name */","if(lens)D.drawArcticRoutes(m,g);\n /* who holds each sea, under its name */")
+modern("let v=T.value[z.i]*(.3+T.share[n.i][z.i]);","let v=T.value[z.i]*(.3+T.share[n.i][z.i]);if(D.arcticOpen(this.S.day)&&this.arcticRoute(z))v+=.5/D.SEA.cut;")
+modern("terrain(c,this.noise,lake)", "terrain(c,this.noise,lake,c.y<=D.iceLine(this.G))")
+modern("function terrain(c,noise,lake){","function terrain(c,noise,lake,polar){")
+modern("mt=c.terr==='mount',hill=c.terr==='hills'", "mt=c.terr==='mount'||(polar&&c.id%4===0),hill=c.terr==='hills'||(polar&&!mt&&c.id%3===0)")
+modern("snow=mt?high*C","snow=polar?2:mt?high*C")
+modern("    return [x,y,z,R*s,", """    if(polar){
+      const frost=C((z+n*2)/6,0,1);
+      R=D.lerp(R,.73+.23*nz,frost);G=D.lerp(G,.89+.1*nz,frost);B=D.lerp(B,1.06,frost);tex*=1-frost
+    }
+    return [x,y,z,R*s,""")
+modern("  /* each country's color", "  if(natural||political)D.snowfield(g,G,S.day,lens);\n  /* each country's color")
+modern("    g.fillStyle=col;g.fill(p);stroke(g,p,col,1.7);", """    if(c.y<=D.iceLine(G)&&(natural||political))col=D.mix(col,'#ecfaff',natural?.85:.44);
+    g.fillStyle=col;g.fill(p);stroke(g,p,col,1.7);""")
+modern("  const shore=coastIn(m,box);","  if(box[1]<D.iceLine(G)+140)D.packIce(g,G,m.S.day);\n  const shore=coastIn(m,box);")
+modern("    const R=S.R,TT=", "    D.packIce(g,G,S.day);\n    const R=S.R,TT=")
+modern("    D.orbit(this,g,k);", "    D.orbit(this,g,k);if(this.lens==='pol'||this.lens==='sat')D.snowfield(g,G,S.day,this.lens);")
+# Keep province economics and paths unchanged. Override only the battlefield.
+modern("Object.entries(D.TERR).map(([k,b])", "Object.entries({...D.TERR,arctic:{n:'Arctic'}}).map(([k,b])")
+modern("this.c=c;this.r=new D.Rng('b:'+c.seed)", "if(c.arctic||c.terr==='arctic')c={...c,arctic:true,terr:'tundra',sky:'snow'};this.c=c;this.r=new D.Rng('b:'+c.seed)")
+modern("rein:near,sky:D.skyFor(c.terr,", "rein:near,arctic:c.y<=D.iceLine(sim.G),sky:D.skyFor(c.terr,")
+modern("type:ty,terr:c.terr,coast:!!c.coast", "type:ty,arctic:c.y<=D.iceLine(s.G),terr:c.terr,coast:!!c.coast")
+modern("D.TERR[s.G.land[f.r].terr].n.toLowerCase()", "s.G.land[f.r].y<=D.iceLine(s.G)?'Arctic snow':D.TERR[s.G.land[f.r].terr].n.toLowerCase()")
+modern('alt="The battleground from above"><div><b>', '''alt="The battleground from above"><div>${b.c.arctic?'<small>ARCTIC · Snowfall and periodic whiteouts</small>':''}<b>''')
+modern("  /* reeds round the ponds", """  if(b.c.arctic){
+    const ice=M('glacier2030',K.glacier);
+    for(let i=0;i<(low?14:38);i++){
+      const x=i%2?-28-(i*19%32):W+28+(i*17%32),z=(i*73)%H;
+      solid.add(ice,x,at(x,z)-5,z,i*.93,0,0,.75+(i%7)*.13,rgb([190,226,255]))
+    }
+  }
+  /* reeds round the ponds""")
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
 js+= '\n'+field+'\n'+open('new/tracking.js').read()
 js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
+js+='\n'+open('new/arctic2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

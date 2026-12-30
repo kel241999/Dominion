@@ -4291,7 +4291,7 @@ D.fieldScale=.75;
 D.combatPlayback=.78;
 class Battle{
   constructor(c){
-    this.c=c;this.r=new D.Rng('b:'+c.seed);this.ty=c.type;this.t=0;this.phase='deploy';this.units=[];this.proj=[];this.ev=[];this.zones=[];this.fires=[];this.id=1;this.sel=null;this.stance=['def','adv'];this.kills=[0,0];this.lostN=[0,0];this.spent=[0,0];this.out=null;this.tk=0;
+    if(c.arctic||c.terr==='arctic')c={...c,arctic:true,terr:'tundra',sky:'snow'};this.c=c;this.r=new D.Rng('b:'+c.seed);this.ty=c.type;this.t=0;this.phase='deploy';this.units=[];this.proj=[];this.ev=[];this.zones=[];this.fires=[];this.id=1;this.sel=null;this.stance=['def','adv'];this.kills=[0,0];this.lostN=[0,0];this.spent=[0,0];this.out=null;this.tk=0;
     const P=s=>D.sum(c.sides[s].units.map(u=>D.UNIT[u.t].pw*u.h*(1+u.x/190)))*(1+.055*(c.sides[s].tech||0))*(c.sides[s].ready||1)*(.6+.4*(c.sides[s].mor??1));
     this.pw=[P(0),P(1)];const q=C(Math.pow(Math.max(.5,this.pw[1])/Math.max(.5,this.pw[0]),.55),.62,1.6);this.ratio=q;/* when the odds are known, the other side is made as strong as they say */const more=s=>1.7*(c.sides[s].res||0)+(c.rein?.[s]?.7*D.sum(c.rein[s].units.map(u=>D.UNIT[u.t].pw*u.h)):0);const ro=Math.pow(Math.max(.5,this.pw[0])/Math.max(.5,this.pw[1]),1.75);this.hard=(c.hard||1)*(c.odds===undefined?q:D.fair(this.ty,c.odds==='pw'?C(ro/(1+ro)+.06,.35,.85):c.odds,(c.p0||this.pw[0])+more(0),this.pw[1]+more(1),c.big,D.groundFor?.(c,this.ty),c.me!==0));/* a fixed strength, for tests */if(c.hq)this.hard=c.hq;
     this.supply=[0,0];this.inc=[5,5];this.cd={strike:8,smoke:5,rally:10};this.cd1={strike:28,rally:30};this.warn=[];this.buff=[0,0];
@@ -4667,7 +4667,7 @@ D.battleFrom=function(sim,f,meSide,watch){const S=sim.S,x=S.R[f.r],c=sim.G.land[
    ai:!!n.nationalAI,orbit:sim.orbitNet?+sim.orbitNet(n,id==='A'?nB:nA,f.r).toFixed(3):0}};
   const atk=meSide==='A',big=sim.big(x),s0=atk?mk(nA,A,'A'):mk(nB,B,'B'),s1=atk?mk(nB,B,'B'):mk(nA,A,'A');
   const near=watch?null:[0,1].map(s=>D.nearBy(sim,f,(s===0)===atk?'A':'B')).map((a,s)=>a?{t:s?66:40,id:a.id,nm:a.nm,units:a.u.filter(u=>u.h>.4).slice(0,5).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:sim.commandFactor(a,u.t)}))}:null);
-  return new D.Battle({rein:near,sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(sim.G,c):undefined,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
+  return new D.Battle({rein:near,arctic:c.y<=D.iceLine(sim.G),sky:D.skyFor(c.terr,new D.Rng('sky'+S.seed+f.id),Math.floor(S.day%360/30)),seed:S.seed+f.id,type:atk?(f.ty==='field'?'field':'conq'):f.ty,terr:c.terr,river:!!c.river||c.terr==='marsh',coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(sim.G,c):undefined,place:x.nm,city:f.ty==='city',big,me:watch?-1:0,hard:1,odds:atk?sim.winOdds(f):1-sim.winOdds(f),sides:[s0,s1]})};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== urban.js ==== Buildings, carriers, grenades and rockets on the tactical field.
@@ -8665,8 +8665,8 @@ class Mesh{
 // and seeded relief of the cell. Mountains and hills are shaded per corner from their own height function, so a range
 // reads as one body of rock and snow, not as facets.
 const SUN=[-.59,-.39,.71];
-function terrain(c,noise,lake){
-  const m=new Mesh(c),mt=c.terr==='mount',hill=c.terr==='hills',rough=mt||hill;
+function terrain(c,noise,lake,polar){
+  const m=new Mesh(c),mt=c.terr==='mount'||(polar&&c.id%4===0),hill=c.terr==='hills'||(polar&&!mt&&c.id%3===0),rough=mt||hill;
   const r=new D.Rng('range'+c.id),tops=[];
   if(rough){
     // Summits stand in a ring around the town, spread out so that each one has its own flanks.
@@ -8682,7 +8682,7 @@ function terrain(c,noise,lake){
       if(best)tops.push({x:best[0],y:best[1],R:C(m2*(mt?1.5:1.7),mt?11:12,mt?24:25),h:r.r(.74,1.06)});
     }
   }
-  const high=mt?25+7*c.el:hill?8.5+4*c.el:1.7+2*c.el,snow=mt?high*C(.50+(c.temp-.35)*.42,.30,.80):1e9;
+  const high=mt?25+7*c.el:hill?8.5+4*c.el:1.7+2*c.el,snow=polar?2:mt?high*C(.50+(c.temp-.35)*.42,.30,.80):1e9;
   const edge=(x,y)=>{// how far inside the cell, 0 at the border. The border's points lie close enough together to stand for its lines
     let g=1e9;for(const p of c.poly){const dx=p[0]-x,dy=p[1]-y,d=dx*dx+dy*dy;if(d<g)g=d}
     return Math.sqrt(g);
@@ -8738,6 +8738,10 @@ function terrain(c,noise,lake){
       R=D.lerp(R,.97,ice);G=D.lerp(G,1,ice);B=D.lerp(B,1.05,ice);tex*=1-ice;
     }else{// grass that dries out toward the top
       const t=C(z/high,0,1);R=1+.16*t;G=1+.09*t;B=1-.13*t;tex=1-.12*t;
+    }
+    if(polar){
+      const frost=C((z+n*2)/6,0,1);
+      R=D.lerp(R,.73+.23*nz,frost);G=D.lerp(G,.89+.1*nz,frost);B=D.lerp(B,1.06,frost);tex*=1-frost
     }
     return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];
   };
@@ -8910,7 +8914,7 @@ class Landscape{
   region(c,x,capital,S){
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
-    if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
+    if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake,c.y<=D.iceLine(this.G)),trees:trees(c,rng('trees'),lake)}}
     const n=S?.N[x.owner],base=x.ctrl===x.owner&&n?.operations?.bases?.[x.id]&&x.owner===S.me?.n,radar=base&&n.commandGrid?.sites[x.id];
     const sig=[base,radar,Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
@@ -9141,6 +9145,7 @@ function* plate(m,s,detail,close){
     const i=c.r,x=S.R[i],p=m.p2[i];
     let col=natural?biomes[c.terr]:political?D.mix(m.tint(i),biomes[c.terr],.46):m.tint(i);
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
+    if(c.y<=D.iceLine(G)&&(natural||political))col=D.mix(col,'#ecfaff',natural?.85:.44);
     g.fillStyle=col;g.fill(p);stroke(g,p,col,1.7);
     if((c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){
       g.save();g.clip(p);g.translate(c.x,c.y);g.rotate(r.r(-.6,.6));
@@ -9173,6 +9178,7 @@ function* plate(m,s,detail,close){
   if(natural||political){const q=new D.Rng('soil'+G.seed),TONE={forest:['#22381f','#5b7440'],plains:['#5e6f36','#c2b878'],farm:['#76723a','#d2c07c'],hills:['#5c5736','#b0a274'],desert:['#a47c4a','#ecd6a4'],mount:['#5c574c','#a8a294'],marsh:['#33523f','#7d9268'],tundra:['#8f9c97','#f4f8f6']};
     for(const c of G.land){if(++k9%12===0)yield flush(g);g.save();const t=TONE[c.terr]||TONE.plains;for(let i=0;i<5;i++){const R=q.r(13,27);g.globalAlpha=.42;g.drawImage(blot(t[i%2]),c.x+q.r(-28,28)-R,c.y+q.r(-28,28)-R*.8,R*2,R*1.6)}g.restore()}
     if(!natural){yield flush(g);g.save();g.fillStyle=g.createPattern(scrub(),'repeat');g.scale(.5,.5);g.fillRect(-2*off,-2*off,2*G.W+4*off,2*G.H+4*off);g.restore()}}
+  if(natural||political)D.snowfield(g,G,S.day,lens);
   /* each country's color runs along the inside of its border, the way an atlas shows it */
   if(political){const by={};for(const e of m.ed){const a=e.a<0?-1:S.R[e.a].owner,b=e.b<0?-1:S.R[e.b].owner;if(a===b)continue;if(a>=0&&b>=0){(by[a]??=new Path2D()).addPath(e.p);(by[b]??=new Path2D()).addPath(e.p)}}
     for(const n of S.N){if(!by[n.i]||!n.alive)continue;yield flush(g);g.save();const cp=new Path2D();for(const x of S.R)if(x.owner===n.i)cp.addPath(m.p2[x.id]);g.clip(cp);for(const[w,a]of[[17,.52]])stroke(g,by[n.i],D.rgba(n.col,a),w);g.restore()}}
@@ -9295,6 +9301,7 @@ function ocean(m,g){
   stroke(g,grid,'#95cbea0b',.6/m.c.z);
   g.imageSmoothingQuality='medium';g.drawImage(s.sea.c,-s.sea.off,-s.sea.off,s.sea.size,s.sea.size);
   if(m.c.z>.62&&D.display.quality!=='Low'){g.save();g.globalAlpha=C((m.c.z-.62)*2.4,0,1);g.fillStyle=ocean.crests||(ocean.crests=g.createPattern(waves(),'repeat'));g.scale(.62,.62);g.fillRect(-900,-900,G.W/.62+1800,G.H/.62+1800);g.restore()}
+  if(box[1]<D.iceLine(G)+140)D.packIce(g,G,m.S.day);
   const shore=coastIn(m,box);
   stroke(g,shore,'#36dfd634',10);stroke(g,shore,'#adffefa1',3);
   const wall=cliffs(m);for(const c in wall){g.fillStyle=c;g.fill(wall[c])}
@@ -9970,10 +9977,11 @@ class MapView extends D.WorldCamera{
     g.strokeStyle='rgba(143,208,196,.07)';g.lineWidth=1/z;g.beginPath();for(let i=-400;i<=G.W+400;i+=100){g.moveTo(i,-500);g.lineTo(i,G.H+500)}for(let i=-500;i<=G.H+500;i+=100){g.moveTo(-400,i);g.lineTo(G.W+400,i)}g.stroke();
     for(const[W,a]of[[58,.05],[38,.07],[21,.1],[8,.16]]){g.strokeStyle=D.rgba(pal.line,a);g.lineWidth=W;g.stroke(this.coast)}
     g.strokeStyle='rgba(3,16,19,.5)';g.lineWidth=9;g.save();g.translate(3,6);g.stroke(this.coast);g.restore();
+    D.packIce(g,G,S.day);
     const R=S.R,TT={desert:['#e9cf95',.2],tundra:['#f2f5f2',.26],mount:['#5f544c',.2],forest:['#2f5a3a',.16],marsh:['#3f7a72',.16],hills:['#8a6f48',.1],farm:['#ecd98e',.1],plains:['#d9d39a',.04]};
     const fill=R.map((x,i)=>{const c=G.land[i],t=TT[c.terr];return D.mix(D.mix(this.tint(i),t[0],this.lens==='pol'?t[1]:.06),c.el>.9?'#ffffff':'#000000',.03+(c.id%5)*.012)}),cold=this.lens==='pol'?.5+.5*Math.cos((S.day%360)/360*TAU):0,snow=G.land.map(c=>C((.1+cold*.44-c.temp+(c.el>.9?.08:0))*2.3,0,.45));if(this.lens==='pol')snow.forEach((s,i)=>{if(s>.01)fill[i]=D.mix(fill[i],'#eef4f5',s)});
     R.forEach((x,i)=>{g.fillStyle=fill[i];g.fill(this.p2[i]);g.strokeStyle=fill[i];g.lineWidth=.8;g.stroke(this.p2[i])});
-    D.orbit(this,g,k);
+    D.orbit(this,g,k);if(this.lens==='pol'||this.lens==='sat')D.snowfield(g,G,S.day,this.lens);
     /* occupied ground wears the occupier's stripes */
     for(const x of R)if(x.ctrl!==x.owner){g.save();g.clip(this.p2[x.id]);g.strokeStyle=S.N[x.ctrl].col;g.lineWidth=7;const c=G.land[x.id];g.beginPath();for(let q=-140;q<140;q+=17){g.moveTo(c.x+q-80,c.y+80);g.lineTo(c.x+q+80,c.y-80)}g.stroke();g.restore()}
     for(const x of R)if(x.fallout>this.S.day){g.fillStyle='rgba(229,124,31,.48)';g.fill(this.p2[x.id])}
@@ -11605,6 +11613,13 @@ L3.stock=function(b,S,at,low){
   for(const q of L.rock)for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),R=1.02+r.r(0,.10),x=q.x+Math.cos(a)*q.rx*R,z=q.y+Math.sin(a)*q.ry*R;if(nearRoad(x,z,5))continue;const c=(EARTH[t]||EARTH.plains)[3].map(v=>Math.sqrt(v)*255);solid.add(M('rock'+(i%3),K.rock[i%3]),x,at(x,z)-1,z,r.r(0,TAU),0,0,r.r(.35,1.05),rgb(c),0,0,r.f())}
   for(const q of L.hedges){const l=hyp(q[2]-q[0],q[3]-q[1]),a=Math.atan2(q[3]-q[1],q[2]-q[0]),n=Math.max(1,Math.round(l/19));for(let i=0;i<n;i++){const f=(i+.5)/n,x=D.lerp(q[0],q[2],f),z=D.lerp(q[1],q[3],f),e=L.wet(x,z)>-9?null:plant('hedge',x,z,1);if(e){/* turned along the line */solid.L.get(e.ms).n--;const lf=leaf.L.get(e.ml);lf.n--;const y=at(x,z),c=rgb(base,r.r(-12,6)),s=[l/n/20,r.r(.9,1.1),1];e.i=solid.add(e.ms,x,y,z,a,0,0,s,c,0,0,r.f());e.l=leaf.add(e.ml,x,y,z,a,0,0,s,c,0,0,r.f())}}}
   if(L.reeds)for(let i=0;i<220;i++){const x=r.r(-20,W+20),z=r.r(-40,H),w=L.wet(x,z);if(w>-11&&w<3&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,-2.4,z,r.r(0,TAU),0,0,r.r(.8,1.3),rgb([138,134,90]),0,0,r.f())}
+  if(b.c.arctic){
+    const ice=M('glacier2030',K.glacier);
+    for(let i=0;i<(low?14:38);i++){
+      const x=i%2?-28-(i*19%32):W+28+(i*17%32),z=(i*73)%H;
+      solid.add(ice,x,at(x,z)-5,z,i*.93,0,0,.75+(i%7)*.13,rgb([190,226,255]))
+    }
+  }
   /* reeds round the ponds, stones in the fords, firs on the lower slopes */
   if(!dry&&t!=='tundra')for(const q of L.water)if(q.pond)for(let i=0;i<(low?7:t==='mount'?8:20);i++){const a=r.r(0,TAU),x=q.x+Math.cos(a)*q.rx*r.r(.9,1.12),z=q.y+Math.sin(a)*q.ry*r.r(.9,1.12),w=L.wet(x,z);if(w>-9&&w<4&&!nearRoad(x,z,2))leaf.add(M('Lreeds',K.T.reeds.l),x,Math.max(at(x,z),-2.4),z,r.r(0,TAU),0,0,r.r(.7,1.2),rgb([138,134,90]),0,0,r.f())}
   for(const f of L.fords||[])for(let i=0;i<(low?5:11);i++){const a=r.r(0,TAU),d=f.r*r.r(.35,1.15),x=f.x+Math.cos(a)*d,z=f.y+Math.sin(a)*d,v=i%3;solid.add(M('rock'+v,K.rock[v]),x,at(x,z)-.6,z,r.r(0,TAU),0,0,r.r(.14,.34),rgb((EARTH[t]||EARTH.plains)[3].map(v2=>Math.sqrt(v2)*255)),0,0,r.f())}
@@ -12320,7 +12335,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','Pulse']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?innerWidth<=600?100:148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
-const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space Force'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['pulse','Social'],['trends','Trending'],['wire','The Wire'],['rank','Standings'],['hist','History']]};
+const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['arctic','Arctic'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space Force'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['pulse','Social'],['trends','Trending'],['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
 U.panel=function(top){if(U.tab==='world')return;const t=U.tab,s=U.sub[t];if(me())U.vn=me().n;else if(!N()||!N().alive)U.vn=U.sim.live()[0].i;$('#pf').hidden=!!me()||t==='news';if(!me())$('#pf').innerHTML=U.sim.live().map(n=>`<button data-a="vn:${n.i}" class="${n.i===U.vn?'on':''}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('');
   $('#pt').innerHTML=TABS[t].map(([k,l])=>`<button data-a="sub:${k}" class="${k===s?'on':''}">${l}</button>`).join('');const b=$('#pb'),y=b.scrollTop;
@@ -12402,7 +12417,7 @@ Object.assign(ACT,{
  go(t){U.go(t)},tab([t,s]){if(s==='budget')U.resetBudget();U.go(t,s)},sub(s){if(s==='budget')U.resetBudget();U.sub[U.tab]=s;A.play('tap');U.panel(true)},vn(i){U.vn=+i;A.play('tap');U.panel(true)},shut(){if(U.sheet)U.shut();U.map.arm=0},
  spd(v){v=+v;if(v)U.last=v;U.spd=U.spd===v&&v?0:v;A.play('tap');if(U.sheet)U.shut(true);U.hud()},
  home(){A.play('tap');if(me())U.map.nation(me().n);else U.map.fit()},
- lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><button class="btn" style="margin-bottom:10px" data-a="continents">Continents and who holds them</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${many(S().wars.length,'war')} · ${many(S().fights.length,'battle')} · ${U.map.routes.length} major trade routes</b>
+ lens(){A.play('tap');U.open(()=>({t:'Map views',b:`<button class="btn" style="margin-bottom:10px" data-a="dimension">${D.display.terrain?'Switch to 2D map':'Switch to 3D map'}</button><button class="btn" style="margin-bottom:10px" data-a="continents">Continents and who holds them</button><button class="btn" style="margin-bottom:10px" data-a="tab:mil:arctic">Arctic · ice and shipping</button><div class="console" style="margin-bottom:10px"><div class="signal">SITUATION REPORT · ${U.sim.year()}</div><b>${many(S().wars.length,'war')} · ${many(S().fights.length,'battle')} · ${U.map.routes.length} major trade routes</b>
 ${me()?`<small>${many(U.sim.allies(me().n).length,'ally','allies')} · ${Math.round(my().mil.ready*100)}% readiness · ${my().program?.kit.length||0} upgrades in service</small><button class="btn" data-a="tab:mil:intel">Intelligence agencies</button>`:''}</div><div class="bc2">${[['pol','Political','Sovereignty and occupation'],['sat','Satellite','Terrain and settlements'],['cont','Continents','One color for each continent'],['sea','Sea control','Who holds each ocean'],['pop','Population','Orange marks larger cities'],['infra','Infrastructure','Cyan marks developed regions'],['rel','Diplomacy','Green likes you, red does not'],['eco','Economy','Brighter is richer'],['joy','Mood','Green is content, red is restless'],['res','Resources','Oil, metals, grain and ports'],['mil','Military','Redder is stronger, by your best guess']].map(([k,n,s])=>`<button data-a="lense:${k}" style="${U.map.lens===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${n}</b><span>${s}</span></button>`).join('')}</div>`}))},
  lense(k){U.map.lens=k;U.map.dirty=true;U.shut();U.hud()},
  adv(r){const[a,b]=[].concat(r);if(a==='build'){U.go('econ','build');if(b)ACT.bld(b)}else if(a==='nation')ACT.nation(b);else if(a==='laws')U.go('gov','laws');else if(a==='elect')U.go('gov','elect');else if(a==='econ')U.go('econ',b||'over');else if(a==='army')U.go('mil','force');else if(a==='gov'&&b)U.go('gov',b);else U.go('gov','over')},
@@ -12563,7 +12578,7 @@ U.mBattle=function({f}){if(!S().fights.includes(f))return;if(!f.command)U.sim.as
  const present=new Set(f[sd].map(i=>s.army(i)).filter(Boolean).map(D.corps));
  const pairs=['army','marines'].filter(k=>present.has(k)&&present.has(D.partner[k]));
  const proposal=n.spoken?.assembly!==D.session(s)&&s.speechOptions(n,e,'assembly',s.delegates(n)[0]).find(v=>v.id==='local'&&v.title.endsWith(x.nm));
- U.modalOpen(`<div class="mt">${ic('war','big')}<span>${D.BT[ty].n}, ${D.TERR[s.G.land[f.r].terr].n.toLowerCase()}</span><h2>${sd==='A'?'You attack':esc(e.name)+' attacks'} ${esc(x.nm)}</h2></div><div class="mc">${D.sites(x).filter(b=>b.level<2).map(b=>`<p class="gold">At risk · ${esc(D.siteName(x,b))}</p>`).join('')}<div class="row" style="justify-content:space-between"><div class="row" style="gap:8px">${fl(n)}<b>${esc(n.name)}</b></div><div class="row" style="gap:8px"><b>${esc(e.name)}</b>${fl(e)}</div></div>${bar(o*100,n.col,`height:14px;margin-top:9px;background:${e.col}`)}<p style="margin-top:9px;color:var(--ink);font-weight:500">${word(o)}.</p>${U.fightGround(f,sd)}${present.has('special')&&present.size>1?'<p class="ok">Special Operations support · +15% joint bonus, once per unit</p>':''}${pairs.map(k=>`<p class="ok">${D.services[k]} + ${D.services[D.partner[k]]} · +15% this battle</p>`).join('')}<div class="card command"><b>${esc(f.command?.[sd]||'General staff')}</b><p class="say">${sd==='B'&&x.id===n.cap&&x.ctrl===n.i?'If the capital falls, your leader risks capture and '+esc(s.succession(n)[0]?.p.nm||'the next in line')+' takes over.':sd==='B'?(x.owner===n.i?'Home territory is under attack.':'The defending command is assigned automatically.'):'Lead the attack for +5 influence on victory or −8 on defeat. If you are there and lose, there is a 1 in 10 chance you are killed.'} ${f.command?.[sd]?'+12% combat readiness.':''}</p>${f.support?.length?'<p class="ok">Allied reinforcements · '+esc(D.list([...new Set(f.support)].map(i=>s.n(i).name)))+'</p>':''}${f.volunteers?'<p class="ok">Two local volunteer units joined the defense.</p>':''}${sd==='B'&&x.id===n.cap?U.escapePanel(s,n,true):''}${sd==='A'&&!n.exile&&me().office==='head'?'<button class="btn" data-a="leadfront">'+(f.command.A?'Delegate to general staff':'Join personally · +12%')+'</button>':''}${f.command?.[sd==='A'?'B':'A']?'<p class="say">Enemy leader present · +12%</p>':''}</div><div class="us">${us.map(u=>U.ucell(n,u)).join('')}</div><p style="margin-top:12px;font-size:15px">${(field.verified||field.risk<.10&&sure>60)?`Scouts count ${D.list(Object.entries(g).map(([k,v])=>`${v} ${D.UNIT[k].n.toLowerCase()}`))}.`:`Scouts report about ${Math.max(1,Math.round(s.est(mi,e.i,th.length,'bf'+f.id).mid))} enemy formations.`} ${D.BT[ty].o}.</p><p class="say">${esc(field.source)} · ${field.verified?'Verified':Math.round(field.risk*100)+'% false report risk'}</p>
+ U.modalOpen(`<div class="mt">${ic('war','big')}<span>${D.BT[ty].n}, ${s.G.land[f.r].y<=D.iceLine(s.G)?'Arctic snow':D.TERR[s.G.land[f.r].terr].n.toLowerCase()}</span><h2>${sd==='A'?'You attack':esc(e.name)+' attacks'} ${esc(x.nm)}</h2></div><div class="mc">${D.sites(x).filter(b=>b.level<2).map(b=>`<p class="gold">At risk · ${esc(D.siteName(x,b))}</p>`).join('')}<div class="row" style="justify-content:space-between"><div class="row" style="gap:8px">${fl(n)}<b>${esc(n.name)}</b></div><div class="row" style="gap:8px"><b>${esc(e.name)}</b>${fl(e)}</div></div>${bar(o*100,n.col,`height:14px;margin-top:9px;background:${e.col}`)}<p style="margin-top:9px;color:var(--ink);font-weight:500">${word(o)}.</p>${U.fightGround(f,sd)}${present.has('special')&&present.size>1?'<p class="ok">Special Operations support · +15% joint bonus, once per unit</p>':''}${pairs.map(k=>`<p class="ok">${D.services[k]} + ${D.services[D.partner[k]]} · +15% this battle</p>`).join('')}<div class="card command"><b>${esc(f.command?.[sd]||'General staff')}</b><p class="say">${sd==='B'&&x.id===n.cap&&x.ctrl===n.i?'If the capital falls, your leader risks capture and '+esc(s.succession(n)[0]?.p.nm||'the next in line')+' takes over.':sd==='B'?(x.owner===n.i?'Home territory is under attack.':'The defending command is assigned automatically.'):'Lead the attack for +5 influence on victory or −8 on defeat. If you are there and lose, there is a 1 in 10 chance you are killed.'} ${f.command?.[sd]?'+12% combat readiness.':''}</p>${f.support?.length?'<p class="ok">Allied reinforcements · '+esc(D.list([...new Set(f.support)].map(i=>s.n(i).name)))+'</p>':''}${f.volunteers?'<p class="ok">Two local volunteer units joined the defense.</p>':''}${sd==='B'&&x.id===n.cap?U.escapePanel(s,n,true):''}${sd==='A'&&!n.exile&&me().office==='head'?'<button class="btn" data-a="leadfront">'+(f.command.A?'Delegate to general staff':'Join personally · +12%')+'</button>':''}${f.command?.[sd==='A'?'B':'A']?'<p class="say">Enemy leader present · +12%</p>':''}</div><div class="us">${us.map(u=>U.ucell(n,u)).join('')}</div><p style="margin-top:12px;font-size:15px">${(field.verified||field.risk<.10&&sure>60)?`Scouts count ${D.list(Object.entries(g).map(([k,v])=>`${v} ${D.UNIT[k].n.toLowerCase()}`))}.`:`Scouts report about ${Math.max(1,Math.round(s.est(mi,e.i,th.length,'bf'+f.id).mid))} enemy formations.`} ${D.BT[ty].o}.</p><p class="say">${esc(field.source)} · ${field.verified?'Verified':Math.round(field.risk*100)+'% false report risk'}</p>
  ${!field.verified&&n.ec.tre>=.25?'<button class="btn" data-a="verifyFront">Cross-check · $250M</button>':''}
  ${proposal?`<button class="btn" data-a="frontTalk">Assembly · Halt battle · ${Math.round(proposal.odds*100)}%</button><p class="say">Uses your World Assembly speech for this session.</p>`:''}${(()=>{const k=D.skyFor(s.G.land[f.r].terr,new D.Rng('sky'+S().seed+f.id),Math.floor(S().day%360/30)),K=D.SKY[k];return K.s?`<p style="font-size:15px"><b style="color:var(--ink)">${K.n}.</b> ${K.s}.</p>`:''})()}${(()=>{const u=D.nearBy(s,f,sd),t=D.nearBy(s,f,sd==='A'?'B':'A');return(u?`<p class="ok">The ${esc(u.nm)} is one road away and will join you mid-battle.</p>`:'')+(t&&sure>35?`<p class="bad">They have help one road away.</p>`:'')})()}</div><div class="mf"><button class="btn pri" data-a="bt:cmd">${ic('mil')}Take command</button><button class="btn" data-a="bt:auto">Simulate battle</button>${!(sd==='B'&&f.command.B)&&s.canLeave(f,sd)&&f[sd].length?`<button class="btn" data-a="bt:run">${sd==='A'?'Call it off':'Withdraw'}</button>`:''}</div>`,'#6e3024');A.play('drum')};
 ACT.verifyFront=()=>{
@@ -12591,7 +12606,7 @@ U.applyBattle=function(f,s,o){const n=my(),aw=s==='A'?o.w===0:o.w===1;for(const 
 U.mResult=function({rep,s,f,o}){const n=my(),sim=U.sim,w=(s==='A')===rep.win,x=S().R[rep.r],p=n.parties[me().party],war=sim.war(rep.an,rep.bn),L=rep.lost[s],T=rep.lost[s==='A'?'B':'A'],mom=w?.07:-.07;if(me().office!=='strat')p.mom+=mom;me().bt[w?'w':'l']++;const cnt=q=>q.length?D.list(Object.entries(q.reduce((z,t)=>(z[t]=(z[t]||0)+1,z),{})).map(([k,v])=>`${v} ${D.UNIT[k].n.toLowerCase()}`)):'none';const row=(a,b)=>`<div class="li" style="min-height:44px"><div class="g"><span>${a}</span><b>${b}</b></div></div>`;
   U.modalOpen(`<div class="mt">${ic(w?'flag':'skull','big')}<span>${esc(x.nm)}, ${sim.date()}</span><h2>${w?'Victory':'Defeat'}</h2></div><div class="mc">${o?`<p style="color:var(--ink)">${esc(o.why)}. </p>${U.debrief(o)}`:U.debrief({report:rep.report})}${(rep.landmarks||[]).map(t=>`<p class="bad">${esc(t)}</p>`).join('')}<div style="margin-top:6px">${row('Your side lost',cap(cnt(L)))}${row('Theirs',cap(cnt(T)))}${row('Casualties',`${rep.men[s].toLocaleString('en-US')} on your side, ${rep.men[s==='A'?'B':'A'].toLocaleString('en-US')} theirs`)}${o?row('Resources spent',`${Math.round(o.spent[0])} supply${o.res.length?`, ${o.res.length} reserve units`:''}`):''}${rep.up?row('Promoted',rep.up.slice(0,4).map(([t,r])=>`${D.UNIT[t].n} to ${D.RANK[r].toLowerCase()}`).join(', ')):''}${row('Ground',s==='A'?(w?x.ctrl===n.i?`${esc(x.nm)} is yours`:`The way into ${esc(x.nm)} is open. It falls in days unless relieved`:`${esc(x.nm)} stays in their hands`):w?`${esc(x.nm)} holds`:`${esc(x.nm)} is under siege`)}${row('At home',w?(n.pride>25?'Crowds in the streets. Flags everywhere':'Relief, and a little pride'):(n.wear>45?'Anger. People ask why we are still fighting':'Shock, then questions'))}${row('In politics',`${me().office==='strat'?'The government takes the '+(w?'credit':'blame'):esc(p.nm)+(w?' gains in the polls':' slips in the polls')}. War weariness ${Math.round(n.wear)} of 100${war?`, balance ${sg((war.A.includes(n.i)?1:-1)*war.ws,0)}`:''}`)}</div></div><div class="mf"><button class="btn pri" data-a="mclose">Back to the map</button></div>`,w?'#2c6150':'#5a2f28');U.map.focus(rep.r,2,1);if(!o)A.play(w?'win':'lose')};
 U.mSmall=function({ty,d}){const s=U.sim,n=my(),c=s.G.land[d.r],L=S().armies.filter(a=>a.n===n.i&&a.u.length).sort((a,b)=>D.dist(s.G.land[a.r].x,s.G.land[a.r].y,c.x,c.y)-D.dist(s.G.land[b.r].x,s.G.land[b.r].y,c.x,c.y)),us=(L[0]?L[0].u.slice(0,9):[]).map(u=>({i:u.i,t:u.t,x:u.x,h:u.h,command:s.commandFactor(L[0],u.t)}));while(us.length<5)us.push({i:'m'+us.length,t:['inf','def','inf','rec','arm'][us.length],x:0,h:1});const r=new D.Rng('sm'+S().day),foe=d.a!==undefined?S().N[d.a]:S().N[s.warsOf(n.i).map(w=>w.A.includes(n.i)?w.B[0]:w.A[0])[0]??(n.i+1)%6],th=[];for(let i=0;i<Math.max(5,us.length-1);i++)th.push({i:'e'+i,t:r.weighted(D.UK,k=>({inf:.4,rec:.18,def:.1,arm:.14,art:.06,air:.06,sup:.03,med:.03})[k]),x:r.i(0,20),h:1});
-  const b=new D.Battle({seed:S().seed+'s'+S().day,type:ty,terr:c.terr,coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(U.sim.G,c):undefined,place:S().R[c.r]?.nm,river:!!c.river&&ty==='skir',me:0,hard:1,odds:'pw',sky:D.skyFor(c.terr,new D.Rng('sk'+S().seed+S().day),Math.floor(S().day%360/30)),sides:[{bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],name:n.name,col:n.col,col2:n.col2,tech:n.tech.mil,ready:n.mil.ready,mor:L[0]?L[0].mor:.9,units:us,res:2},{bomber:!!foe.bomber,refits:foe.refits,kit:foe.program?.kit||[],name:foe.name,col:foe.col,col2:foe.col2,tech:foe.tech.mil,ready:foe.mil.ready,mor:.9,units:th,res:3}]});
+  const b=new D.Battle({seed:S().seed+'s'+S().day,type:ty,arctic:c.y<=D.iceLine(s.G),terr:c.terr,coast:!!c.coast,lake:D.lakeOf?!!D.lakeOf(U.sim.G,c):undefined,place:S().R[c.r]?.nm,river:!!c.river&&ty==='skir',me:0,hard:1,odds:'pw',sky:D.skyFor(c.terr,new D.Rng('sk'+S().seed+S().day),Math.floor(S().day%360/30)),sides:[{bomber:!!n.bomber,refits:n.refits,kit:n.program?.kit||[],name:n.name,col:n.col,col2:n.col2,tech:n.tech.mil,ready:n.mil.ready,mor:L[0]?L[0].mor:.9,units:us,res:2},{bomber:!!foe.bomber,refits:foe.refits,kit:foe.program?.kit||[],name:foe.name,col:foe.col,col2:foe.col2,tech:foe.tech.mil,ready:foe.mil.ready,mor:.9,units:th,res:3}]});
   U.battle(b,{quit(){},end(o){U.endBattle();if(L[0])for(const u of L[0].u)if(o.hp[u.i]!==undefined){u.h=Math.max(.15,D.lerp(u.h,o.hp[u.i],.6));u.x=Math.min(140,u.x+(o.xp[u.i]||0))}s.smallBattle(d,o.w===0,ty==='skir'?'skir':'convoy');me().bt[o.w===0?'w':'l']++;U.events(s.drain());U.modalOpen(`<div class="mt">${ic(o.w===0?'flag':'skull','big')}<span>${D.BT[ty].n}</span><h2>${o.w===0?'Victory':'Defeat'}</h2></div><div class="mc"><p style="color:var(--ink)">${esc(o.why)}. </p>${U.debrief(o)}<p>${ty==='skir'?(o.w===0?'The posts are yours again. Pride is up, and so is the tension.':'The posts are lost. Veterans are furious and rivals are laughing.'):o.w===0?'Shells and fuel reached the front. Morale and stores are up.':'The front will run short. Morale is down across the army.'}</p></div><div class="mf"><button class="btn pri" data-a="mclose">Back to the map</button></div>`,o.w===0?'#2c6150':'#5a2f28')}})};
 /* ---------- other nations ---------- */
 /* one line on how this country came to be your enemy */
@@ -12743,7 +12758,7 @@ ACT.rescuedrill=()=>{
   }});
 };
 ACT.repeatdrill=()=>{U.close(true);ACT.rescuedrill()};
-U.qDraw=function(){const q=U.qk,t=D.sum(Object.values(q.a)),y=$('.ngb')?.scrollTop||0,mx=$('.chips.maps')?.scrollLeft||0,c=D.NCOL[2];$('#ng').innerHTML=`<div class="ngt" style="background:linear-gradient(#0b2225,transparent)"><button class="rb" data-a="title" aria-label="Back">${ic('back')}</button><h2>Quick battle</h2></div><div class="ngb" style="max-height:calc(100% - 68px - var(--st))"><button class="stc squad-drill" data-a="seaDrill">${ic('ship')}<span><b>Fleet battle</b>Carriers, submarines, air strikes and SEAL boats</span><em>Play</em></button><button class="stc squad-drill" data-a="rescuedrill">${ic('health')}<span><b>Rescue drill</b>Try trenches, stretchers and rope rescues.</span><em>Play</em></button><button class="stc${q.ty==='last'?' on':''}" data-a="qt:last">${ic('def')}<span><b>Last stand</b>The waves never stop. How long can the city hold?</span><em>${U.best?`Best<b>${U.best.w}</b>`:'New'}</em></button><div class="bc2" style="margin-top:10px">${Object.entries(D.BT).map(([k,b])=>`<button data-a="qt:${k}" style="padding:11px;${q.ty===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${b.n}</b><span>${b.o}</span></button>`).join('')}</div>${q.ty==='last'?'':`<div class="console" style="margin-top:12px"><div class="signal">EQUIPMENT TRIAL</div><div class="chips">${Object.keys(D.trials).map(k=>`<button class="chip ${(q.trial||'combined')===k?'on':''}" data-a="trial:${k}">${cap(k)}</button>`).join('')}</div><small>${D.trials[q.trial||'combined'].map(k=>D.systems[k].name).join(' · ')||'Original formations'}</small></div>`}<h3 style="margin:18px 0 8px;font-size:19px">Terrain</h3><div class="chips">${Object.entries(D.TERR).map(([k,b])=>`<button class="chip ${q.terr===k?'on':''}" data-a="qg:${k}">${b.n}</button>`).join('')}</div>${q.ty==='last'?'':`<h3 style="margin:18px 0 8px;font-size:19px">Battleground</h3><div class="chips maps">${[['','Surprise me'],...Object.entries(D.groundKinds)].map(([k,n])=>`<button class="chip ${(q.map||'')===k?'on':''}" data-a="qm:${k}">${n}</button>`).join('')}</div>${U.groundCard(U.qBattle(1),['q',q.ty,q.terr,q.map||'',q.seed].join('/'))}`}${q.ty==='last'?`<p style="margin:16px 0 6px;color:var(--soft);font-size:15px">Everyone starts with the same thirteen formations and four reserves, so records can be compared. Every third wave you hold, you choose one of three gifts.</p><div class="stick"><button class="btn pri" data-a="stand">To the walls</button></div></div>`:`<h3 style="margin:18px 0 8px;font-size:19px">Enemy</h3><div class="chips">${[[.7,'Weaker'],[1,'Even'],[1.35,'Stronger'],[1.8,'Overwhelming']].map(([k,l])=>`<button class="chip ${q.d===k?'on':''}" data-a="qd:${k}">${l}</button>`).join('')}</div><div class="row" style="margin:18px 0 4px"><h3 class="g" style="font-size:19px">Your army, ${t} of 16</h3><button class="chip" data-a="qr">${ic('dice')}Surprise me</button></div><div class="card">${D.formations.map(k=>`<div class="li" style="min-height:58px"><img src="${D.unitURI(k,c[0],c[1])}" width="46" height="46" alt=""><div class="g"><b>${D.UNIT[k].n}</b><span>${D.UNIT[k].s}</span></div><div class="step"><button data-a="qu:${k}:-1" aria-label="Fewer">${ic('minus')}</button><b>${q.a[k]||0}</b><button data-a="qu:${k}:1" aria-label="More">${ic('plus')}</button></div></div>`).join('')}</div><div class="stick"><button class="btn pri" data-a="qgo" ${t?'':'disabled'}>To the field</button></div></div>`}`;$('.ngb').scrollTop=y;const M=$('.chips.maps');if(M){M.scrollLeft=mx;const on=M.querySelector('.on');if(on&&(on.offsetLeft<M.scrollLeft+M.offsetLeft||on.offsetLeft+on.offsetWidth>M.scrollLeft+M.offsetLeft+M.clientWidth))M.scrollLeft=on.offsetLeft-M.offsetLeft-60}};
+U.qDraw=function(){const q=U.qk,t=D.sum(Object.values(q.a)),y=$('.ngb')?.scrollTop||0,mx=$('.chips.maps')?.scrollLeft||0,c=D.NCOL[2];$('#ng').innerHTML=`<div class="ngt" style="background:linear-gradient(#0b2225,transparent)"><button class="rb" data-a="title" aria-label="Back">${ic('back')}</button><h2>Quick battle</h2></div><div class="ngb" style="max-height:calc(100% - 68px - var(--st))"><button class="stc squad-drill" data-a="seaDrill">${ic('ship')}<span><b>Fleet battle</b>Carriers, submarines, air strikes and SEAL boats</span><em>Play</em></button><button class="stc squad-drill" data-a="rescuedrill">${ic('health')}<span><b>Rescue drill</b>Try trenches, stretchers and rope rescues.</span><em>Play</em></button><button class="stc${q.ty==='last'?' on':''}" data-a="qt:last">${ic('def')}<span><b>Last stand</b>The waves never stop. How long can the city hold?</span><em>${U.best?`Best<b>${U.best.w}</b>`:'New'}</em></button><div class="bc2" style="margin-top:10px">${Object.entries(D.BT).map(([k,b])=>`<button data-a="qt:${k}" style="padding:11px;${q.ty===k?'box-shadow:inset 0 0 0 2px var(--ink)':''}"><b>${b.n}</b><span>${b.o}</span></button>`).join('')}</div>${q.ty==='last'?'':`<div class="console" style="margin-top:12px"><div class="signal">EQUIPMENT TRIAL</div><div class="chips">${Object.keys(D.trials).map(k=>`<button class="chip ${(q.trial||'combined')===k?'on':''}" data-a="trial:${k}">${cap(k)}</button>`).join('')}</div><small>${D.trials[q.trial||'combined'].map(k=>D.systems[k].name).join(' · ')||'Original formations'}</small></div>`}<h3 style="margin:18px 0 8px;font-size:19px">Terrain</h3><div class="chips">${Object.entries({...D.TERR,arctic:{n:'Arctic'}}).map(([k,b])=>`<button class="chip ${q.terr===k?'on':''}" data-a="qg:${k}">${b.n}</button>`).join('')}</div>${q.ty==='last'?'':`<h3 style="margin:18px 0 8px;font-size:19px">Battleground</h3><div class="chips maps">${[['','Surprise me'],...Object.entries(D.groundKinds)].map(([k,n])=>`<button class="chip ${(q.map||'')===k?'on':''}" data-a="qm:${k}">${n}</button>`).join('')}</div>${U.groundCard(U.qBattle(1),['q',q.ty,q.terr,q.map||'',q.seed].join('/'))}`}${q.ty==='last'?`<p style="margin:16px 0 6px;color:var(--soft);font-size:15px">Everyone starts with the same thirteen formations and four reserves, so records can be compared. Every third wave you hold, you choose one of three gifts.</p><div class="stick"><button class="btn pri" data-a="stand">To the walls</button></div></div>`:`<h3 style="margin:18px 0 8px;font-size:19px">Enemy</h3><div class="chips">${[[.7,'Weaker'],[1,'Even'],[1.35,'Stronger'],[1.8,'Overwhelming']].map(([k,l])=>`<button class="chip ${q.d===k?'on':''}" data-a="qd:${k}">${l}</button>`).join('')}</div><div class="row" style="margin:18px 0 4px"><h3 class="g" style="font-size:19px">Your army, ${t} of 16</h3><button class="chip" data-a="qr">${ic('dice')}Surprise me</button></div><div class="card">${D.formations.map(k=>`<div class="li" style="min-height:58px"><img src="${D.unitURI(k,c[0],c[1])}" width="46" height="46" alt=""><div class="g"><b>${D.UNIT[k].n}</b><span>${D.UNIT[k].s}</span></div><div class="step"><button data-a="qu:${k}:-1" aria-label="Fewer">${ic('minus')}</button><b>${q.a[k]||0}</b><button data-a="qu:${k}:1" aria-label="More">${ic('plus')}</button></div></div>`).join('')}</div><div class="stick"><button class="btn pri" data-a="qgo" ${t?'':'disabled'}>To the field</button></div></div>`}`;$('.ngb').scrollTop=y;const M=$('.chips.maps');if(M){M.scrollLeft=mx;const on=M.querySelector('.on');if(on&&(on.offsetLeft<M.scrollLeft+M.offsetLeft||on.offsetLeft+on.offsetWidth>M.scrollLeft+M.offsetLeft+M.clientWidth))M.scrollLeft=on.offsetLeft-M.offsetLeft-60}};
 /* the ground you were shown is the ground you fight on */
 U.qBattle=function(look){const q=U.qk;if(!q.seed)q.seed='q'+Date.now();const seed=q.seed,r=new D.Rng(seed),mk=a=>{let i=0;return Object.entries(a).flatMap(([t,n])=>Array(n).fill(0).map(()=>({i:'q'+(i++),t,x:12,h:1})))},us=mk(q.a),n=Math.max(4,Math.round(us.length*q.d)),th=[];for(let i=0;i<n;i++)th.push({i:'e'+i,t:r.weighted(D.formations,k=>({inf:.34,arm:.15,def:.13,rec:.09,art:.11,sup:.05,air:.08,med:.05,ranger:.03,pathfinder:.03,seal:.04,delta:.04,scout:.05,swarm:.06,rifle:.04,helo:.04,marine:.04,mortar:.035,battery:.035,patrol:.02,walker:.055,ifv:.045,rpg:.04})[k]),x:8,h:1});const NC=r.shuffle(D.NCOL),a=NC[0],/* two sides nobody can mix up */b=NC.slice(1).find(c=>D.apart(a[0],c[0])>95)||NC[1],N=r.shuffle(D.NATIONS);const B=new D.Battle({seed,type:q.ty,terr:q.terr,...(q.map?{ground:q.map}:{}),me:0,city:q.map==='downtown'||r.chance(.5),big:r.chance(.4),hard:1,odds:{.7:.86,1:.6,1.35:.36,1.8:.15}[q.d]||.6,p0:us.length*1.86,sky:D.skyFor(q.terr,r),sides:[{kit:D.trials[q.trial||"combined"],name:N[0][0],col:a[0],col2:a[1],tech:1,ready:1,mor:1,units:us,res:3},{kit:D.trials[q.trial||"combined"],name:N[1][0],col:b[0],col2:b[1],tech:1,ready:1,mor:1,units:th,res:3}]});return B};
 U.qFight=function(){const q=U.qk,B=U.qBattle(),us=B.c.sides[0].units;q.seed='';
@@ -12774,7 +12789,7 @@ D.recon=function(b,k=.44,bare){
   const v=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);v.addColorStop(0,'rgba(4,14,20,0)');v.addColorStop(1,'rgba(4,14,20,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);return c};
 const shots=new Map();
 U.groundCard=function(b,key){D.G3?.warm?.();let s=shots.get(key);if(!s){try{s=D.recon(b).toDataURL('image/jpeg',.86)}catch(e){console.warn(e);return''}if(shots.size>14)shots.delete(shots.keys().next().value);shots.set(key,s)}const L=b.terra,sites=[...new Set((b.sites||[]).map(z=>z.k))];
-  return`<div class="recon"><img src="${s}" alt="The battleground from above"><div><b>${esc(L.n)}</b><p>${esc(L.s)}</p>${sites.map(k=>`<span>${D.ic(D.SITE[k].icon)}<i><b>${D.SITE[k].n}</b>${D.SITE[k].s}</i></span>`).join('')}${(b.orders||[]).length?`<small>Side orders</small>${b.orders.map(o=>`<em>${esc(o.n)}</em>`).join('')}`:''}</div></div>`};
+  return`<div class="recon"><img src="${s}" alt="The battleground from above"><div>${b.c.arctic?'<small>ARCTIC · Snowfall and periodic whiteouts</small>':''}<b>${esc(L.n)}</b><p>${esc(L.s)}</p>${sites.map(k=>`<span>${D.ic(D.SITE[k].icon)}<i><b>${D.SITE[k].n}</b>${D.SITE[k].s}</i></span>`).join('')}${(b.orders||[]).length?`<small>Side orders</small>${b.orders.map(o=>`<em>${esc(o.n)}</em>`).join('')}`:''}</div></div>`};
 /* the campaign asks for the same battle it will build when you take command */
 U.fightGround=(f,s)=>{try{const b=D.battleFrom(U.sim,f,s);return U.groundCard(b,U.sim.S.seed+'/'+f.id+s+U.sim.S.day%360)}catch(e){console.warn(e);return''}};
 const old=U.debrief;U.debrief=o=>(o?.orders?.length?`<div class="ordres">${o.orders.map(q=>`<div class="${q.ok?'y':'n'}">${D.ic(q.ok?'star':'x')}<span>${esc(q.n)}</span><b>${q.ok?'Done':'Missed'}</b></div>`).join('')}${o.orders.some(q=>q.ok)?'<small>Every finished order gives your surviving formations extra experience and strength.</small>':''}</div>`:'')+old(o);
@@ -17955,7 +17970,7 @@ M.patrolAI=function(n,r){
  const T=this.seaTable();n.seaPat={};this._sea=T;
  const L=this.seas().filter(z=>this.onShore(n.i,z)).map(z=>{
   const h=this.zoneHeld(z),foe=h&&h.by!==n.i&&this.war(n.i,h.by),best=this.zonePower(z).find(q=>q.n!==n.i&&!this.pal(q.n,n.i))?.f||0;
-  let v=T.value[z.i]*(.3+T.share[n.i][z.i]);
+  let v=T.value[z.i]*(.3+T.share[n.i][z.i]);if(D.arcticOpen(this.S.day)&&this.arcticRoute(z))v+=.5/D.SEA.cut;
   if(h?.by===n.i)v*=1.6;else if(h&&this.pal(h.by,n.i))v*=.15;else if(h&&!foe)v*=.25+.6*t.agg;
   if(foe||this.zoneFoes(z,n.i).length)v*=1.8;
   return {z,v,need:Math.max(2,Math.ceil(best*D.SEA.take/(D.seaBonus(n)*(1+.05*n.tech.mil)*D.SEA.home)))};
@@ -19977,6 +19992,7 @@ D.drawZones=function(m,g,t){
   g.strokeStyle='rgba(240,250,255,.65)';g.lineWidth=1.4/z;g.setLineDash([6/z,5/z]);g.stroke(Z.rim);
   g.restore();
  }
+ if(lens)D.drawArcticRoutes(m,g);
  /* who holds each sea, under its name */
  const f=D.clamp(z*20,11,14);
  g.font=`700 ${f}px "Barlow Condensed","Arial Narrow",sans-serif`;g.textBaseline='middle';
@@ -19990,6 +20006,7 @@ D.drawZones=function(m,g,t){
   g.fillStyle=h?.blk?'rgba(140,38,22,.9)':'rgba(8,28,44,.85)';D.rr(g,x-w/2,y-H/2,w,H,H/2);g.fill();g.strokeStyle=n?(h.con!=null?'#ffc65c':n.col):'rgba(190,225,245,.4)';g.lineWidth=1.4;g.stroke();
   if(n){g.fillStyle=n.col;g.beginPath();g.arc(x-w/2+f*.85,y,f*.38,0,TAU);g.fill();g.strokeStyle='#f4efe2';g.lineWidth=1;g.stroke()}
   g.fillStyle=n?'#f4efe2':'#b9d3e0';g.textAlign='left';g.fillText(text,x-w/2+(n?f*1.5:f*.6),y+.5);
+  if(lens)D.arcticLabel(s,q,g,x,y+H);
   /* the patrol itself, once you are close enough to see ships */
   if(n&&z>=.6&&D.display.terrain&&D.forces?.boat){
    const a=D.display.reduced?0:t*.12+q.i,R=46,[bx,by]=m.screen(q.x+Math.cos(a)*R,q.y+Math.sin(a)*R*.7-52,-8);
@@ -20020,7 +20037,7 @@ U.seaZone=function(nm){
   const sub=!h?(P.length?'Contested. No patrol is strong enough to hold it':'Unclaimed'):`Held by ${by.name} since ${s.date(h.d)}${h.con!=null?`. Challenged by ${s.n(h.con).name}`:''}`;
   let b=`<div class="kp"><div><span>Trade sailing through</span><b>${D.money(s.zoneTrade(z))}</b><small>a month</small></div><div><span>${mine?'You earn':h||!me?'The holder earns':'You would earn'}</span><b>${D.money(s.zoneIncome(z,h?.by??me?.i))}</b><small>a month${h?.con!=null?', half while challenged':''}</small></div></div>`;
   if(h?.blk){const L=s.zoneFoes(z,h.by);if(L.length)b+=`<p class="${me&&L.includes(me)?'bad':'say'}" style="margin-top:10px">Under blockade. Ships bound for ${E(D.list(L.map(q=>q.name)))} are being turned back.</p>`}
-  const orders=[];if(own){
+  b+=D.arcticSummary(s,z);const orders=[];if(own){
    b+=`<h3>Your patrol</h3><div class="card command"><div class="row" style="justify-content:space-between;align-items:center"><button class="btn" style="width:56px" data-a="seaPat:-1" aria-label="Call a warship home" ${k?'':'disabled'}>−</button><div style="text-align:center"><b style="font-size:22px">${many(k,'warship')}</b><div class="say">${free} free of ${s.navy(me)}</div></div><button class="btn" style="width:56px" data-a="seaPat:1" aria-label="Send a warship" ${reach&&free?'':'disabled'}>+</button></div>
    <p class="say">${!reach?'Out of reach. You need a coast on this sea, or a sea next to it.':!free&&!k?'No warships are free. Bring some home from another sea or order more in the Navy.':`${D.money(D.SEA.run)} a month for each ship. Orders take effect at the start of the month. Ships on patrol still sail with the fleet in battle.`}</p></div>`;
    if(mine){const can=s.canBlockade(me,z),L=s.zoneFoes(z,me.i);
@@ -20061,7 +20078,7 @@ const navy=PN.mil_navy;
 PN.mil_navy=function(){
  const html=navy.apply(this,arguments),s=U.sim,n=s.n(U.vn);if(!s.coastal(n.i))return html;
  const L=s.seas().filter(z=>s.zoneHeld(z)?.by===n.i),inc=D.sum(L.map(z=>s.zoneIncome(z)));
- const box=`<h3>Sea zones</h3><div class="console"><b>${L.length?E(D.list(L.map(z=>z.nm))):'No sea held'}</b><p>${many(s.patrolled(n),'warship')} on patrol. ${L.length?`Trade there brings in ${D.money(inc)} a month.`:'Send warships to patrol a sea and earn from the trade that sails through it.'}</p>${btn('seaList','Open sea zones')}</div>`;
+ const box=`<h3>Sea zones</h3><button class="btn" data-a="tab:mil:arctic">Arctic freight ↗</button><div class="console"><b>${L.length?E(D.list(L.map(z=>z.nm))):'No sea held'}</b><p>${many(s.patrolled(n),'warship')} on patrol. ${L.length?`Trade there brings in ${D.money(inc)} a month.`:'Send warships to patrol a sea and earn from the trade that sails through it.'}</p>${btn('seaList','Open sea zones')}</div>`;
  const at=html.indexOf('<h3>Aircraft carriers</h3>');return at<0?html:html.slice(0,at)+box+html.slice(at);
 };
 })(globalThis.D);
@@ -21255,7 +21272,7 @@ function globe(canvas,s){
   return [v*Math.sin(a),Math.sin(b),v*Math.cos(a)]
  };
 
- const land=G.land.map(c=>({center:sphere(c.x,c.y),color:D.mix(s.S.N[s.S.R[c.r].owner].col,'#87ba90',.34),
+ const land=G.land.map(c=>({center:sphere(c.x,c.y),color:c.y<=D.iceLine(G)?D.mix(s.S.N[s.S.R[c.r].owner].col,'#e5faff',.81):D.mix(s.S.N[s.S.R[c.r].owner].col,'#87ba90',.34),
   pts:c.poly.filter((_,i)=>i%Math.max(1,Math.ceil(c.poly.length/24))===0).map(([x,y])=>sphere(x,y))}));
  const home=G.land[s.me?.cap]||G.land[0];
  let yaw=T*home.x/G.W,pitch=C(Math.PI*(.5-home.y/G.H),-.65,.65),hits=[],down=null;
@@ -21405,6 +21422,7 @@ function sheet(s,moon){
   '<canvas width="600" height="530" data-track="'+(moon?'moon':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':'Drag or use the arrow keys to rotate. Tap a capital to visit.')+'"></canvas>'+
   '<small>'+(moon?'Mission diagram · Not to scale':'Drag to rotate · Tap a capital to visit')+'</small>'+
   (n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
+  (moon?'':'<button class="trackAction" data-a="tab:mil:arctic">Arctic · '+(D.arcticOpen(s.S.day)?'Summer passage':'Pack ice')+' ↗</button>')+
   content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
   (upcoming?'<h3>Flight schedule</h3>'+upcoming:'')+'</section>'}
 }
@@ -21734,6 +21752,274 @@ U.PN.news_trends=()=>{const s=U.sim,T=D.trends2030(s);return '<div class="pNet">
 /* an event opened from the ticker, the map or the feed is a thread */
 A.pulseThread=id=>{const s=U.sim,e=s.S.news.find(e=>e.id===+id);if(!e)return;if(U.hot&&U.hot.id===e.id)U.hot=e;const p=asPost(s,e),L=SAY[p.g]||SAY.pol,h=H(s,'say/'+e.id),K=[...new Set([0,1,2,3].map(i=>pick(L,(h>>>i*3)+i)))];
  U.open(()=>({t:'Pulse',s:'@'+p.handle+' · '+s.date(e.d),b:'<div class="pNet thread">'+card(s,p,1)+e.b.map(t=>'<p class="pLong">'+E(t)+'</p>').join('')+'<div class="chips">'+e.n.map(i=>s.n(i)).filter(Boolean).map(n=>'<button class="chip" data-a="nation:'+n.i+'">'+U.fl(n)+E(n.name)+'</button>').join('')+'<button class="chip" data-a="pulseTag:'+E(p.tag)+'">'+E(p.tag)+'</button></div><h3>'+count(p.talk)+' replies</h3>'+K.map((t,i)=>{const nm=handleName('c'+e.id+i),q=p.likes*(.02+(h>>>i)%9/200);return '<div class="pRe"><span class="pAv">'+D.face(nm,s.n(p.n).col2||'#456')+'</span><div><b>'+E(nm)+'</b><p>'+E(t)+'</p><small>♥ '+count(q)+'</small></div></div>'}).join('')+'</div>',f:e.r>=0?'<button class="btn pri" data-a="where:'+e.r+'">'+D.ic('pin')+'Show '+E(s.S.R[e.r].nm)+' on the map</button>':''}))};
+})(globalThis.D);
+
+// Modern Arctic. Terrain and pack ice adapted from the engine's ice and aurora modules.
+// The ice limit follows this world's land distribution, including older worlds.
+(function(D){
+'use strict';
+const C=D.clamp;
+const limits=new WeakMap(),sheets=new WeakMap();
+D.iceLine=G=>{
+ if(!limits.has(G)){
+  const north=G.land.map(c=>c.y).sort((a,b)=>a-b);
+  limits.set(G,north[Math.floor(north.length*.18)])
+ }
+ return limits.get(G)
+};
+D.arcticOpen=day=>day%360>=180&&day%360<270;
+D.packIce=function(sheet,G,day){
+ const thaw=D.arcticOpen(day);
+ let ice=sheets.get(G);
+ if(!ice||ice.thaw!==thaw){
+  ice={thaw,canvas:makeIce(G,thaw)};
+  sheets.set(G,ice)
+ }
+ sheet.drawImage(ice.canvas,-280,-280,G.W+560,D.iceLine(G)+420)
+};
+function makeIce(G,thaw){
+ const K=D.display.quality==='Low' ? .55 : Math.min(1.45,3072/(G.W+560)),cv=document.createElement('canvas');cv.width=Math.round((G.W+560)*K);cv.height=Math.round((D.iceLine(G)+420)*K);const g=cv.getContext('2d');g.scale(K,K);g.translate(280,280);
+ const north=D.iceLine(G)*(thaw?.63:1),r=new D.Rng('floes/'+G.seed),noise=D.noise('shelf/'+G.seed);
+ g.save();
+ const base=g.createLinearGradient(0,-70,0,north+20);
+ base.addColorStop(0,'#dbfaff00');base.addColorStop(.30,'#e0fdffdb');base.addColorStop(.47,'#69cbec72');base.addColorStop(1,'#397ee000');
+ g.fillStyle=base;g.fillRect(-250,-70,G.W+500,north+95);
+ for(const c of G.cells){
+  if(c.land||!c.poly?.length||c.y>north+70)continue;
+  const cover=C(1-c.y/(north+1)+noise.n2(c.x*.006,c.y*.008)*.55,0,1);
+  if(cover<.08)continue;
+  const shelf=c.y<north*(.51+.23*Math.sin(c.x*.012))&&cover>.42;
+  const f=shelf?1:r.r(.26,.74)*(.7+.42*cover);
+  const p=c.poly.map(([x,y])=>{
+   const a=shelf?.945:f*(.86+.22*noise.n2(x*.08,y*.08));
+   return [c.x+(x-c.x)*a,c.y+(y-c.y)*a]
+  });
+  // Fractured edges and a vertical ice face on the southern shore of each floe.
+  const edge=[];
+  for(let i=0;i<p.length;i++){
+   const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1];
+   edge.push(a);
+   if(dx*dx+dy*dy>90){
+    const q=r.r(.32,.68),cut=r.r(-.12,.12);
+    edge.push([a[0]+dx*q+dy*cut,a[1]+dy*q-dx*cut])
+   }
+  }
+  function fill(dx,dy,col){
+   g.beginPath();for(const [x,y] of edge)g.lineTo(x+dx,y+dy);
+   g.closePath();g.fillStyle=col;g.fill()
+  }
+  for(let i=0;i<(shelf?0:11);i++){
+   const v=r.pick(p),b=r.r(1.12,1.53),x=c.x+(v[0]-c.x)*b,y=c.y+(v[1]-c.y)*b;
+   const k=r.r(.8,3.3);g.fillStyle='#b6e9efac';g.beginPath();g.moveTo(x-k,y);g.lineTo(x,y-k*.6);g.lineTo(x+k,y);g.lineTo(x+k*.6,y+k*.73);g.fill()
+  }
+  g.globalAlpha=shelf?1:.55+.45*cover;
+  fill(2,8,'#063254af');fill(0,5,'#227595');fill(0,3,'#59bdd0');
+  for(let i=0;i<edge.length;i++){
+   const [x,y]=edge[i],[u,v]=edge[(i+1)%edge.length];
+   g.fillStyle=x<u?'#7bd6df':'#418eac';
+   g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineTo(u,v+4);g.lineTo(x,y+4);g.fill()
+  }
+  const tint=g.createLinearGradient(c.x-14,c.y-27,c.x+12,c.y+30);
+  tint.addColorStop(0,'#ffffff');tint.addColorStop(.64,'#bce7f6');tint.addColorStop(1,'#7bbbdc');
+  fill(0,0,tint);g.strokeStyle='#f1ffff';g.lineWidth=.95;g.stroke();
+  g.save();g.clip();
+  for(let j=0;j<4;j++){
+   let [x,y]=r.pick(p);g.beginPath();g.moveTo(x,y);
+   for(let l=0;l<4;l++){x+=(c.x-x)*.25+r.r(-4,4);y+=(c.y-y)*.25+r.r(-4,4);g.lineTo(x,y)}
+   g.strokeStyle='#478bb578';g.lineWidth=r.r(.5,1.6);g.stroke()
+  }
+  g.restore()
+ }
+ g.restore();
+ g.globalCompositeOperation='destination-in';
+ for(const[x0,y0,x1,y1]of[[-100,0,G.W+100,0],[0,-46,0,north+145]]){const k=g.createLinearGradient(x0,y0,x1,y1),v=y1!==y0;k.addColorStop(0,'#0000');k.addColorStop(v?.27:.13,'#000');k.addColorStop(v?.8:.87,'#000');k.addColorStop(1,'#0000');g.fillStyle=k;g.fillRect(-280,-280,G.W+560,D.iceLine(G)+420)}
+ return cv
+};
+D.snowfield=function(g,G,day,lens){
+ const north=D.iceLine(G),rng=new D.Rng('drift'+G.seed);
+ const amount=(D.arcticOpen(day)?.7:1)*(lens==='pol'?.62:1);
+ g.save();
+ const frost=g.createLinearGradient(0,0,0,north+50);
+ frost.addColorStop(0,'#f6ffffea');frost.addColorStop(.72,'#c8e9f099');frost.addColorStop(1,'#f7ffff00');
+ for(const c of G.land){
+  if(c.y>north+38)continue;
+  g.save();g.beginPath();for(const p of c.poly)g.lineTo(...p);g.closePath();g.clip();
+  g.globalAlpha=amount;g.fillStyle=frost;g.fill();g.globalAlpha=amount*C((north+40-c.y)/140,0,.67);
+  for(let i=0;i<(D.display.quality==='Low'?5:14);i++){
+   const x=c.x+rng.r(-48,48),y=c.y+rng.r(-45,45);
+   g.beginPath();g.moveTo(x-22,y+7);g.quadraticCurveTo(x,y-6,x+19,y-5);
+   g.strokeStyle=i%3?'#ffffff61':'#6c9bba44';g.lineWidth=rng.r(.6,2);g.stroke()
+  }
+  g.restore()
+ }
+ g.restore()
+}
+})(globalThis.D);
+
+(function(D){
+ D.K3.glacier=m=>{
+  for(let i=0;i<4;i++){
+   const x=(i%2)*13-7,z=(i>>1)*15-7,h=15+i*7;
+   const p=[[x-9,z-6],[x+4,z-10],[x+10,z+4],[x+3,z+9],[x-8,z+5]];
+   m.set(i%2?0x85cde7:0xa6d7ec,8).slab(p,0,h,.82);
+   m.set(0xf2feff,8).slab(p,h-1,h+2,.77)
+  }
+ };
+ const B=D.Battle.prototype,spd=B.spd;
+ B.spd=function(u){
+  const speed=spd.call(this,u);
+  if(!this.c.arctic||this.sky!=='snow'||u.k==='air'||u.t==='walker')return speed;
+  return speed*(this.t%40>=30?.78:1)
+ };
+ D.SKY.snow.s='Snow slows infantry. In the Arctic, a 10-second whiteout every 40 seconds slows ground troops further. Walkers keep traction.';
+ const V=D.BattleView.prototype,draw=V.drawRoute;
+ V.drawRoute=function(){
+  draw.apply(this,arguments);
+  const b=this.b;if(!b.c.arctic||b.sky!=='snow'||b.phase!=='fight')return;
+  const g=this.g,w=this.w,h=this.h,t=b.t,storm=t%40>=30;
+  g.save();g.setTransform(this.d,0,0,this.d,0,0);
+  if(storm){g.fillStyle='#daefff22';g.fillRect(0,0,w,h);g.fillStyle='#092340dc';g.fillRect(w/2-79,h*.16,158,25);g.fillStyle='#dcfbff';g.font='bold 12px system-ui';g.textAlign='center';g.fillText('WHITEOUT  /  '+Math.ceil(40-t%40)+'s',w/2,h*.16+17)}
+  if(!D.display.reduced&&(!this.on3||storm)){
+   g.strokeStyle='#ecfbff99';g.lineWidth=1.25;g.beginPath();
+   for(let i=0;i<(storm?115:45);i++){
+    const x=(i*173+t*(storm?215:34))%w,y=(i*83+t*(32+i%35))%h;
+    g.moveTo(x,y);g.lineTo(x+(storm?9:1),y+3)
+   }g.stroke()
+  }g.restore()
+ };
+})(globalThis.D);
+
+// Freight rides on existing sea control. Never generate a second set of patrols or save geometry.
+(function(D){
+'use strict';
+const M=D.Sim.prototype,U=D.ui,E=U.esc,charts=new WeakMap();
+M.polarRoutes=function(){
+ const G=this.G;
+ if(!charts.has(G)){
+  const north=D.iceLine(G),routes=[];
+  for(const z of this.seas()){
+   const ice=z.cells.map(i=>G.cells[i]).filter(c=>c.y<=north&&c.x>=0&&c.x<=G.W&&c.y>=0);
+   if(!ice.length||!z.shore.length)continue;
+   // Place the chart marker on real navigable water near the summer ice margin.
+   const cx=ice.reduce((sum,c)=>sum+c.x,0)/ice.length;
+   const anchor=ice.sort((a,b)=>D.dist(a.x,a.y,cx,north*.78)-D.dist(b.x,b.y,cx,north*.78))[0];
+   routes.push({z,anchor,area:ice.length})
+  }
+  const lanes=routes.sort((a,b)=>b.area-a.area||a.z.i-b.z.i).slice(0,3).sort((a,b)=>a.anchor.x-b.anchor.x);
+  lanes.forEach((r,i)=>{r.resource=['oil','metal','silicon'][i];r.number=i+1});
+  charts.set(G,lanes)
+ }
+ return charts.get(G)
+};
+M.arcticRoute=function(z){return this.polarRoutes().find(r=>r.z===z)};
+M.arcticFreight=function(){
+ const S=this.S;
+ if(!D.arcticOpen(S.day)||S.day%30||S.arcticPaid===S.day)return;
+ S.arcticPaid=S.day;
+ const routes=this.polarRoutes();
+ if(routes.length&&S.day%360===180&&this.me)this.news('econ',this.me.i,'Summer shipping opens in the Arctic',
+  ['Freight runs through September. Open Military › Arctic to review the northern patrols.'],{i:2});
+ for(const {z,resource} of routes){
+  const h=this.zoneHeld(z);
+  if(!h||h.con!=null)continue;
+  const n=this.n(h.by);
+  n.hz.stock[resource]+=1;n.ec.tre+=.5;
+  if(this.isMe(n.i))this.news('econ',n.i,'Arctic freight arrives from the '+z.nm,
+   ['Your patrol secured $500M in shipping fees and 1 unit of '+resource+'.'],{i:1})
+ }
+};
+const zones=M.zoneMonth;
+M.zoneMonth=function(){
+ zones.call(this);
+ this.arcticFreight()
+};
+function status(s,r){
+ const h=s.zoneHeld(r.z);
+ if(!h)return s.zonePower(r.z).length?'Patrols pending or contested':'Unclaimed';
+ return E(s.n(h.by).name)+(h.con!=null?' · Contested':' · In control')
+}
+function season(day){
+ const now=day%360;
+ return D.arcticOpen(day)?'Open through September':now<180?'Opens in July':'Reopens next July'
+}
+D.arcticLabel=function(s,q,g,x,y){
+ const r=s.arcticRoute(q);if(!r)return;
+ const open=D.arcticOpen(s.S.day);
+ g.save();g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#041b31';
+ g.fillStyle=open?'#acf8d2':'#bfeaff';
+ const label=open?'Arctic · '+r.resource:'Ice · freight closed';
+ g.strokeText(label,x,y);g.fillText(label,x,y);g.restore()
+};
+D.arcticSummary=function(s,z){
+ const r=s.arcticRoute(z);
+ return r?'<div class="console"><b>Arctic freight · '+r.resource+'</b><small>'+season(s.S.day)+' · Uncontested control earns $500M and 1 unit monthly during the summer season.</small></div>':''
+};
+U.ACT.northView=id=>{
+ const s=U.sim,m=U.map,r=s.polarRoutes().find(r=>r.z.i===+id);
+ const north=D.iceLine(s.G),center=s.G.W/2;
+ const target=r?.anchor||s.G.land.filter(c=>c.y<=north).sort((a,b)=>Math.abs(a.x-center)-Math.abs(b.x-center))[0];
+ U.go('world');m.sel=-1;m.lens=r?'sea':'sat';
+ m.angles(0,D.display.terrain?42:0);m.zf=m.fitZ();
+ m.go(target.x,target.y,Math.max(m.zf*1.6,Math.min(1.5,m.vw()/335)));
+ m.syncCompass?.();U.hud()
+};
+const chartsSVG=new WeakMap();
+function overview(s){
+ const G=s.G,h=D.iceLine(G)+70;
+ if(!chartsSVG.has(G)){
+  const cells=G.land.filter(c=>c.y<=h+65).map(c=>{
+   const pts=c.poly.map(([x,y])=>Math.round(x)+','+Math.round(y)).join(' ');
+   return '<polygon points="'+pts+'" fill="'+(c.y<h-70?'#b5e5f5':'#417c99')+'" stroke="#193856" stroke-width="2"/>'
+  }).join('');
+  const pins=s.polarRoutes().map(({anchor:a,number:i})=>{
+   const r=G.W*.032;
+   return '<circle cx="'+a.x+'" cy="'+a.y+'" r="'+r+'" fill="#081c33" stroke="#6fe9d9" stroke-width="4"/><text x="'+a.x+'" y="'+(a.y+r*.33)+'" fill="white" text-anchor="middle" font-size="'+r+'">0'+i+'</text>'
+  }).join('');
+  chartsSVG.set(G,'<svg aria-hidden="true" style="display:block;width:100%;max-height:146px;border-radius:12px;background:linear-gradient(#164364,#0b2037)" viewBox="0 -45 '+G.W+' '+(h+45)+'" preserveAspectRatio="xMidYMid meet">'+cells+pins+'</svg>')
+ }
+ return chartsSVG.get(G)
+}
+U.PN.mil_arctic=()=>{
+ const s=U.sim,day=s.S.day,lanes=s.polarRoutes(),me=s.me,open=D.arcticOpen(day);
+ const months=D.MON.map((name,i)=>'<span style="flex:1;text-align:center;border-radius:3px;background:'+(i>=6&&i<9?'#216159':'#203e59')+';color:'+(i===Math.floor(day%360/30)?'#ffdf93':'#d5efff')+';padding:5px 0;border-bottom:2px solid '+(i===Math.floor(day%360/30)?'#ffdf93':'transparent')+'">'+name[0]+'</span>').join('');
+ const rows=lanes.map(route=>{
+  const {z,resource,number}=route;
+  const assigned=me?s.patrolAt(me,z):0;
+  return '<div class="console"><div class="signal">0'+number+'　/　'+resource.toUpperCase()+'</div><b>'+E(z.nm)+'</b><div>'+status(s,route)+'</div>'+
+    (me?'<small>'+assigned+' assigned · '+(s.seaReach(me,z)?s.patrolFree(me)+' ships free':'Requires a coast here or control of an adjacent sea')+'</small>':'')+
+    '<div class="row"><button class="btn" data-a="northView:'+z.i+'">View route</button><button class="btn pri" data-a="seaZone:'+z.i+'">Patrols</button></div></div>'
+ }).join('');
+ return '<section class="ops"><div class="signal">ARCTIC　/　'+E(s.date())+'</div><h3>'+(open?'Summer passage':'Pack ice')+'</h3>'+
+  overview(s)+'<button class="btn pri" data-a="northView:-1">Explore the Arctic ↗</button>'+
+  '<p>Glaciers mark the northern provinces. Snow slows infantry. During a whiteout, ground troops lose another 22% of their speed for 10 seconds. Walkers and aircraft are exempt.</p>'+
+  '<h3>Freight · '+season(day)+'</h3><div style="display:flex;gap:3px" aria-label="Shipping season July through September">'+months+'</div>'+
+  '<p>Assign navy patrols year-round. At the start of July, August and September, each uncontested route delivers $500M and one unit of its resource to the controlling nation. Patrol costs and ordinary sea trade continue all year.</p>'+
+  (rows||'<p>This world has no accessible sea zone in the ice belt.</p>')+
+  '<button class="btn" data-a="tab:mil:navy">Navy headquarters</button></section>'
+};
+})(globalThis.D);
+
+// The marker sits over the polar portion of the sea, even if its name is farther south.
+(function(D){
+ D.drawArcticRoutes=(m,g)=>{
+  const s=m.sim,open=D.arcticOpen(s.S.day);
+  g.save();g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle';
+  for(const {z,anchor,number} of s.polarRoutes()){
+   const [x,y]=m.screen(anchor.x,anchor.y);
+   if(x<-50||y<-30||x>m.w+50||y>m.h+30)continue;
+   const [a,b]=m.screen(z.x,z.y,-8);
+   if(Math.abs(x-a)<84&&y-b>-18&&y-b<65)continue;
+   g.fillStyle='#062136ee';g.strokeStyle=open?'#85f5c7':'#cef3ff';g.lineWidth=1.5;
+   g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();g.stroke();
+   g.fillStyle=g.strokeStyle;g.fillText('0'+number,x,y);
+   if(m.c.z>.75&&Math.hypot(x-a,y-b)>104){
+    const name=z.nm+' · '+(open?'Open':'Ice');
+    g.lineWidth=4;g.strokeStyle='#06162add';
+    g.strokeText(name,x,y+25);g.fillText(name,x,y+25)
+   }
+  }
+  g.restore()
+ }
 })(globalThis.D);
 
 D.ui.boot();
