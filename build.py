@@ -163,7 +163,7 @@ modern("      const d=Math.min(13,6+a.inf*.72);\n      g.fillStyle='#3e515973';g
 modern("  s.tex={w,off,scale,canvas};\n}","  s.tex={w,off,scale,canvas,lens,lines:{G,roads,national,regions,riv:m.riv},ink:ink?yield* D.inkMap(m,s,{national,regions,cold,detail:detail||lens==='infra'}):null};\n}")
 modern("const d=Math.min(m.d,gpu?2:motionResolution(moving),","const d=Math.min(m.d,gpu?2*D.mapPace(m,moving):motionResolution(moving),")
 # the first picture of a world is the quick one, and the sharp lines follow a few strokes at a time
-modern("{for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}\n    s.now=v.now;s.hard=v.hard;s.job=null;","{for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}\n    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu&&D.ui.live){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}")
+modern("{for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}\n    s.now=v.now;s.hard=v.hard;s.job=null;","{for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}\n    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}")
 # bare rock and snow are still ground, not walls with windows
 modern("return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];","return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),Math.max(.03,tex)];")
 import json

@@ -28,3 +28,6 @@
 .bsel .rooms button{gap:6px;padding:0 8px;line-height:1.05}
 .bsel .rooms svg{width:19px;height:19px;flex:none}
 .bsel .rooms .rmsay{flex:1;text-align:center;font:700 14px system-ui;color:#ffd9a0;padding:10px 0}
+
+/* the tops of the letters stay on when the web font has not arrived yet */
+#ti h1{padding-top:.16em;margin-top:-.16em}

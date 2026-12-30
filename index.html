@@ -653,6 +653,9 @@ body{font-variant-numeric:tabular-nums}
 .bsel .rooms button{gap:6px;padding:0 8px;line-height:1.05}
 .bsel .rooms svg{width:19px;height:19px;flex:none}
 .bsel .rooms .rmsay{flex:1;text-align:center;font:700 14px system-ui;color:#ffd9a0;padding:10px 0}
+
+/* the tops of the letters stay on when the web font has not arrived yet */
+#ti h1{padding-top:.16em;margin-top:-.16em}
 </style>
 </head>
 <body>
@@ -9464,7 +9467,7 @@ D.atlas=function(m){
   // A new world or another map view is painted at once. Seasons, borders and scars follow a few frames later, while the old ground stays up.
   if(!s.tex||s.now!==v.now||!D.ui.live){
     if(!s.tex||s.now!==v.now||s.key!==v.ground){for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}
-    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu&&D.ui.live){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
+    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
   }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground;s.hard=v.hard}
   s.all=v.all;s.rest=v.rest;s.names=v.names;
   ocean(m,g);
