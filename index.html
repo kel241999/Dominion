@@ -8749,7 +8749,7 @@ function terrain(c,noise,lake,polar){
       const frost=C((z+n*2)/6,0,1);
       R=D.lerp(R,.73+.23*nz,frost);G=D.lerp(G,.89+.1*nz,frost);B=D.lerp(B,1.06,frost);tex*=1-frost
     }
-    return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];
+    return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),Math.max(.03,tex)];
   };
   const add=(a,b,d)=>m.data.push(...a,...b,...d);
   for(let i=0;i<S;i++){
@@ -9006,7 +9006,21 @@ function hardware(){
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
     gl.attachShader(program,s);gl.deleteShader(s);
   }
-  shader(gl.VERTEX_SHADER,`
+  const fine=!D.mapPlain&&gl.getExtension('OES_standard_derivatives');if(!fine)D.mapPlain=1;
+  shader(gl.VERTEX_SHADER,fine?`    attribute vec3 pos;
+    attribute vec4 tint;
+    uniform vec4 pan, view;
+    uniform vec3 angle, paper;
+    varying vec4 vColor;
+    varying vec2 uv;
+    varying vec3 wp;
+    void main(){
+      vec2 v=pos.xy-pan.xy;
+      vec2 p=vec2(dot(view.xy,v),dot(view.zw,v)*angle.x-pos.z*angle.y)+pan.zw;
+      gl_Position=vec4(p.x*paper.x-1.,1.-p.y*paper.y,-pos.z/128.,1.);
+      uv=(pos.xy+angle.zz)*vec2(paper.z, paper.z);
+      vColor=tint;wp=pos;
+    }`:`
     attribute vec3 pos;
     attribute vec4 tint;
     uniform vec4 pan, view;
@@ -9020,7 +9034,55 @@ function hardware(){
       uv=(pos.xy+angle.zz)*vec2(paper.z, paper.z);
       vColor=tint;
     }`);
-  shader(gl.FRAGMENT_SHADER,`
+  shader(gl.FRAGMENT_SHADER,fine?`    #extension GL_OES_standard_derivatives : enable
+    precision highp float;
+    varying vec4 vColor;
+    varying vec2 uv;
+    varying vec3 wp;
+    uniform sampler2D sheet, ink, kind, town, grain;
+    uniform vec4 opt;
+    float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float ns(vec2 p){return texture2D(grain,p/64.).r;}
+    float fb(vec2 p){return texture2D(grain,p/32.).g;}
+    vec4 tri(vec3 p,vec3 w){return texture2D(grain,p.yz/32.)*w.x+texture2D(grain,p.xz/32.+.22)*w.y+texture2D(grain,p.xy/32.+.41)*w.z;}
+    /* one where d is inside w, softened over a pixel */
+    float ins(float d,float w,float a){return 1.-smoothstep(w-a,w+a,d);}
+    void main(){
+      float k=vColor.a;vec3 dx=dFdx(wp),dy=dFdy(wp),N=normalize(cross(dx,dy)+vec3(0.,0.,1e-7));if(N.z<0.)N=-N;
+      float px=max(length(dx.xy),length(dy.xy)),near=(1.-smoothstep(.10,.50,px))*opt.w,mid=(1.-smoothstep(.32,1.0,px))*opt.w,aa=px*.62+.015;vec3 c=vColor.rgb;
+      if(k>.02){vec3 b=texture2D(sheet,uv).rgb;float on=opt.x,line=0.;
+        if(on>.5){vec3 I=texture2D(ink,uv).rgb,K=texture2D(kind,uv).rgb,W=texture2D(town,uv).rgb;float city=W.r;vec2 p=wp.xy;
+          float road=(1.-I.r)*6.,nat=(1.-I.g)*6.,wat=(1.-I.b)*6.,reg=(1.-K.b)*4.,g1=.5,g2=ns(p*.23+7.),lum=dot(b,vec3(.3,.59,.11));vec4 q1=vec4(.5);if(mid>.003){q1=texture2D(grain,p*.0656);g1=q1.g;}
+          /* grain and small rises in the light */float hard=mix(.40,1.,near),d=(q1.b-.5)*.77;if(near>.003)d+=(texture2D(grain,p*.1094).a-.5)*.17*near;b*=1.+((g1-.5)*.24+d)*mid*hard*(.65+.35*opt.y)+(g2-.5)*.16;
+          if(mid>.003)b=mix(b,b*vec3(1.10,1.03,.82),smoothstep(.55,.78,fb(p*.62+3.))*.55*mid*opt.y*(1.-W.b));
+          /* fields: every farm its own direction, every plot its own crop */
+          float fm=W.g*opt.y*mid;if(fm>.05){vec2 h0=floor(p/46.+.37*vec2(ns(p*.05),ns(p*.05+3.)));float a=hs(h0)*3.1;vec2 q=vec2(cos(a)*p.x-sin(a)*p.y,sin(a)*p.x+cos(a)*p.y);q.x+=floor(q.y/6.1)*3.3;vec2 s=vec2(9.2,6.1),id=floor(q/s),f=fract(q/s)*s;float h=hs(id+h0*7.),e=min(min(f.x,s.x-f.x),min(f.y,s.y-f.y)),has=step(h,W.g*.98)*smoothstep(1.6,3.0,road)*smoothstep(1.7,3.2,wat)*(1.-smoothstep(.02,.35,city))*smoothstep(.9,1.6,nat);
+            vec3 crop=h<.2?vec3(.80,.68,.36):h<.38?vec3(.52,.60,.27):h<.55?vec3(.66,.64,.32):h<.7?vec3(.44,.52,.25):h<.84?vec3(.60,.47,.30):vec3(.74,.70,.44);float rows=.95+.085*smoothstep(-.6,.6,sin((h>.5?f.x:f.y)*(h>.5?5.2:6.6)))*near+.05*g1;
+            crop*=rows;b=mix(b,mix(b,crop*(.72+.5*lum),.74),has*fm*ins(-e,-.22,aa));b*=1.-.32*has*fm*(1.-ins(-e,-.34,aa));}
+          /* paving, with streets */
+          if(city>.02){vec2 q=abs(fract(p/4.4+.5)-.5)*4.4;float st=max(ins(-q.x,-1.86,aa),0.)*0.+ins(2.2-q.x,.34,aa)+ins(2.2-q.y,.34,aa);vec3 pv=mix(vec3(.50,.52,.52),vec3(.66,.65,.61),ns(floor(p/4.4)*3.1))*(.90+.2*g1);pv=mix(pv,vec3(.30,.33,.36),clamp(st,0.,1.)*mid);b=mix(b,pv,smoothstep(.10,.62,city)*.86);}
+          float l3=.30*ins(reg,.22+px*.35,aa);b=mix(b,opt.y>.5&&opt.y<.7?vec3(1.):vec3(.10,.14,.17),l3);
+          /* water: a pale bank, clear shallows, deep middle */
+          float ww=max(1.15,px*.75),bank=ins(wat,ww+.95,aa+.25)-ins(wat,ww,aa);b=mix(b,mix(vec3(.80,.73,.54),vec3(.36,.42,.28),g1),bank*.62);float wm=ins(wat,ww,aa);if(wm>.001){vec3 w=mix(vec3(.30,.60,.66),vec3(.10,.33,.46),max(smoothstep(.0,.75,K.g),(1.-smoothstep(0.,ww,wat))*.35));float rp=ns(p*vec2(1.6,4.6)+ns(p*1.1)*2.);w*=1.+(rp-.5)*.22*mid;w+=vec3(.55,.62,.62)*smoothstep(.80,.94,rp)*.30*near;w=mix(w,vec3(.72,.84,.86),(1.-smoothstep(.0,.42,abs(wat-ww+.28)))*.32*mid);b=mix(b,w,wm);line=wm;}
+          /* the border: a dark bed and a pale line */
+          float nw=max(mix(1.05,.52,opt.w),px*.78);b=mix(b,vec3(.07,.12,.20),ins(nat,nw+1.15,aa+.35)*.62);float nl=ins(nat,nw,aa);b=mix(b,opt.y>.5&&opt.y<.7?vec3(1.,.98,.89):vec3(1.,.955,.85),nl);line=max(line,nl);
+          /* roads: shoulder, asphalt, painted lines */
+          float fl=smoothstep(.08,.62,k),rw=max(.98*mix(.62,1.,fl),px*.72),rd=ins(road,rw,aa)*mix(.55,1.,fl),sh=ins(road,rw+.55,aa+.18)*fl;b=mix(b,vec3(.36,.33,.27),(sh-rd)*.72);vec3 as=mix(vec3(.63,.70,.73),vec3(.235,.25,.27)*(.90+.25*g1),near);float edge=(ins(road,rw-.12,aa*.6)-ins(road,rw-.24,aa*.6))*near,ctr=ins(road,mix(.44,.33,near)+px*.10,.07+aa*.6);as=mix(as,vec3(.86,.86,.80),edge*.8);as=mix(vec3(.62,.57,.49),as,fl);as=mix(as,mix(vec3(1.,.89,.64),vec3(.95,.79,.36),near),ctr*mix(.75,.92,near)*fl);if(opt.z>.5)as=mix(as,vec3(.80,1.,1.),ctr*.8+.15);b=mix(b,as,rd);line=max(line,rd);}
+        c*=mix(vec3(1.),b,max(k,line*.92));
+        /* rock: ledges, cracks and snow that lies in patches */
+        float bare=(1.-smoothstep(.45,.95,k))*(1.-line);if(bare>.01&&mid>.01){vec3 w=N*N;w/=w.x+w.y+w.z;vec3 q=wp*vec3(.62,.62,.80);vec4 t=tri(q,w);float a=t.g,e=(.5-t.b)*.62,f=near>.003?tri(q*3.1+5.,w).g:.5,L=dot(c,vec3(.3,.59,.11));
+          c*=1.+(e*1.9*(.6+.4*near)+(f-.5)*.30*near+(a-.5)*.22)*mid*bare;
+          float z=smoothstep(.50,.36,a+(f-.5)*.3)*smoothstep(.46,.80,L);c=mix(c,c*vec3(.70,.67,.66),z*.5*mid*bare);c+=vec3(.10,.11,.13)*smoothstep(.50,.72,L)*(1.-z)*mid*bare;
+          c*=1.-.13*mid*bare*smoothstep(.35,.0,abs(fract(wp.z*.30+a*1.7)-.5))*(1.-smoothstep(.5,.85,L));}
+      }else{/* towns, trees and machines */
+        float gr=vColor.g-max(vColor.r,vColor.b),br=vColor.r-vColor.b;
+        if(gr>.11*vColor.g+.004){float t=ns(wp.xy*7.+wp.z*5.)-.5;c*=1.+t*.55*mid;c*=mix(.74,1.10,clamp(wp.z*.16,0.,1.));}
+        else{float up=smoothstep(.55,.85,N.z);if(up<.5&&near>.01){float t=abs(N.x)>abs(N.y)?wp.y:wp.x;vec2 g=vec2(t*1.72,wp.z*1.36),f=fract(g),id=floor(g);float w=step(.20,f.x)*step(f.x,.82)*step(.26,f.y)*step(f.y,.84),h=hs(id+floor(wp.xy*.31)),soft=1.-smoothstep(.10,.34,px);float L=dot(vColor.rgb,vec3(.3,.59,.11));vec3 gl3=mix(vec3(.13,.21,.29),vec3(.62,.80,.90),h*h*h)*(.55+L*.7);if(h>.86)gl3=vec3(1.,.83,.52)*.92;c=mix(c,gl3,w*soft*.82*step(br,.16));c*=1.-.16*step(f.y,.10)*soft;}
+          else if(up>.5){vec2 g=wp.xy*.92+.3,f=abs(fract(g)-.5),id=floor(g);float h=hs(id+3.),so=1.-smoothstep(.12,.42,px),bx=ins(max(f.x*mix(1.,1.7,step(.5,fract(h*7.))),f.y),.24,aa*.9)*step(.52,h);c*=.95+(ns(wp.xy*2.)-.5)*.14*near;c=mix(c,h>.8?vec3(.33,.38,.42):c*.70,bx*so*.75);c*=1.-.22*ins(max(abs(f.x-.03),f.y),.29,aa)*step(.52,h)*so*(1.-bx);}
+          c*=mix(.70,1.,smoothstep(-.1,1.5,wp.z));}}
+      float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.07);c=mix(c,c*c*(3.-2.*c),.16);
+      gl_FragColor=vec4(c,1.);
+    }`:`
     precision mediump float;
     varying vec4 vColor;
     varying vec2 uv;
@@ -9039,7 +9101,7 @@ function hardware(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);const ink=fine?D.mapInk(gl,uniform):()=>{};
   // Shapes stay on the card when they leave the view, so moving the map does not send them again. A new world clears them.
   let last,home,bytes=0,uploaded=new Map();
   const forget=m=>{gl.deleteBuffer(uploaded.get(m));uploaded.delete(m);bytes-=m.data.byteLength};
@@ -9055,6 +9117,7 @@ function hardware(){
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex.canvas);
       gl.generateMipmap(gl.TEXTURE_2D);last=tex;
     }
+    ink(tex);
     for(const mesh of meshes){
       if(!mesh.data.length)continue;
       let b=uploaded.get(mesh);
@@ -9076,21 +9139,21 @@ let gpu,soft,picker,asked=0,askAt=0;
    instead of drawing by hand for the rest of the session. */
 function card(m){
   if(gpu||asked>6||performance.now()<askAt)return gpu;
-  try{gpu=hardware()}catch(e){console.warn('Using CPU terrain',e);gpu=null}
+  try{gpu=hardware()}catch(e){gpu=null;if(!D.mapPlain){D.mapPlain=1;try{gpu=hardware()}catch(_){gpu=null}}if(!gpu)console.warn('Using CPU terrain',e)}
   if(gpu)asked=0;else{askAt=performance.now()+1500*2**asked++;clearTimeout(m.asking);m.asking=setTimeout(()=>{m.dirty=true},askAt-performance.now()+20)}
   return gpu;
 }
 function render(m,s){
-  card(m);
+  card(m);if(D.mapPlain&&s.tex.ink)for(const _ of plate(m,s,s.detail,s.close));
   const moving=m.an||m.vel||performance.now()-(m.tt||0)<100;
-  const d=Math.min(m.d,gpu?2:motionResolution(moving),Math.sqrt(2800000/(m.w*m.h)));
+  const d=Math.min(m.d,gpu?2*D.mapPace(m,moving):motionResolution(moving),Math.sqrt(2800000/(m.w*m.h)));
   const w=Math.max(1,Math.round(m.w*d)),h=Math.max(1,Math.round(m.h*d)),v=camera(m,d),t=s.tex;
   if(gpu){
     try{const c=gpu(w,h,v,t,s.visible,s);if(c)return c}catch(e){console.warn('Using CPU terrain',e)}
     gpu=null;askAt=performance.now()+400;clearTimeout(m.asking);m.asking=setTimeout(()=>{m.dirty=true},450);
   }
   if(!soft)soft=new Raster();
-  if(!t.data)t.data=t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;
+  if(!t.data)t.data=t.ink?D.flatSheet(t):t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;
   soft.clear(w,h);
   for(const mesh of s.visible)soft.draw(mesh.data,v,t);
   if(moving){
@@ -9137,8 +9200,8 @@ function scrub(){if(scrubs)return scrubs;const c=document.createElement('canvas'
 // A browser saves up strokes and paints them all at once, which freezes the map for a moment. Reading one dot makes it paint what it has.
 const flush=g=>{g.getImageData(0,0,1,1)};
 // Paints the ground. It stops after every few strokes, so that a change of season or owner can be painted between frames (see D.atlasWork).
-function* plate(m,s,detail,close){
-  const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;
+function* plate(m,s,detail,close,quick){
+  const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;const ink=!!card(m)&&D.inkReady(m,s,detail,quick);
   const w=D.display.quality==='Low'?1024:2048,off=80,scale=w/(Math.max(G.W,G.H)+off*2);
   const canvas=s.tex?.canvas||document.createElement('canvas');
   canvas.width=canvas.height=w;
@@ -9153,7 +9216,7 @@ function* plate(m,s,detail,close){
     if(natural||political)col=D.mix(col,'#edf7f7',C((.15+cold*.4-c.temp)*1.5,0,natural?.76:.38));
     if(c.y<=D.iceLine(G)&&(natural||political))col=D.mix(col,'#ecfaff',natural?.85:.44);
     g.fillStyle=col;g.fill(p);stroke(g,p,col,1.7);
-    if((c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){
+    if(!ink&&(c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){
       g.save();g.clip(p);g.translate(c.x,c.y);g.rotate(r.r(-.6,.6));
       for(let a=-4;a<4;a++)for(let b=-3;b<3;b++){
         g.fillStyle=r.pick(['#d9c98230','#c3c98a26','#2b45262e','#7d623032','#3f5e3330','#b79a5a2c']);
@@ -9189,7 +9252,7 @@ function* plate(m,s,detail,close){
   if(political){const by={};for(const e of m.ed){const a=e.a<0?-1:S.R[e.a].owner,b=e.b<0?-1:S.R[e.b].owner;if(a===b)continue;if(a>=0&&b>=0){(by[a]??=new Path2D()).addPath(e.p);(by[b]??=new Path2D()).addPath(e.p)}}
     for(const n of S.N){if(!by[n.i]||!n.alive)continue;yield flush(g);g.save();const cp=new Path2D();for(const x of S.R)if(x.owner===n.i)cp.addPath(m.p2[x.id]);g.clip(cp);for(const[w,a]of[[17,.52]])stroke(g,by[n.i],D.rgba(n.col,a),w);g.restore()}}
   yield flush(g);
-  D.paintLakes(g,G);
+  if(!ink)D.paintLakes(g,G);
   const national=new Path2D(),regions=new Path2D();
   for(const e of m.ed){
     if(e.a<0||e.b<0)continue;
@@ -9198,14 +9261,14 @@ function* plate(m,s,detail,close){
     if(border&&political)stroke(g,e.p,'#0e213d38',6);
   }
   yield flush(g);
-  stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);yield flush(g);
+  if(!ink){stroke(g,regions,natural?'#ffffff26':'#1a241c4a',close?.6:1.1);yield flush(g);
   stroke(g,national,'#1727399c',close?2.2:4.2);yield flush(g);
   stroke(g,national,natural?'#fff9e2ad':'#fff5dc',close?1.2:2.7);yield flush(g);
   for(const v of m.riv){
     stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);if(++k9%4===0)yield flush(g);
   }
   yield flush(g);
-  stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g);
+  stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g)}
   for(const[c,w]of[['#c9b27e55',9],['#dcc793a8',5],['#f1e4bfe0',2]]){stroke(g,m.coast,c,w);yield flush(g)}
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
@@ -9220,9 +9283,9 @@ function* plate(m,s,detail,close){
     for(const c of G.land){
       const t=s.cells[c.r],a=S.R[c.r];if(++k9%20===0)yield flush(g);
       const d=Math.min(13,6+a.inf*.72);
-      g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2);
+      if(!ink){g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2)}
       g.fillStyle='#f7ebe370';
-      for(let k=-11;k<=11;k+=4.4)if(Math.abs(k)<d){
+      for(let k=-11;k<=11&&!ink;k+=4.4)if(Math.abs(k)<d){
         g.fillRect(c.x+k,c.y-d,.55,2*d);g.fillRect(c.x-d,c.y+k,2*d,.55);
       }
       for(const mesh of D.display.quality==='Low'&&!close?[t.city]:[t.trees,t.city])for(const [x,y,w,b,h] of mesh.shadows){
@@ -9232,7 +9295,7 @@ function* plate(m,s,detail,close){
       }
     }
   }
-  s.tex={w,off,scale,canvas};
+  s.tex={w,off,scale,canvas,lens,lines:{G,roads,national,regions,riv:m.riv},ink:ink?yield* D.inkMap(m,s,{national,regions,cold,detail:detail||lens==='infra'}):null};
 }
 // The sea floor, painted once per world: shelves fade out from every coast without steps, with long swells on top.
 function seabed(m,s){
@@ -9400,8 +9463,8 @@ D.atlas=function(m){
   const s=m.scene||(m.scene=new D.Landscape(m.G)),g=m.bg,v=look(m,s);
   // A new world or another map view is painted at once. Seasons, borders and scars follow a few frames later, while the old ground stays up.
   if(!s.tex||s.now!==v.now||!D.ui.live){
-    if(!s.tex||s.now!==v.now||s.key!==v.ground){for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}
-    s.now=v.now;s.hard=v.hard;s.job=null;
+    if(!s.tex||s.now!==v.now||s.key!==v.ground){for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}
+    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu&&D.ui.live){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
   }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground;s.hard=v.hard}
   s.all=v.all;s.rest=v.rest;s.names=v.names;
   ocean(m,g);
@@ -23068,6 +23131,51 @@ const stock=L3.stock;L3.stock=function(b,S,at,low){const out=stock.call(this,b,S
 const free=D.Scene3.prototype.free;D.Scene3.prototype.free=function(){if(G3.ok())for(const m of this.st.meadow||[])m.c.free();return free.call(this)};
 /* grass under the camera */
 D.Scene3.prototype.grass=function(x0,x1,z0,z1){if(this.lite&&this.cam.z<3)return;const gl=G3.gl;gl.disable(gl.CULL_FACE);for(const m of this.st.meadow)if(m.x1>x0&&m.x0<x1&&m.z1>z0&&m.z0<z1)m.c.draw();gl.enable(gl.CULL_FACE)};
+})(globalThis.D=globalThis.D||{});
+
+/* ==== map2030.js ==== The world map from close by (2030). Roads, borders, rivers and lakes are kept as distances instead of
+   paint, so their edges stay sharp however far you zoom in, and the ground, fields and towns get their grain on the card.
+   Three extra sheets go to the card:
+   ink   red: roads, green: borders between countries, blue: rivers and lakes. Bright means close, 6 units away is black.
+   kind  green: how deep a lake is, blue: borders between regions.
+   town  red: paving under towns, green: fields, blue: snow.
+   Without a card, or with one that can not run the new shader, the old sheet with painted lines is used (D.mapPlain). */
+(function(D){'use strict';
+const REACH=6,NEAR=4,PAD=80;
+/* strokes from wide and dim to narrow and bright: how bright a dot is says how far the line is */
+function* far(g,p,ch,reach,n){for(let i=0;i<n;i++){const v=Math.round((i+1)/n*255);g.strokeStyle=`rgb(${ch===0?v:0},${ch===1?v:0},${ch===2?v:0})`;g.lineWidth=Math.max(.35,2*reach*(1-(i+.5)/n));g.stroke(p);yield g.getImageData(0,0,1,1)}}
+const ring=(k,f)=>{const p=new Path2D(),n=k.w.length,q=i=>{const a=i/n*Math.PI*2,w=k.w[(i+n)%n]*f,x=Math.cos(a)*k.rx*w,y=Math.sin(a)*k.ry*w;return[k.x+x*Math.cos(k.a)-y*Math.sin(k.a),k.y+x*Math.sin(k.a)+y*Math.cos(k.a)]};for(let i=0;i<n;i++){const a=q(i),b=q(i+1),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!i)p.moveTo(...m);const d=q(i+2),e=[(b[0]+d[0])/2,(b[1]+d[1])/2];p.quadraticCurveTo(b[0],b[1],e[0],e[1])}p.closePath();return p};
+/* a sheet that starts black, or the same one again with some of its colors wiped */
+function sheet(c,N,G,wipe){const k=N/(Math.max(G.W,G.H)+PAD*2);if(!c||c.width!==N){c=c||document.createElement('canvas');c.width=c.height=N;wipe='#000'}const g=c.getContext('2d',{alpha:false});g.setTransform(1,0,0,1,0,0);
+  if(wipe){g.globalCompositeOperation=wipe==='#000'?'source-over':'multiply';g.fillStyle=wipe;g.fillRect(0,0,N,N)}g.setTransform(k,0,0,k,PAD*k,PAD*k);g.lineCap=g.lineJoin='round';g.globalCompositeOperation='lighten';return[c,g]}
+const roadsOf=(m,detail)=>{const{S,G}=m,p=new Path2D(),way=[];if(detail||m.lens==='infra')for(const c of G.land)for(const e of G.adj[c.r]){if(e.sea||e.r<c.r||S.R[c.r].inf+S.R[e.r].inf<3)continue;const b=G.land[e.r];way.push(c.r+'.'+e.r);p.moveTo(c.x,c.y);p.lineTo(.64*c.x+.36*b.x,.46*c.y+.54*b.y);p.lineTo(b.x,b.y)}return[p,way.join()]};
+const keys=(m,detail)=>{const low=D.display.quality==='Low'?'L':'H';return[low+roadsOf(m,detail)[1],low+m.S.R.map(x=>x.owner).join(),low+m.G.seed+m.G.shape]};
+/* may the ground leave its lines to the card? A first picture does not wait for them, unless they are there already */
+D.inkReady=(m,s,detail,quick)=>{if(D.mapPlain)return false;if(!quick)return true;const k=s.ink;return!!k&&keys(m,detail).join('|')===k.key};
+D.inkMap=function*(m,s,o){const{S,G}=m,low=D.display.quality==='Low',old=s.ink||{k:[]},K=keys(m,o.detail),key=K.join('|');let ink=old;
+  if(old.key!==key){const N=low?1024:2048,n=low?7:12,no=[0,1,2].map(i=>K[i]!==old.k[i]),all=no[2]||old.c?.width!==N,[c,g]=sheet(old.c,N,G,all?'#000':`rgb(${no[0]?0:255},${no[1]?0:255},255)`);
+    /* while it is being painted this sheet belongs to nobody */s.ink={...old,key:'',k:[]};
+    if(all||no[0])yield* far(g,roadsOf(m,o.detail)[0],0,REACH,n);if(all||no[1])yield* far(g,o.national,1,REACH,n);
+    if(all){const w=new Path2D();for(const v of m.riv)w.addPath(v.p);for(const q of G.land){const l=D.lakeOf(G,q);if(l)w.addPath(ring(l,.96))}yield* far(g,w,2,REACH,n);g.fillStyle='#0000ff';for(const q of G.land){const l=D.lakeOf(G,q);if(l)g.fill(ring(l,.96))}yield g.getImageData(0,0,1,1)}
+    const v=(old.v||0)+1;yield D.inkSend?.(G,0,c,v);let c2=old.c2,v2=old.v2||0;if(all||no[1]){const[b,h]=sheet(old.c2,low?512:1024,G,'#000');c2=b;yield* far(h,o.regions,2,NEAR,6);for(const q of G.land){const l=D.lakeOf(G,q);if(l)for(let i=0;i<7;i++){h.fillStyle=`rgb(0,${Math.round(255*(i+1)/7)},0)`;h.fill(ring(l,.94-i*.12))}}yield h.getImageData(0,0,1,1);v2++;yield D.inkSend?.(G,1,c2,v2)}
+    ink={...old,k:K,key,c,c2,v,v2}}
+  /* paving, fields and snow follow the season and the towns */
+  const[c3,h]=sheet(old.c3,512,G,'#000');for(const q of G.land){const x=S.R[q.r],white=D.clamp((.15+o.cold*.4-q.temp)*1.5,0,1),f=q.terr==='farm'?.82:q.terr==='plains'?.38:0;h.fillStyle=h.strokeStyle=`rgb(0,${Math.round(255*f*(1-white))},${Math.round(255*white)})`;h.lineWidth=1.5;h.fill(m.p2[q.r]);h.stroke(m.p2[q.r]);
+    if(o.detail){const d=Math.min(13,6+x.inf*.72);for(let i=0;i<4;i++){h.fillStyle=`rgb(${64*(i+1)-1},0,0)`;const e=d+1.6-i*1.1;h.fillRect(q.x-e,q.y-e,e*2,e*2)}}}
+  ink={...ink,c3,v3:(old.v3||0)+1};return s.ink=ink};
+/* the sheet with its lines painted on, for when the card is gone and the processor has to draw */
+D.flatSheet=function(t){const c=document.createElement('canvas');c.width=c.height=t.w;const g=c.getContext('2d',{alpha:false});g.drawImage(t.canvas,0,0);const o=t.lines;if(o){g.scale(t.scale,t.scale);g.translate(t.off,t.off);g.lineCap=g.lineJoin='round';const st=(p,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.stroke(p)};D.paintLakes(g,o.G);st(o.regions,'#1a241c4a',1.1);st(o.national,'#1727399c',4.2);st(o.national,'#fff5dc',2.7);for(const v of o.riv){st(v.p,'#1f4a5c',4);st(v.p,'#3f7f97',2.6)}st(o.roads,'#242e38be',3.4);st(o.roads,'#94a6ae',2)}return g.getImageData(0,0,t.w,t.w).data};
+/* grain that repeats without a seam: red one size of lump, green three sizes together, blue and alpha how the sun falls on each. One look at it is cheaper for a phone than working it out dot by dot */
+let made;function grain(){if(made)return made;const N=256,r=new D.Rng('grain'),A=new Uint8Array(N*N*4),lay=n=>{const L=Float32Array.from({length:n*n},()=>r.f()),k=N/n;return(x,y)=>{const u=x/k,v=y/k,i=Math.floor(u),j=Math.floor(v);let a=u-i,b=v-j;a=a*a*(3-2*a);b=b*b*(3-2*b);const g=(p,q)=>L[(q%n)*n+p%n];return(g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b}},one=lay(64),f=[lay(32),lay(64),lay(128)];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=(y*N+x)*4,all=(x,y)=>f[0](x,y)*.55+f[1](x,y)*.29+f[2](x,y)*.16,u=one(x,y),v=all(x,y),sun=k=>D.clamp(127.5+k*382,0,255);A[o]=u*255;A[o+1]=v*255;A[o+2]=sun(all(x+1.6,y+1.04)-v);A[o+3]=sun(one(x+.88,y+.6)-u)}return made=A}
+/* A phone that can not keep up gets a coarser picture while the map moves, and the full one as soon as it rests */
+let at=0,late=0,step=0,tried=0;
+D.mapPace=(m,moving)=>{const t=performance.now(),dt=t-at;at=t;if(moving&&dt<1200){late=dt>30?late+1:Math.max(0,late-1);if(late>4&&step<2){step++;late=0;tried=t}else if(step&&t-tried>25e3){step--;late=0;tried=t}}if(!moving||!step)return 1;clearTimeout(m.settle);m.settle=setTimeout(()=>{m.dirty=true},260);return step===1?.72:.55};
+/* the card's side: the sheets are sent when they change */
+D.mapInk=function(gl,uniform){const P=(k,v)=>{gl.texParameteri(gl.TEXTURE_2D,k,v)},opt=uniform('opt'),tex=i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);return t},T=[1,2,3].map(i=>{const t=tex(i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));P(gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);P(gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);P(gl.TEXTURE_MIN_FILTER,gl.LINEAR);return t}),sent=['','',''];
+  tex(4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain());P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);['ink','kind','town','grain'].forEach((n,i)=>gl.uniform1i(uniform(n),i+1));gl.activeTexture(gl.TEXTURE0);let whose;
+  const send=D.inkSend=(G,i,c,v)=>{if(!c||gl.isContextLost())return;if(whose!==G){whose=G;sent.fill('')}if(sent[i]===v)return;sent[i]=v;gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,T[i]);P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)};
+  return t=>{const k=t.ink;if(k){const G=t.lines.G;send(G,0,k.c,k.v);send(G,1,k.c2,k.v2);send(G,2,k.c3,k.v3)}
+    gl.uniform4f(opt,k?1:0,t.lens==='pol'?1:t.lens==='sat'?.6:t.lens==='infra'?.4:.15,t.lens==='infra'?1:0,D.display.quality==='Low'?0:1)}};
 })(globalThis.D=globalThis.D||{});
 
 D.ui.boot();

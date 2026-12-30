@@ -145,12 +145,33 @@ modern(" if(m!=17&&m!=11&&m!=12&&vD.x>.01){float n=texture(uAlb,",glsl('armor')+
 # leaves in the sun were close to neon
 modern("b*=vT.rgb*2.;b=mix(b,vec3(.02,.016,.012),vD.x*.85);","b*=vT.rgb*2.;if(vM!=23){b*=vec3(.80,.74,.86);b=mix(vec3(dot(b,vec3(.3,.59,.11))),b,.86);th*=.55;}b=mix(b,vec3(.02,.016,.012),vD.x*.85);")
 modern("else if(m==11){b*=vT.rgb*2.;t=tri(0.,vW,nl,.05,nn);b*=.5+t.a;th=.2;","else if(m==11){b*=vT.rgb*2.*vec3(.88,.84,.92);t=tri(0.,vW,nl,.05,nn);b*=.5+t.a;th=.12;")
+# map2030.js: the world map keeps its lines as distances and grows its grain on the card. The old shaders and painted lines stay for cards that can not run it
+modern("  shader(gl.VERTEX_SHADER,`\n    attribute vec3 pos;\n    attribute vec4 tint;","  const fine=!D.mapPlain&&gl.getExtension('OES_standard_derivatives');if(!fine)D.mapPlain=1;\n  shader(gl.VERTEX_SHADER,fine?`"+glsl('mapV')+"`:`\n    attribute vec3 pos;\n    attribute vec4 tint;")
+modern("  shader(gl.FRAGMENT_SHADER,`\n    precision mediump float;\n    varying vec4 vColor;","  shader(gl.FRAGMENT_SHADER,fine?`"+glsl('mapF')+"`:`\n    precision mediump float;\n    varying vec4 vColor;")
+modern("  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);\n  // Shapes stay","  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);const ink=fine?D.mapInk(gl,uniform):()=>{};\n  // Shapes stay")
+modern("gl.generateMipmap(gl.TEXTURE_2D);last=tex;\n    }","gl.generateMipmap(gl.TEXTURE_2D);last=tex;\n    }\n    ink(tex);")
+modern("try{gpu=hardware()}catch(e){console.warn('Using CPU terrain',e);gpu=null}","try{gpu=hardware()}catch(e){gpu=null;if(!D.mapPlain){D.mapPlain=1;try{gpu=hardware()}catch(_){gpu=null}}if(!gpu)console.warn('Using CPU terrain',e)}")
+modern("function render(m,s){\n  card(m);","function render(m,s){\n  card(m);if(D.mapPlain&&s.tex.ink)for(const _ of plate(m,s,s.detail,s.close));")
+modern("  if(!t.data)t.data=t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;","  if(!t.data)t.data=t.ink?D.flatSheet(t):t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;")
+modern("function* plate(m,s,detail,close){","function* plate(m,s,detail,close,quick){")
+modern("const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;","const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;const ink=!!card(m)&&D.inkReady(m,s,detail,quick);")
+modern("if((c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){","if(!ink&&(c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){")
+modern("  D.paintLakes(g,G);\n","  if(!ink)D.paintLakes(g,G);\n")
+modern("  stroke(g,regions,natural?","  if(!ink){stroke(g,regions,natural?")
+modern("'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g);","'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g)}")
+modern("      const d=Math.min(13,6+a.inf*.72);\n      g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2);\n      g.fillStyle='#f7ebe370';\n      for(let k=-11;k<=11;k+=4.4)if(Math.abs(k)<d){","      const d=Math.min(13,6+a.inf*.72);\n      if(!ink){g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2)}\n      g.fillStyle='#f7ebe370';\n      for(let k=-11;k<=11&&!ink;k+=4.4)if(Math.abs(k)<d){")
+modern("  s.tex={w,off,scale,canvas};\n}","  s.tex={w,off,scale,canvas,lens,lines:{G,roads,national,regions,riv:m.riv},ink:ink?yield* D.inkMap(m,s,{national,regions,cold,detail:detail||lens==='infra'}):null};\n}")
+modern("const d=Math.min(m.d,gpu?2:motionResolution(moving),","const d=Math.min(m.d,gpu?2*D.mapPace(m,moving):motionResolution(moving),")
+# the first picture of a world is the quick one, and the sharp lines follow a few strokes at a time
+modern("{for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}\n    s.now=v.now;s.hard=v.hard;s.job=null;","{for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}\n    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu&&D.ui.live){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}")
+# bare rock and snow are still ground, not walls with windows
+modern("return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];","return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),Math.max(.03,tex)];")
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
 js+= '\n'+field+'\n'+open('new/tracking.js').read()
 js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
 js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read()
-js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()
+js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()+'\n'+open('new/map2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
