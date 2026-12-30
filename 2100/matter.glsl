@@ -7,7 +7,9 @@ float seams(vec2 u,vec2 s,out float cell){vec2 q=u/s;q.x+=floor(q.y)*.37;vec2 g=
   vec2 u=facing2(vL,nl);float cell,sm=seams(u,vec2(6.4,3.6),cell);vec2 dq=floor((vL.xz+vL.y*vec2(.4,.7))*.8)*.031+vD.z;vec3 cm=texture(uAlb,vec3(dq,11.)).rgb;
   vec3 k=mix(mix(uCa.rgb,uCb.rgb,step(.5,cm.r)),uCc.rgb,step(.5,cm.g));float lu=dot(k,vec3(.3,.6,.1));k=mix(k,vec3(lu)*vec3(.90,1.,1.12)+.012,.62);k=mix(k,vT.rgb*vT.rgb*.55,.17-uCa.w*.3);
   b=k*vC.rgb*2.6*mix(.93,1.07,cell);b*=1.-sm*.40;t=tri(5.,vL,nl,.05,nn);b*=.86+t.a*.28;
-  float d=smoothstep(7.,0.,vL.y)*.34*vD.w;b=mix(b,uX1.rgb,d);ro=mix(.30+.16*cell,.86,d);sp=.15*(1.-d)*(1.-sm);nn*=.10;b*=mix(.86,1.12,vC.a);}
+  float d=smoothstep(7.,0.,vL.y)*.34*vD.w;b=mix(b,uX1.rgb,d);ro=mix(.30+.16*cell,.86,d);sp=.15*(1.-d)*(1.-sm);nn*=.10;b*=mix(.86,1.12,vC.a);
+  /* an edge of light in the color of its side, so a machine stands out from the ground at any hour */
+  float rm=pow(1.-max(dot(normalize(uCam.xyz-vW),N),0.),2.6);e+=(vT.rgb*vT.rgb*1.1+vec3(.05,.09,.13))*rm*(.16+uGndC.w*.62)*(1.-vD.x);}
 //@ matter
  else if(m==26){/* white shell: large cast panels */float cell,sm=seams(facing2(vL,nl),vec2(6.2,4.4),cell);b*=mix(.95,1.03,cell)*(1.-sm*.26);t=tri(10.,vL,nl,.03,nn);b*=.88+t.a*.24;b*=mix(.72,1.,smoothstep(0.,7.,vL.y));ro=.38;sp=.07*(1.-sm);nn*=.08;}
  else if(m==27){/* carbon weave */vec2 u=facing2(vL,nl)*2.6;float w=fwidth(u.x),k=step(.5,fract((floor(u.x)+floor(u.y))*.5+.25));b*=mix(1.,mix(.72,1.25,k),smoothstep(.7,.2,w));ro=.30;sp=.20;}
@@ -37,7 +39,9 @@ const FS_LAST=`precision highp float;uniform sampler2D uTex,uBl;uniform vec4 uGr
 void main(){vec2 px=1./vec2(textureSize(uTex,0)),q=vU-.5;float r2=dot(q,q);vec3 c=texture(uTex,vU).rgb;
  vec3 n=(min(texture(uTex,vU+vec2(px.x,0)).rgb,8.)+min(texture(uTex,vU-vec2(px.x,0)).rgb,8.)+min(texture(uTex,vU+vec2(0,px.y)).rgb,8.)+min(texture(uTex,vU-vec2(0,px.y)).rgb,8.))*.25;c=max(c+clamp((min(c,8.)-n)*.42,-.10,.10),0.);
  float ca=smoothstep(.10,.5,r2)*.006;if(ca>.0002){c.r=texture(uTex,vU+q*ca).r;c.b=texture(uTex,vU-q*ca).b;}
- c+=texture(uBl,vU).rgb*uGr.w*1.25;vec3 st=vec3(0.);for(int i=1;i<8;i++){float d=float(i*i)*.0042+.004;st+=max(texture(uBl,vU+vec2(d,0)).rgb+texture(uBl,vU-vec2(d,0)).rgb-1.6,0.)/float(i+1);}c+=min(st,6.)*vec3(.05,.16,.28)*.16;
+
+ /* a blast may be bright, but it may not hide the field: glow and highlights are let off gently and keep their color */
+ vec3 glo=texture(uBl,vU).rgb*uGr.w*1.25;glo/=1.+max(dot(glo,vec3(.34,.46,.20))-.12,0.)*4.2;float hi=max(c.r,max(c.g,c.b));c*=1./(1.+max(hi-1.1,0.)*.62);c+=glo;vec3 st=vec3(0.);for(int i=1;i<8;i++){float d=float(i*i)*.0042+.004;st+=max(texture(uBl,vU+vec2(d,0)).rgb+texture(uBl,vU-vec2(d,0)).rgb-1.6,0.)/float(i+1);}c+=min(st,6.)*vec3(.05,.16,.28)*.16;
  c*=uX0.x;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,min(1.30,uGr.x*1.10));float gs=smoothstep(.02,.22,c.g-max(c.r*.96,c.b));c=mix(c,vec3(l)*vec3(.78,1.03,.90),gs*.36);
  c=mix(c,c*c*(3.-2.*c),min(.8,uGr.y+.12));c=c*mix(vec3(1.),mix(vec3(.80,1.0,1.16),vec3(1.055,1.0,.93),smoothstep(.04,.55,l)),.62);

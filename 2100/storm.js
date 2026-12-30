@@ -13,12 +13,12 @@ Fx.ring=function(x,z,r0,r1,T,c,a=1,wait=0){(this.rings??=[]).push({x,z,r0,r1,T,c
 const tick=Fx.tick;Fx.tick=function(dt){tick.call(this,dt);const L=this.rings;if(!L)return;let k=0;for(const p of L){p.t+=dt;if(p.t>=p.T)continue;if(p.t>=0){const q=p.t/p.T,e=1-(1-q)**3,r=p.r0+(p.r1-p.r0)*e,f=(1-q)**1.6*p.a;this.discs.put(p.x,p.z,r,3,p.c[0],p.c[1],p.c[2],f);if(r>14)this.discs.put(p.x,p.z,r*.90,3,p.c[0]*.6,p.c[1]*.6,p.c[2]*.6,f*.5)}L[k++]=p}L.length=k};
 /* ---------- a blast: white, then blue at the edge, then fire, then black smoke with embers in it ---------- */
 Fx.boom=function(x,z,r,kind='shell',up){const s=this.s,wt=up===undefined&&s.b.terra.wet(x,z)>-1,y=up??Math.max(s.at(x,z),wt?-2.4:-9),low=s.low?.5:1,d=this.soil(),big=C(r/40,.35,2),gr=kind==='grenade',bomb=kind==='bomb',air=kind==='air';
- const now=s.time,hot=this.hot=Math.max(0,(this.hot||0)-(now-(this.hotT||0))*4.5);this.hotT=now;const dim=(s.v.still?.45:1)/(1+hot*.85);this.hot=Math.min(5,hot+big);
+ const now=s.time,hot=this.hot=Math.max(0,(this.hot||0)-(now-(this.hotT||0))*4.5);this.hotT=now;const dim=(s.v.still?.45:1)/(1+hot*1.15)*C(30/r,.42,1)*(s.mood?.night?.55:1);this.hot=Math.min(5,hot+big);
  this.light(x,z,r*4.2,[.62,.82,1],(gr?1.2:2.6)*dim,.16);this.light(x,z,r*3.6,[1,.56,.24],(gr?.9:2.1)*dim,.62,.06);
  this.put(x,y+r*.3,z,0,0,0,r*.95,r*.35,.07,[236,248,255,dim],[150,210,255,0],12,1);this.put(x,y+r*.25,z,0,0,0,r*1.5,r*2.0,.16,[120,196,255,.50*dim],[60,120,255,0],8,1);this.put(x,y+r*.25,z,0,0,0,r*.95,r*1.3,.26,[255,176,92,.55*dim],[255,96,36,0],8,1,{wait:.05});
  if(!s.v.still){this.ring(x,z,r*.25,r*(bomb?2.7:gr?1.7:2.3),bomb?.62:.42,[1.0,1.55,2.1],.85*dim);if(bomb)this.ring(x,z,r*.2,r*1.7,.8,[2.2,1.2,.5],.7*dim,.08)}
  if(wt){for(let i=0;i<20*low;i++){const a=R()*TAU,v=rr(4,22)*Math.sqrt(big);this.put(x+Math.cos(a)*r*.2,y,z+Math.sin(a)*r*.2,Math.cos(a)*v,rr(50,110)*Math.sqrt(big),Math.sin(a)*v,2,r*rr(.2,.42),rr(.8,1.4),[226,238,244,.88],[214,226,232,0],13,.05,{g:90,len:r*.6,lit:1})}for(let i=0;i<12;i++){const a=i/12*TAU;this.put(x,y+1,z,Math.cos(a)*r*1.2,4,Math.sin(a)*r*1.2,r*.3,r*.9,1.5,[222,234,240,.5],[220,232,236,0],10,0,{drag:1.6})}return}
- const nf=Math.round((gr?6:bomb?19:13)*low);for(let i=0;i<nf;i++){const a=R()*TAU,v=r*rr(.3,1.7);this.put(x+Math.cos(a)*r*.14,y+r*rr(.1,.32),z+Math.sin(a)*r*.14,Math.cos(a)*v,r*rr(.4,2.1),Math.sin(a)*v,r*.24,r*rr(.44,.80),rr(.30,.74),[255,214,146,.96],[206,58,18,0],4+(i&3),.90,{drag:2.6,vr:rr(-2,2)})}
+ const nf=Math.round((gr?6:bomb?19:13)*low);for(let i=0;i<nf;i++){const a=R()*TAU,v=r*rr(.3,1.7);this.put(x+Math.cos(a)*r*.14,y+r*rr(.1,.32),z+Math.sin(a)*r*.14,Math.cos(a)*v,r*rr(.4,2.1),Math.sin(a)*v,r*.24,r*rr(.44,.80),rr(.30,.74),[255,196,112,.92],[206,58,18,0],4+(i&3),.62,{drag:2.6,vr:rr(-2,2)})}
  const ns=Math.round((gr?4:bomb?15:10)*low);for(let i=0;i<ns;i++){const a=R()*TAU,v=r*rr(.1,.65),g=rr(36,78)|0;this.put(x+Math.cos(a)*r*.2,y+r*.2,z+Math.sin(a)*r*.2,Math.cos(a)*v,r*rr(.4,1.15),Math.sin(a)*v,r*.3,r*rr(.85,1.5),rr(1.7,3.9),[g,g,g+3,.80],[g+44,g+45,g+48,0],i&3,0,{drag:1.0,wait:rr(.04,.20),vr:rr(-.6,.6),soft:r*.25,in:.12})}
  if(!air){for(let i=0;i<(gr?6:17)*low;i++){const a=R()*TAU,v=rr(3,28)*Math.sqrt(big);this.put(x+Math.cos(a)*r*.15,y,z+Math.sin(a)*r*.15,Math.cos(a)*v,rr(38,118)*Math.sqrt(big),Math.sin(a)*v,r*.07,r*rr(.14,.32),rr(.6,1.25),[d[0]*.55,d[1]*.55,d[2]*.55,1],[d[0]*.8,d[1]*.8,d[2]*.8,0],13,0,{g:120,len:r*.46})}
   for(let i=0;i<(gr?6:14)*low;i++){const a=i/14*TAU+R();this.put(x+Math.cos(a)*r*.4,y+1.5,z+Math.sin(a)*r*.4,Math.cos(a)*r*2.6,rr(1,5),Math.sin(a)*r*2.6,r*.20,r*rr(.55,.95),rr(.9,1.9),[...d,.55],[d[0]+14,d[1]+14,d[2]+14,0],10,0,{drag:2.7,soft:r*.12})}
@@ -77,4 +77,22 @@ const STAND=[['#ff5a36','#7a1c0c'],['#38b2ff','#0f4a80'],['#ffcb3a','#7d5a08'],[
 D.contrast2100=L=>{const[a,b]=L;if(!a?.col||!b?.col||D.apart(a.col,b.col)>=52)return L;const c=STAND.slice().sort((x,y)=>D.apart(a.col,y[0])-D.apart(a.col,x[0]))[0];b.home=b.col;b.col=c[0];b.col2=c[1];return L};
 const B=D.Battle;if(!B)return;
 D.Battle=class Battle extends B{constructor(c){if(c?.sides?.length===2)c.sides=D.contrast2100(c.sides.map(s=>({...s})));super(c)}};
+})(globalThis.D=globalThis.D||{});
+
+/* ---------- follow the fight ---------- The camera goes where the fire is and stays while it lasts. Touch the field and it is yours again for a while. */
+(function(D){'use strict';
+const Sc=D.Scene3?.prototype,hyp=Math.hypot;if(!Sc)return;
+const on=()=>!!D.display.chase2100;
+const cam=Sc.camera;Sc.camera=function(dt){const c=this.cam,b=this.b,v=this.v;
+ if(c.quick)this.handT=this.time+7;
+ if(on()&&b.phase==='fight'&&!v.follow&&!(c.in>0)&&this.time>(this.handT||0)&&!b.done){
+  this.lookT=(this.lookT||0)-dt;
+  if(this.lookT<=0){this.lookT=.7;this.holdT=(this.holdT||0)-.7;const L=b.units.filter(u=>u.hp>0&&u.k!=='air'),hot=u=>b.t-(u.hit??-9)<2||b.t-(u.ls2??-9)<2?2:u.tg?1:0,near=(x,y)=>{let w=0;for(const u of L){const d=hyp(u.x-x,u.y-y);if(d<120)w+=hot(u)*(1-d/165)}return w};let best=null,m=.6;for(const u of L){const w=near(u.x,u.y);if(w>m){m=w;best=u}}
+   const was=this.fightAt&&this.holdT>0?near(this.fightAt[0],this.fightAt[1]):0;if(best&&(was<1||m>was*1.7)){let X=0,Y=0,W=0;for(const u of L){if(hyp(u.x-best.x,u.y-best.y)<110){const w=.4+hot(u);X+=u.x*w;Y+=u.y*w;W+=w}}this.fightAt=[X/W,Y/W+8,2.15];this.holdT=5}}
+  if(this.fightAt){const k=1-Math.exp(-dt*.95);c.tx+=(this.fightAt[0]-c.tx)*k;c.ty+=(this.fightAt[1]-c.ty)*k;c.tz+=(this.fightAt[2]-c.tz)*k}}
+ return cam.call(this,dt)};
+/* the button, above the magnifier */
+D.eye2100=view=>{const e=document.createElement('button');e.className='eyeb zoomb rb'+(on()?' on':'');e.setAttribute('aria-label','Follow the fight');e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>';
+ e.addEventListener('click',x=>{x.stopPropagation();D.display.chase2100=!on();e.classList.toggle('on',on());const s=view.scene;if(s){s.handT=0;s.lookT=0;if(!on()){s.fightAt=null;s.cam.tz=1}}try{localStorage.setItem('dominion2100.display',JSON.stringify(D.display))}catch(q){}view.hint?.(on()?'The camera follows the fight':'The camera is yours')});
+ view.root.insertBefore(e,view.E('.bpause'))};
 })(globalThis.D=globalThis.D||{});

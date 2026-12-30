@@ -86,6 +86,7 @@ def module(name):
         s=s[:i]+"    if(q2.k==='rail')D.rail2100(run,off,g,z,P);\n"+s[j:]
         i=s.index("    else{const a=dry?'#5b564e'");j=s.index("}}}\n",i)
         s=s[:i]+"    else D.road2100(run,off,g,z,P,w2,dry)}\n"+s[j+4:]
+        s=swap(s,"solid.add(M('B'+q.k,o.f),q.x,","const kd=o.kinds?Math.abs(Math.round(q.x*.31+q.y*.17))%o.kinds.length:0;solid.add(o.kinds?M('B'+q.k+kd,o.kinds[kd]):M('B'+q.k,o.f),q.x,")
         s=swap(s,"const st=L.k==='downtown'?'block':r.pick(['box','fuel','box'])","const st=L.k==='downtown'?(z<-20||r.chance(.4)?'mega':'block'):r.pick(['box','fuel','box'])")
         s=s.replace('  /* reeds round the ponds', '''  if(t==='tundra'||b.sky==='snow'){
     const ice=M('glacier2100',K.glacier);
@@ -126,6 +127,7 @@ def module(name):
     if name=='gl3':
         s=swap(s,"const LIT=`\n","const LIT=`\n")
         s=swap(s,"vec3 fin(vec3 c){",GLSL['helpers']+"\nvec3 fin(vec3 c){")
+        s=swap(s,"return g.rgb*g.rgb*9.*(.55+.45*N.y)*exp(-max(w.y,0.)*.016);","vec3 l=g.rgb*g.rgb*9.*(.55+.45*N.y)*exp(-max(w.y,0.)*.016);return l/(1.+max(max(l.r,max(l.g,l.b))-.9,0.)*.75);")
         i=s.index(" if(m==1){vec3 cm=");j=s.index(" else if(m==2){b*=.8",i)
         s=s[:i]+GLSL['armor']+"\n"+s[j:]
         s=swap(s," else if(m==24){b=vT.rgb*vT.rgb*(.25+.75*vC.r);e=b*vD.y;}"," else if(m==24){b=vT.rgb*vT.rgb*(.25+.75*vC.r);e=b*vD.y;}\n"+GLSL['matter'])
@@ -135,8 +137,10 @@ def module(name):
         i=s.index("const FS_LAST=`");j=s.index("`;",s.index("void main",i))+2
         s=s[:i]+GLSL['last'].split('*/\n',1)[1]+s[j:]
     if name=='view3':
+        s=swap(s,"this.root.insertBefore(z,this.E('.bpause'))}","this.root.insertBefore(z,this.E('.bpause'));D.eye2100?.(this)}")
         s=s.replace("Math.min(d,q==='Low'?1:q==='High'?2.5:2)", "q==='High'?Math.min(3,Math.max(1.25,d*1.12)):Math.min(d,q==='Low'?1:2)")
     if name=='field3':
+        s=swap(s,"mix(1.36,1,sm(1,2.3,this.cam.z))","mix(1.58,1.05,sm(1,2.9,this.cam.z))")
         s=swap(s,"fx.put(x,y,z,Math.cos(a),0,Math.sin(a),.75,.5,.05,[255,232,170,1],[255,180,90,.4],15,1,{len:10});if(R()<.5)fx.light(x,z,34,[1,.7,.35],.5,.05);continue","D.storm.slug(this,p,x,y,z,a,dt);continue")
         s=swap(s,"if(r.tread>9){","if(r.tread>9&&!V.hover){")
         s=swap(s,"if(u.t==='walker'){this.walker(r,V,s,tc,w);}","const hv=V.hover?1.2+Math.sin(this.time*1.9+r.seed*9)*.3:0;if(u.t==='walker'){this.walker(r,V,s,tc,w);}")
@@ -194,7 +198,7 @@ def module(name):
         s=swap(s,"try{localStorage.removeItem(K+':'+k)}catch(e){}}};","try{localStorage.removeItem(K+':'+k);localStorage.removeItem(K+':newer:'+k)}catch(e){}}};")
         s=s.replace("dominion-v1","dominion-2100-v1").replace("data/users/","data/dominion2100/users/").replace('name=`dominion-','name=`dominion-2100-')
         s=s.replace('if(!S||S.v!==1','if(!S||S.y0!==2100||!S.orbit2100||S.v!==1').replace('Not a Dominion save','This slot requires a Dominion 2100 save')
-    if name=='orbit': s=s.replace('dominion.display','dominion2100.display')
+    if name=='orbit': s=swap(s.replace('dominion.display','dominion2100.display'),"['reduced','cinema','terrain','combat3d']","['reduced','cinema','terrain','combat3d','chase2100']")
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
