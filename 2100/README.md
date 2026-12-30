@@ -24,6 +24,14 @@ Run node 2100/tests/nova.mjs to check model geometry, mission persistence and co
 
 ## Meridian globe
 
-Open the globe in the campaign header. Drag or use arrow keys to rotate, then tap a capital to visit it. Save slots and display settings remain below the navigation grid. All sections opens a department directory. The orbital tracks display the player's active satellites. Flying traffic and launch animations are ambient scenery.
+Open the globe in the campaign header. Drag or use arrow keys to rotate, then tap a capital to visit it. Choose Settings & saves to access the original system controls. All sections opens a department directory. The orbital tracks display the player's active satellites. Flying traffic and launch animations are ambient scenery.
 
 The northernmost 18 percent of land regions use snow and tundra in campaign field battles. During the last ten seconds of every forty-second cycle, a whiteout slows ground movement by another 22 percent. Walkers retain traction. Run node 2100/tests/aurora.mjs to test navigation, geometry and whiteout movement. The mock canvas timing excludes rasterization.
+
+## Orbit and Pulse
+
+Orbit opens the campaign globe, the fictional lunar survey map, a schematic Solar System and a galaxy chart. Select a marker or use the destination list, zoom and drag to inspect the chart. The Moon surface shows the existing Shackleton base status. Navigation does not spend campaign resources or assign territory. The terrain asset is embedded by the builder. To regenerate it, run node bake-moon.mjs from 2100 with @napi-rs/canvas installed.
+
+Pulse contains a simulated social feed, AI election archive, news, standings and history. Posts and replies are visible only in this campaign and are part of its save. Following subscribes to a nation's posts. A new campaign runs opening elections with robot nominees in selected democracies. Older campaigns keep incumbents and introduce robot challengers at future elections. A national AI outage penalizes robotic candidates.
+
+Run node 2100/tests/network.mjs for navigation, polar geometry, ballot results, network activity and migration.

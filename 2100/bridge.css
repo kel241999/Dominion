@@ -90,3 +90,39 @@
 .deckHead svg{width:18px;height:18px}.directory{grid-template-columns:repeat(2,minmax(0,1fr))}
 #gm #pt{padding-top:7px}
 @media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:25px;padding-block:2px}#gm #pt{padding-block:3px}}
+/* Observatory and public network */
+#gm #nav{grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;gap:2px;border-radius:24px;background:linear-gradient(120deg,#102043ea,#0b2138da 55%,#15203eee)!important}
+#gm #nav button{font:600 clamp(10px,2.8vw,12px)/1.1 system-ui;gap:4px;letter-spacing:.01em;min-width:0}
+#gm #nav .ic{width:21px;height:21px}
+#gm #nav button.orbitDock{background:radial-gradient(ellipse at 50% 90%,#1b71a1,#193854 66%,#226686);box-shadow:inset 0 0 0 1px #8bfcff8c,inset 0 0 16px #35fdff40;color:#d7ffff}
+.orbitDock span{position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#e7ffff,#58defd 29%,#1c80ec 50%,#160d51);width:22px;height:22px;font-size:0;box-shadow:0 0 12px #62f7ffc9}
+.orbitDock span:after{content:"";position:absolute;width:34px;height:9px;border:1px solid #b4fbff;transform:rotate(-28deg);border-radius:100%}
+#sh:has(.survey),#sh:has(.orbHub){max-height:min(94%,920px);background:linear-gradient(160deg,#102a47f2,#040d22f5 54%,#0a1830f5)!important}
+#sh:has(.survey) .shh,#sh:has(.orbHub) .shh{border:0;padding:15px 18px 5px}
+#sh:has(.survey) .shh h2,#sh:has(.orbHub) .shh h2,.pNet h2{font:600 26px/1.15 system-ui;letter-spacing:-.035em}
+#sh:has(.survey) .shh span,#sh:has(.orbHub) .shh span,.pNet small{font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.07em;color:#90c9ef}
+.astroRail,.pFilter{display:flex;gap:4px;margin:12px 0 6px;border-radius:16px;border:1px solid #83cfff3d;padding:4px;background:#020b1b99}
+.astroRail button,.pFilter button{flex:1;min-height:36px;border-radius:12px;font:600 13px system-ui;color:#a6bdd7}
+.astroRail .active,.pFilter .lit{background:linear-gradient(110deg,#77edd5,#7fd7ff);color:#062540}
+.hubLaunch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:5px 3px;font-size:12px}
+.hubLaunch button .ic{color:#6cead6;width:21px;height:21px}
+.orbHub canvas{width:min(100%,44vh,430px)}
+.survey{text-align:center}
+.survey canvas{width:min(100%,51vh,510px);height:auto;border-radius:18px;touch-action:none;cursor:grab}
+.skyTools{display:flex;gap:5px;margin-block:7px}
+.skyTools select,.skyTools button,.skyReadout button,.pNet article button,.pulseInput button{border:1px solid #85cfff55;color:#bcf9ff;background:#173553b0;min-height:38px;border-radius:12px;padding:5px 11px;font:600 14px system-ui}
+.skyTools select{flex:1;min-width:0;color:white;background:#0d213b}
+.skyTools button{min-width:40px;font-size:18px}.skyTools .skyZoom{font:600 13px monospace}
+.survey small{color:#a4c3e2;font-size:13px}
+.skyReadout,.pNet article{border:1px solid #8ad6ff42;background:linear-gradient(130deg,#275c8442,#0f194285);border-radius:17px;text-align:left;padding:14px;margin-block:12px}
+.skyReadout b{font:600 18px system-ui;color:#ffdaa0}
+.skyReadout p,.pNet article p{margin:6px 0;line-height:1.45;color:#deebff;overflow-wrap:anywhere}
+.pNet{padding:13px 1px 30px}.pNet h2{margin:4px 0;color:white}.pNet p{font:400 15px/1.45 system-ui}
+.pNet header,.pulseInput{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.pNet header b{color:#91ffea;overflow-wrap:anywhere}.pNet article button{font-size:12px;min-height:32px;white-space:nowrap}
+.pNet article .lit{color:#ff9bb7;background:#6c234560}
+.pNet .pulseInput input{width:100%;min-width:0;flex:1;border:1px solid #8ae1ff5e;border-radius:12px;padding:10px;background:#05162bb5;color:white;font-size:16px;user-select:text;-webkit-user-select:text}
+.pNet .pulseInput button{background:#88f7d9;color:#05273b;min-height:38px}
+.pNet details{padding-top:10px}.pNet summary{cursor:pointer;color:#96d9ff;font:600 13px system-ui}.pNet details p{border-left:2px solid #5b9cbc;padding-left:10px}.pNet details .pulseInput{margin-top:10px}
+@media(min-width:900px) and (min-height:561px){#sh:has(.survey){width:min(570px,92vw);left:0;right:0;margin:auto;bottom:3vh}}
+@media(orientation:landscape) and (max-height:560px){#gm #nav{grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(0,1fr));padding:var(--st) 3px var(--sb) var(--sl)}#gm #nav button{height:auto;font-size:10px;gap:1px}#gm #nav .ic{height:18px}.survey canvas{width:70vh}}

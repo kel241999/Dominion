@@ -1,6 +1,6 @@
 """Build inside 2100/ from the same pinned Modern source as the first release."""
 from pathlib import Path
-import ast, re, json
+import ast, re, json, base64
 root = Path(__file__).resolve().parent
 modern = root if (root/'orig.html').exists() else root.parent
 def read(p): return (modern/p).read_text()
@@ -24,7 +24,15 @@ def module(name):
     }
   }
   /* reeds round the ponds''')
+    if name=='landscape':
+        s=s.replace('terrain(c,this.noise,lake)', 'terrain(c,this.noise,lake,c.y<=D.iceLine(this.G))')
+        s=s.replace('function terrain(c,noise,lake){','function terrain(c,noise,lake,polar){')
+        s=s.replace("mt=c.terr==='mount',hill=c.terr==='hills'", "mt=c.terr==='mount'||(polar&&c.id%4===0),hill=c.terr==='hills'||(polar&&!mt&&c.id%3===0)")
+        s=s.replace('snow=mt?high*C','snow=polar?2:mt?high*C')
+        s=s.replace('    return [x,y,z,R*s,','    if(polar){const frost=C((z+n*2)/6,0,1);R=D.lerp(R,.73+.23*nz,frost);G=D.lerp(G,.89+.1*nz,frost);B=D.lerp(B,1.06,frost);tex*=1-frost}\n    return [x,y,z,R*s,')
     if name=='atlas':
+        s=s.replace('  s.sea={c,off,size:N/scale};','  D.packIce(g,G);s.sea={c,off,size:N/scale};')
+        s=s.replace('  /* each country', '  if(natural||political)D.snowfield(g,G);\n  /* each country',1)
         s=s.replace('    g.fillStyle=col;g.fill(p);', "    if(c.y<=D.iceLine(G)&&(natural||political))col=D.mix(col,'#ecfaff',natural?.94:.71);\n    g.fillStyle=col;g.fill(p);")
         for before,after in {'#154a69':'#09577f','#0b314f':'#062b57','#051527':'#030c28','#1c5f83':'#095783','#5fb9b4':'#37e4d6','#fff5dc':'#eafaff','#e1ffff':'#5ffff5','#ffe4a2ee':'#ffdf8aff','#22381f':'#12372c','#5b7440':'#478558','#5e6f36':'#527442','#ffe7a3':'#ffe291'}.items():
             s=s.replace(before,after)
@@ -40,10 +48,17 @@ def module(name):
         s=s.replace("G3.mesh('Vwalker',V.b),r.X,y", "G3.mesh(u.titan?'Vtitan':'Vwalker',u.titan?K.titan:V.b),r.X,y")
         s=s.replace('.38,1,2,[.65,.86,1,.67]', 'u.hyper?.58:.38,1,u.hyper?3:2,u.hyper?[.12,1.6,3.8,.98]:[.65,.86,1,.67]')
     if name=='ui2':
+        s=s.replace('U.map.dirty=true;U.menu()', 'U.map.dirty=true;U.ACT.systems()')
         i=s.index('const M=D.store.meta,a=D.store.continuation()',s.index('U.title=function'))
         s=s[:i]+"""U.bridge()};\n"""+s[s.index('U.setup=function',i):]
         s=s.replace("t:'Dominion',s:", "t:'Dominion 2100',s:")
+    if name=='life':
+        s=s.replace('if(p.i===n.pm||p.veteran||','if(D.synthetic(p.ld)||p.i===n.pm||p.veteran||')
+        s=s.replace('if(r.chance(hazard(this.age(l))','if(!D.synthetic(l.nm)&&r.chance(hazard(this.age(l))')
     if name=='ui':
+        s=s.replace("['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','News']", "['world','Atlas'],['gov','State'],['econ','Finance'],['hub','Orbit'],['mil','Forces'],['news','Pulse']")
+        s=s.replace("map(([k,l])=>`<button data-a=\"go:$"+"{k}", "map(([k,l])=>k==='hub'?`<button class=\"orbitDock\" data-a=\"menu\"><span>◉</span>Orbit</button>`:`<button data-a=\"go:$"+"{k}")
+        s=s.replace("news:'wire'","news:'pulse'").replace("news:[['wire'", "news:[['pulse','Pulse'],['councilAI','AI mandates'],['wire'")
         s=s.replace('data-a="menu" aria-label="Menu">${ic(\'menu\')}', 'data-a="menu" aria-label="Globe menu">${ic(\'world\')}')
         s=s.replace('1:5,2:10,5:25,10:60','1:8,2:16,5:40,10:80')
         s=s.replace('D.store.init().then(()=>U.title())',"D.store.init().then(()=>{if(!U.live&&!U.ngo)U.title()})")
@@ -70,6 +85,7 @@ def module(name):
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()
+js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','cosmos.js'])
+js=js.replace('SELENE_ASSET',base64.b64encode((root/'selene.webp').read_bytes()).decode())
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+'\nD.ui.boot();\n</script>\n</body>\n</html>\n')

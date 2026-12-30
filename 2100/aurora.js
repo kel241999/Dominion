@@ -23,14 +23,6 @@ function panel(g,x,y,a,k=1){
 function hull(g,points,color){
  g.fillStyle=color;g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();g.fill()
 }
-function iceberg(g,x,y,k){
- g.save();g.translate(x,y);g.scale(k,k);
- hull(g,[[-18,0],[-10,-11],[-4,-9],[2,-19],[12,-13],[18,2],[0,9]],'#d2f8ff');
- hull(g,[[2,-19],[4,0],[18,2],[12,-13]],'#89cfe9');
- hull(g,[[-18,0],[4,0],[18,2],[15,8],[-1,13],[-16,7]],'#4d9dcc');
- hull(g,[[-10,-11],[-4,-9],[4,0],[-9,-3]],'#fff');
- hull(g,[[-1,13],[4,0],[18,2],[15,8]],'#77e5ff');g.restore()
-}
 function spaceport(g,x,y,t,k,rocket){
  g.save();g.translate(x,y);g.scale(k,k);
  g.fillStyle='#041832a0';g.beginPath();g.ellipse(0,1,15,5,0,0,T);g.fill();
@@ -56,25 +48,9 @@ function car(g,x,y,a,k){
  hull(g,[[-9,-4],[5,-3],[11,0],[4,4],[-9,4],[-5,0]],'#dffaff');
  g.fillStyle='#24557f';g.fillRect(-3,-2,7,4);g.fillStyle='#58fbff';g.fillRect(-9,-3,3,6);g.restore()
 }
-const set=D.MapView.prototype.set;
-D.MapView.prototype.set=function(sim){
- set.call(this,sim);
- this.floes=this.G.cells.filter(c=>!c.land&&c.y<D.iceLine(this.G)).filter((_,i)=>i%3===0).slice(0,60)
-};
 D.auroraMap=function(m,g,t){
  const {G,S,sim,w,h}=m,k=C(m.c.z,.55,1.45),on=(x,y)=>x>-40&&x<w+40&&y>-40&&y<h+65;
  g.save();g.setTransform(m.d,0,0,m.d,0,0);
- for(const c of m.floes||[]){
-  const [x,y]=m.screen(c.x,c.y);if(on(x,y))iceberg(g,x,y,k*(.5+c.id%6*.13))
- }
- if(m.c.z>.6){
-  const line=D.iceLine(G);
-  for(const c of G.land){
-   if(c.y>line)continue;
-   const [x,y]=m.screen(c.x,c.y);
-   if(on(x,y))iceberg(g,x-22*k,y-22*k,.67*k)
-  }
- }
  const low=D.display.quality==='Low';
  for(const n of S.N){
   const c=G.land[n.cap];if(!n.alive||!c)continue;
@@ -164,17 +140,13 @@ function globe(canvas,s){
  draw()
 }
 const menu=U.menu,refresh=U.reSheet;
+A.systems=()=>menu();
 U.menu=function(){
- menu.apply(this,arguments);
- if(!U.sheet)return;
- const old=U.sheet.f;
- U.sheet.f=()=>{
-  const r=old();if(!r)return r;
-  r.t='Meridian';r.s='ORBITAL COMMAND   /   '+U.sim.date();
-  r.b='<div class="orbHub"><canvas width="600" height="530" tabindex="0" aria-label="Rotate globe with arrow keys or drag. Tap a capital to visit."></canvas><small>Drag to rotate · Tap a capital to visit</small><div class="orbKeys">'+
-   [['go:world','Atlas'],['tab:mil:orbit2100','Deep space'],['tab:mil:polar','Arctic'],['go:gov','Government'],['go:econ','Economy'],['go:mil','Military']].map(([k,t])=>'<button data-a="'+k+'">'+t+'</button>').join('')+'</div></div>'+r.b;return r
- };
- U.reSheet(true)
+ U.open(()=>({
+  t:'Meridian',s:'PLANETARY COMMAND   /   '+U.sim.date(),
+  b:D.skyRail('earth')+'<div class="orbHub"><canvas width="600" height="530" tabindex="0" aria-label="Rotate globe with arrow keys or drag. Tap a capital to visit."></canvas><small>Drag to rotate · Tap a capital to visit</small><div class="orbKeys hubLaunch">'+
+   [['go:world','world','Atlas'],['tab:mil:orbit2100','star','Expeditions'],['tab:mil:polar','navy','Arctic'],['tab:news:pulse','news','Pulse'],['tab:news:councilAI','gov','AI leaders'],['systems','gear','Settings & saves']].map(([k,i,t])=>'<button data-a="'+k+'">'+D.ic(i)+t+'</button>').join('')+'</div></div>'
+ }))
 };
 U.reSheet=function(){
  refresh.apply(this,arguments);
