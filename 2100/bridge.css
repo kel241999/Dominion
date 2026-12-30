@@ -47,3 +47,46 @@
 .nova svg{display:block;width:100%;max-height:210px}.nova small,.axdesk small{letter-spacing:1.6px;color:#7ae9ff;font-weight:700}.nova h2{margin:8px 0;color:#f7fcff}.nova p{color:#c6dbee;line-height:1.45}.nova progress{width:100%;accent-color:#77f6dc}
 .nova .btn,.axdesk .btn{background:linear-gradient(110deg,#195178,#173455);border:1px solid #5bbddd;color:#eaffff;box-shadow:inset 0 1px #adf6ff29}.nova .btn{width:100%;padding:14px 6px;background:linear-gradient(100deg,#8effdd,#70d2ff);color:#071e36;font-weight:800}
 .axdesk details{padding:10px 0;border-top:1px solid #71def634}.axdesk summary{color:#a8edff;font-weight:700}.weapon{background:linear-gradient(115deg,#122d47,#081622);border-left:3px solid var(--tint)}
+/* Floating command deck */
+#gm #pn,#sh,#md .mb,#gm #nav,#gm .h1r,#gm .stats,#gm .spd,#gm #tick,#gm #ctl .rb{
+ background:linear-gradient(132deg,#34577799,#09192edb 48%,#071b31d9)!important;
+ border:1px solid #b7edffab!important;box-shadow:inset 0 1px #fff5,inset 0 0 0 3px #06132391,inset 0 0 0 4px #7edfff42,inset 0 0 32px #5ec9ff12,0 9px 30px #0005;
+ -webkit-backdrop-filter:blur(17px) saturate(150%);backdrop-filter:blur(17px) saturate(150%);color:#effaff
+}
+#gm #hud{background:none}#gm .h1r,#gm .stats,#gm #tick{border-radius:17px;padding:5px 9px;box-sizing:border-box}
+#gm .stats{margin-top:5px}#gm .stats button{background:transparent}#gm .stats b{color:#efffff}
+#gm .h1r .rb[data-a=menu]{background:#6fdfff24;border:1px solid #90e1ff77;border-radius:14px;color:#adf5ff}
+#gm #pn,#sh,#md .mb{border-radius:24px;overflow:hidden}
+#md .mb{overflow-y:auto}
+#gm #pt,#gm #pf,#gm #pb,#sh .shh,#sh .shb,#sh .shf{background:transparent}
+#gm #pt{padding:12px 14px 9px;border-bottom:1px solid #98e5ff30}
+#gm #pt button{border:1px solid #8adfff40;border-radius:12px;background:#081f3588;color:#d4e6ff}
+#gm #pt button.on,#gm #nav button.on{background:linear-gradient(145deg,#4ad9ff40,#348ddd2b);color:#afffff;box-shadow:inset 0 0 0 1px #95ebffa3}
+#gm #nav{padding:5px;border-radius:22px}#gm #nav button{border-radius:16px;height:50px;font-size:12px}#gm #nav button.on:before{display:none}
+#gm #pn .card,#sh .card,#gm #pb .kp>div{background:linear-gradient(120deg,#244f7099,#07162aa8);border:1px solid #a6e4ff45;border-radius:16px}
+#gm #pb h3,#sh .shb h3{color:#abeaff;letter-spacing:.04em}
+#gm .spd{border-radius:16px}#sh .shh{padding:16px 18px 12px;border-bottom:1px solid #8fdfff2e}
+#sh:has(.orbHub){max-height:min(91%,880px);background:radial-gradient(ellipse at 50% 28%,#14578688,#061629d9 65%)!important}
+#sh:has(.orbHub) .shh span,.orbHub small{font:600 10px/1.5 ui-monospace,monospace;letter-spacing:1px;color:#a4ecff}
+.orbHub{text-align:center;padding-bottom:16px}.orbHub canvas{width:min(100%,39vh,400px);height:auto;display:block;margin:auto;touch-action:none;cursor:grab}
+.orbKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}
+.orbKeys button{font:600 13px system-ui;min-height:43px;color:#d5f8ff;border-radius:14px;border:1px solid #89dfff80;background:linear-gradient(145deg,#4289b34d,#10345985)}
+.orbKeys button:active{background:#50e8ff55}
+@media(min-height:561px) and (max-width:899px){
+ #gm #nav{left:calc(7px + var(--sl));right:calc(7px + var(--sr));bottom:calc(5px + var(--sb))}
+ #gm #pn{left:7px;right:7px;bottom:calc(72px + var(--sb))}
+ #sh{left:6px;right:6px;bottom:calc(4px + var(--sb));padding-bottom:0}
+ #gm #ctl{bottom:calc(79px + var(--sb))}
+}
+@media(min-width:900px) and (min-height:561px){
+ #gm #pn{width:min(570px,50vw);right:14px;bottom:calc(75px + var(--sb))}
+ #gm #nav{max-width:660px;margin:auto;bottom:calc(6px + var(--sb))}
+ #sh:has(.orbHub){width:min(540px,90vw);left:0;right:0;margin:auto;bottom:5vh}
+}
+@media(max-height:560px){#gm #nav button{height:auto;min-height:32px}.orbHub canvas{width:min(80%,50vh)}}
+.deckHead{display:flex;align-items:center;gap:7px;padding:10px 11px 0;color:#effaff;flex-shrink:0}
+.deckHead b{margin-right:auto;font:600 clamp(14px,4vw,18px) system-ui;letter-spacing:.02em}
+.deckHead button{display:grid;place-items:center;padding:6px 9px;min-height:34px;background:#80dcff17;border:1px solid #9ce6ff52;border-radius:12px;color:#a1eeff;font:600 12px system-ui}
+.deckHead svg{width:18px;height:18px}.directory{grid-template-columns:repeat(2,minmax(0,1fr))}
+#gm #pt{padding-top:7px}
+@media(max-height:480px){.deckHead{padding-top:4px}.deckHead button{min-height:25px;padding-block:2px}#gm #pt{padding-block:3px}}

@@ -21,3 +21,9 @@ Military → Orbital command shows the lunar survey, Moon base, Mars and Europa 
 The battlefield support tray adds Vector jets, Helix missiles, Titan detachments and Arc cascade. Titan walkers repair nearby friendly swarms. Mars unlocks robot repair after four seconds without damage. High quality raises 3D render resolution on supported screens. Auto keeps adaptive rendering.
 
 Run node 2100/tests/nova.mjs to check model geometry, mission persistence and combat simulation timing. The timing report excludes rendering.
+
+## Meridian globe
+
+Open the globe in the campaign header. Drag or use arrow keys to rotate, then tap a capital to visit it. Save slots and display settings remain below the navigation grid. All sections opens a department directory. The orbital tracks display the player's active satellites. Flying traffic and launch animations are ambient scenery.
+
+The northernmost 18 percent of land regions use snow and tundra in campaign field battles. During the last ten seconds of every forty-second cycle, a whiteout slows ground movement by another 22 percent. Walkers retain traction. Run node 2100/tests/aurora.mjs to test navigation, geometry and whiteout movement. The mock canvas timing excludes rasterization.

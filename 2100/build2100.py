@@ -11,7 +11,21 @@ head=re.sub(r'<meta name="claude:search".*?>','<meta name="description" content=
 head=head.replace('</style>',read('new/extra.css')+'\n'+(root/'bridge.css').read_text()+'</style>',1)
 def module(name):
     s=read('new/'+name+'.js')
+    if name=='mapview':
+        s=s.replace('    /* front lines */','    D.auroraMap(this,g,t);\n    /* front lines */')
+    if name=='battle':
+        s=s.replace('sky:D.skyFor(c.terr,', "sky:c.y<=D.iceLine(sim.G)?'snow':D.skyFor(c.terr,").replace('terr:c.terr,river:!!c.river', "terr:c.y<=D.iceLine(sim.G)?'tundra':c.terr,river:!!c.river")
+    if name=='land3':
+        s=s.replace('  /* reeds round the ponds', '''  if(t==='tundra'||b.sky==='snow'){
+    const ice=M('glacier2100',K.glacier);
+    for(let i=0;i<(low?14:38);i++){
+      const x=i%2?-22-(i*19%32):W+22+(i*17%32),z=(i*73)%H;
+      solid.add(ice,x,at(x,z)-5,z,i*.93,0,0,.75+(i%7)*.13,rgb([190,226,255]))
+    }
+  }
+  /* reeds round the ponds''')
     if name=='atlas':
+        s=s.replace('    g.fillStyle=col;g.fill(p);', "    if(c.y<=D.iceLine(G)&&(natural||political))col=D.mix(col,'#ecfaff',natural?.94:.71);\n    g.fillStyle=col;g.fill(p);")
         for before,after in {'#154a69':'#09577f','#0b314f':'#062b57','#051527':'#030c28','#1c5f83':'#095783','#5fb9b4':'#37e4d6','#fff5dc':'#eafaff','#e1ffff':'#5ffff5','#ffe4a2ee':'#ffdf8aff','#22381f':'#12372c','#5b7440':'#478558','#5e6f36':'#527442','#ffe7a3':'#ffe291'}.items():
             s=s.replace(before,after)
     if name=='gl3':
@@ -21,6 +35,7 @@ def module(name):
     if name=='view3':
         s=s.replace("Math.min(d,q==='Low'?1:q==='High'?2.5:2)", "q==='High'?Math.min(3,Math.max(1.25,d*1.12)):Math.min(d,q==='Low'?1:2)")
     if name=='field3':
+        s=s.replace('[17,0,1.25]','[22,9,1.55]').replace('this.cold?.92','this.cold?.99')
         s=s.replace("G3.mesh('V'+k,V.b),r.X,r.Y,r.Z,r.H,r.p,r.r,k==='bomber'", "G3.mesh(u.hyper?'Vnova':'V'+k,u.hyper?K.nova:V.b),r.X,r.Y,r.Z,r.H,r.p,r.r,k==='bomber'")
         s=s.replace("G3.mesh('Vwalker',V.b),r.X,y", "G3.mesh(u.titan?'Vtitan':'Vwalker',u.titan?K.titan:V.b),r.X,y")
         s=s.replace('.38,1,2,[.65,.86,1,.67]', 'u.hyper?.58:.38,1,u.hyper?3:2,u.hyper?[.12,1.6,3.8,.98]:[.65,.86,1,.67]')
@@ -29,6 +44,7 @@ def module(name):
         s=s[:i]+"""U.bridge()};\n"""+s[s.index('U.setup=function',i):]
         s=s.replace("t:'Dominion',s:", "t:'Dominion 2100',s:")
     if name=='ui':
+        s=s.replace('data-a="menu" aria-label="Menu">${ic(\'menu\')}', 'data-a="menu" aria-label="Globe menu">${ic(\'world\')}')
         s=s.replace('1:5,2:10,5:25,10:60','1:8,2:16,5:40,10:80')
         s=s.replace('D.store.init().then(()=>U.title())',"D.store.init().then(()=>{if(!U.live&&!U.ngo)U.title()})")
         s=s.replace("mil:[['force'", "mil:[['orbit2100','Orbital command'],['polar','Polar command'],['force'")
@@ -54,6 +70,6 @@ def module(name):
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()
+js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+'\nD.ui.boot();\n</script>\n</body>\n</html>\n')
