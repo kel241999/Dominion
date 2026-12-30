@@ -499,3 +499,11 @@ In either campaign, open Military → Space Force or select the branch in Forces
 - Laser coordination in 2100 requires the orbital laser and a warfare satellite. It shortens the shared support cooldown after a commanded laser strike by 25%.
 
 Build both pages and run `node tests/space-force.mjs` to check both campaign rulesets.
+
+## Modern graphics and Pulse
+
+On the 2030 navigation bar, open Pulse → Social to follow nations, like posts and reply to citizens. Free text stays in this campaign. Public statements cost influence and can change voter support, pride and relations. Check Trending for rumors. The Wire, Standings and History remain in the same panel. Old campaigns create their network on first use.
+
+Only the 2030 build loads the new Modern art and social modules. The terrain renderer simplifies distant cities and lowers detail temporarily during gestures in software mode. The 2100 builder keeps its own art direction and network. The campaigns still use separate save keys.
+
+Run `python3 build.py` then `node tests/modern2030.mjs`. For a 393 × 760 software benchmark with @napi-rs/canvas installed, run `node test/modern-render.cjs` with an optional baseline HTML path. It measures CPU pan redraws, overlays, simulation steps, 2D draws and feed markup generation. GPU and device measurements require a browser.

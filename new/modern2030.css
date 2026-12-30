@@ -1,0 +1,25 @@
+/* Modern campaign • navy glass, brushed silver, sea green and amber */
+:root{--bg:#050f1b;--pan:#0b1b29;--up:#152c40;--up2:#234358;--line:#305269;--soft:#cfdeea;--dim:#a1b9ca;--gold:#ffd393;--ok:#78ebc0}
+#ti,#ti.tall{background:radial-gradient(ellipse at 70% 14%,#248fb114,transparent 65%),linear-gradient(180deg,#020d2008 16%,#03122170 40%,#06131ff5 77%,#030c17)}
+#ti h1{background:linear-gradient(170deg,#fff 25%,#e0f6ff 57%,#7eacc7);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 12px #0009)}
+#ti .sub{color:#c1deeb;letter-spacing:.03em}
+#pn,#sh,#md .mc,.bp{background:radial-gradient(ellipse at 85% 0,#163650aa,transparent 55%),linear-gradient(156deg,#0f2233fb,#071423fc 72%);border-top:1px solid #739fba69}
+#nav{background:linear-gradient(#102639fa,#06101dfa);border-color:#447189;box-shadow:0 -6px 22px #01091644}
+#nav button.on{color:#91ffe4;background:linear-gradient(#47f5bf1c,transparent)}
+#nav button.on .ic{filter:drop-shadow(0 0 5px #53ffdf66)}
+#hud{background:linear-gradient(#04111ffc,#071624bf 50%,transparent)}
+.stats,#tick,.spd,.side .rb,#tip,.modes .btn:not(.pri),.serviceList button,.ops .console,.kp>div,.card,.pNet .pPost{background:linear-gradient(145deg,#19374cee,#0b2031f7);border-color:#82c2d93d;box-shadow:inset 0 1px #b6ebff25,0 4px 12px #02091330}
+.btn.pri,.spd button.on,.tabs button.on,.serviceList button[aria-pressed=true]{background:linear-gradient(160deg,#a4fbe0,#5bd9ca);color:#052432;box-shadow:inset 0 1px #edfffd99,0 3px 9px #009f9644}
+.tabs button:not(.on){background:#0a1a2877}
+.signal{color:#91f3da}
+#ti .modes .btn{border:1px solid #a6d9ed40;border-radius:13px}
+#ti .modes .btn.pri{border-color:#97ffdc88}
+#sh .shh,#pt{border-bottom:1px solid #80c0d126}
+#gd header,#gd footer{background:linear-gradient(115deg,#142e40,#071426)}
+@media(orientation:landscape) and (max-height:560px){#ti,#ti.tall{background:linear-gradient(90deg,#03101afc,#091c2bc7 48%,transparent)}}
+@media(forced-colors:active){#ti h1{color:CanvasText}}
+#bt .bh{background:linear-gradient(#031225ed,#081b30b8 70%,transparent)}
+#bt .bf{background:linear-gradient(0deg,#061322fa,#0b2137ed 80%,#0b213700)}
+#bt .bpause{background:#030d1cc2}
+#bt .bbars i{box-shadow:0 0 8px #69d4ff47}
+@media(orientation:landscape){#bt .bf{background:linear-gradient(270deg,#04101efc,#102738ef)}}

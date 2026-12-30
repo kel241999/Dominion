@@ -51,7 +51,23 @@ function globe(canvas,s){
   }
   for(let i=-6;i<=6;i++)line(Array.from({length:81},(_,j)=>project(j*T/80,i*.23)),'#bdedff33');
   for(let i=0;i<24;i++)line(Array.from({length:45},(_,j)=>project(i*T/24,Math.PI*(j/44-.5))),'#bdedff33');
-  const shade=g.createLinearGradient(200,105,445,400);shade.addColorStop(0,'#80efff08');shade.addColorStop(1,'#010823cf');g.fillStyle=shade;g.fillRect(0,0,W,530);
+  // Cloud streaks stay on the globe as the player turns it.
+  if(!D.display.reduced&&D.display.quality!=='Low'){
+   g.save();g.lineCap='round';
+   for(let i=0;i<24;i++){
+    const a=i*2.39996,b=Math.sin(i*28.17)*1.08;
+    g.lineWidth=2+i%4;
+    const band=[];
+    for(let j=0;j<16;j++)band.push(project(a+j*.022,b+.034*Math.sin(j*.31+i)));
+    line(band,'#e8fbff37')
+   }
+   g.restore()
+  }
+  const rim=g.createRadialGradient(X,Y,0,X,Y,R);
+  rim.addColorStop(0,'#64ccff00');rim.addColorStop(.82,'#66caff08');
+  rim.addColorStop(.97,'#76ddff44');rim.addColorStop(1,'#a2eeffaa');
+  g.fillStyle=rim;g.fillRect(0,0,W,530);
+  const shade=g.createLinearGradient(200,105,445,400);shade.addColorStop(0,'#80efff08');shade.addColorStop(.53,'#11274014');shade.addColorStop(.85,'#06122ba8');shade.addColorStop(1,'#010823ed');g.fillStyle=shade;g.fillRect(0,0,W,530);
   for(const n of s.live()){
    const c=G.land[n.cap],[x,y,z]=project(T*c.x/G.W,Math.PI*(.5-c.y/G.H));
    if(z<.07)continue;
