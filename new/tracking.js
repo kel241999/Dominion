@@ -12,7 +12,7 @@ function panel(g,x,y,a,color){
  }
  g.fillStyle=color;g.fillRect(-4,-6,8,12);g.fillStyle='#fff';g.beginPath();g.arc(0,-6,5,0,Math.PI);g.fill();g.restore()
 }
-function globe(canvas,s){
+function globe(canvas,s,polar){
  const g=canvas.getContext('2d'),G=s.G,W=600,R=195,X=300,Y=265;
  const sphere=(x,y)=>{
   const a=T*x/G.W,b=Math.PI*(.5-y/G.H),v=Math.cos(b);
@@ -21,8 +21,28 @@ function globe(canvas,s){
 
  const land=G.land.map(c=>({center:sphere(c.x,c.y),color:c.y<=D.iceLine(G)?D.mix(s.S.N[s.S.R[c.r].owner].col,'#e5faff',.81):D.mix(s.S.N[s.S.R[c.r].owner].col,'#87ba90',.34),
   pts:c.poly.filter((_,i)=>i%Math.max(1,Math.ceil(c.poly.length/24))===0).map(([x,y])=>sphere(x,y))}));
- const home=G.land[s.me?.cap]||G.land[0];
- let yaw=T*home.x/G.W,pitch=C(Math.PI*(.5-home.y/G.H),-.65,.65),hits=[],down=null;
+ // Bake vertices once per sheet. Only rotate and project them during a drag.
+ const thaw=D.arcticOpen(s.S.day),north=D.iceLine(G),edge=north*(thaw?.63:1);
+ const ice=[],rng=new D.Rng('polar/'+G.seed);
+ const pole=sphere(0,0),ring=[];
+ for(let i=0;i<96;i++){
+  const x=G.W*i/96,y=edge*(.44+.055*Math.sin(i*.4)+rng.r(-.04,.04));
+  ring.push(sphere(x,y))
+ }
+ const core={pts:ring,color:'#a5dfef'};
+ const fan=ring.map((pt,i)=>({pts:[pole,pt,ring[(i+1)%ring.length]],color:core.color,rim:core.color}));
+ for(const f of D.iceFloes(G,thaw)){
+  if(f.c.x<0||f.c.x>=G.W||f.c.y<0)continue;
+  const pts=f.edge.map(([x,y])=>sphere(x,Math.max(0,y)));
+  const color=D.mix('#77bcd8','#f3fdff',C(f.cover*.9+rng.r(.08,.32),0,1));
+  ice.push({pts,color,rim:f.shelf?'#8cc6dd':'#c0f4ff'});
+  if(D.display.quality!=='Low'){
+   const mid=sphere(f.c.x,f.c.y);
+   ice.push({pts:[pts[0],pts[1],pts[2],mid],color:'#ffffff55'})
+  }
+ }
+ const home=G.land[s.me?.cap]||G.land[0],lat=Math.PI*(.5-home.y/G.H);
+ let yaw=T*home.x/G.W,pitch=polar?Math.PI/2:Math.min(C(lat,.32,.65),lat+1.23),hits=[],down=null;
  function draw(){
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
   function project(a,b,r=R){
@@ -31,24 +51,40 @@ function globe(canvas,s){
   }
   g.lineWidth=1;g.clearRect(0,0,W,530);hits=[];
   for(let i=1;i<100;i++){g.fillStyle=i%3?'#b5e8ff99':'#ffffff';g.fillRect(i*137%W,i*i*29%530,2,2)}
+  const glow=g.createRadialGradient(X,Y,R,X,Y,R+42);
+  glow.addColorStop(0,'#64e5f35e');glow.addColorStop(.36,'#64e5f31d');glow.addColorStop(1,'#64e5f300');
+  g.fillStyle=glow;g.fillRect(0,0,W,530);
   const sea=g.createRadialGradient(218,159,5,X,Y,R);sea.addColorStop(0,'#237379');sea.addColorStop(.68,'#104454');sea.addColorStop(1,'#031533');
-  g.save();g.beginPath();g.arc(X,Y,R,0,T);g.fillStyle=sea;g.shadowColor='#6cd0b5';g.shadowBlur=28;g.fill();g.shadowBlur=0;g.clip();
+  g.save();g.beginPath();g.arc(X,Y,R,0,T);g.fillStyle=sea;g.fill();
   function line(arr,col){
    g.beginPath();let go=false;for(const [x,y,z] of arr){if(z>0){if(go)g.lineTo(x,y);else g.moveTo(x,y)}go=z>0}
    g.strokeStyle=col;g.stroke()
   }
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
-  for(const {center,pts,color} of land){
-   if(center[1]*sp+(center[2]*cy+center[0]*sy)*cp<-.05)continue;
+  function surface({center,pts,color,rim}){
+   if(center&&center[1]*sp+(center[2]*cy+center[0]*sy)*cp<-.12)return;
+   // Clip edges crossing the horizon so the far side never folds onto the near side.
+   let last=pts[pts.length-1],z0=last[2]*cy+last[0]*sy;
+   let d0=last[1]*sp+z0*cp,x0=last[0]*cy-last[2]*sy,y0=last[1]*cp-z0*sp;
    g.beginPath();let n=0;
    for(const pt of pts){
-    const z=pt[2]*cy+pt[0]*sy;
-    if(pt[1]*sp+z*cp<0)continue;
-    g.lineTo(X+R*(pt[0]*cy-pt[2]*sy),Y-R*(pt[1]*cp-z*sp));n++
+    const z=pt[2]*cy+pt[0]*sy,d=pt[1]*sp+z*cp,x=pt[0]*cy-pt[2]*sy,y=pt[1]*cp-z*sp;
+    if((d0>=0)!==(d>=0)){
+     const f=d0/(d0-d),u=x0+(x-x0)*f,v=y0+(y-y0)*f,k=R/(Math.hypot(u,v)||1);
+     g.lineTo(X+u*k,Y-v*k);n++
+    }
+    if(d>=0){g.lineTo(X+R*x,Y-R*y);n++}
+    x0=x;y0=y;d0=d
    }
-   if(n<3)continue;
-   g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#0c325bbb';g.stroke()
+   if(n<3)return;
+   g.closePath();g.fillStyle=color;g.fill();
+   if(rim||center){g.strokeStyle=rim||'#0c325bbb';g.stroke()}
   }
+  const extent=Math.PI*edge/G.H;
+  if(pitch>extent*.55)surface(core);
+  else if(pitch>-extent*.55)fan.forEach(surface);
+  if(pitch>-extent-.35)ice.forEach(surface);
+  land.forEach(surface);
   for(let i=-6;i<=6;i++)line(Array.from({length:81},(_,j)=>project(j*T/80,i*.23)),'#bdedff33');
   for(let i=0;i<24;i++)line(Array.from({length:45},(_,j)=>project(i*T/24,Math.PI*(j/44-.5))),'#bdedff33');
   // Cloud streaks stay on the globe as the player turns it.
@@ -63,17 +99,41 @@ function globe(canvas,s){
    }
    g.restore()
   }
+  g.beginPath();g.arc(X,Y,R,0,T);g.clip();
   const rim=g.createRadialGradient(X,Y,0,X,Y,R);
   rim.addColorStop(0,'#64ccff00');rim.addColorStop(.82,'#66caff08');
   rim.addColorStop(.97,'#76ddff44');rim.addColorStop(1,'#a2eeffaa');
   g.fillStyle=rim;g.fillRect(0,0,W,530);
   const shade=g.createLinearGradient(200,105,445,400);shade.addColorStop(0,'#80efff08');shade.addColorStop(.53,'#11274014');shade.addColorStop(.85,'#06122ba8');shade.addColorStop(1,'#010823ed');g.fillStyle=shade;g.fillRect(0,0,W,530);
-  for(const n of s.live()){
+  if(!polar)for(const n of s.live()){
    const c=G.land[n.cap],[x,y,z]=project(T*c.x/G.W,Math.PI*(.5-c.y/G.H));
    if(z<.07)continue;
    hits.push({x,y,n});g.beginPath();g.arc(x,y,n===s.me?9:5,0,T);g.fillStyle=n===s.me?'#ffe58c':'white';g.fill();g.strokeStyle='#13294b';g.stroke()
   }
   g.restore();g.strokeStyle='#91edff';g.lineWidth=2;g.beginPath();g.arc(X,Y,R,0,T);g.stroke();
+  if(polar){
+   const ink=thaw?'#8bf6c6':'#c0f2ff';
+   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 21px system-ui';
+   g.lineWidth=5;g.strokeStyle='#03162b';g.fillStyle=ink;
+   const title=thaw?'ARCTIC  /  SUMMER PASSAGE':'ARCTIC  /  PACK ICE';
+   g.strokeText(title,X,34);g.fillText(title,X,34);
+   g.lineWidth=2;g.setLineDash([5,5]);
+   line(Array.from({length:121},(_,i)=>project(T*i/120,Math.PI*(.5-north/G.H))),'#ccfaffbc');
+   g.setLineDash([]);g.font='bold 18px monospace';
+   if(sp>.08){
+    const y=Y-R*cp;
+    g.strokeStyle='#16527e';g.fillStyle='#f2fcff';g.beginPath();g.arc(X,y,7,0,T);g.fill();g.stroke();
+    g.beginPath();g.moveTo(X-12,y);g.lineTo(X+12,y);g.moveTo(X,y-12);g.lineTo(X,y+12);g.stroke()
+   }
+   for(const {anchor,number,z} of s.polarRoutes()){
+    const [x,y,d]=project(T*anchor.x/G.W,Math.PI*(.5-anchor.y/G.H));
+    if(d<.07)continue;
+    hits.push({x,y,zone:z.i});g.beginPath();g.arc(x,y,18,0,T);
+    g.fillStyle='#032238';g.fill();g.strokeStyle=ink;g.stroke();
+    g.fillStyle=ink;g.fillText('0'+number,x,y)
+   }
+   g.restore()
+  }
   // Positions are illustrative, derived from campaign time rather than real trajectories.
   const n=s.me;
   if(!n)return;
@@ -103,15 +163,23 @@ function globe(canvas,s){
   }
  }
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,yaw,pitch]};
- canvas.onpointermove=e=>{if(!down)return;yaw=down[2]-(e.clientX-down[0])*.012;pitch=C(down[3]+(e.clientY-down[1])*.012,-1.45,1.45);draw()};
+ let pending=false;
+ canvas.onpointermove=e=>{
+  if(!down)return;
+  yaw=down[2]-(e.clientX-down[0])*.012;
+  pitch=C(down[3]+(e.clientY-down[1])*.012,-Math.PI/2,Math.PI/2);
+  if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw()})}
+ };
  canvas.onpointercancel=()=>down=null;
  canvas.onpointerup=e=>{
   const start=down;down=null;if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return;
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*530/r.height;
   const dist=h=>Math.hypot(h.x-x,h.y-y),v=hits.sort((a,b)=>dist(a)-dist(b))[0];
-  if(v&&dist(v)<32)A.where(v.n.cap)
+  if(v&&dist(v)<32)return v.zone!=null?A.seaZone(v.zone):A.where(v.n.cap);
+  const u=(x-X)/R,w=(Y-y)/R,depth=1-u*u-w*w;
+  if(!polar&&depth>=0&&w*Math.cos(pitch)+Math.sqrt(depth)*Math.sin(pitch)>=Math.cos(Math.PI*north/G.H))A.orbitDesk('arctic')
  };
- canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowLeft'?.25:e.key==='ArrowRight'?-.25:0;pitch=C(pitch+(e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0),-1.45,1.45);draw()};
+ canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowLeft'?.25:e.key==='ArrowRight'?-.25:0;pitch=C(pitch+(e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0),-Math.PI/2,Math.PI/2);draw()};
  draw()
 }
 // A single Earth-to-Moon mission diagram, with no extra exploration tree.
@@ -153,10 +221,12 @@ function lunar(canvas,s){
  text('LUNAR SOUTH POLE',316,426);text(z.mine?'MINE ONLINE':z.flight?.kind==='mine'?'IN TRANSIT':'PLANNED SITE',316,456,z.mine?'#8affcb':'#ffcd80')
 }
 const row=(label,value)=>'<div class="trackRow"><span>'+label+'</span><b>'+value+'</b></div>';
-function sheet(s,moon){
+function sheet(s,moon,polar){
  const n=s.me,z=n?.operations||{},sp=n?.space||{},flight=z.flight;
  const kinds=['surv','war'];
- const content=moon?
+ const content=polar?s.polarRoutes().map(({z,resource,number})=>
+  '<button class="trackRow" data-a="seaZone:'+z.i+'"><span>0'+number+'　'+U.esc(z.nm)+'</span><b>'+resource+' ↗</b></button>'
+ ).join(''):moon?
   row('Lunar mine',z.mine?'Active · +2 metal/month':flight?.kind==='mine'?'In transit':flight?'Waiting for launcher':'Ready for launch'):
   (n?kinds.map(k=>row(k==='surv'?'S · Surveillance':'W · Warfare',s.sats(n,k)+' active / '+(sp[k]||0)+' in orbit')).join('')+
     row('Orbital data center',z.data?'Active · +1 chip/month':flight?.kind==='data'?'In transit':'Not deployed'):'');
@@ -164,25 +234,26 @@ function sheet(s,moon){
    (flight?row(flight.kind==='mine'?'Lunar mining rocket':'Data center flight',s.date(flight.due)):'');
  const ai=n&&!n.nationalAI?'<p>National AI is '+(n.aiDue?'training':n.hz?.offline?'offline':'required for satellites')+'.</p>':'';
  return {t:'Orbit',s:(n?U.esc(n.name):'World view')+' · '+s.date(),b:
-  '<section class="tracking"><div class="trackTabs"><button data-a="orbitDesk:earth" aria-pressed="'+!moon+'">Earth</button>'+
+  '<section class="tracking"><div class="trackTabs"><button data-a="orbitDesk:earth" aria-pressed="'+(!moon&&!polar)+'">Earth</button>'+
+  '<button data-a="orbitDesk:arctic" aria-pressed="'+polar+'">Arctic</button>'+
   (n?'<button data-a="orbitDesk:moon" aria-pressed="'+moon+'" '+(!z.rocket?'disabled':'')+'>Moon'+(!z.rocket?' · Locked':'')+'</button>':'')+'</div>'+
-  '<canvas width="600" height="530" data-track="'+(moon?'moon':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':'Drag or use the arrow keys to rotate. Tap a capital to visit.')+'"></canvas>'+
-  '<small>'+(moon?'Mission diagram · Not to scale':'Drag to rotate · Tap a capital to visit')+'</small>'+
-  (n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
+  '<canvas width="600" height="530" data-track="'+(moon?'moon':polar?'arctic':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':polar?'Arctic routes. Drag or use arrow keys to rotate. Select a route below for patrols.':'Drag or use the arrow keys to rotate. Tap a capital or the Arctic.')+'"></canvas>'+
+  '<small>'+(moon?'Mission diagram · Not to scale':polar?'Drag to rotate · Tap a number for patrols':'Drag to rotate · Tap a capital or the polar ice')+'</small>'+
+  (polar?content:n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
   (moon?'':'<button class="trackAction" data-a="tab:mil:arctic">Arctic · '+(D.arcticOpen(s.S.day)?'Summer passage':'Pack ice')+' ↗</button>')+
-  content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
-  (upcoming?'<h3>Flight schedule</h3>'+upcoming:'')+'</section>'}
+  (polar?'':content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
+  (upcoming?'<h3>Flight schedule</h3>'+upcoming:''))+'</section>'}
 }
 A.orbitDesk=mode=>{
  const s=U.sim;
- U.open(()=>sheet(s,mode==='moon'&&!!s.me?.operations?.rocket))
+ U.open(()=>sheet(s,mode==='moon'&&!!s.me?.operations?.rocket,mode==='arctic'))
 };
 const refresh=U.reSheet;
 U.reSheet=function(){
  refresh.apply(this,arguments);
  if(!U.sheet)return;
  const canvas=document.querySelector('#sh canvas[data-track]');
- if(canvas?.dataset?.track)(canvas.dataset.track==='moon'?lunar:globe)(canvas,U.sim)
+ if(canvas?.dataset?.track)(canvas.dataset.track==='moon'?lunar:globe)(canvas,U.sim,canvas.dataset.track==='arctic')
 };
 D.ICONS.tracker='M18 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0 M6 12Q-4 22 13 15Q28 8 18 7 M20 6a1 1 0 1 1-2 0a1 1 0 1 1 2 0';
 const hud=U.hud;

@@ -35,6 +35,8 @@ modern("if(detail&&(!low||close))s.visible.push(t.trees);","if(detail&&(!low||cl
 modern("['navy','Navy'],['armory'", "['navy','Navy'],['arctic','Arctic'],['armory'")
 modern('data-a="continents">Continents and who holds them</button>', 'data-a="continents">Continents and who holds them</button><button class="btn" style="margin-bottom:10px" data-a="tab:mil:arctic">Arctic · ice and shipping</button>')
 modern("const box=`<h3>Sea zones</h3>", "const box=`<h3>Sea zones</h3><button class=\"btn\" data-a=\"tab:mil:arctic\">Arctic freight ↗</button>")
+modern("btn('lense:sea','Show on the map')", "btn('locateSea:'+z.i,'Show on the map')")
+modern('data-a="lense:sea">Show on the map', 'data-a="locateSea:-1">Show on the map')
 modern("const orders=[];if(own){", "b+=D.arcticSummary(s,z);const orders=[];if(own){")
 modern("/* the patrol itself,", "if(lens)D.arcticLabel(s,q,g,x,y+H);\n  /* the patrol itself,")
 modern("/* who holds each sea, under its name */","if(lens)D.drawArcticRoutes(m,g);\n /* who holds each sea, under its name */")

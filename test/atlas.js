@@ -1,6 +1,9 @@
 // node test/atlas.js — rendering, picking, camera geometry and save isolation.
 const assert=require('node:assert/strict'),D=require('./eng')('new');
 require('../new/store');
+// Match the field mesh injection in build.py before generating cities.
+const field=require('node:fs').readFileSync(require.resolve('../blender/field.js'),'utf8');
+require('node:vm').runInNewContext(field,{D,FIELD_DATA:require('../blender/kit.json')});
 D.display={terrain:true,reduced:true,quality:'Auto'};
 for(const name of ['camera','landscape','atlas','mapview'])require('../new/'+name);
 global.document={createElement:()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})})};

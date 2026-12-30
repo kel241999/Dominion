@@ -21,13 +21,9 @@ D.packIce=function(sheet,G,day){
  }
  sheet.drawImage(ice.canvas,-280,-280,G.W+560,D.iceLine(G)+420)
 };
-function makeIce(G,thaw){
- const K=D.display.quality==='Low' ? .55 : Math.min(1.45,3072/(G.W+560)),cv=document.createElement('canvas');cv.width=Math.round((G.W+560)*K);cv.height=Math.round((D.iceLine(G)+420)*K);const g=cv.getContext('2d');g.scale(K,K);g.translate(280,280);
+// The chart and the globe share the same fractured shelves and seasonal edge.
+D.iceFloes=function*(G,thaw){
  const north=D.iceLine(G)*(thaw?.63:1),r=new D.Rng('floes/'+G.seed),noise=D.noise('shelf/'+G.seed);
- g.save();
- const base=g.createLinearGradient(0,-70,0,north+20);
- base.addColorStop(0,'#dbfaff00');base.addColorStop(.30,'#e0fdffdb');base.addColorStop(.47,'#69cbec72');base.addColorStop(1,'#397ee000');
- g.fillStyle=base;g.fillRect(-250,-70,G.W+500,north+95);
  for(const c of G.cells){
   if(c.land||!c.poly?.length||c.y>north+70)continue;
   const cover=C(1-c.y/(north+1)+noise.n2(c.x*.006,c.y*.008)*.55,0,1);
@@ -48,6 +44,17 @@ function makeIce(G,thaw){
     edge.push([a[0]+dx*q+dy*cut,a[1]+dy*q-dx*cut])
    }
   }
+  yield {c,shelf,cover,p,edge}
+ }
+};
+function makeIce(G,thaw){
+ const K=D.display.quality==='Low' ? .55 : Math.min(1.45,3072/(G.W+560)),cv=document.createElement('canvas');cv.width=Math.round((G.W+560)*K);cv.height=Math.round((D.iceLine(G)+420)*K);const g=cv.getContext('2d');g.scale(K,K);g.translate(280,280);
+ const north=D.iceLine(G)*(thaw?.63:1),r=new D.Rng('cracks/'+G.seed);
+ g.save();
+ const base=g.createLinearGradient(0,-70,0,north+20);
+ base.addColorStop(0,'#dbfaff00');base.addColorStop(.30,'#e0fdffdb');base.addColorStop(.47,'#69cbec72');base.addColorStop(1,'#397ee000');
+ g.fillStyle=base;g.fillRect(-250,-70,G.W+500,north+95);
+ for(const {c,shelf,cover,p,edge} of D.iceFloes(G,thaw)){
   function fill(dx,dy,col){
    g.beginPath();for(const [x,y] of edge)g.lineTo(x+dx,y+dy);
    g.closePath();g.fillStyle=col;g.fill()
@@ -198,6 +205,14 @@ D.arcticSummary=function(s,z){
  const r=s.arcticRoute(z);
  return r?'<div class="console"><b>Arctic freight · '+r.resource+'</b><small>'+season(s.S.day)+' · Uncontested control earns $500M and 1 unit monthly during the summer season.</small></div>':''
 };
+U.ACT.locateSea=id=>{
+ const s=U.sim,m=U.map,z=s.seas()[+id];
+ if(z&&s.arcticRoute(z))return U.ACT.northView(id);
+ U.go('world');m.sel=-1;m.lens='sea';m.dirty=true;
+ if(z)m.go(z.x,z.y,Math.max(m.zf*1.6,Math.min(1.5,m.vw()/335)));
+ else m.fit();
+ U.hud()
+};
 U.ACT.northView=id=>{
  const s=U.sim,m=U.map,r=s.polarRoutes().find(r=>r.z.i===+id);
  const north=D.iceLine(s.G),center=s.G.W/2;
@@ -234,7 +249,7 @@ U.PN.mil_arctic=()=>{
     '<div class="row"><button class="btn" data-a="northView:'+z.i+'">View route</button><button class="btn pri" data-a="seaZone:'+z.i+'">Patrols</button></div></div>'
  }).join('');
  return '<section class="ops"><div class="signal">ARCTIC　/　'+E(s.date())+'</div><h3>'+(open?'Summer passage':'Pack ice')+'</h3>'+
-  overview(s)+'<button class="btn pri" data-a="northView:-1">Explore the Arctic ↗</button>'+
+  overview(s)+'<div class="row"><button class="btn pri" data-a="northView:-1">Explore the Arctic ↗</button><button class="btn" data-a="orbitDesk:arctic">Orbit ↗</button></div>'+
   '<p>Glaciers mark the northern provinces. Snow slows infantry. During a whiteout, ground troops lose another 22% of their speed for 10 seconds. Walkers and aircraft are exempt.</p>'+
   '<h3>Freight · '+season(day)+'</h3><div style="display:flex;gap:3px" aria-label="Shipping season July through September">'+months+'</div>'+
   '<p>Assign navy patrols year-round. At the start of July, August and September, each uncontested route delivers $500M and one unit of its resource to the controlling nation. Patrol costs and ordinary sea trade continue all year.</p>'+
@@ -245,8 +260,23 @@ U.PN.mil_arctic=()=>{
 
 // The marker sits over the polar portion of the sea, even if its name is farther south.
 (function(D){
+ const U=D.ui,tap=U.tap;
+ U.tap=function(k,id,x,y){
+  const m=U.map;
+  if((k==='sea'||k==='region')&&U.live&&U.tab==='world'&&!U.sheet&&!U.gp&&!m.arm&&m.lens==='sea'){
+   for(const hit of m.iceHits||[]){
+    if(hit.world!==U.sim.G)continue;
+    const dx=x-hit.x,dy=y-hit.y;
+    if(Math.hypot(dx,dy)<17||(hit.width&&Math.abs(dx)<hit.width/2+3&&Math.abs(dy-25)<10)){
+     U.settle?.();return U.ACT.seaZone(hit.zone)
+    }
+   }
+  }
+  return tap.apply(this,arguments)
+ };
  D.drawArcticRoutes=(m,g)=>{
   const s=m.sim,open=D.arcticOpen(s.S.day);
+  m.iceHits=[];
   g.save();g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle';
   for(const {z,anchor,number} of s.polarRoutes()){
    const [x,y]=m.screen(anchor.x,anchor.y);
@@ -256,8 +286,11 @@ U.PN.mil_arctic=()=>{
    g.fillStyle='#062136ee';g.strokeStyle=open?'#85f5c7':'#cef3ff';g.lineWidth=1.5;
    g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();g.stroke();
    g.fillStyle=g.strokeStyle;g.fillText('0'+number,x,y);
+   const hit={world:s.G,x,y,zone:z.i};
+   m.iceHits.push(hit);
    if(m.c.z>.75&&Math.hypot(x-a,y-b)>104){
     const name=z.nm+' · '+(open?'Open':'Ice');
+    hit.width=g.measureText(name).width;
     g.lineWidth=4;g.strokeStyle='#06162add';
     g.strokeText(name,x,y+25);g.fillText(name,x,y+25)
    }

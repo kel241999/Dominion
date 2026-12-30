@@ -13,9 +13,10 @@
 .trackTabs button[aria-pressed=true],.trackAction{background:#92e2c9;color:#082428}
 .trackTabs button:disabled{color:#a4b8c1;opacity:.8}
 .tracking canvas{display:block;width:min(100%,51vh,440px);height:auto;margin:8px auto;background:radial-gradient(ellipse,#173743,#05111f 80%);border-radius:14px;border:1px solid #91d0d645;box-sizing:border-box}
-.tracking canvas[data-track=earth]{touch-action:none;cursor:grab}
+.tracking canvas:not([data-track=moon]){touch-action:none;cursor:grab}
 .tracking small{display:block;text-align:center;font:500 12px/1.5 system-ui;color:#c0d8dd}
 .trackAction{width:100%;margin:12px 0}
 .trackRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #96dbd528;padding:9px 0;font-size:14px}
 .trackRow b{text-align:right;color:#ddf4ef}
 .tracking p{color:#e8ce97;font-size:14px;line-height:1.35}
+.tracking button.trackRow{width:100%;padding:14px 6px;color:#cceafa;text-align:left;background:transparent}

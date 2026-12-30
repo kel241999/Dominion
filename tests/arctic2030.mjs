@@ -19,6 +19,7 @@ for(const sim of [s,game(5),game(1)]){
  }
  console.log(sim.G.shape,world.land.length,'regions',routes.length,'Arctic corridors')
 }
+for(const day of [0,180,270])D.packIce(g2,G,day);
 const near=G.land.find(c=>c.y<=D.iceLine(G)),far=G.land.find(c=>c.y>D.iceLine(G));
 const rival=s.live().find(b=>b!==n);
 const armies=i=>s.S.armies.filter(a=>a.n===i).slice(0,1).map(a=>a.id);
@@ -68,3 +69,24 @@ assert.equal(july.S.arcticPaid,180);
 assert.equal(july.zoneHeld(lane.z)?.by,owner.i);
 assert(july.S.news.some(e=>e.h.includes('Summer shipping')));
 console.log('July settlement via the normal campaign clock passed');
+// A patrol sheet may be opened from a panel. Its map action must dismiss both.
+const m=U.map=new D.WorldCamera();
+Object.assign(m,{G,sim:s,w:393,h:760,bb:[0,0,G.W,G.H],lens:'pol'});
+m.angles(0,0);m.fit(true);
+U.tab='mil';U.sub.mil='arctic';U.open=f=>U.sheet={f};U.hud=noop;U.settle=noop;U.fl=()=>'';
+D.display.reduced=true;
+for(const {z,anchor} of s.polarRoutes()){
+ U.tab='mil';U.ACT.seaZone(String(z.i));
+ assert(U.sheet.f().b.includes('data-a="locateSea:'+z.i+'"'));
+ U.ACT.locateSea(String(z.i));
+ assert.equal(U.tab,'world');assert.equal(U.sheet,null);assert.equal(m.lens,'sea');
+ assert.equal(m.c.x,anchor.x);assert.equal(m.c.y,anchor.y);
+ D.drawArcticRoutes(m,g2);
+ const target=m.iceHits.find(q=>q.zone===z.i);
+ if(target){
+  U.tap('region',0,target.x,target.y+(target.width?25:0));
+  assert.equal(U.sheet.f().t,z.nm);U.shut()
+ }
+}
+U.ACT.locateSea('-1');assert.equal(m.lens,'sea');assert.equal(m.c.z,m.zf);
+console.log('Patrol sheet, map focus and Arctic marker navigation passed');

@@ -46,7 +46,7 @@ const g=new Proxy({
 const canvas={getContext:()=>g,dataset:{track:'earth'},getBoundingClientRect:()=>({left:0,top:0,width:600,height:530}),setPointerCapture:noop};
 const shadow=device('sheet'),ui=shadow.U;
 ui.sim=s;ui.ACT.where=r=>selected=r;
-vm.runInNewContext(script.slice(script.indexOf('/* ==== tracking.js')), {D:shadow.D,document:{querySelector:()=>canvas}});
+vm.runInNewContext(script.slice(script.indexOf('/* ==== tracking.js')), {D:shadow.D,requestAnimationFrame:f=>f(),document:{querySelector:()=>canvas}});
 ui.ACT.orbitDesk('earth');ui.reSheet();
 canvas.onpointerdown(home);canvas.onpointerup(home);assert.equal(selected,n.cap);
 assert.deepEqual(labels.map(p=>p.str),['S1','W1']);
@@ -55,3 +55,32 @@ assert.notEqual(labels[0].x,undefined);
 canvas.dataset.track='moon';ui.ACT.orbitDesk('moon');ui.reSheet();
 assert(labels.some(p=>p.str==='MINE ONLINE'));
 console.log('Globe navigation, satellite IDs and lunar status passed');
+// The polar tab and the ice on Earth work with a locked Moon and a scaled touch canvas.
+ui.sim=D.revive(JSON.stringify(s.save()));ui.sim.me.operations.rocket=false;
+const routes=ui.sim.polarRoutes();
+assert(routes.length);
+canvas.getBoundingClientRect=()=>({left:10,top:50,width:330,height:291.5});
+const touch=(x,y)=>({clientX:10+x*.55,clientY:50+y*.55,pointerId:3});
+const click=p=>{canvas.onpointerdown(p);canvas.onpointerup(p)};
+let zone;ui.ACT.seaZone=id=>zone=id;
+canvas.dataset.track='earth';ui.ACT.orbitDesk('earth');ui.reSheet();
+for(let i=0;i<10;i++)canvas.onkeydown({key:'ArrowUp',preventDefault:noop});
+click(touch(300,265));
+assert.match(ui.sheet.f().b,/data-track="arctic"/);
+canvas.dataset.track='arctic';
+for(const day of [179,180,269,270]){
+ ui.sim.S.day=day;labels=[];
+ const snapshot=JSON.stringify(ui.sim.save());
+ ui.reSheet();
+ const open=day>=180&&day<270;
+ assert(labels.some(p=>p.str.includes(open?'SUMMER PASSAGE':'PACK ICE')));
+ for(const r of routes){
+  const label=labels.find(p=>p.str==='0'+r.number);assert(label);
+  assert(ui.sheet.f().b.includes('data-a="seaZone:'+r.z.i+'"'));
+  zone=null;click(touch(label.x,label.y));assert.equal(zone,r.z.i)
+ }
+ zone=null;
+ canvas.onpointerdown(touch(300,265));canvas.onpointermove(touch(550,10));canvas.onpointerup(touch(550,10));
+ assert.equal(zone,null);assert.equal(JSON.stringify(ui.sim.save()),snapshot)
+}
+console.log('Earth ice, Arctic rotation, seasonal labels, scaled patrol taps and save isolation passed');
