@@ -13,3 +13,11 @@ Military → Polar command installs field equipment, repairs services and assign
 In a commanded campaign battle, use the support tray for Mach 8 interceptors and the Intergalactic laser. The latter needs the installed beam, national AI, sufficient operating supplies and a warfare satellite. Free battles provide a demonstration without campaign requirements. The four defensive systems activate automatically in commanded field battles. Energy weapons depend on the grid. Cable and power outages suspend national AI until repairs and resupply.
 
 Run both node 2100/tests/meridian.mjs and node 2100/tests/polar.mjs after rebuilding.
+
+## Deep space and combat
+
+Military → Orbital command shows the lunar survey, Moon base, Mars and Europa expeditions. Each launch costs one chip plus the displayed budget. A surveillance satellite is required for contact. These expeditions are separate from lunar mining.
+
+The battlefield support tray adds Vector jets, Helix missiles, Titan detachments and Arc cascade. Titan walkers repair nearby friendly swarms. Mars unlocks robot repair after four seconds without damage. High quality raises 3D render resolution on supported screens. Auto keeps adaptive rendering.
+
+Run node 2100/tests/nova.mjs to check model geometry, mission persistence and combat simulation timing. The timing report excludes rendering.

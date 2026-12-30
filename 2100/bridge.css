@@ -42,3 +42,8 @@
  #ti .glass:first-child{min-height:54px;font-size:17px}#ti .glass svg:last-child,#ti footer{display:none}
 }
 @media(prefers-reduced-motion:reduce){#ti .pad2100{animation:none}#ti .glass{transition:none}}
+/* Deep space */
+.nova{position:relative;overflow:hidden;margin:6px 0 16px;padding:18px;background:radial-gradient(ellipse at 84% 28%,#44377480,transparent 51%),linear-gradient(145deg,#061326,#0a263e);border:1px solid #477695;border-radius:18px;box-shadow:inset 0 1px #a5f6ff42,0 8px 24px #0003}
+.nova svg{display:block;width:100%;max-height:210px}.nova small,.axdesk small{letter-spacing:1.6px;color:#7ae9ff;font-weight:700}.nova h2{margin:8px 0;color:#f7fcff}.nova p{color:#c6dbee;line-height:1.45}.nova progress{width:100%;accent-color:#77f6dc}
+.nova .btn,.axdesk .btn{background:linear-gradient(110deg,#195178,#173455);border:1px solid #5bbddd;color:#eaffff;box-shadow:inset 0 1px #adf6ff29}.nova .btn{width:100%;padding:14px 6px;background:linear-gradient(100deg,#8effdd,#70d2ff);color:#071e36;font-weight:800}
+.axdesk details{padding:10px 0;border-top:1px solid #71def634}.axdesk summary{color:#a8edff;font-weight:700}.weapon{background:linear-gradient(115deg,#122d47,#081622);border-left:3px solid var(--tint)}

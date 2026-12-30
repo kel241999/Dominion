@@ -11,6 +11,19 @@ head=re.sub(r'<meta name="claude:search".*?>','<meta name="description" content=
 head=head.replace('</style>',read('new/extra.css')+'\n'+(root/'bridge.css').read_text()+'</style>',1)
 def module(name):
     s=read('new/'+name+'.js')
+    if name=='atlas':
+        for before,after in {'#154a69':'#09577f','#0b314f':'#062b57','#051527':'#030c28','#1c5f83':'#095783','#5fb9b4':'#37e4d6','#fff5dc':'#eafaff','#e1ffff':'#5ffff5','#ffe4a2ee':'#ffdf8aff','#22381f':'#12372c','#5b7440':'#478558','#5e6f36':'#527442','#ffe7a3':'#ffe291'}.items():
+            s=s.replace(before,after)
+    if name=='gl3':
+        s=s.replace('c+=texture(uBl,vU).rgb*uGr.w','c+=texture(uBl,vU).rgb*uGr.w*1.16')
+        s=s.replace('c=mix(vec3(l),c,uGr.x);','c=mix(vec3(l),c,min(1.38,uGr.x*1.16));c+=vec3(.004,.018,.032)*(1.-l)*(1.-l)+vec3(.045,.015,.0)*l*l;')
+        s=s.replace('c,c*c*(3.-2.*c),uGr.y','c,c*c*(3.-2.*c),min(.85,uGr.y+.09)').replace(')*.014;o=vec4',')*.008;o=vec4')
+    if name=='view3':
+        s=s.replace("Math.min(d,q==='Low'?1:q==='High'?2.5:2)", "q==='High'?Math.min(3,Math.max(1.25,d*1.12)):Math.min(d,q==='Low'?1:2)")
+    if name=='field3':
+        s=s.replace("G3.mesh('V'+k,V.b),r.X,r.Y,r.Z,r.H,r.p,r.r,k==='bomber'", "G3.mesh(u.hyper?'Vnova':'V'+k,u.hyper?K.nova:V.b),r.X,r.Y,r.Z,r.H,r.p,r.r,k==='bomber'")
+        s=s.replace("G3.mesh('Vwalker',V.b),r.X,y", "G3.mesh(u.titan?'Vtitan':'Vwalker',u.titan?K.titan:V.b),r.X,y")
+        s=s.replace('.38,1,2,[.65,.86,1,.67]', 'u.hyper?.58:.38,1,u.hyper?3:2,u.hyper?[.12,1.6,3.8,.98]:[.65,.86,1,.67]')
     if name=='ui2':
         i=s.index('const M=D.store.meta,a=D.store.continuation()',s.index('U.title=function'))
         s=s[:i]+"""U.bridge()};\n"""+s[s.index('U.setup=function',i):]
@@ -41,6 +54,6 @@ def module(name):
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()
+js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+'\nD.ui.boot();\n</script>\n</body>\n</html>\n')
