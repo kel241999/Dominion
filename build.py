@@ -31,6 +31,15 @@ modern("if(detail||cap||x.seat||x.temple)s.visible.push(t.city);","if(detail||ca
 # Reduce software raster work during gestures. The settle timer restores full detail.
 modern('return moving?.85:1.75','return moving?.74:1.75')
 modern("if(detail&&(!low||close))s.visible.push(t.trees);","if(detail&&(!low||close)&&(gpu||close||!(m.an||m.vel||performance.now()-(m.tt||0)<100)))s.visible.push(t.trees);")
+# Industrial health systems use the existing modern epidemic and economic cycle.
+modern("['budget','Budget'],['biz'", "['budget','Budget'],['medicine','Medicine'],['biz'")
+modern('this.industryMonth();this.restoreSites();','this.medicineMonth();this.industryMonth();this.restoreSites();')
+modern('.0022*dis*C(2.6-n.hea', '.0022*dis*this.infectionRisk(n)*C(2.6-n.hea')
+modern('const k=C(2.8-n.hea,.4,2.6);n.ec.shock', 'const k=C(2.8-n.hea,.4,2.6)*this.medicalGuard(n);n.ec.shock')
+modern('n.epi=this.S.day+240;', 'this.medicalHit(n,k);')
+modern('this.r.chance(.18*C(2.7-b.hea', 'this.r.chance(.18*this.infectionRisk(b)*C(2.7-b.hea')
+modern('b.ec.shock+=.02*C(2.8-b.hea,.3,2.4);', 'const impact=C(2.8-b.hea,.3,2.4)*this.medicalGuard(b);b.ec.shock+=.02*impact;this.medicalHit(b,impact*.5);')
+modern('p.g+=r.fac*q*','p.g+=r.fac*q*this.workforceHealth(n)*')
 # Arctic terrain, sea zones and weather. The campaign's original geography stays intact.
 modern("['navy','Navy'],['armory'", "['navy','Navy'],['arctic','Arctic'],['armory'")
 modern('data-a="continents">Continents and who holds them</button>', 'data-a="continents">Continents and who holds them</button><button class="btn" style="margin-bottom:10px" data-a="tab:mil:arctic">Arctic · ice and shipping</button>')
@@ -76,6 +85,6 @@ kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
 js+= '\n'+field+'\n'+open('new/tracking.js').read()
 js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
-js+='\n'+open('new/arctic2030.js').read()
+js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

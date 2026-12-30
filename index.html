@@ -1288,7 +1288,7 @@ class Sim{
       if(!this.isMe(n.i)&&S.mo%48===0&&S.day>=c.next)this.decideGuns(n,D.GOV[n.gov].demo?'vote':'court');
     }
     yield;
-    this.industryMonth();this.restoreSites();this.weather();yield;this.market();yield;
+    this.medicineMonth();this.industryMonth();this.restoreSites();this.weather();yield;this.market();yield;
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n);yield}
     this.closeExchanges();yield;this.migrate();yield;this.horizonMonth();yield;
     for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n);yield}
@@ -1642,7 +1642,7 @@ M.access=function(a,b){const p=this.P(a,b);if(this.war(a,b)||p.sa)return 0;let v
 M.market=function(dry){
   const S=this.S,k=S.k,N=S.N;
   for(const n of N){n.ec.prod={f:0,n:0,m:0,g:0};n.ec.need={f:0,n:0,m:0,g:0};n._f=0;n._p=0}
-  for(const r of S.R){const n=N[r.ctrl],q=this.q(n,r),p=n.ec.prod;p.f+=r.farm*q*r.wx*k.f;p.n+=r.nrg*q*k.n;p.m+=r.mine*q*k.m;p.g+=r.fac*q*(.35+.4*n.ec.sat.n+.25*n.ec.sat.m)*k.g;n._f+=r.fac*(1-r.dev);n._p+=r.pop}
+  for(const r of S.R){const n=N[r.ctrl],q=this.q(n,r),p=n.ec.prod;p.f+=r.farm*q*r.wx*k.f;p.n+=r.nrg*q*k.n;p.m+=r.mine*q*k.m;p.g+=r.fac*q*this.workforceHealth(n)*(.35+.4*n.ec.sat.n+.25*n.ec.sat.m)*k.g;n._f+=r.fac*(1-r.dev);n._p+=r.pop}
   for(const n of N){const e=n.ec,w=e.gdp?C(e.gdp/Math.max(1,n._p)/21,.3,3):n.rich,g=this.L(n,'green');
     if(n.reactor)e.prod.n+=1.25*k.n;
     e.need.f=n._p*(.9+.1*w);e.need.n=n._p*.45*Math.sqrt(w)+n._f*1.1*(1-.045*(g-2));e.need.m=n._f*.75+n.mil.plants*.8+n.queue.length*.35;e.need.g=n._p*.5*Math.pow(w,.92)*C(e.D,.7,1.15)}
@@ -1814,16 +1814,16 @@ M.shocks=function(){const S=this.S,r=this.r,dis=S.set.dis,hot=1+Math.max(0,S.cli
   if(r.chance(.045*dis*hot)){const c=r.pick(R.filter(x=>G.land[x.id].river)||R);if(c)this.flood(c)}
   if(r.chance(.04*dis*hot)){const c=r.pick(R.filter(x=>G.land[x.id].coast));if(c)this.storm(c)}
   if(r.chance(.02*dis)){const c=r.pick(R.filter(x=>['hills','mount'].includes(G.land[x.id].terr)));if(c)this.quake(c)}
-  for(const n of this.live()){if(r.chance(.0022*dis*C(2.6-n.hea,.3,3)*(1+this.L(n,'immig')*.1)))this.plague(n);
+  for(const n of this.live()){if(r.chance(.0022*dis*this.infectionRisk(n)*C(2.6-n.hea,.3,3)*(1+this.L(n,'immig')*.1)))this.plague(n);
     if(r.chance(.0035*(1+n.tech.ind*.1))){const c=r.pick(R.filter(x=>x.owner===n.i&&!x.res));if(c)this.find_(c)}}
 };
 M.drought=function(c){const n=this.n(c.owner);c.wx=.35;for(const e of this.G.adj[c.id])if(!e.sea)this.S.R[e.r].wx=Math.min(this.S.R[e.r].wx,.55);n.dis=(n.dis||0)+1;this.news('nature',n.i,this.r.pick([`Drought Grips ${c.nm}`,`Harvest Fails Around ${c.nm}`]),[`Rain has not come to ${c.nm} and the fields around it. Grain traders are already raising prices.`,n.ec.st.f<1.5?`${n.name} has thin food reserves, so imports will decide how hard this bites.`:`${n.name} has some food in storage, which buys time.`],{i:2,r:c.id})};
 M.flood=function(c){const n=this.n(c.owner),k=C(.26-.04*(this.L(n,'green')-2)-.012*c.inf,.08,.3);c.dev=C(c.dev+k,0,1);c.wx=.6;this.news('nature',n.i,`River Floods ${c.nm}`,[`The river broke its banks overnight and water stands in the streets of ${c.nm}. Roads and farms are out of action.`,`Repairs will take months and pull money from other plans.`],{i:2,r:c.id})};
 M.storm=function(c){const n=this.n(c.owner);c.dev=C(c.dev+.2,0,1);c.wx=.75;this.news('nature',n.i,`Coastal Storm Batters ${c.nm}`,[`Winds tore roofs from the harbor at ${c.nm} and cut power to thousands of homes.`,`Warmer seas have made these storms more common.`],{i:1,r:c.id})};
 M.quake=function(c){const n=this.n(c.owner);c.dev=C(c.dev+.38,0,1);c.pop*=.992;n.ec.shock+=.012;this.news('nature',n.i,`Earthquake Strikes ${c.nm}`,[`A strong quake shook ${c.nm} before dawn. Rescue crews are working through collapsed buildings.`,`Factories there will be down for a year or more. Foreign aid would be remembered.`],{i:3,r:c.id})};
-M.plague=function(n){const k=C(2.8-n.hea,.4,2.6);n.ec.shock+=.035*k;this.mod(n,'conf',-.05*k,8,'epidemic');for(const r of this.S.R)if(r.ctrl===n.i)r.pop*=1-.0018*k;n.epi=this.S.day+240;
+M.plague=function(n){const k=C(2.8-n.hea,.4,2.6)*this.medicalGuard(n);n.ec.shock+=.035*k;this.mod(n,'conf',-.05*k,8,'epidemic');for(const r of this.S.R)if(r.ctrl===n.i)r.pop*=1-.0018*k;this.medicalHit(n,k);
   this.news('nature',n.i,`Epidemic Spreads Through ${n.name}`,[`Hospitals in ${this.S.R[n.cap].nm} are full. ${n.hea<1.6?'Years of thin health spending left few beds to spare.':'A solid health system is holding, but only just.'}`,`Workers are staying home and shops are closing early.`],{i:3,r:n.cap});
-  for(const b of this.live())if(b!==n&&this.r.chance(.18*C(2.7-b.hea,.2,2)*(this.P(n.i,b.i).tr?1.4:.7))){b.ec.shock+=.02*C(2.8-b.hea,.3,2.4);this.mod(b,'conf',-.04,6,'epidemic')}};
+  for(const b of this.live())if(b!==n&&this.r.chance(.18*this.infectionRisk(b)*C(2.7-b.hea,.2,2)*(this.P(n.i,b.i).tr?1.4:.7))){const impact=C(2.8-b.hea,.3,2.4)*this.medicalGuard(b);b.ec.shock+=.02*impact;this.medicalHit(b,impact*.5);this.mod(b,'conf',-.04,6,'epidemic')}};
 M.find_=function(c){const n=this.n(c.owner),k=this.r.pick(['oil','gas','ore','rare']);c.res=k;if(k==='oil')c.nrg+=1.8;else if(k==='gas')c.nrg+=1.4;else c.mine+=1.5;this.news('econ',n.i,`${D.title(D.RES[k])} Found Near ${c.nm}`,[`Survey teams have confirmed ${k==='rare'?'a rich seam of rare metals':k==='ore'?'a long range of iron ore':'a large '+D.RES[k].toLowerCase()} near ${c.nm}. Work crews are already on site.`,`It will ease ${n.name}'s supply, and it gives its neighbors a new reason to study the map.`],{i:2,r:c.id})};
 })(globalThis.D=globalThis.D||{});
 
@@ -12336,7 +12336,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','Pulse']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?innerWidth<=600?100:148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
-const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['arctic','Arctic'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space Force'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['pulse','Social'],['trends','Trending'],['wire','The Wire'],['rank','Standings'],['hist','History']]};
+const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['medicine','Medicine'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['arctic','Arctic'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space Force'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['pulse','Social'],['trends','Trending'],['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
 U.panel=function(top){if(U.tab==='world')return;const t=U.tab,s=U.sub[t];if(me())U.vn=me().n;else if(!N()||!N().alive)U.vn=U.sim.live()[0].i;$('#pf').hidden=!!me()||t==='news';if(!me())$('#pf').innerHTML=U.sim.live().map(n=>`<button data-a="vn:${n.i}" class="${n.i===U.vn?'on':''}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('');
   $('#pt').innerHTML=TABS[t].map(([k,l])=>`<button data-a="sub:${k}" class="${k===s?'on':''}">${l}</button>`).join('');const b=$('#pb'),y=b.scrollTop;
@@ -22218,6 +22218,93 @@ U.PN.mil_arctic=()=>{
   }
   g.restore()
  }
+})(globalThis.D);
+
+// Industrial Third, epoch.js and works.js. Existing 2030 care, outbreaks and population scale.
+(function(D){
+'use strict';
+const M=D.Sim.prototype,U=D.ui;
+const programs={
+ sanitation:['Clean water & sanitation',3,4,'Cuts outbreak risk by 80% and severity by 45%.'],
+ medicine:['Regional hospital network',6,6,'Cuts severity by 82%. Recovery rises from 2 to 5 points per month.'],
+ vaccine:['Vaccination program',2,2,'Halves outbreak risk. Vaccine platforms halve the project cost.'],
+ sewers:['Wastewater upgrades',4,5,'Cuts severity by 40% and restores 10 health on completion.'],
+ antibiotics:['Antibiotic reserves',2,2,'Halves outbreak severity.'],
+ relief:['Emergency medical teams',1,0,'Restore 8 health immediately. One deployment per month during recovery.']
+};
+const state=n=>n.publicHealth??={health:100};
+const rate=n=>n.publicHealth?.medicine?5:2;
+const cost=(n,k)=>programs[k][1]*(k==='vaccine'&&n.tech.soc>=5?.5:1);
+M.infectionRisk=function(n){
+ const h=n.publicHealth;
+ return (h?.sanitation?.2:1)*(h?.vaccine?.5:1)
+};
+M.medicalGuard=function(n){
+ const h=n.publicHealth;
+ return (h?.medicine?.18:1)*(h?.sanitation?.55:1)*(h?.sewers?.6:1)*(h?.antibiotics?.5:1)*(n.laws.health.e>=3?.75:1)
+};
+M.workforceHealth=n=>(n.publicHealth?.health??100)/100;
+function forecast(s,n){
+ const h=state(n);
+ n.epi=h.health===100?0:s.S.day+30*Math.ceil((100-h.health)/rate(n))
+}
+M.medicalHit=function(n,k){
+ const h=state(n);
+ h.health=Math.max(35,h.health-Math.max(1,Math.round(16*k)));
+ h.last=this.S.day;forecast(this,n);
+ this.mod(n,'stab',-Math.min(8,(100-h.health)*.15),3,'Hospital pressure');
+ if(this.isMe(n.i))this.news('nature',n.i,'Public health falls to '+h.health+'/100',['Factory output is down '+(100-h.health)+'%. Open Economy › Medicine to send emergency teams.'],{i:2})
+};
+function available(s,n,k){
+ const h=n.publicHealth;
+ if(!Object.hasOwn(programs,k)||!n.alive||n.ec.tre<cost(n,k))return false;
+ if(k==='relief')return h?.health<100&&h.sent!==s.S.mo;
+ return !h?.job&&!h?.[k]
+}
+M.medicalOrder=function(n,k){
+ if(!available(this,n,k)||(this.isMe(n.i)&&this.may('budget')))return false;
+ const h=state(n);D.payOnce(n,'health',cost(n,k));
+ if(k==='relief'){
+  h.sent=this.S.mo;h.health=Math.min(100,h.health+8);forecast(this,n)
+ }else h.job={k,left:programs[k][2]};
+ return true
+};
+M.medicineMonth=function(){
+ for(const n of this.live()){
+  const h=state(n);
+  if(h.month===this.S.mo)continue;
+  h.month=this.S.mo;
+  const sick=h.health<100;
+  if(h.job&&--h.job.left<=0){
+   const k=h.job.k;h[k]=true;delete h.job;
+   if(k==='sewers')h.health=Math.min(100,h.health+10);
+   if(this.isMe(n.i))this.news('tech',n.i,programs[k][0]+' operational',[programs[k][3]],{i:2})
+  }
+  if(sick){
+   h.health=Math.min(100,h.health+rate(n));forecast(this,n);
+   if(h.health===100&&this.isMe(n.i))this.news('econ',n.i,'Public health restored',['Factories are back to normal output.'],{i:1})
+  }
+  if(!this.isMe(n.i)&&n.ec.tre>12&&(this.S.mo+n.i)%6===0){
+   const k=h.health<90?'relief':Object.keys(programs).find(k=>k!=='relief'&&!h[k]);
+   if(k)this.medicalOrder(n,k)
+  }
+ }
+};
+U.ACT.medicalOrder=k=>{
+ const s=U.sim;
+ if(!U.mine()||!s.medicalOrder(s.me,k))return U.toast('Check budget authority, funds and active projects');
+ U.hud();U.panel();U.autosave(1);U.toast(k==='relief'?'Medical teams deployed':'Health project funded')
+};
+U.PN.econ_medicine=()=>{
+ const s=U.sim,n=s.n(U.vn),h=n.publicHealth||{health:100},own=U.mine(),pct=v=>Math.round(100*v)+'%';
+ const cards=Object.entries(programs).map(([k,[name,,months,desc]])=>{
+  const busy=h.job?.k===k;
+  const status=h[k]?'Operational':busy?h.job.left+' months left':k==='relief'?(h.health===100?'No emergency':h.sent===s.S.mo?'Deployed this month':'Ready'):months+' months';
+  const button=own&&!busy&&!h[k]?'<button class="btn pri" data-a="medicalOrder:'+k+'" '+(!available(s,n,k)||s.may('budget')?'disabled':'')+'>'+(k==='relief'?'Deploy':'Fund')+' · $'+cost(n,k)+'B</button>':'';
+  return '<div class="console"><b>'+name+'</b><small>'+status+'</small><p>'+desc+'</p>'+button+'</div>'
+ });
+ return '<section class="ops"><div class="signal">PUBLIC HEALTH · '+U.esc(n.name)+'</div><h3>'+h.health+' / 100 · '+(h.health===100?'Stable':'Recovering')+'</h3><progress style="width:100%" max="100" value="'+h.health+'"></progress><p>Outbreaks temporarily lower stability. Factory output at '+h.health+'% of normal. '+(h.health<100?Math.ceil((100-h.health)/rate(n))+' months to recover at current capacity.':'')+'</p><p>Outbreak risk reduced by '+pct(1-s.infectionRisk(n))+'. Severity reduced by '+pct(1-s.medicalGuard(n))+'. Protections combine multiplicatively. Universal coverage reduces severity by 25%.</p><p>One public health project at a time. Emergency teams can deploy during construction.</p>'+(h.health<100?cards.pop():'')+cards.join('')+'</section>'
+};
 })(globalThis.D);
 
 D.ui.boot();
