@@ -128,7 +128,7 @@ A.citylist=i=>{
 };
 A.authorize=([i,r])=>{
  const s=U.sim,b=s.n(+i),x=s.S.R[+r];if(!head()||!s.warningFor(s.me,b))return;
- crisisDialog(x.nm+' · '+b.name,`<p class="bad">${s.armed(b)?'Counter-threat active. Their response will hit your capital.':'The war may continue after the strike.'}</p><p>One weapon will be spent. The city will lose 32% of its population. Infrastructure, farmland and industry will suffer severe damage, with five years of fallout.</p><p>−35 reputation · −10 stability · Worldwide condemnation. This decision is permanent.</p>`,cancel()+button('release:'+i+':'+r+':'+Number(s.armed(b)),'Confirm strike',false,'war'),'FINAL AUTHORIZATION')
+ crisisDialog(x.nm+' · '+b.name,`<p class="bad">${s.armed(b)?'Counter-threat active. Their response targets your capital.':'The war may continue after the strike.'}</p><p>One weapon will be spent. On impact the city will lose 32% of its population. Infrastructure, farmland and industry will suffer severe damage, with five years of fallout.</p><p>−35 reputation · −10 stability · Worldwide condemnation. This decision is permanent.</p>`,cancel()+button('release:'+i+':'+r+':'+Number(s.armed(b)),'Confirm strike',false,'war'),'FINAL AUTHORIZATION')
 };
 function showReport(report,animate){
  const h=report.hits[0];
@@ -140,8 +140,8 @@ function showReport(report,animate){
  <g class="cloud" fill="url(#ash)"><path d="M130 153Q178 97 140 52H200Q162 97 210 153Z"/>${plumes}</g>
  <ellipse class="wave" cx="170" cy="148" rx="186" ry="35" fill="none" stroke="#ffdfa6" stroke-width="3"/>
  <g fill="#10151e">${sky}</g></svg>`;
- crisisDialog(report.response?'Nuclear exchange':h.name+' devastated',scene+report.hits.map(x=>`<p><b>${E(x.name)}</b> · ${x.lost.toLocaleString('en-US')} residents lost</p>`).join('')+`<p>${E(report.result)}</p>`,button('mclose','Close')+button('where:'+h.id,'View city').replace('where:','groundzero:'),'AFTERMATH · '+U.sim.date(report.day));
- if(animate)D.audio.play('big')
+ crisisDialog(report.response?'Nuclear exchange':h.blocked?'Interception confirmed':h.name+' devastated',(report.hits.every(x=>x.blocked)?'':scene)+report.hits.map(x=>x.blocked?`<p>${E(x.name)} · intercepted</p>`:`<p><b>${E(x.name)}</b> · ${x.lost.toLocaleString('en-US')} residents lost</p>`).join('')+`<p>${E(report.result)}</p>`,button('mclose','Close')+button('where:'+h.id,'View city').replace('where:','groundzero:'),'AFTERMATH · '+U.sim.date(report.day));
+ if(animate&&report.hits.some(x=>!x.blocked))D.audio.play('big')
 }
 A.groundzero=i=>{U.close(true);A.where(i)};
 A.lastcrisis=()=>showReport(U.sim.n(U.vn).lastCrisis,false);

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const noop=()=>{},el={addEventListener:noop,classList:{add:noop,toggle:noop,contains:()=>true},getContext:()=>({}),style:{},dataset:{},querySelector:()=>el};
+const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const script=source.slice(source.indexOf('/* ==== core.js'),source.lastIndexOf('D.ui.boot();'));
+
+function device(user){
+ const data=new Map(),events={};
+ let x={console,crypto,fetch:noop,
+ navigator:{userAgent:''},document:{querySelector:()=>el,createElement:()=>el,addEventListener:noop,documentElement:el,body:el},matchMedia:()=>({matches:false,addEventListener:noop}),requestAnimationFrame:noop,addEventListener:(k,f)=>events[k]=f,setTimeout:noop,innerWidth:390,innerHeight:844,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},Image:class{},devicePixelRatio:2};x.window=x;
+ vm.runInNewContext(script,x);
+ const U=x.D.ui;
+ U.open=f=>{U.sheet={f}};U.reSheet=noop;U.shut=noop;U.toast=noop;U.play=(s,k)=>{U.sim=s;U.slot=k};
+ return {D:x.D,U,X:x.D.store,events};
+}
+const {D,U}=device('demo');D.face=()=>'';U.live=true;
+const s=U.sim=D.newGame({seed:'phone',shape:5,me:0}),a=s.n(0);
+U.vn=0;assert(U.mine());
+a.ec.tre=1000;
+assert(!s.gridOrder(a,'site',a.cap));
+assert(s.opsOrder(a,'base',a.cap));
+assert(s.gridOrder(a,'site',a.cap));
+assert(!s.gridOrder(a,'core'));
+const scene=new D.Landscape(s.G),tile=scene.region(s.G.land[a.cap],s.S.R[a.cap],true,s.S);assert.match(tile.sig,/^true\/true/);assert(tile.city.shadows.length);
+assert.match(U.PN.mil_operations(),/Singularity/);
+const b=s.live().find(n=>n!==a&&!s.P(0,n.i).al&&!s.isNeu(n.i)&&s.reach(a,n)<12000);
+assert(b);b.ec.tre=1000;
+assert(s.opsOrder(b,'base',b.cap));assert(s.gridOrder(b,'site',b.cap));
+assert(!s.networkCrisis(a,b,true));
+s.S.y0=2070;
+assert(s.gridOrder(a,'core'));
+assert(s.gridOrder(a,'manual'));
+assert(!s.networkCrisis(a,b,true));
+assert(s.networkCrisis(a,b,false));
+assert(s.gridOrder(a,'fire',b.i));
+assert(s.war(0,b.i));assert(!s.gridOrder(a,'fire',b.i));
+const copy=D.revive(JSON.stringify(s.save()));
+assert(copy.radar(copy.n(0)));copy.step();assert.equal(copy.S.inbound.length,1);copy.step();assert.equal(copy.S.inbound.length,0);
+s.gridOrder(a,'manual');assert(s.networkCrisis(a,b,true));
+s.S.R[a.cap].ctrl=b.i;assert(!s.radar(a));
+const w=s.war(0,b.i);
+w.warnings={['0_'+b.i]:{ready:0,expires:90}};
+a.deterrent=1;s.armed=n=>n===a;s.cityTargets=n=>[s.S.R[n.cap]];s.intercept=()=>true;
+assert(s.nuclearExchange(a,b,b.cap).hits[0].blocked);
+assert.equal(a.deterrent,0);assert(!s.S.R[b.cap].fallout);
+console.log('Strategic command passed');
+D.audio.play=D.audio.mood=noop;D.unitURI=()=>'';
+let battle;
+U.groundCard=b=>{battle=b;return ''};U.ACT.quick();
+battle.override=true;
+const robot=battle.mk('walker',1,100,100,{i:99,h:1,x:0});
+assert.equal(robot.s,0);
+battle.directNetwork('ret');assert.equal(battle.stance[1],'ret');
+battle.directNetwork('auto');assert.equal(battle.directive,null);
+battle.start();battle.cover=[0,1];battle.cd.strike=0;
+assert(battle.ability('cruise',200,300,0));assert.equal(battle.blockedAt,battle.t);
+console.log('Battle takeover and missile shield passed');

@@ -240,6 +240,7 @@ class Battle{
     if(strike){
       const count=this.stats[s].weapons??={};count[k]=(count[k]||0)+1;
     }
+    if(["salvo","lance","cruise"].includes(k)&&this.cover?.[1-s]&&this.r.chance(this.cover[1-s])){this.emit("intercept",x,y);this.blockedAt=this.t;return true}
     if(strike&&D.launchSupport?.(this,k,x,y,s))return true;
     if(k==='bomber'){
       for(let i=-5;i<=5;i++){

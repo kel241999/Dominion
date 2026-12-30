@@ -268,7 +268,7 @@ function* plate(m,s,detail,close){
     stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);if(++k9%4===0)yield flush(g);
   }
   yield flush(g);
-  stroke(g,roads,'#3c393e99',2.1);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);yield flush(g);
+  stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g);
   for(const[c,w]of[['#c9b27e55',9],['#dcc793a8',5],['#f1e4bfe0',2]]){stroke(g,m.coast,c,w);yield flush(g)}
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){

@@ -90,8 +90,15 @@ D.screen=function(b,p){if((p.rk||p.weapon||p.bomb)&&b.units.some(u=>u.airBattery
 const V=D.BattleView.prototype,hud=V.hud;
 V.hud=function(){hud.apply(this,arguments);const b=this.b,info=b.fieldOps?.[0];if(!info||this.watch)return;
  let box=this.root.querySelector('.fieldRecon');if(!box){box=document.createElement('div');box.className='fieldRecon';box.style.cssText='position:absolute;right:8px;top:22%;z-index:5;background:#10272bea;color:white;padding:5px;border-radius:6px;max-width:100px;font:12px system-ui';this.root.append(box)}
+ box.title="Field intelligence";let label=box.querySelector("small");if(!label){label=document.createElement("small");box.append(label)}label.textContent=(b.override?"AI linked · ":"")+(b.blockedAt+3>b.t?"Intercepted":b.cover?.[0]?"Radar active":"");
  const night=(this.scene?.mood.k||b.sky)==='night';const active=info.sat||info.until>b.t;
  let display=box.querySelector('span');if(!display){display=document.createElement('span');box.append(display)}display.innerHTML=(night?'☾ Night':'☀ Day')+(active?'<svg viewBox="0 0 52 82" style="display:block;width:52px;background:#18383b">'+b.units.filter(u=>u.hp>0).map(u=>'<circle cx="'+u.x/10+'" cy="'+u.y/10+'" r="1.8" fill="'+(u.s?'#ff815e':'#83e8b0')+'"/>').join('')+'</svg>':'');
+ if(b.override&&!box.querySelector('select')){
+  const select=document.createElement('select');select.style.cssText='display:block;width:98px;font:12px system-ui;color:#fafafa;background:#18383b;padding:5px 0';
+  select.setAttribute('aria-label','Enemy AI orders');
+  for(const [v,t] of [['auto','Enemy AI'],['def','Hold'],['ret','Retreat'],['adv','Advance']])select.add(new Option(t,v));
+  select.onchange=()=>b.directNetwork(select.value);box.append(select)
+ }
  if(info.sat||!info.uav)return;const btn=box.querySelector('button')||document.createElement('button');btn.textContent=active?'UAV '+Math.ceil(info.until-b.t)+'s':info.next>b.t?'Recharge '+Math.ceil(info.next-b.t)+'s':'Launch UAV';btn.disabled=!!(info.next>b.t)||b.phase!=='fight';btn.onclick=()=>{info.until=b.t+15;info.next=b.t+45};if(!btn.parentNode)box.append(btn)
 };
 if(!U.PN)return;

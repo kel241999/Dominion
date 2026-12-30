@@ -224,7 +224,7 @@ function monument(m,x,y,b){
       if(s===18||s===10)box(0,0,12,.38,.38,5,roof);
   }
 }
-function city(c,x,capital,rng){
+function city(c,x,capital,rng,base,radar){
   const m=new Mesh(c),sites=D.sites(x);
   const count=C(4+Math.ceil(x.pop*1.8)+Math.floor(x.inf*.7)+(capital?5:0),5,24);
   const loc=[];
@@ -263,6 +263,26 @@ function city(c,x,capital,rng){
     m.box(c.x-11,c.y+5,0,3,2,2.2,0x52615c,0x788a82);
     for(const a of [-13,-9])m.box(c.x+a,c.y+5,2,.85,1,1.4,0x536363,0xa8b8a0);
   }
+  if(capital||x.inf>=4){
+    // Twin glass towers with a raised transit concourse.
+    for(const a of [-4,4]){
+      const h=a<0?8:12;
+      m.box(c.x+a,c.y+9,0,2.8,2.5,h,0x356582,0xa5e2ed);
+      for(let z=2;z<h;z+=2)m.box(c.x+a,c.y+9,z,2.9,2.6,.22,0x87cddd,WHITE);
+      m.box(c.x+a,c.y+9,h,.32,.32,2,0xbfe9f1,WHITE)
+    }
+    m.box(c.x,c.y+9,5,6,1.6,1,0x568198,0xe1f9ff);
+    m.box(c.x,c.y+5,0,1.6,9,.16,0x384851,0x788787)
+  }
+  if(base){
+    m.box(c.x,c.y-8,0,2,16,.18,0x475466,0x657181);
+    m.box(c.x,c.y-12,0,15,6,.4,0x384859,0x505d69);
+    for(const a of [-5,-1,3])m.box(c.x+a,c.y-12,.4,3,4,2,0x495c58,0xa0b8aa);
+    if(radar){
+      m.box(c.x+6,c.y-12,.4,.7,.7,6,0x94adb4);
+      m.box(c.x+6,c.y-12,6.4,4,1,2,0x29babc,0xb6ffff)
+    }
+  }
   sites.forEach((s,i)=>monument(m,c.x+(sites.length===2?(i?6.4:-6.4):0),c.y,s));
   return m.finish();
 }
@@ -274,9 +294,10 @@ class Landscape{
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
     if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
-    const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
+    const n=S?.N[x.owner],base=x.ctrl===x.owner&&n?.operations?.bases?.[x.id]&&x.owner===S.me?.n,radar=base&&n.commandGrid?.sites[x.id];
+    const sig=[base,radar,Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
-    if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
+    if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'),base,radar);tile.sig=sig}
     const has=S?this.has?.[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
     if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;

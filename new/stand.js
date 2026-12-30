@@ -265,6 +265,7 @@ M.nuclearWarning=function(a,b){
  }else{
   const counter=this.armed(b);if(counter)b.declared=true;
   (w.warnings??={})[a.i+'_'+b.i]={ready:day+7,expires:day+90,counter};
+  if(this.radar?.(b))this.news('war',[b.i],'Nuclear watch · radar online',['Launch window opens '+this.date(day+7)+'. Automatic interception armed.'],{i:3,hist:true});
   result=b.name+' refused. '+(counter?'It issued a counter-threat and will retaliate if still armed.':this.r.chance(.45)?this.rallyAgainst(a,b):'Its government is standing firm.')+' Review the crisis on '+this.date(day+7)+'.';
  }
  this.news('war',[a.i,b.i],a.name+' demands peace under nuclear threat',[result],{i:3,r:b.cap,hist:true});
@@ -291,6 +292,11 @@ M.nuclearExchange=function(a,b,id){
  const response=z.counter&&this.armed(b);
  const hit=(from,to,x)=>{
   from.deterrent=this.stock(from)-1;from.rep=Math.max(0,from.rep-35);from.stab=Math.max(0,from.stab-10);
+  if(this.radar?.(to)){
+   const stopped=this.intercept(to,true);
+   this.news('war',[from.i,to.i],'Early warning · nuclear launch detected',[x.nm+(stopped?' · intercepted before impact.':' · interception failed.')],{i:3,r:x.id,hist:true});
+   if(stopped)return {id:x.id,name:x.nm,lost:0,blocked:true}
+  }
   const lost=x.pop*.32;x.pop-=lost;x.dev=1;x.fac*=.5;x.farm*=.6;x.inf=Math.max(1,x.inf*.4);x.nrg*=.55;
   this.hitSites(x,true);
   x.fallout=S.day+1800;x.blastLoss=(x.blastLoss||0)+lost;
@@ -304,19 +310,23 @@ M.nuclearExchange=function(a,b,id){
  const hits=[hit(a,b,city)];
  if(response)hits.push(hit(b,a,S.R[a.cap].owner===a.i?S.R[a.cap]:this.own(a.i)[0]));
  delete w.warnings[a.i+'_'+b.i];
- if(w.world)w.struck=[...new Set([...(w.struck||[]),b.i,...(response?[a.i]:[])])];
+ if(hits.every(h=>h.blocked)){
+  const report={hits,result:'All warheads intercepted. No fallout. The war continues.',day:S.day,response};
+  a.lastCrisis=report;return report
+ }
+ if(w.world)w.struck=[...new Set([...(w.struck||[]),...(!hits[0].blocked?[b.i]:[]),...(response&&!hits[1].blocked?[a.i]:[])])];
  const peace=w.world?w.struck.some(i=>this.isolated(w,this.n(i))):this.r.chance(C(.32+this.endWish(w,b.i)*.4+b.leader.t.cau*.18-b.leader.t.agg*.2-(response?.16:0),.08,.88));
  let result;
  if(peace){
   this.endWar(w,{isolation:true});
   result=w.world?'An isolated country was struck. The world war ends.':'The belligerents accept peace. Reconstruction talks can begin in a year.'
  }else{
-  w.pt=C(w.pt+(w.A.includes(a.i)?1:-1)*(response?0:14),-100,100);
+  w.pt=C(w.pt+(w.A.includes(a.i)?1:-1)*(hits[0].blocked?-14:response&&!hits[1].blocked?0:14),-100,100);
   this.mod(b,'hap',6,12,'wartime solidarity');result='The war continues. '+this.rallyAgainst(a,b)
  }
  const report={hits,result,day:S.day,response};
  a.lastCrisis=report;
- this.news('war',[a.i,b.i],response?'Nuclear exchange shakes the world':city.nm+' devastated',[...hits.map(h=>h.name+' lost '+h.lost.toLocaleString('en-US')+' residents. Fallout disrupts production for five years.'),result],{i:3,r:id,hist:true});
+ this.news('war',[a.i,b.i],response?'Nuclear exchange shakes the world':city.nm+' devastated',[...hits.map(h=>h.blocked?h.name+' · intercepted':h.name+' lost '+h.lost.toLocaleString('en-US')+' residents. Fallout disrupts production for five years.'),result],{i:3,r:id,hist:true});
  this.emit('map');return report
 };
 for(const key of ['sign','breakDeal','neutral','declare','join','formPacts','nuclearExchange','dipMonth','save']){

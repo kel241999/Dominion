@@ -4311,6 +4311,7 @@ class Battle{
     if(strike){
       const count=this.stats[s].weapons??={};count[k]=(count[k]||0)+1;
     }
+    if(["salvo","lance","cruise"].includes(k)&&this.cover?.[1-s]&&this.r.chance(this.cover[1-s])){this.emit("intercept",x,y);this.blockedAt=this.t;return true}
     if(strike&&D.launchSupport?.(this,k,x,y,s))return true;
     if(k==='bomber'){
       for(let i=-5;i<=5;i++){
@@ -5783,6 +5784,7 @@ M.nuclearWarning=function(a,b){
  }else{
   const counter=this.armed(b);if(counter)b.declared=true;
   (w.warnings??={})[a.i+'_'+b.i]={ready:day+7,expires:day+90,counter};
+  if(this.radar?.(b))this.news('war',[b.i],'Nuclear watch · radar online',['Launch window opens '+this.date(day+7)+'. Automatic interception armed.'],{i:3,hist:true});
   result=b.name+' refused. '+(counter?'It issued a counter-threat and will retaliate if still armed.':this.r.chance(.45)?this.rallyAgainst(a,b):'Its government is standing firm.')+' Review the crisis on '+this.date(day+7)+'.';
  }
  this.news('war',[a.i,b.i],a.name+' demands peace under nuclear threat',[result],{i:3,r:b.cap,hist:true});
@@ -5809,6 +5811,11 @@ M.nuclearExchange=function(a,b,id){
  const response=z.counter&&this.armed(b);
  const hit=(from,to,x)=>{
   from.deterrent=this.stock(from)-1;from.rep=Math.max(0,from.rep-35);from.stab=Math.max(0,from.stab-10);
+  if(this.radar?.(to)){
+   const stopped=this.intercept(to,true);
+   this.news('war',[from.i,to.i],'Early warning · nuclear launch detected',[x.nm+(stopped?' · intercepted before impact.':' · interception failed.')],{i:3,r:x.id,hist:true});
+   if(stopped)return {id:x.id,name:x.nm,lost:0,blocked:true}
+  }
   const lost=x.pop*.32;x.pop-=lost;x.dev=1;x.fac*=.5;x.farm*=.6;x.inf=Math.max(1,x.inf*.4);x.nrg*=.55;
   this.hitSites(x,true);
   x.fallout=S.day+1800;x.blastLoss=(x.blastLoss||0)+lost;
@@ -5822,19 +5829,23 @@ M.nuclearExchange=function(a,b,id){
  const hits=[hit(a,b,city)];
  if(response)hits.push(hit(b,a,S.R[a.cap].owner===a.i?S.R[a.cap]:this.own(a.i)[0]));
  delete w.warnings[a.i+'_'+b.i];
- if(w.world)w.struck=[...new Set([...(w.struck||[]),b.i,...(response?[a.i]:[])])];
+ if(hits.every(h=>h.blocked)){
+  const report={hits,result:'All warheads intercepted. No fallout. The war continues.',day:S.day,response};
+  a.lastCrisis=report;return report
+ }
+ if(w.world)w.struck=[...new Set([...(w.struck||[]),...(!hits[0].blocked?[b.i]:[]),...(response&&!hits[1].blocked?[a.i]:[])])];
  const peace=w.world?w.struck.some(i=>this.isolated(w,this.n(i))):this.r.chance(C(.32+this.endWish(w,b.i)*.4+b.leader.t.cau*.18-b.leader.t.agg*.2-(response?.16:0),.08,.88));
  let result;
  if(peace){
   this.endWar(w,{isolation:true});
   result=w.world?'An isolated country was struck. The world war ends.':'The belligerents accept peace. Reconstruction talks can begin in a year.'
  }else{
-  w.pt=C(w.pt+(w.A.includes(a.i)?1:-1)*(response?0:14),-100,100);
+  w.pt=C(w.pt+(w.A.includes(a.i)?1:-1)*(hits[0].blocked?-14:response&&!hits[1].blocked?0:14),-100,100);
   this.mod(b,'hap',6,12,'wartime solidarity');result='The war continues. '+this.rallyAgainst(a,b)
  }
  const report={hits,result,day:S.day,response};
  a.lastCrisis=report;
- this.news('war',[a.i,b.i],response?'Nuclear exchange shakes the world':city.nm+' devastated',[...hits.map(h=>h.name+' lost '+h.lost.toLocaleString('en-US')+' residents. Fallout disrupts production for five years.'),result],{i:3,r:id,hist:true});
+ this.news('war',[a.i,b.i],response?'Nuclear exchange shakes the world':city.nm+' devastated',[...hits.map(h=>h.blocked?h.name+' · intercepted':h.name+' lost '+h.lost.toLocaleString('en-US')+' residents. Fallout disrupts production for five years.'),result],{i:3,r:id,hist:true});
  this.emit('map');return report
 };
 for(const key of ['sign','breakDeal','neutral','declare','join','formPacts','nuclearExchange','dipMonth','save']){
@@ -8740,7 +8751,7 @@ function monument(m,x,y,b){
       if(s===18||s===10)box(0,0,12,.38,.38,5,roof);
   }
 }
-function city(c,x,capital,rng){
+function city(c,x,capital,rng,base,radar){
   const m=new Mesh(c),sites=D.sites(x);
   const count=C(4+Math.ceil(x.pop*1.8)+Math.floor(x.inf*.7)+(capital?5:0),5,24);
   const loc=[];
@@ -8779,6 +8790,26 @@ function city(c,x,capital,rng){
     m.box(c.x-11,c.y+5,0,3,2,2.2,0x52615c,0x788a82);
     for(const a of [-13,-9])m.box(c.x+a,c.y+5,2,.85,1,1.4,0x536363,0xa8b8a0);
   }
+  if(capital||x.inf>=4){
+    // Twin glass towers with a raised transit concourse.
+    for(const a of [-4,4]){
+      const h=a<0?8:12;
+      m.box(c.x+a,c.y+9,0,2.8,2.5,h,0x356582,0xa5e2ed);
+      for(let z=2;z<h;z+=2)m.box(c.x+a,c.y+9,z,2.9,2.6,.22,0x87cddd,WHITE);
+      m.box(c.x+a,c.y+9,h,.32,.32,2,0xbfe9f1,WHITE)
+    }
+    m.box(c.x,c.y+9,5,6,1.6,1,0x568198,0xe1f9ff);
+    m.box(c.x,c.y+5,0,1.6,9,.16,0x384851,0x788787)
+  }
+  if(base){
+    m.box(c.x,c.y-8,0,2,16,.18,0x475466,0x657181);
+    m.box(c.x,c.y-12,0,15,6,.4,0x384859,0x505d69);
+    for(const a of [-5,-1,3])m.box(c.x+a,c.y-12,.4,3,4,2,0x495c58,0xa0b8aa);
+    if(radar){
+      m.box(c.x+6,c.y-12,.4,.7,.7,6,0x94adb4);
+      m.box(c.x+6,c.y-12,6.4,4,1,2,0x29babc,0xb6ffff)
+    }
+  }
   sites.forEach((s,i)=>monument(m,c.x+(sites.length===2?(i?6.4:-6.4):0),c.y,s));
   return m.finish();
 }
@@ -8790,9 +8821,10 @@ class Landscape{
     let tile=this.cells[c.r];
     const rng=s=>new D.Rng('atlas/'+this.G.seed+'/'+c.id+'/'+s);
     if(!tile){const lake=D.lakeOf(this.G,c);this.cells[c.r]=tile={lake,land:terrain(c,this.noise,lake),trees:trees(c,rng('trees'),lake)}}
-    const sig=[Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
+    const n=S?.N[x.owner],base=x.ctrl===x.owner&&n?.operations?.bases?.[x.id]&&x.owner===S.me?.n,radar=base&&n.commandGrid?.sites[x.id];
+    const sig=[base,radar,Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
-    if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'));tile.sig=sig}
+    if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'),base,radar);tile.sig=sig}
     const has=S?this.has?.[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
     if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;
@@ -9071,7 +9103,7 @@ function* plate(m,s,detail,close){
     stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);if(++k9%4===0)yield flush(g);
   }
   yield flush(g);
-  stroke(g,roads,'#3c393e99',2.1);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2aa',1);yield flush(g);
+  stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g);
   for(const[c,w]of[['#c9b27e55',9],['#dcc793a8',5],['#f1e4bfe0',2]]){stroke(g,m.coast,c,w);yield flush(g)}
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
@@ -13141,7 +13173,7 @@ A.citylist=i=>{
 };
 A.authorize=([i,r])=>{
  const s=U.sim,b=s.n(+i),x=s.S.R[+r];if(!head()||!s.warningFor(s.me,b))return;
- crisisDialog(x.nm+' · '+b.name,`<p class="bad">${s.armed(b)?'Counter-threat active. Their response will hit your capital.':'The war may continue after the strike.'}</p><p>One weapon will be spent. The city will lose 32% of its population. Infrastructure, farmland and industry will suffer severe damage, with five years of fallout.</p><p>−35 reputation · −10 stability · Worldwide condemnation. This decision is permanent.</p>`,cancel()+button('release:'+i+':'+r+':'+Number(s.armed(b)),'Confirm strike',false,'war'),'FINAL AUTHORIZATION')
+ crisisDialog(x.nm+' · '+b.name,`<p class="bad">${s.armed(b)?'Counter-threat active. Their response targets your capital.':'The war may continue after the strike.'}</p><p>One weapon will be spent. On impact the city will lose 32% of its population. Infrastructure, farmland and industry will suffer severe damage, with five years of fallout.</p><p>−35 reputation · −10 stability · Worldwide condemnation. This decision is permanent.</p>`,cancel()+button('release:'+i+':'+r+':'+Number(s.armed(b)),'Confirm strike',false,'war'),'FINAL AUTHORIZATION')
 };
 function showReport(report,animate){
  const h=report.hits[0];
@@ -13153,8 +13185,8 @@ function showReport(report,animate){
  <g class="cloud" fill="url(#ash)"><path d="M130 153Q178 97 140 52H200Q162 97 210 153Z"/>${plumes}</g>
  <ellipse class="wave" cx="170" cy="148" rx="186" ry="35" fill="none" stroke="#ffdfa6" stroke-width="3"/>
  <g fill="#10151e">${sky}</g></svg>`;
- crisisDialog(report.response?'Nuclear exchange':h.name+' devastated',scene+report.hits.map(x=>`<p><b>${E(x.name)}</b> · ${x.lost.toLocaleString('en-US')} residents lost</p>`).join('')+`<p>${E(report.result)}</p>`,button('mclose','Close')+button('where:'+h.id,'View city').replace('where:','groundzero:'),'AFTERMATH · '+U.sim.date(report.day));
- if(animate)D.audio.play('big')
+ crisisDialog(report.response?'Nuclear exchange':h.blocked?'Interception confirmed':h.name+' devastated',(report.hits.every(x=>x.blocked)?'':scene)+report.hits.map(x=>x.blocked?`<p>${E(x.name)} · intercepted</p>`:`<p><b>${E(x.name)}</b> · ${x.lost.toLocaleString('en-US')} residents lost</p>`).join('')+`<p>${E(report.result)}</p>`,button('mclose','Close')+button('where:'+h.id,'View city').replace('where:','groundzero:'),'AFTERMATH · '+U.sim.date(report.day));
+ if(animate&&report.hits.some(x=>!x.blocked))D.audio.play('big')
 }
 A.groundzero=i=>{U.close(true);A.where(i)};
 A.lastcrisis=()=>showReport(U.sim.n(U.vn).lastCrisis,false);
@@ -20853,8 +20885,15 @@ D.screen=function(b,p){if((p.rk||p.weapon||p.bomb)&&b.units.some(u=>u.airBattery
 const V=D.BattleView.prototype,hud=V.hud;
 V.hud=function(){hud.apply(this,arguments);const b=this.b,info=b.fieldOps?.[0];if(!info||this.watch)return;
  let box=this.root.querySelector('.fieldRecon');if(!box){box=document.createElement('div');box.className='fieldRecon';box.style.cssText='position:absolute;right:8px;top:22%;z-index:5;background:#10272bea;color:white;padding:5px;border-radius:6px;max-width:100px;font:12px system-ui';this.root.append(box)}
+ box.title="Field intelligence";let label=box.querySelector("small");if(!label){label=document.createElement("small");box.append(label)}label.textContent=(b.override?"AI linked · ":"")+(b.blockedAt+3>b.t?"Intercepted":b.cover?.[0]?"Radar active":"");
  const night=(this.scene?.mood.k||b.sky)==='night';const active=info.sat||info.until>b.t;
  let display=box.querySelector('span');if(!display){display=document.createElement('span');box.append(display)}display.innerHTML=(night?'☾ Night':'☀ Day')+(active?'<svg viewBox="0 0 52 82" style="display:block;width:52px;background:#18383b">'+b.units.filter(u=>u.hp>0).map(u=>'<circle cx="'+u.x/10+'" cy="'+u.y/10+'" r="1.8" fill="'+(u.s?'#ff815e':'#83e8b0')+'"/>').join('')+'</svg>':'');
+ if(b.override&&!box.querySelector('select')){
+  const select=document.createElement('select');select.style.cssText='display:block;width:98px;font:12px system-ui;color:#fafafa;background:#18383b;padding:5px 0';
+  select.setAttribute('aria-label','Enemy AI orders');
+  for(const [v,t] of [['auto','Enemy AI'],['def','Hold'],['ret','Retreat'],['adv','Advance']])select.add(new Option(t,v));
+  select.onchange=()=>b.directNetwork(select.value);box.append(select)
+ }
  if(info.sat||!info.uav)return;const btn=box.querySelector('button')||document.createElement('button');btn.textContent=active?'UAV '+Math.ceil(info.until-b.t)+'s':info.next>b.t?'Recharge '+Math.ceil(info.next-b.t)+'s':'Launch UAV';btn.disabled=!!(info.next>b.t)||b.phase!=='fight';btn.onclick=()=>{info.until=b.t+15;info.next=b.t+45};if(!btn.parentNode)box.append(btn)
 };
 if(!U.PN)return;
@@ -20887,6 +20926,141 @@ U.PN.mil_operations=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);if(!U.mine())return 
  return h+'</section>'};
 const space=U.PN.mil_space;U.PN.mil_space=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);return (U.mine()?'<section class="ops"><h3>Space exploration</h3>'+(z.rocket?'Rocket program operational':button('rocket','Establish rocket program · $12B'))+(z.flight?'<p>Rocket arrives '+s.date(z.flight.due)+'</p>':z.rocket?(z.mine?'Lunar mine · +2 metal/month':button('mine','Launch lunar mining rocket · $8B'))+(z.data?' · Orbital data center · +1 chip/month':button('data','Launch orbital data center · $10B')):'')+'</section>':'')+space()};
 const trade=U.PN.econ_trade;U.PN.econ_trade=()=>{const s=U.sim,n=s.n(U.vn);return (U.mine()?'<section class="ops"><h3>Partner tariffs and internet access</h3>'+s.live().filter(b=>b!==n).map(b=>'<details><summary>'+E(b.name)+' · '+Math.round(price(n,b.i)*100)+'%</summary>'+[0,.1,.25,.5].map(v=>button('tariff',v*100+'%',b.i,v)).join('')+((lead(s,n)||ops(n).links[b.i])?button('link',ops(n).links[b.i]?'Restore internet transit':'Restrict internet transit · −20% trade access',b.i):'')+'</details>').join('')+'</section>':'')+trade()};
+})(globalThis.D);
+
+/* ==== future.js ==== */
+(function(D){
+'use strict';
+const M=D.Sim.prototype,U=D.ui,B=D.Battle.prototype;
+const grid=n=>n.commandGrid??={sites:{}};
+const bases=(s,n)=>s.S.R.filter(x=>s.baseOwner(x.id)===n.i);
+const shield=(s,n)=>bases(s,n).some(x=>grid(n).sites[x.id]);
+const km=(s,i,j)=>{
+ const a=s.G.land[i],b=s.G.land[j];
+ return Math.round(20000*Math.hypot(a.x-b.x,a.y-b.y)/Math.hypot(s.G.W,s.G.H))
+};
+M.radar=function(n){return shield(this,n)};
+M.intercept=function(n,nuclear=false){
+ return shield(this,n)&&this.r.chance((nuclear?.6:.8)+(grid(n).focus==='shield'?.1:0))
+};
+M.reach=function(n,b){
+ return Math.min(...bases(this,n).map(x=>km(this,x.id,b.cap)))
+};
+M.gridOrder=function(n,k,id){
+ const g=grid(n),b=this.n(id),day=this.S.day;
+ const buy=v=>{if(n.ec.tre<v)return false;D.payOnce(n,'operations',v);return true};
+ if(k==='site'&&this.baseOwner(id)===n.i&&!g.sites[id]&&buy(8)){g.sites[id]=true;this.emit('map');return true}
+ if(k==='core'&&this.year()>=2070&&!g.core&&buy(60)){g.core=true;g.focus='field';return true}
+ if(g.core&&['field','shield','civil'].includes(k)){g.focus=k;return true}
+ if(k==='manual'){g.manual=!g.manual;return true}
+ if(k!=='fire'||!b?.alive||n===b||g.next>day||this.reach(n,b)>12000||this.P(n.i,id).al||this.cfire(n.i,id)||this.isNeu(n.i)||this.isNeu(id)||n.ec.tre<5)return false;
+ if(!this.war(n.i,id)){
+  if(this.isMe(n.i)&&this.may('war',id))return false;
+  this.declare(n.i,id,['Intercontinental missile launch'],b.cap);
+  if(!this.war(n.i,id))return false
+ }
+ buy(5);g.next=day+30;
+ (this.S.inbound??=[]).push({from:n.i,to:id,r:b.cap,due:day+2});
+ this.news('war',[n.i,id],(shield(this,b)?'Radar alert · ':'')+'Missile inbound to '+this.S.R[b.cap].nm,[n.name+' launched a conventional ICBM. Impact expected '+this.date(day+2)+'.'],{i:3,r:b.cap,hist:true});
+ return true
+};
+M.gridImpact=function(a,b,r){
+ const x=this.S.R[r];if(!b.alive||x.owner!==b.i)return 'Target vacated';
+ if(this.intercept(b))return x.nm+' · intercepted';
+ b.mil.arms=Math.max(0,b.mil.arms-4);x.fac*=.9;x.inf=Math.max(0,x.inf-.4);b.ec.shock+=.02;
+ this.emit('map');return x.nm+' · industry and military stores hit'
+};
+M.networkCrisis=function(a,b,flash){
+ if(this.year()<2070||!a.alive||!b.alive||a===b||this.P(a.i,b.i).al||this.cfire(a.i,b.i)||this.isNeu(a.i)||this.isNeu(b.i))return false;
+ if(flash){
+  if([a,b].some(n=>grid(n).manual||!shield(this,n)))return false;
+  if(!this.war(a.i,b.i))this.declare(a.i,b.i,['Automated border escalation'],b.cap);
+  if(!this.war(a.i,b.i))return false;
+  const report=['A border probe triggered both defense networks in milliseconds. Six missiles launched per side before leaders could respond.'];
+  for(const [n,t] of [[a,b],[b,a]]){
+   let stopped=0;
+   for(let i=0;i<6;i++)if(this.gridImpact(n,t,t.cap).endsWith(' · intercepted'))stopped++;
+   report.push(t.name+' intercepted '+stopped+' of 6.')
+  }
+  this.news('war',[a.i,b.i],'Flash War · '+a.name+' / '+b.name,report,{i:3,hist:true})
+ }else{
+  const safe=grid(b).focus==='civil',x=this.S.R[b.cap];
+  x.nrg*=safe?.98:.88;b.stab=Math.max(0,b.stab-(safe?1:6));
+  this.mod(b,'hap',safe?-1:-5,3,'Grid outage and disinformation');
+  this.op(b.i,a.i,-15);
+  this.news('war',[a.i,b.i],'Blurred frontline · '+b.name,[this.gridImpact(a,b,b.cap),'A coordinated power outage and automated rumors hit civilians. '+(safe?'Civil safeguards limited losses.':'Power output −12% in the capital. Stability −6.')+' Public happiness affected for three months.'],{i:3,hist:true,r:x.id})
+ }
+ return true
+};
+const days=M.dayParts;
+M.dayParts=function*(){
+ const S=this.S,d=S.day;yield* days.call(this);if(S.day===d)return;
+ if(S.inbound?.length)S.inbound=S.inbound.filter(q=>{
+  if(q.due>S.day)return true;
+  this.news('war',[q.from,q.to],'ICBM report',[this.gridImpact(this.n(q.from),this.n(q.to),q.r)],{i:3,hist:true,r:q.r});return false
+ });
+ if(this.year()<2070||S.day%90)return;
+ const live=this.live();
+ for(const n of live)if(!this.isMe(n.i)&&!shield(this,n)&&n.ec.tre>=20){
+  if(!bases(this,n).length)this.opsOrder(n,'base',n.cap);
+  if(this.baseOwner(n.cap)===n.i)this.gridOrder(n,'site',n.cap)
+ }
+ for(const a of live)for(const b of live){
+  if(a===b||S.O[a.i][b.i]>-35||!shield(this,a))continue;
+  const border=this.own(a.i).some(x=>this.G.adj[x.id].some(e=>!e.sea&&S.R[e.r].owner===b.i));
+  if(border&&!this.war(a.i,b.i)&&this.r.chance(.012)&&this.networkCrisis(a,b,true))return;
+  if(this.reach(a,b)<=12000&&this.r.chance(.009)&&this.networkCrisis(a,b,false))return
+ }
+};
+const battle=D.battleFrom;
+D.battleFrom=function(s,f,side,watch){
+ const b=battle.apply(this,arguments),ns=(side==='A'?[f.an,f.bn]:[f.bn,f.an]).map(i=>s.n(i));
+ b.cover=ns.map(n=>s.baseOwner(f.r)===n.i&&grid(n).sites[f.r]?(grid(n).focus==='shield'?.9:.8):0);
+ b.override=!watch&&grid(ns[0]).focus==='field';
+ if(b.override)for(const u of b.units)b.takeover(u);
+ return b
+};
+B.takeover=function(u){
+ if(u.s===1&&['walker','scout','swarm'].includes(u.t)){u.s=0;u.tg=null;u.mode='hold';u.hijacked=true}
+};
+const mk=B.mk;
+B.mk=function(){const u=mk.apply(this,arguments);if(this.override)this.takeover(u);return u};
+const brain=B.brain;
+B.brain=function(side,dt){
+ if(side===1&&this.override&&this.directive)return;
+ return brain.call(this,side,dt)
+};
+B.directNetwork=function(mode){
+ if(!this.override||!['def','adv','ret','auto'].includes(mode))return;
+ this.directive=mode==='auto'?null:mode;
+ if(this.directive)this.order(1,mode)
+};
+if(!U.PN)return;
+const panel=U.PN.mil_operations;
+const btn=(k,t,i=0)=>'<button class="btn" data-a="grid:'+k+':'+i+'">'+t+'</button>';
+U.ACT.grid=([k,i])=>{
+ const s=U.sim;if(!U.mine()||s.may('budget'))return U.toast('Budget authority required');
+ if(k==='fire'&&!confirm('Launch at '+s.n(+i).name+' for $5B? '+(s.war(s.me.i,+i)?'':'This starts a war.')))return;
+ if(!s.gridOrder(s.me,k,+i))return U.toast('Check funds, range, authority and treaties');
+ U.events(s.drain());U.hud();U.panel();U.autosave(1)
+};
+U.PN.mil_operations=()=>{
+ if(!U.mine())return panel();
+ const s=U.sim,n=s.me,g=grid(n),list=bases(s,n),E=U.esc;
+ let h='<section class="ops"><h3>Strategic command</h3><p>Base radar · 80% missile interception, 60% nuclear. National strategic coverage. Tactical protection at the equipped base.</p>';
+ for(const x of list)h+=g.sites[x.id]?'<p>◈ '+E(x.nm)+' · radar online</p>':btn('site','Air defense · '+E(x.nm)+' · $8B',x.id);
+ h+='<details><summary>Conventional ICBM · 12,000 km · $5B</summary><p>Nearest base to foreign capital. Two days to impact. Firing in peace starts a war.</p>';
+ if(!list.length)h+='Build a base below.';
+ else if(g.next>s.S.day)h+='Ready '+s.date(g.next);
+ else for(const b of s.live().filter(b=>b!==n).sort((a,b)=>s.reach(n,a)-s.reach(n,b))){
+  const d=s.reach(n,b),label=E(b.name)+' · '+d.toLocaleString()+' km';
+  h+=d>12000?'<p>'+label+' · out of range</p>':s.P(n.i,b.i).al||s.cfire(n.i,b.i)||s.isNeu(n.i)||s.isNeu(b.i)?'<p>'+label+' · treaty protected</p>':btn('fire',(s.war(n.i,b.i)?'Strike ':'Start war · ')+label,b.i)
+ }
+ h+='</details><h3>Singularity · 2070</h3>';
+ h+=g.core?'<p>Active · '+g.focus+'</p>'+btn('field','Take robots and drones · direct enemy AI')+btn('shield','Interception +10 points')+btn('civil','Protect power and public trust'):s.year()<2070?'Available in 2070 · $60B':btn('core','Create Singularity · $60B');
+ if(s.year()>=2070)h+='<p>Automatic retaliation risks Flash Wars with hostile neighbors. Manual authorization keeps interception active.</p>'+btn('manual',g.manual?'Manual · enable automatic retaliation':'Automatic · require human approval');
+ return h+'</section>'+panel()
+};
 })(globalThis.D);
 
 // Append to Dominion's existing meshes. No per-frame scene graph or new renderer.
