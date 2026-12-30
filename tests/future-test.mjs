@@ -24,7 +24,7 @@ assert(s.gridOrder(a,'site',a.cap));
 assert(!s.gridOrder(a,'core'));
 const scene=new D.Landscape(s.G),tile=scene.region(s.G.land[a.cap],s.S.R[a.cap],true,s.S);assert.match(tile.sig,/^true\/true/);assert(tile.city.shadows.length);
 assert.match(U.PN.mil_operations(),/Singularity/);
-const b=s.live().find(n=>n!==a&&!s.P(0,n.i).al&&!s.isNeu(n.i)&&s.reach(a,n)<12000);
+const b=s.live().find(n=>n!==a&&!s.P(0,n.i).al&&!s.isNeu(n.i)&&s.strikeRange(a,n)<12000);
 assert(b);b.ec.tre=1000;
 assert(s.opsOrder(b,'base',b.cap));assert(s.gridOrder(b,'site',b.cap));
 assert(!s.networkCrisis(a,b,true));

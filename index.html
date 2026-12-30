@@ -21119,7 +21119,8 @@ M.interceptRate=function(n,nuclear=false){
 M.intercept=function(n,nuclear=false){
  return shield(this,n)&&this.r.chance(this.interceptRate(n,nuclear))
 };
-M.reach=function(n,b){
+/* kilometers from the nearest base to a foreign capital. Not to be confused with M.reach in dip.js: can an army walk there */
+M.strikeRange=function(n,b){
  return Math.min(...bases(this,n).map(x=>km(this,x.id,b.cap)))
 };
 M.gridOrder=function(n,k,id){
@@ -21129,7 +21130,7 @@ M.gridOrder=function(n,k,id){
  if(k==='core'&&this.year()>=2070&&!g.core&&buy(60)){g.core=true;g.focus='field';return true}
  if(g.core&&['field','shield','civil'].includes(k)){g.focus=k;return true}
  if(k==='manual'){g.manual=!g.manual;return true}
- if(k!=='fire'||!b?.alive||n===b||g.next>day||this.reach(n,b)>12000||this.P(n.i,id).al||this.cfire(n.i,id)||this.isNeu(n.i)||this.isNeu(id)||n.ec.tre<5)return false;
+ if(k!=='fire'||!b?.alive||n===b||g.next>day||this.strikeRange(n,b)>12000||this.P(n.i,id).al||this.cfire(n.i,id)||this.isNeu(n.i)||this.isNeu(id)||n.ec.tre<5)return false;
  if(!this.war(n.i,id)){
   if(this.isMe(n.i)&&this.may('war',id))return false;
   this.declare(n.i,id,['Intercontinental missile launch'],b.cap);
@@ -21185,7 +21186,7 @@ M.dayParts=function*(){
   if(a===b||S.O[a.i][b.i]>-35||!shield(this,a))continue;
   const border=this.own(a.i).some(x=>this.G.adj[x.id].some(e=>!e.sea&&S.R[e.r].owner===b.i));
   if(border&&!this.war(a.i,b.i)&&this.r.chance(.012)&&this.networkCrisis(a,b,true))return;
-  if(this.reach(a,b)<=12000&&this.r.chance(.009)&&this.networkCrisis(a,b,false))return
+  if(this.strikeRange(a,b)<=12000&&this.r.chance(.009)&&this.networkCrisis(a,b,false))return
  }
 };
 const battle=D.battleFrom;
@@ -21228,8 +21229,8 @@ U.PN.mil_operations=()=>{
  h+='<details><summary>Conventional ICBM · 12,000 km · $5B</summary><p>Nearest base to foreign capital. Two days to impact. Firing in peace starts a war.</p>';
  if(!list.length)h+='Build a base below.';
  else if(g.next>s.S.day)h+='Ready '+s.date(g.next);
- else for(const b of s.live().filter(b=>b!==n).sort((a,b)=>s.reach(n,a)-s.reach(n,b))){
-  const d=s.reach(n,b),label=E(b.name)+' · '+d.toLocaleString()+' km';
+ else for(const b of s.live().filter(b=>b!==n).sort((a,b)=>s.strikeRange(n,a)-s.strikeRange(n,b))){
+  const d=s.strikeRange(n,b),label=E(b.name)+' · '+d.toLocaleString()+' km';
   h+=d>12000?'<p>'+label+' · out of range</p>':s.P(n.i,b.i).al||s.cfire(n.i,b.i)||s.isNeu(n.i)||s.isNeu(b.i)?'<p>'+label+' · treaty protected</p>':btn('fire',(s.war(n.i,b.i)?'Strike ':'Start war · ')+label,b.i)
  }
  h+='</details><h3>Singularity · 2070</h3>';
