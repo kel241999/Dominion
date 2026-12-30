@@ -52,13 +52,13 @@ choice('Impact','A voice on the debris channel',(b,r)=>'A pilot is calling from 
 ]);
 choice('Witness','The pilot asks for asylum',b=>'The pilot says a freight algorithm sent the tug through a closed corridor. '+b+' wants its citizen back before the hearing.',[
  ['Protect the witness','Lose diplomatic trust. Gain 12 influence and the recorder.',(s,n,b)=>{sway(s,n,b,-12);s.S.me.pc+=12;heat(s,8);log(s,'The witness names the operator','The carrier had sold the same flight window twice. Parliament calls for an audit.')}],
- ['Arrange a public handover','Restore relations. The carrier keeps its secret.',(s,n,b)=>{sway(s,n,b,18);heat(s,-12);log(s,'A pilot comes home','A live broadcast ends with a handshake between the two crews.','dip')}]
+ ['Arrange a public handover','Restore relations. The carrier keeps its secret.',(s,n,b)=>{sway(s,n,b,18);heat(s,-12);log(s,'A pilot comes home','A live post ends with a handshake between the two crews.','dip')}]
 ]);
 choice('Inquiry','Six missing minutes',(b,r)=>'A recording of the fight at '+r+' ends before the first shot. Families want the uncut feed. '+b+' threatens to walk out of talks.',[
  ['Release the whole feed','Lose 6 influence. Reduce tension and rebuild public trust.',(s,n,b)=>{s.S.me.pc-=6;sway(s,n,b,10);heat(s,-18);n.stab=C(n.stab+4,0,100);log(s,'The archive opens','The missing frames show two patrols following contradictory orders.')}],
  ['Back the commander','Gain 10 influence. Risk a border war.',(s,n,b)=>{s.S.me.pc+=10;sway(s,n,b,-20);heat(s,24);log(s,'Reservists called up',b.name+' recalls its ambassador.','war')}]
 ]);
-choice('Leak','The whole planet is watching',b=>'A private broadcaster has the shared flight logs. Citizens of '+b+' are using the feed to find stranded crews. Your admirals see their own positions on television.',[
+choice('Leak','The whole planet is watching',b=>'A private account has the shared flight logs. Citizens of '+b+' are using the feed to find stranded crews. Your admirals see their own positions trending.',[
  ['Keep the channel open','Gain mutual trust. Expose another 15 intelligence points.',(s,n,b)=>{sway(s,n,b,12);heat(s,-10);b.intel[n.i]=C(b.intel[n.i]+15,0,100);log(s,'Civilian crews join the search','Rescue beacons now cross both networks.')}],
  ['Replace the transponders','Spend $2B and cut foreign intelligence by 25.',(s,n,b)=>{b.intel[n.i]=C(b.intel[n.i]-25,0,100);heat(s,8);log(s,'Fleet returns to private channels','The open feed drops to static.')},2]
 ]);

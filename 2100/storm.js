@@ -68,3 +68,13 @@ const N=D.din,Q=N?.RECIPE;if(Q){const E=(t,k)=>t<0?0:Math.exp(-t*k),sat=Math.tan
  Q.cannon=[1.6,H=>{const a=rail(H,{f:120}),b=old(H);return t=>sat(a(t)*.9+b(t)*.62)}];Q.howitzer=[2.0,H=>{const a=rail(H,{f:78}),b=how(H);return t=>sat(a(t)*.8+b(t)*.8)}];
  Q.engine=[1.0,H=>{const a=H.lp(),b=H.lp();return t=>Math.sin(TAU*62*t)*.6+Math.sin(TAU*124*t+Math.sin(TAU*5*t)*.6)*.4+Math.sin(TAU*310*t+Math.sin(TAU*3*t)*1.4)*.16+a(b(H.rnd(),700),900)*.9}];Q.rotor=[1.0,H=>{const a=H.lp(),b=H.hp();return t=>b(a(H.rnd(),1500),180)*(.9+.1*Math.sin(TAU*9*t))+Math.sin(TAU*210*t+Math.sin(TAU*6*t))*.22+Math.sin(TAU*420*t)*.08}]}
 })(globalThis.D);
+/* ---------- who is who ---------- Two countries can own nearly the same color. On the field the other side then wears one you cannot confuse. */
+(function(D){'use strict';
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lab=h=>{const[r,g,b]=rgb(h).map(v=>v>.04045?((v+.055)/1.055)**2.4:v/12.92),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);return[116*y-16,500*(x-y),200*(y-z)]};
+/* how far apart two colors look. Hue counts for more than light, because dust and night eat the light */
+D.apart=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot((p[0]-q[0])*.6,(p[1]-q[1]),(p[2]-q[2]))};
+const STAND=[['#ff5a36','#7a1c0c'],['#38b2ff','#0f4a80'],['#ffcb3a','#7d5a08'],['#c65cff','#5a1f86'],['#4fe08a','#14613a']];
+D.contrast2100=L=>{const[a,b]=L;if(!a?.col||!b?.col||D.apart(a.col,b.col)>=52)return L;const c=STAND.slice().sort((x,y)=>D.apart(a.col,y[0])-D.apart(a.col,x[0]))[0];b.home=b.col;b.col=c[0];b.col2=c[1];return L};
+const B=D.Battle;if(!B)return;
+D.Battle=class Battle extends B{constructor(c){if(c?.sides?.length===2)c.sides=D.contrast2100(c.sides.map(s=>({...s})));super(c)}};
+})(globalThis.D=globalThis.D||{});

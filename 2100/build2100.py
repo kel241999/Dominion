@@ -9,6 +9,8 @@ head=read('orig.html').split('<script>\n/* ==== core.js')[0]
 head=head.replace('<title>Dominion</title>','<title>Dominion 2100</title>\n<link rel="preload" href="bridge.webp" as="image">')
 head=re.sub(r'<meta name="claude:search".*?>','<meta name="description" content="Dominion 2100. Command a nation from orbit in a world of autonomous armies and failing treaties.">',head)
 head=head.replace('</style>',read('new/extra.css')+'\n'+(root/'bridge.css').read_text()+'</style>',1)
+assert 'content="Dominion 2030"' in head
+head=head.replace('content="Dominion 2030"','content="Dominion 2100"')
 GLSL=dict(re.findall(r'//@ (\w+)\n(.*?)(?=\n//@ |\Z)',(root/'matter.glsl').read_text(),re.S))
 def swap(s,a,b,n=1):
     assert s.count(a)>=1,'2100 build: missing '+a[:70]
@@ -27,6 +29,45 @@ FEED={'ui':[('The papers call you ','Pulse calls you '),('Every year the Wire ra
  'ui2':[('It is all over their papers.','It is all over their feeds.')],
  'ui3':[('Every headline will use these names','Every post will use these names')],
  'more':[('they have read the same newspaper you have','they follow the same accounts you do')]}
+# The machines and the media of 2100. Every phrase has to exist in the shared source, so a change there stops the build here.
+WORDS={
+ 'data':[("Fast wheeled vehicles. Each drops a rifle squad at first contact, then covers it with an autocannon","Fast hover carriers. Each sets down a rifle squad at first contact, then covers it with a rail cannon"),
+  ("n:'RPG teams',s:'Shoulder-fired rockets. Bring down gunships, drones and strike jets, and punch through armor'","n:'Lancer teams',s:'Smart missiles from the shoulder. Bring down gunships, drones and strike jets, and burn through armor'"),
+  ("Uncrewed walkers count twice when capturing ground. Jamming slows their fire.","Autonomous striders count twice when capturing ground. Jamming slows their fire."),
+  ("n:'Marine mortar',s:'Amphibious team firing fast explosive rounds'","n:'Marine launcher',s:'Amphibious team firing fast seeker rounds'"),
+  ("Land-based missiles plus an automatic defense gun within 110 range","Shore missiles plus a point-defense laser within 110 range"),
+  ("Light rifle squads cross water and capture ground quickly","Powered light squads cross water and capture ground quickly"),
+  ("n:'Army helicopter',s:'Close air support against armor. Adds air control alongside the Air Force'","n:'Army gunship',s:'Ducted-fan air support against armor. Adds air control alongside the Air Force'"),
+  ("n:'Battle tanks',s:'Breaks lines, weak in forest and city. A roof gun shoots at aircraft'","n:'Rail tanks',s:'Hover armor with a rail gun. Breaks lines, weak in forest and city. A roof laser shoots at aircraft'"),
+  ("n:'Air defense guns',s:'Radar-guided guns behind blast walls. They shield their neighbors'","n:'Air defense lasers',s:'Tracking lasers behind blast walls. They shield their neighbors'"),
+  ("Fast eyes, marks targets for others","Fast sensors on hover pads, marks targets for others"),
+  ("Ammo and repairs, makes others better","Power cells and repair drones, makes others better"),
+  ("n:'Artillery',s:'Huge range, helpless up close'","n:'Rail artillery',s:'Huge range, helpless up close'"),
+  ("n:'Attack helicopter',s:'Flies over anything. Rockets and dug-in guns bring it down fast'","n:'Attack gunship',s:'Ducted fans and missile racks. Lancers and dug-in lasers bring it down fast'"),
+  ("Keeps infantry in the fight","Field surgeons and care drones. Keep infantry in the fight"),
+  ("Get the trucks across","Get the haulers across"),("oil:'Oil field'","oil:'Carbon field'")],
+ 'battle':[("['Rocket teams','Hits armor and aircraft hard'","['Lancer teams','Hits armor and aircraft hard'"),(" trucks got through"," haulers got through")],
+ 'ground':[("Bring five trucks through","Bring five haulers through")],
+ 'action':[("Your broadcasts are reaching ","Your posts are trending in "),("have barricaded the university and are broadcasting their demands","have barricaded the university and are streaming their demands"),
+  ("Laid-off workers parked trucks across every highway into","Laid-off workers parked haulers across every highway into"),("An officer drove a truck into the barricade","An officer drove a carrier into the barricade")],
+ 'backchannel':[("An aide talked to reporters.","An aide posted about it.")],
+ 'camps':[("released satellite images of the site","released orbital scans of the site")],
+ 'dip':[("Trucks were lined up at the border before the ink dried.","Freight was lined up at the border before the ink dried.")],
+ 'folk':[("a leader's own vote is front-page news","a leader's own vote is the top post of the day")],
+ 'folkview':[("The photo made every front page.","The clip is on every feed.")],
+ 'forumview':[("The press checks it after one year.","Pulse checks it after one year.")],
+ 'horizons':[("'oil shortage'","'carbon shortage'")],
+ 'horizonview':[("'Oil demand'","'Carbon demand'")],
+ 'house':[],
+ 'life':[("The flags came down to half-mast before the morning news.","The flags came down to half-mast before sunrise.")],
+ 'me':[("Twelve trucks of fuel and ammunition are crossing open country","Twelve haulers of power cells and ammunition are crossing open country"),("Defend the trucks","Defend the haulers")],
+ 'more':[("He has been copying cables for three years","He has been copying sealed channels for three years")],
+ 'statehouse':[("`Reporters in ${","`Accounts in ${")],
+ 'statehouseview':[("but the papers leaked","but the files leaked")],
+ 'sportview':[("'Watch it on television'","'Watch it live on Pulse'")],
+ 'street':[("s:'Ships, trucks and ports'","s:'Ships, haulers and orbital ports'"),("s:'Phones, clouds and cables'","s:'Lenses, clouds and laser links'"),("Traders stopped answering their phones.","Traders stopped answering their calls.")],
+ 'ui':[("aria-label=\"Follow the news\"","aria-label=\"Follow events\"")],
+ 'ui3':[("the camera follows the news.'","the camera follows events.'"),("'The camera follows the news'","'The camera follows events'"),("an eye that follows the news","an eye that follows events")]}
 def module(name):
     s=read('new/'+name+'.js')
     if name=='mapview':
@@ -132,10 +173,16 @@ def module(name):
   }
   /* the patrol itself""")
     if name=='sim': s=s.replace('y0:2030','y0:2100')
-    for a,b in FEED.get(name,[]): s=swap(s,a,b)
+    for a,b in FEED.get(name,[])+WORDS.get(name,[]): s=swap(s,a,b,-1)
     if name=='dip':
         s=s.replace('1972,2024','2042,2094').replace('(y-1970)','(y-2040)').replace('1995,2028','2065,2098')
+    if name=='ui': s=swap(s,"${(m.mx||0).toFixed(0)}k","${(m.mx||s.pop(n.i)*(.35+.62*s.L(n,'draft'))).toFixed(0)}k")
+    if name=='systems': s=swap(s,"D.TERR[b.c.terr]?.n||'Open ground'","b.terra?.k==='downtown'?'City blocks':D.TERR[b.c.terr]?.n||'Open ground'")
     if name=='store':
+        # A save that only fitted in the small store is newer than the one in the database. Remember that, or Continue opens the old one.
+        s=swap(s,"const raw={async get(k){if(db)","const raw={async get(k){try{if(localStorage.getItem(K+':newer:'+k)){const v=localStorage.getItem(K+':'+k);if(v!==null)return v}}catch(e){}if(db)")
+        s=swap(s,"await tx('readwrite',o=>o.put(v,k));return true}catch(e){}try{localStorage.setItem(K+':'+k,v);return true}","await tx('readwrite',o=>o.put(v,k));try{localStorage.removeItem(K+':newer:'+k);localStorage.removeItem(K+':'+k)}catch(e){}return true}catch(e){}try{localStorage.setItem(K+':'+k,v);localStorage.setItem(K+':newer:'+k,'1');return true}")
+        s=swap(s,"try{localStorage.removeItem(K+':'+k)}catch(e){}}};","try{localStorage.removeItem(K+':'+k);localStorage.removeItem(K+':newer:'+k)}catch(e){}}};")
         s=s.replace("dominion-v1","dominion-2100-v1").replace("data/users/","data/dominion2100/users/").replace('name=`dominion-','name=`dominion-2100-')
         s=s.replace('if(!S||S.v!==1','if(!S||S.y0!==2100||!S.orbit2100||S.v!==1').replace('Not a Dominion save','This slot requires a Dominion 2100 save')
     if name=='orbit': s=s.replace('dominion.display','dominion2100.display')

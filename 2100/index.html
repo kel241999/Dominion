@@ -7,7 +7,7 @@
 <meta name="description" content="Dominion 2100. Command a nation from orbit in a world of autonomous armies and failing treaties.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b2225">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dominion 2030">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dominion 2100">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
@@ -896,14 +896,14 @@ D.takes=(a,t)=>a.u.some(u=>!D.isTeam(u))&&D.hosts[t].includes(D.corps(a));
 D.partner={army:'air',air:'army',marines:'navy',navy:'marines'};
 D.reserveUnit=t=>t!=='walker'&&D.service(t)==='army';
 D.UNIT={
- ifv:{n:'Armored carriers',s:'Fast wheeled vehicles. Each drops a rifle squad at first contact, then covers it with an autocannon',pw:1.9,money:1.2,man:4,arms:3,mo:4},
- rpg:{n:'RPG teams',s:'Shoulder-fired rockets. Bring down gunships, drones and strike jets, and punch through armor',pw:1.35,money:.7,man:4,arms:2,mo:3},
- walker:{n:'Combat robots',s:'Uncrewed walkers count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
- mortar:{n:'Marine mortar',s:'Amphibious team firing fast explosive rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
- battery:{n:'Naval battery',s:'Land-based missiles plus an automatic defense gun within 110 range',pw:2.6,money:2.4,man:2,arms:4,mo:5},
+ ifv:{n:'Armored carriers',s:'Fast hover carriers. Each sets down a rifle squad at first contact, then covers it with a rail cannon',pw:1.9,money:1.2,man:4,arms:3,mo:4},
+ rpg:{n:'Lancer teams',s:'Smart missiles from the shoulder. Bring down gunships, drones and strike jets, and burn through armor',pw:1.35,money:.7,man:4,arms:2,mo:3},
+ walker:{n:'Combat robots',s:'Autonomous striders count twice when capturing ground. Jamming slows their fire.',pw:2.85,money:2.8,man:0,arms:5,mo:5},
+ mortar:{n:'Marine launcher',s:'Amphibious team firing fast seeker rounds',pw:1.55,money:1.25,man:2,arms:2,mo:3},
+ battery:{n:'Naval battery',s:'Shore missiles plus a point-defense laser within 110 range',pw:2.6,money:2.4,man:2,arms:4,mo:5},
  patrol:{n:'Shore patrol',s:'Capital defense and anti-cartel operations only',pw:1.15,money:1,man:2,arms:2,mo:3},
- rifle:{n:'Marine infantry',s:'Light rifle squads cross water and capture ground quickly',pw:1.25,money:.85,man:5,arms:2,mo:2},
- helo:{n:'Army helicopter',s:'Close air support against armor. Adds air control alongside the Air Force',pw:1.95,money:1.65,man:1,arms:3,mo:4},
+ rifle:{n:'Marine infantry',s:'Powered light squads cross water and capture ground quickly',pw:1.25,money:.85,man:5,arms:2,mo:2},
+ helo:{n:'Army gunship',s:'Ducted-fan air support against armor. Adds air control alongside the Air Force',pw:1.95,money:1.65,man:1,arms:3,mo:4},
  marine:{n:'Shield Marines',s:'Amphibious infantry with a mobile shield',pw:1.7,money:1.4,man:3,arms:3,mo:4},
  scout:{n:'Spy drone',s:'Airborne scan marks targets for +16% damage',pw:.95,money:.8,man:1,arms:1,mo:2},
  swarm:{n:'Drone swarm',s:'Flying area attacks, vulnerable to jamming and flak',pw:1.8,money:1.6,man:1,arms:3,mo:4},
@@ -912,13 +912,13 @@ D.UNIT={
  seal:{n:'SEAL Team',s:'Crosses rivers and marks enemies for +18% damage',pw:1.85,money:2,man:1,arms:3,mo:5},
  delta:{n:'Delta Force',s:'Double capture weight and +30% damage at close range',pw:2.05,money:2.4,man:1,arms:4,mo:6},
  inf:{n:'Infantry',s:'Holds ground, strong in cover',pw:1,money:.5,man:6,arms:1,mo:2},
- arm:{n:'Battle tanks',s:'Breaks lines, weak in forest and city. A roof gun shoots at aircraft',pw:2.6,money:1.7,man:3,arms:4,mo:5},
- def:{n:'Air defense guns',s:'Radar-guided guns behind blast walls. They shield their neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
- rec:{n:'Recon',s:'Fast eyes, marks targets for others',pw:.9,money:.5,man:2,arms:1,mo:2},
- sup:{n:'Support',s:'Ammo and repairs, makes others better',pw:.8,money:.7,man:3,arms:1,mo:3},
- art:{n:'Artillery',s:'Huge range, helpless up close',pw:2.2,money:1.5,man:3,arms:3,mo:4},
- air:{n:'Attack helicopter',s:'Flies over anything. Rockets and dug-in guns bring it down fast',pw:2.5,money:2.2,man:1,arms:4,mo:6},
- med:{n:'Medics',s:'Keeps infantry in the fight',pw:.6,money:.5,man:2,arms:0,mo:2}
+ arm:{n:'Rail tanks',s:'Hover armor with a rail gun. Breaks lines, weak in forest and city. A roof laser shoots at aircraft',pw:2.6,money:1.7,man:3,arms:4,mo:5},
+ def:{n:'Air defense lasers',s:'Tracking lasers behind blast walls. They shield their neighbors',pw:1.5,money:.8,man:4,arms:2,mo:3},
+ rec:{n:'Recon',s:'Fast sensors on hover pads, marks targets for others',pw:.9,money:.5,man:2,arms:1,mo:2},
+ sup:{n:'Support',s:'Power cells and repair drones, makes others better',pw:.8,money:.7,man:3,arms:1,mo:3},
+ art:{n:'Rail artillery',s:'Huge range, helpless up close',pw:2.2,money:1.5,man:3,arms:3,mo:4},
+ air:{n:'Attack gunship',s:'Ducted fans and missile racks. Lancers and dug-in lasers bring it down fast',pw:2.5,money:2.2,man:1,arms:4,mo:6},
+ med:{n:'Medics',s:'Field surgeons and care drones. Keep infantry in the fight',pw:.6,money:.5,man:2,arms:0,mo:2}
 };
 D.RANK=['Green','Trained','Seasoned','Veteran','Elite'];
 D.rank=xp=>xp>=100?4:xp>=60?3:xp>=30?2:xp>=10?1:0;
@@ -927,7 +927,7 @@ D.BT={
  fort:{n:'Stronghold defense',o:'Hold the fort until relief arrives'},
  conq:{n:'Territorial conquest',o:'Take every sector before time runs out'},
  skir:{n:'Border skirmish',o:'Hold more posts than they do'},
- conv:{n:'Convoy protection',o:'Get the trucks across'},
+ conv:{n:'Convoy protection',o:'Get the haulers across'},
  field:{n:'Open-field battle',o:'Break their morale before yours breaks'}
 };
 /* ---------- research ---------- */
@@ -969,7 +969,7 @@ D.TERR={
  plains:{n:'Plains',c:0,mv:1,df:1},farm:{n:'Farmland',c:0,mv:1,df:1},forest:{n:'Forest',c:1,mv:1.4,df:1.2},hills:{n:'Hills',c:1,mv:1.5,df:1.25},
  mount:{n:'Mountains',c:2,mv:2.2,df:1.5},desert:{n:'Desert',c:0,mv:1.5,df:1},tundra:{n:'Tundra',c:0,mv:1.6,df:1.05},marsh:{n:'Wetlands',c:1,mv:1.8,df:1.15}
 };
-D.RES={oil:'Oil field',gas:'Gas basin',ore:'Iron range',rare:'Rare metals',grain:'Grain belt',port:'Deep-water port',uran:'Uranium seam'};
+D.RES={oil:'Carbon field',gas:'Gas basin',ore:'Iron range',rare:'Rare metals',grain:'Grain belt',port:'Deep-water port',uran:'Uranium seam'};
 D.COMM={f:'Food',n:'Energy',m:'Materials',g:'Goods'};
 D.lawPref=(pos,k)=>{const L=D.LAWS[k];let s=0,w=0;for(const a in L.ax){s+=L.ax[a]*pos[a];w+=Math.abs(L.ax[a])}return D.clamp(2+2.2*s/w,0,4)};
 D.pdist=(a,b)=>{let s=0;for(const k of D.AX)s+=(a[k]-b[k])**2;return Math.sqrt(s)/2};
@@ -2306,7 +2306,7 @@ M.sign=function(a,b,k){const S=this.S,p=this.P(a,b),A=this.n(a),B=this.n(b);
 M.breakDeal=function(a,b,k){const p=this.P(a,b),A=this.n(a),B=this.n(b),w=k==='ally'?-34:k==='nap'?-22:-8;if(k==='ally')p.al=0;if(k==='nap')p.na=0;if(k==='trade')p.tr=0;A.rep-=k==='trade'?3:k==='nap'?10:15;this.mem(b,a,'betray',w,`${A.name} broke our ${k==='ally'?'alliance':k==='nap'?'non-aggression pact':'trade pact'} in ${this.year()}`,k==='trade'?40:200);p.t=C(p.t+(k==='trade'?4:12),0,100);
   this.news(k==='trade'?'treaty':'betray',[a,b],k==='trade'?`${A.name} Cancels Trade Pact with ${B.name}`:`${A.name} Breaks ${k==='ally'?'Alliance':'Pact'} with ${B.name}`,[`${B.leader.nm} called it ${k==='trade'?'shortsighted':'a betrayal'}. ${k==='trade'?'Exporters on both sides will feel it first.':'Others will remember it the next time '+A.name+' offers its signature.'}`],{i:k==='trade'?1:3,r:B.cap})};
 M.sanction=function(a,b,on){const p=this.P(a,b),A=this.n(a),B=this.n(b);if(on){if(p.sa)return;p.sa=1;p.sb=a;p.tr=0;this.mem(b,a,'sanc',-16,`${A.adj} sanctions`,60);this.news('sanc',[a,b],`${A.name} Imposes Sanctions on ${B.name}`,[`All trade between the two stops this month. ${A.leader.nm} gave one reason: ${this.grudge(a,b).replace(/^anger (that|over) /,'')}.`,`${B.name} will have to find ${B.ec.sat.n<.97?'energy':'buyers'} elsewhere.`],{i:2,r:B.cap})}
-  else{if(!p.sa)return;p.sa=0;this.mem(b,a,'deal',6,'sanctions lifted',40);this.news('sanc',[a,b],`Sanctions Lifted Between ${A.name} and ${B.name}`,[`Trucks were lined up at the border before the ink dried.`],{i:1,r:B.cap})}};
+  else{if(!p.sa)return;p.sa=0;this.mem(b,a,'deal',6,'sanctions lifted',40);this.news('sanc',[a,b],`Sanctions Lifted Between ${A.name} and ${B.name}`,[`Freight was lined up at the border before the ink dried.`],{i:1,r:B.cap})}};
 M.aid=function(a,b,v){const A=this.n(a),B=this.n(b);D.payOnce(A,'foreignAid',v);D.payIn(B,'aid',v);const k=C(v/B.ec.gdp*1600,4,22);this.mem(b,a,'aid',k,`${A.adj} aid in ${this.year()}`,110);this.op(b,a,k*.6);A.rep=C(A.rep+3,0,100);this.news('aid',[a,b],`${A.name} Sends Aid to ${B.name}`,[`The package is worth ${D.money(v)}. ${B.leader.nm} thanked ${A.name} by name.`],{i:1,r:B.cap})};
 D.money=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a<.0005)return'0';return s+(a>=1000?(a/1000).toFixed(a>=1e4?1:2)+'T':a>=100?Math.round(a)+'B':a>=1?a.toFixed(1)+'B':Math.round(a*1000)+'M')};
 /* ---- AI foreign office ---- */
@@ -3236,8 +3236,8 @@ D.DEC={
   ['Support it','They owe you one',(s,n,d)=>{for(const p of n.parties)if(s.inGov(n,p.i))d.b.deals[p.i]=.9;n.parties[d.b.by].rel+=16;s.emit('vote',s.vote(n,d.b))}]]},
  skir:{t:(s,n,d)=>`Shots at the border near ${s.S.R[d.r].nm}`,x:(s,n,d)=>`A ${s.n(d.a).adj} patrol is holding two of your posts and digging in. Your local commander can take them back tonight if you give the word.`,o:[
   ['Take command','A short fight for the posts',(s,n,d)=>s.emit('skirmish',d)],['Pull back and protest','Nobody dies, pride hurts',(s,n,d)=>{n.pride-=10;bl(n,'vet',-7);s.P(n.i,d.a).t-=6;n.rep+=2}]]},
- convoy:{t:(s,n,d)=>`A supply convoy is being hunted near ${s.S.R[d.r].nm}`,x:(s,n,d)=>`Twelve trucks of fuel and ammunition are crossing open country. Enemy raiders are closing in from both sides.`,o:[
-  ['Escort it yourself','Defend the trucks',(s,n,d)=>s.emit('convoy',d)],['Turn it back','Safe, but the front runs dry',(s,n,d)=>{n.mil.arms=Math.max(0,n.mil.arms-2);for(const a of s.S.armies)if(a.n===n.i)a.mor=C(a.mor-.1,.2,1)}]]}
+ convoy:{t:(s,n,d)=>`A supply convoy is being hunted near ${s.S.R[d.r].nm}`,x:(s,n,d)=>`Twelve haulers of power cells and ammunition are crossing open country. Enemy raiders are closing in from both sides.`,o:[
+  ['Escort it yourself','Defend the haulers',(s,n,d)=>s.emit('convoy',d)],['Turn it back','Safe, but the front runs dry',(s,n,d)=>{n.mil.arms=Math.max(0,n.mil.arms-2);for(const a of s.S.armies)if(a.n===n.i)a.mor=C(a.mor-.1,.2,1)}]]}
 };
 M.decide=function(i){const S=this.S,d=S.dec[0];if(!d)return;S.dec.shift();const E=D.DEC[d.k]||D.EV[d.k],o=E.o[i];if(S.me&&this.me&&!(d.k==='peace'&&!S.wars.some(w=>w.id===d.w))){if(D.EV[d.k])this.hist('me',S.me.n,`${d.tt||E.t(this,this.me,d)}: ${o[0].charAt(0).toLowerCase()+o[0].slice(1)}`);o[2](this,this.me,d)}S.me.pc=C(S.me.pc,0,150)};
 /* result of the two small battle types */
@@ -3346,7 +3346,7 @@ Object.assign(D.EV,{
   ['Give them the ministry','They relax, your own party does not',(s,n,d)=>{n.coh+=16;n.parties[d.p].rel=C(n.parties[d.p].rel+12,-100,100);own(s,n).mom-=.1}],
   ['Offer money for their districts','Costs a little, smells a little',(s,n)=>{n.ec.tre-=pct(n,.12);n.corr+=.015;n.coh+=8}],
   ['Refuse','They may walk out',(s,n)=>{n.coh-=12;own(s,n).mom+=.05}]]},
- mole:{w:(s,n)=>{const b=rival(s,n);return b?C((s.P(n.i,b.i).t-20)/40,0,1.2):0},set:(s,n)=>({a:rival(s,n).i}),t:(s,n,d)=>`A clerk in your foreign ministry works for ${s.n(d.a).name}`,x:(s,n,d)=>`He has been copying cables for three years. ${s.n(d.a).name} does not know that you know.`,o:[
+ mole:{w:(s,n)=>{const b=rival(s,n);return b?C((s.P(n.i,b.i).t-20)/40,0,1.2):0},set:(s,n)=>({a:rival(s,n).i}),t:(s,n,d)=>`A clerk in your foreign ministry works for ${s.n(d.a).name}`,x:(s,n,d)=>`He has been copying sealed channels for three years. ${s.n(d.a).name} does not know that you know.`,o:[
   ['Feed him false papers','10 influence, sharper eyes abroad. Could backfire',(s,n,d)=>{s.S.me.pc-=10;n.intel[d.a]=C(n.intel[d.a]+24,0,98);if(s.r.chance(.25)){const p=s.P(n.i,d.a);p.t=C(p.t+8,0,100);s.op(d.a,n.i,-6);s.emit('toast','They saw through it, and they are not amused.')}},s=>s.S.me.pc>=10],
   ['Put him on trial','Pride at home, anger abroad',(s,n,d)=>{n.pride=C(n.pride+9,-80,80);bl(n,'vet',5);const p=s.P(n.i,d.a);p.t=C(p.t+10,0,100);s.op(d.a,n.i,-8)}],
   ['Send him home quietly','They will owe you one',(s,n,d)=>{s.op(d.a,n.i,6);s.P(n.i,d.a).t*=.9}]]},
@@ -3517,7 +3517,7 @@ M.covert=function(a,rid,k){const S=this.S,r=this.r,x=S.R[rid],A=this.n(a),b=x.ow
   if(k==='riot'){x.unr=C(x.unr+.24,0,1);msg=`Leaflets are out in ${x.nm}. Unrest is rising`;if(x.unr>.55&&r.chance(.6)){this.riot(B,x);msg=`Crowds are in the streets of ${x.nm}`}}
   else if(k==='strike'){x.dev=C(x.dev+.14,0,1);x.unr=C(x.unr+.08,0,1);msg=`${x.nm} has stopped working`;this.news('unrest',b,`Strike Shuts Down ${x.nm}`,[`Workers across ${x.nm} walked out this week. Nobody can say who is paying the strike fund.`,'Factories and mines there will produce little until it ends.'],{i:2,r:rid})}
   else if(k==='sab'){const t=this.sabT(x);x[t[0]]*=.78;x.dev=C(x.dev+.08,0,1);msg=`The ${t[1]} in ${x.nm} ${/s$/.test(t[1])?"are":"is"} burning`;this.news('inc',b,r.pick([`Explosion at the ${D.title(t[1])} in ${x.nm}`,`Fire Guts the ${D.title(t[1])} Near ${x.nm}`]),[`Investigators say the blast in ${x.nm} was no accident.`,`Repairs will take years. ${B.name} has promised to find whoever did it.`],{i:2,r:rid})}
-  else if(k==='prop'){x.unr=C(x.unr+(x.core===a?.16:.1),0,1);B.stab=C(B.stab-1,0,100);msg=`Your broadcasts are reaching ${x.nm}`}
+  else if(k==='prop'){x.unr=C(x.unr+(x.core===a?.16:.1),0,1);B.stab=C(B.stab-1,0,100);msg=`Your posts are trending in ${x.nm}`}
   else if(k==='flip'){if(!caught&&r.chance(this.flipOdds(x))){x.owner=x.ctrl=a;x.yr=0;x.ig=0;x.unr*=.5;x.sg=null;const p=this.P(a,b);p.t=C(p.t+25,0,100);this.mem(b,a,'loss',-30,`${x.nm} broke away to ${A.name}`,200);B.pride-=12;A.pride+=10;S.armies.filter(z=>z.r===rid&&z.n===b).forEach(z=>this.goHome(z));
       this.news('terr',[b,a],`${x.nm} Breaks Away to Join ${A.name}`,[`Local leaders in ${x.nm} declared for ${A.name} overnight. ${B.adj} police withdrew without a fight.`,`${B.name} says the uprising was paid for from abroad. It cannot prove it yet.`],{i:3,r:rid});this.emit('map');msg=`${x.nm} is yours`}
     else{x.unr=C(x.unr+.1,0,1);caught=true;msg='The breakaway failed'}}
@@ -3532,9 +3532,9 @@ M.covertAI=function(){const S=this.S,r=this.r;for(const n of this.live()){if(thi
 /* ---- riots: people in the streets, and sometimes a police mistake ---- */
 M.riot=function(n,x){const r=this.r,S=this.S,e=n.ec;x.dev=C(x.dev+.05,0,1);x.unr=C(x.unr*.92,0,1);n.stab=C(n.stab-1.5,0,100);const war=this.atWar(n.i);
   const who=e.sat.f<.9?'bread':war&&this.L(n,'draft')>2.4?'draft':war&&n.wear>25?'war':e.un>9?'jobs':n.hou<1.6?'rent':r.pick(['students','dock','farm']);
-  const T={bread:[`Bread Riots in ${x.nm}`,`Crowds broke into grain stores in ${x.nm} after food prices jumped again.`],war:[`Anti-War March Fills ${x.nm}`,`Tens of thousands marched through ${x.nm} carrying the names of the dead on bedsheets.`],draft:[`Draft Office Burned in ${x.nm}`,`Young people in ${x.nm} tore up call-up papers outside the recruiting office, then set it alight.`],jobs:[`Jobless Workers Block Roads Into ${x.nm}`,`Laid-off workers parked trucks across every highway into ${x.nm}.`],rent:[`Tenants Occupy City Hall in ${x.nm}`,`Families facing eviction in ${x.nm} have moved into the city hall lobby with mattresses.`],students:[`Students Seize the Campus in ${x.nm}`,`Students in ${x.nm} have barricaded the university and are broadcasting their demands.`],dock:[`Dockworkers Shut Down ${x.nm}`,`Cranes in ${x.nm} stood idle as dockworkers walked out and blocked the gates.`],farm:[`Farmers Dump Crops in the Streets of ${x.nm}`,`Tractors rolled into ${x.nm} and left a season of crops on the courthouse steps.`]}[who];
+  const T={bread:[`Bread Riots in ${x.nm}`,`Crowds broke into grain stores in ${x.nm} after food prices jumped again.`],war:[`Anti-War March Fills ${x.nm}`,`Tens of thousands marched through ${x.nm} carrying the names of the dead on bedsheets.`],draft:[`Draft Office Burned in ${x.nm}`,`Young people in ${x.nm} tore up call-up papers outside the recruiting office, then set it alight.`],jobs:[`Jobless Workers Block Roads Into ${x.nm}`,`Laid-off workers parked haulers across every highway into ${x.nm}.`],rent:[`Tenants Occupy City Hall in ${x.nm}`,`Families facing eviction in ${x.nm} have moved into the city hall lobby with mattresses.`],students:[`Students Seize the Campus in ${x.nm}`,`Students in ${x.nm} have barricaded the university and are streaming their demands.`],dock:[`Dockworkers Shut Down ${x.nm}`,`Cranes in ${x.nm} stood idle as dockworkers walked out and blocked the gates.`],farm:[`Farmers Dump Crops in the Streets of ${x.nm}`,`Tractors rolled into ${x.nm} and left a season of crops on the courthouse steps.`]}[who];
   let b2='Police kept their distance. Organizers promise to come back every week until something changes.';
-  if(r.chance(.22)){b2=r.pick(['A police unit fired into the crowd. Several people were killed, and the anger has spread to other cities.','An officer drove a truck into the barricade. Footage of the crash is everywhere.','Police arrested the wrong man as the ringleader, a bus driver on his way home, and the crowds doubled.']);for(const y of S.R)if(y.ctrl===n.i)y.unr=C(y.unr+.04,0,1);x.unr=C(x.unr+.12,0,1);n.stab-=2}
+  if(r.chance(.22)){b2=r.pick(['A police unit fired into the crowd. Several people were killed, and the anger has spread to other cities.','An officer drove a carrier into the barricade. Footage of the crash is everywhere.','Police arrested the wrong man as the ringleader, a bus driver on his way home, and the crowds doubled.']);for(const y of S.R)if(y.ctrl===n.i)y.unr=C(y.unr+.04,0,1);x.unr=C(x.unr+.12,0,1);n.stab-=2}
   this.news('unrest',n.i,T[0],[T[1],b2],{i:2,r:x.id})};
 /* ---- battlefield mistakes in battles nobody commands by hand ---- */
 const BLK={ff:a=>`${a} artillery dropped a barrage on its own forward trenches.`,road:a=>`A ${a} column took the wrong road and arrived a day late.`,early:a=>`A ${a} commander attacked before the guns were in place.`,intel:a=>`${a} scouts badly misjudged the enemy's numbers.`,ammo:a=>`A ${a} supply convoy delivered the wrong ammunition.`};
@@ -3658,7 +3658,7 @@ D.screen=(b,p)=>{
   b.emit('screen',{x:u.x,y:u.y,tx:p.tx,ty:p.ty,laser});return true;
 };
 D.fieldReport=b=>{
-  const report=[D.TERR[b.c.terr]?.n||'Open ground',D.SKY[b.sky].n];
+  const report=[b.terra?.k==='downtown'?'City blocks':D.TERR[b.c.terr]?.n||'Open ground',D.SKY[b.sky].n];
   const f=b.stats[0],e=b.stats[1],pair=(k,m=1)=>[f,e].map(x=>Math.round(x[k]*m)).join(' / ');
   report.push('Your side / opposition','Supply rate '+pair('supply',100)+'% · reliability '+pair('reliable',100)+'%',
     'Damage prevented by cover and support '+pair('saved'),'Damage from scouting bonuses '+pair('recon'));
@@ -4264,7 +4264,7 @@ const T=D.BU={
 };
 /* two upgrade branches per unit, three steps each. Battle only */
 D.UPG={
- inf:[[['Rocket teams','Hits armor and aircraft hard',70,u=>{u.vs=[1,1.2,1.15,1.2]}],['Tank hunters','More range, double damage to armor',130,u=>{u.vs=[1,1.5,2.3,1.5];u.rg*=1.15}]],[['Field drills','Fires 35% faster',60,u=>{u.rt*=1.35}],['Dug in','Takes 40% less damage while holding',110,u=>{u.dig=.6}]]],
+ inf:[[['Lancer teams','Hits armor and aircraft hard',70,u=>{u.vs=[1,1.2,1.15,1.2]}],['Tank hunters','More range, double damage to armor',130,u=>{u.vs=[1,1.5,2.3,1.5];u.rg*=1.15}]],[['Field drills','Fires 35% faster',60,u=>{u.rt*=1.35}],['Dug in','Takes 40% less damage while holding',110,u=>{u.dig=.6}]]],
  arm:[[['Reactive plating','+45% health',110,u=>{u.mx*=1.45;u.hp*=1.45}],['Spearhead','Faster, and hits 50% harder',190,u=>{u.sp*=1.4;u.dm*=1.5}]],[['Long gun','+25% range and damage',120,u=>{u.rg*=1.25;u.dm*=1.25}],['Twin cannon','Fires twice as fast',210,u=>{u.rt*=2}]]],
  def:[[['Flak mount','Shreds aircraft, longer reach',80,u=>{u.vs=[1,.9,.35,2.6];u.rg*=1.18}],['Storm battery','Slows everything it hits',150,u=>{u.slow=.5;u.dm*=1.25}]],[['Reinforced walls','+55% health, wider shield',85,u=>{u.mx*=1.55;u.hp*=1.55;u.ward*=1.25}],['Autocannon','Bites through armor',160,u=>{u.vs=[1.1,1.2,.95,u.vs[3]]}]]],
  rec:[[['Drone sweep','Wider spotting',50,u=>{u.spot*=1.5}],['Painted targets','Marked enemies take 35% more',110,u=>{u.mark=.35}]],[['Raider kit','Damage doubled',60,u=>{u.dm*=2}],['Ghost crew','Heals when not under fire',100,u=>{u.regen=9}]]],
@@ -4690,7 +4690,7 @@ M.rules=function(dt){const U=this.units,al=s=>U.some(u=>u.s===s&&u.hp>0&&u.t!=='
   let w=null,why='';
   if(this.ty==='city'){if(this.core.hp<=0){w=1;why='The city fell'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='Every wave was stopped'}}
   if(this.ty==='fort'){this.left-=dt;if(this.core.hp<=0){w=1;why='The fort was overrun'}else if(this.left<=0){w=0;why='Relief has arrived'}else if(this.wi>=this.wv.length-1&&!this.q.length&&!al(1)){w=0;why='The attack is broken'}}
-  if(this.ty==='conv'){if(this.arr+this.lostT>=this.trucks){w=this.arr>=this.need?0:1;why=`${this.arr} of ${this.trucks} trucks got through`}}
+  if(this.ty==='conv'){if(this.arr+this.lostT>=this.trucks){w=this.arr>=this.need?0:1;why=`${this.arr} of ${this.trucks} haulers got through`}}
   if(this.ty==='skir'){const d=this.posts.filter(p=>p.o===0).length-this.posts.filter(p=>p.o===1).length;if(d)this.tix[d>0?1:0]=Math.max(0,this.tix[d>0?1:0]-Math.abs(d)*dt*1.05);if(this.tix[1]<=0){w=0;why='They gave up the posts'}else if(this.tix[0]<=0){w=1;why='You were pushed off the posts'}else if(this.t>this.tmax){w=this.tix[0]>=this.tix[1]?0:1;why='Dawn ended the fight'}}
   if(this.ty==='conq'){this.left-=dt;if(this.sec<3&&this.posts[this.sec].o===0){this.sec++;if(this.sec<3){this.left+=45;this.emit('sector',{n:this.sec});this.fallBack()}}if(this.sec>=3){w=0;why='Every sector is yours'}else if(this.left<=0){w=1;why='The attack ran out of time'}else if(this.t>6&&!al(0)&&!this.ros[0].some(u=>!u.s)&&this.resv[0]<=0){w=1;why='The attacking force is spent'}else if(this.t>6&&!al(1)&&this.resv[1]<=0&&!(this.c.rein?.[1]&&!this.c.rein[1].in)){w=0;why='Nobody is left to defend it'}}
   if(this.ty==='field'){/* a command post is only lost to a force that outnumbers its guard: one jeep slipping past is not a defeat */for(let s=0;s<2;s++){let n=0;for(const u of U)if(u.hp>0&&u.k!=='air'){const d=hyp(u.x-this.hq[s].x,u.y-this.hq[s].y);if(u.s!==s){if(d<56)n++}else if(d<120)n--}if(n>0)this.mor[s]=Math.max(0,this.mor[s]-dt*.72*(1+Math.min(3,n)))}if(this.mor[1]<=0){w=0;why='Their line broke'}else if(this.mor[0]<=0){w=1;why='Your line broke'}else if(this.t>this.tmax){w=this.mor[0]>=this.mor[1]?0:1;why='Night fell on the field'}
@@ -5217,7 +5217,7 @@ D.ORDERS={
  armor:{n:()=>'Destroy three armored vehicles',ok:b=>b.c.sides[1].units.filter(u=>['arm','ifv','art','battery'].includes(u.t)).length>=2,done:b=>(b.armorK||0)>=3,now:b=>(b.armorK||0)>=3},
  sky:{n:()=>'Shoot down two aircraft',ok:b=>b.c.sides[1].units.filter(u=>['air','helo','scout','swarm'].includes(u.t)).length>=2,done:b=>(b.airK||0)>=2,now:b=>(b.airK||0)>=2},
  wall:{n:b=>'Keep the '+(b.ty==='fort'?'fort':'city')+' above 70',ok:b=>!!b.core&&!b.c.endless,done:b=>b.core.hp>70,fail:b=>b.core.hp<=70},
- trucks:{n:()=>'Bring five trucks through',ok:b=>b.ty==='conv',done:b=>b.arr>=5,now:b=>b.arr>=5,fail:b=>b.lostT>1},
+ trucks:{n:()=>'Bring five haulers through',ok:b=>b.ty==='conv',done:b=>b.arr>=5,now:b=>b.arr>=5,fail:b=>b.lostT>1},
  save:{n:()=>'Rescue two wounded squads',ok:b=>b.ros[0].some(u=>u.t==='med'),done:b=>b.stats[0].rescued>=2,now:b=>b.stats[0].rescued>=2}
 };
 const clock=t=>Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');
@@ -6218,7 +6218,7 @@ M.handOver=function(n,k='deputy'){
 };
 M.succeed=function(n){return this.handOver(n,'deputy')};
 const END={
-  age:['Dies in Office at ','The flags came down to half-mast before the morning news.'],
+  age:['Dies in Office at ','The flags came down to half-mast before sunrise.'],
   ill:['Dies After Illness at ','The doctors had said months. The country had hoped for years.'],
   plot:['Assassinated at ','Shots were fired as the motorcade left the square. The whole country stopped.'],
   front:['Killed at the Front at ','Soldiers carried the body back through their own lines.'],
@@ -6613,7 +6613,7 @@ M.tally=function(n,o={}){
     let v=P.map((p,i)=>nat[i]*Math.exp(W[i]*s.lean*.62+(still?0:shock[i])));
     let t=D.sum(v);v=v.map(x=>x/t);
     if(o.ballot&&!s.shut){
-      /* a leader's own vote is front-page news, most of all at home */
+      /* a leader's own vote is the top post of the day, most of all at home */
       const k=o.ballot.p,g=(s.r===this.homeState(n)?.025:.005)*(o.ballot.m||1),q=Math.max(.001,v[k]+g),z=(1-q)/Math.max(.001,1-v[k]);
       v=v.map((x,i)=>i===k?q:x*z);
     }
@@ -7879,7 +7879,7 @@ M.industryMonth=function(){
   const demand={oil:this.atWar(n.i)?2:1,water:active?3:1,metal:1,silicon:0,copper:0};
   if((bot&&n.ec.tre>1)||h.auto)for(const k of inputs)if(q[k]<demand[k])this.borrowInput(n,k);
   h.dry=q.oil<demand.oil;q.oil=Math.max(0,q.oil-demand.oil);
-  if(h.dry){n.ec.shock+=.002;this.mod(n,'inf',.6,1,'oil shortage')}
+  if(h.dry){n.ec.shock+=.002;this.mod(n,'inf',.6,1,'carbon shortage')}
   const gap=this.projectGap(n,true);
   if(n.nationalAI||h.offline){
    if(!!h.offline!==!!gap&&this.isMe(n.i))this.news('tech',n.i,gap?'AI network suspended':'AI network restored',gap||'All national services are back online.',{i:2});
@@ -12279,9 +12279,9 @@ const helper=()=>{if(hand!==null)return hand;try{
 const away=s=>new Promise(r=>{const w=helper();if(!w)return r(null);const i=++jobs;due.set(i,r);w.postMessage([i,s]);setTimeout(()=>{if(due.delete(i))r(null)},6000)});
 X.pack=async(s,rush)=>{if(typeof CompressionStream==='function')try{return!rush&&await away(s)||'z'+b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip')))}catch(e){}return'r'+s};
 X.unpack=async s=>{s=String(s).trim();if(s[0]==='z')return new TextDecoder().decode(await pipe(un(s.slice(1)),new DecompressionStream('gzip')));return s[0]==='r'?s.slice(1):s};
-const raw={async get(k){if(db)try{const v=await tx('readonly',o=>o.get(k));if(v!==undefined)return v}catch(e){}try{const v=localStorage.getItem(K+':'+k);if(v!==null)return v}catch(e){}return mem[k]??null},
-  async set(k,v){mem[k]=v;if(db)try{await tx('readwrite',o=>o.put(v,k));return true}catch(e){}try{localStorage.setItem(K+':'+k,v);return true}catch(e){return false}},
-  async del(k){delete mem[k];if(db)try{await tx('readwrite',o=>o.delete(k))}catch(e){}try{localStorage.removeItem(K+':'+k)}catch(e){}}};
+const raw={async get(k){try{if(localStorage.getItem(K+':newer:'+k)){const v=localStorage.getItem(K+':'+k);if(v!==null)return v}}catch(e){}if(db)try{const v=await tx('readonly',o=>o.get(k));if(v!==undefined)return v}catch(e){}try{const v=localStorage.getItem(K+':'+k);if(v!==null)return v}catch(e){}return mem[k]??null},
+  async set(k,v){mem[k]=v;if(db)try{await tx('readwrite',o=>o.put(v,k));try{localStorage.removeItem(K+':newer:'+k);localStorage.removeItem(K+':'+k)}catch(e){}return true}catch(e){}try{localStorage.setItem(K+':'+k,v);localStorage.setItem(K+':newer:'+k,'1');return true}catch(e){return false}},
+  async del(k){delete mem[k];if(db)try{await tx('readwrite',o=>o.delete(k))}catch(e){}try{localStorage.removeItem(K+':'+k);localStorage.removeItem(K+':newer:'+k)}catch(e){}}};
 X.raw=raw;
 X.init=function(){return X.ready=X.ready||(async()=>{db=await idb();try{X.meta=JSON.parse(await raw.get('meta')||'{}')}catch(e){X.meta={}}X.pick=await X.kept('continue',null);X.linking=X.link()})()};
 const Q={};X.keys={};let chain=Promise.resolve();
@@ -12447,7 +12447,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
     t=`<div class="h1r"><button class="who${U.sim.atWar(n.i)?' war':''}" data-a="nation:${n.i}" aria-label="${esc(n.name)}, ${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}">${fl(n)}<div><b>${esc(n.name)}</b><span>${D.OFF[m.office][0]}${U.sim.atWar(n.i)?', at war':''}</span></div></button><button class="rb" data-a="menu" aria-label="Globe menu">${ic('world')}</button></div><div class="stats">${c('coin',D.money(e.tre),sg(net,net>-1&&net<1?2:1)+'B/mo',e.tre<0||net<-e.gdp*.004,'tab:econ:budget')}${c('influence',Math.floor(m.pc),'Influence',m.pc<5,'tab:gov:laws')}${c('smile',pct(n.appr),'Approval',n.appr<40,'tab:gov:over')}${c('scale',pct(n.stab),'Stability',n.stab<40,'tab:gov:over')}</div>`}
   else t=`<div class="h1r"><div class="who"><div><b>${s.mode==='god'?'God mode':'The world'}</b><span>${U.sim.live().length} nations, ${D.sum(s.R.map(r=>r.pop)).toFixed(0)} million people</span></div></div><button class="rb" data-a="menu" aria-label="Globe menu">${ic('world')}</button></div>`;
   const h=U.hot||s.news[0];t+=h?`<button id="tick" data-a="story:${h.id}" class="${U.hl!==h.id?'new':''}">${D.tick2100(h)}</button>`:'';U.hl=h&&h.id;H.innerHTML=t;
-  const q=s.council.cur;$('#ctl').innerHTML=`<div class="spd"><b id="dt">${U.sim.date()}</b>${[[0,ic('pause')],[.5,'½x'],[1,'1x'],[2,'2x'],[5,'5x'],...(s.mode==='sandbox'||s.mode==='god'?[[10,'10x']]:[])].map(([k,l])=>`<button data-a="spd:${k}" class="${U.spd===k?'on':''}${k===1&&!s.day&&!U.spd?' pulse':''}" aria-label="${k?(k===.5?'Half':k+' times')+' speed':'Pause'}">${l}</button>`).join('')}</div><div class="side"><button class="rb${q?' ':''}" data-a="council" aria-label="International Council">${ic('council')}${q&&m&&q.me===null?'<i class="dot"></i>':''}</button><button class="rb${U.map.lens!=='pol'?' on':''}" data-a="lens" aria-label="Map views">${ic('lens')}</button>${m?'':`<button class="rb${U.follow?' on':''}" data-a="follow" aria-label="Follow the news">${ic('eye')}</button>`}<button class="rb" data-a="home" aria-label="Show my nation">${ic('home')}</button></div>`;
+  const q=s.council.cur;$('#ctl').innerHTML=`<div class="spd"><b id="dt">${U.sim.date()}</b>${[[0,ic('pause')],[.5,'½x'],[1,'1x'],[2,'2x'],[5,'5x'],...(s.mode==='sandbox'||s.mode==='god'?[[10,'10x']]:[])].map(([k,l])=>`<button data-a="spd:${k}" class="${U.spd===k?'on':''}${k===1&&!s.day&&!U.spd?' pulse':''}" aria-label="${k?(k===.5?'Half':k+' times')+' speed':'Pause'}">${l}</button>`).join('')}</div><div class="side"><button class="rb${q?' ':''}" data-a="council" aria-label="International Council">${ic('council')}${q&&m&&q.me===null?'<i class="dot"></i>':''}</button><button class="rb${U.map.lens!=='pol'?' on':''}" data-a="lens" aria-label="Map views">${ic('lens')}</button>${m?'':`<button class="rb${U.follow?' on':''}" data-a="follow" aria-label="Follow events">${ic('eye')}</button>`}<button class="rb" data-a="home" aria-label="Show my nation">${ic('home')}</button></div>`;
   /* a small gold dot says: something here needs you */const at={};if(m&&U.live){const n=s.N[m.n];if(n.camp&&((n.forum?.rounds?.length||0)<3||!U.sim.myBallot()))at.gov=1;if(D.LVS.some(k=>{const f=n.sport?.lg?.[k]?.fin;return f&&!f.s}))at.gov=1;for(const a of U.sim.advise())if(a.w>=1.7)at[/^(laws|elect|gov)/.test(a.go)?'gov':/^(build|econ)/.test(a.go)?'econ':'']=1;if(m.pc>=110)at.gov=1;if(n.ec.tre>n.ec.gdp/12*1.6)at.econ=1}
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','Atlas'],['gov','State'],['econ','Finance'],['hub','Orbit'],['mil','Forces'],['news','Pulse']].map(([k,l])=>k==='hub'?`<button class="orbitDock" data-a="menu"><span>◉</span>Orbit</button>`:`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?innerWidth<=600?100:148:100,b:140,l:0,r:0}};
@@ -12491,7 +12491,7 @@ const ucell=(n,u,a)=>{const active=a&&U.sim.isMe(a.n);
  const cell=`<div title="${D.UNIT[u.t].n}"><img src="${D.unitURI(u.t,n.col,n.col2)}" alt="${D.UNIT[u.t].n}">${D.rank(u.x)?`<u>${'›'.repeat(D.rank(u.x))}</u>`:''}<i><em style="width:${u.h*100}%;${u.h<.4?'background:var(--war)':''}"></em></i></div>`;
  return active?`<button class="unitpick" data-a="reassign:${a.id}:${u.i}" aria-label="Move ${D.UNIT[u.t].n}, ${pct(u.h*100)} health, ${Math.round(u.x)} XP">${cell}</button>`:cell};
 let service='army';
-PN.mil_force=function(){const n=N(),s=U.sim,m=n.mil,mi=U.mine(),all=S().armies.filter(a=>a.n===n.i&&a.u.length),inSvc=(a,k)=>k==='special'?a.u.some(u=>D.service(u.t)==='special'):D.corps(a)===k,L=all.filter(a=>inSvc(a,service)),partner=D.partner[service],locked=D.branches[service]&&!n.branches?.[service];return`<div class="kp"><div><span>Recruits ready</span><b>${m.man.toFixed(0)}k</b><small>of ${(m.mx||0).toFixed(0)}k, set by conscription</small></div><div><span>Weapons in store</span><b>${m.arms.toFixed(0)}</b><small>+${(m.mk||0).toFixed(1)} a month</small></div></div>
+PN.mil_force=function(){const n=N(),s=U.sim,m=n.mil,mi=U.mine(),all=S().armies.filter(a=>a.n===n.i&&a.u.length),inSvc=(a,k)=>k==='special'?a.u.some(u=>D.service(u.t)==='special'):D.corps(a)===k,L=all.filter(a=>inSvc(a,service)),partner=D.partner[service],locked=D.branches[service]&&!n.branches?.[service];return`<div class="kp"><div><span>Recruits ready</span><b>${m.man.toFixed(0)}k</b><small>of ${(m.mx||s.pop(n.i)*(.35+.62*s.L(n,'draft'))).toFixed(0)}k, set by conscription</small></div><div><span>Weapons in store</span><b>${m.arms.toFixed(0)}</b><small>+${(m.mk||0).toFixed(1)} a month</small></div></div>
   <div class="card" style="margin-top:10px"><div class="row"><div class="g"><b>Military budget</b><div style="font-size:14px;color:var(--dim)" id="mbs">${D.money(m.bud/100*n.ec.gdp/12)} a month. Readiness ${pct(m.ready*100)}${m.ready>1.005?', above full strength: the extra money buys drills and spares':''}</div></div><b class="c" style="font-size:25px" id="mbv">${m.bud.toFixed(1)}%</b></div>${mi?(s.may('budget')?`<p style="font-size:14px;color:var(--dim);margin-top:6px">${esc(s.may('budget'))}</p>`:`<input type="range" min=".5" max="8" step=".1" value="${m.bud.toFixed(1)}" data-i="mbud" data-c="mbudc" aria-label="Military budget as a share of the economy">`):''}</div>
   <h3>Service commands</h3>
   <div class="serviceList">${mi?`<button style="grid-column:1/-1" data-a="tab:mil:space">Space Force ↗<small>${U.spaceStatus(s,n)}</small></button>`:''}${Object.entries(D.services).map(([k,label])=>`<button aria-pressed="${service===k}" data-a="service:${k}">${label}<small>${all.filter(a=>inSvc(a,k)).length} in field · ${D.branches[k]&&!n.branches?.[k]?'Locked':(n.tq||[]).filter(q=>D.service(q.t)===k).length+' training'}</small></button>`).join('')}</div>
@@ -12943,7 +12943,7 @@ U.tip=function(){const h=$('#tip');if(!h)return;let t=null;const s=U.live&&U.sim
   if(s&&me()){const p=U.fs.off?null:STEPS.find(x=>!U.fs[x[0]]);if(p)t={i:p[1],t:p[2],s:p[3],go:p[4],x:'steps',st:1};
     else if(s.council.cur&&s.council.cur.me===null&&!(U.snz['c'+s.council.cur.end]))t={i:'council',t:'The Council is voting',s:U.sim.cText(s.council.cur)[0],go:'council',x:'c'+s.council.cur.end};
     else{const a=U.sim.advise().find(a=>a.w>=1.7&&!(U.snz[a.go]>s.day));if(a)t={i:/^nation/.test(a.go)?'bolt':/^build/.test(a.go)?'hammer':a.go==='elect'?'vote':a.go==='econ'?'econ':'gov',t:a.t,s:a.s,go:a.go,x:a.go}}}
-  else if(s&&s.mode==='god'&&!U.fs.god)t={i:'bolt',t:'Pick a power, then tap a region',s:'Tap the eye and the camera follows the news.',go:'gods',x:'god'};
+  else if(s&&s.mode==='god'&&!U.fs.god)t={i:'bolt',t:'Pick a power, then tap a region',s:'Tap the eye and the camera follows events.',go:'gods',x:'god'};
   const q=t?`<button data-a="tip:${t.go}">${ic(t.i)}<span><b>${esc(t.t)}</b>${esc(t.s)}</span></button><button data-a="tipx:${t.x}" aria-label="Not now">${ic('x')}</button>`:'';if(h._q!==q){h._q=q;h.innerHTML=q;h.classList.toggle('on',!!t);h.classList.toggle('first',!!(t&&t.st))}};
 ACT.tip=r=>{const[a,b]=[].concat(r);if(!a)return;if(a==='gods'){ACT.gods();return}if(a==='council'){ACT.council();return}
   if(a==='friend'){const n=my(),b=U.sim.live().filter(b=>b!==n&&!U.sim.war(n.i,b.i)).sort((x,y)=>U.sim.want(y.i,n.i,'trade').v-U.sim.want(x.i,n.i,'trade').v)[0];if(b)U.nation(b.i);return}
@@ -12951,7 +12951,7 @@ ACT.tip=r=>{const[a,b]=[].concat(r);if(!a)return;if(a==='gods'){ACT.gods();retur
   ACT.adv(r)};
 ACT.tipx=r=>{const k=[].concat(r).join(':');A.play('close');if(k==='steps'){U.fs.off=1;X.keep('steps',U.fs)}else if(k==='god'){U.fs.god=1;X.keep('steps',U.fs)}else U.snz[k]=k[0]==='c'&&+k.slice(1)?1:S().day+200;U.tip()};
 /* ================= god mode ================= */
-ACT.follow=()=>{U.follow=!U.follow;U.fw=0;U.fq=null;A.play('tap');U.toast(U.follow?'The camera follows the news':'The camera is yours again');if(!U.follow)U.fz=0;U.hud()};
+ACT.follow=()=>{U.follow=!U.follow;U.fw=0;U.fq=null;A.play('tap');U.toast(U.follow?'The camera follows events':'The camera is yours again');if(!U.follow)U.fz=0;U.hud()};
 ACT.gods=()=>{const G={};for(const[k,v]of Object.entries(D.GODP))(G[v[3]]=G[v[3]]||[]).push([k,v]);const dead=S().N.some(n=>!n.alive);A.play('open');U.open(()=>({t:'Powers',s:'Pick one, then tap a region',b:Object.keys(G).map(g=>`<h3>${{Nature:'Earth and sky',Fortune:'Fortune',Hearts:'Hearts and tempers',Power:'Thrones'}[g]}</h3><div class="bc2 gp">${G[g].map(([k,v])=>`<button data-a="gpick:${k}" class="${k==='rise'&&!dead?'off':''}">${ic(v[2])}<b>${v[0]}</b><span>${k==='rise'&&!dead?'No nation has fallen yet':v[1]}</span></button>`).join('')}</div>`).join('')}),{quiet:1})};
 ACT.gpick=k=>{if(k==='rise'&&!S().N.some(n=>!n.alive)){A.play('no');return}U.shut(true);U.gp=k;U.hud();const b=document.querySelector(`#gods [data-a="god:${k}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest'});A.play('tap');U.toast(`${D.GODP[k][0]}. Now tap a region`)};
 U.strike=function(k,r){const s=U.sim,o=S().R[r].owner,m=s.god(k,r);U.events(s.drain());if(m){A.play('no');U.toast(m);return}const x={spark:'spark',people:'gold',crown:'spark'}[k];if(x)U.map.show(x,k==='people'?r:S().N[o].cap);
@@ -13066,7 +13066,7 @@ ACT.whatsnew=()=>{U.seen='15';X.keep('seen','15');const q=$('.nw');if(q)q.remove
 ['council','Summits','Send a leader or an officer to the World Assembly and Economic Forum every six months. Government → Conferences hosts the G20 every four years. Ask for peace, defend allies or propose trade.'],
 ['salvo','Battle arsenal','After combat starts, open Arsenal. Pick an airstrike, rocket barrage, Lance missile, EMP pulse or Skyguard. Tap the field to fire or drag to aim.'],
 ['vote','Five goals per term','Track your promises under Government. Ten new goal types cover everything from housing to military equipment. Existing terms keep their original promises.'],
-['trade','Straits worth fighting over','Narrow sea crossings now show on the map. Whoever holds a shore can close one, which chokes trade and blocks armies. Others will try to force it, ship against ship, and some wars start over nothing else.'],['eye','Covert ops','Tap any foreign city: stir up protests, fund a strike, sabotage its mines or power, or back a breakaway in land that was once yours. Get caught and everyone knows. Rivals do the same to you.'],['rally','People in the streets','Bread riots, student sit-ins, anti-war marches and draft-office fires. Police sometimes make it worse, and you decide how to answer.'],['war','Mistakes under fire','Friendly fire, wrong roads and panicked units, in battles you command and in the news of battles you do not.'],['edit','A nation of your own','Pick any nation, then Make it yours: your name, your face, your flag, your capital. The whole history book uses them.'],['star','A life\'s work','One long goal for your whole time in office, with a last page and a hall of leaders when you retire.'],['clock','The years replayed','News, then History. Drag through time and watch borders move, starting long before you arrived.'],['def','Last stand','Under Quick battle. Endless waves, a gift every third one, and a record to beat.'],['bolt','God mode','It starts moving at once. Eight new powers, from falling stars to revolutions, and an eye that follows the news.'],['mail','Twenty new decisions','Pirates, pensions, a leaked list, a wedding, and a general with one suitcase.'],['rain','Weather and seasons','Rain, snow, fog, dust and night change how far you see and how fast you move. Winter walks down the map every year.'],['scale','Honest odds','The chance on the battle card now matches what happens when you take command.'],['gov','Help when you want it','An advisor on the map, first steps for new leaders, and ministers who can build and recruit for you.']].map(([i,a,b])=>`<div>${ic(i)}<span><b>${a}</b>${b}</span></div>`).join('')}</div>`}))};
+['trade','Straits worth fighting over','Narrow sea crossings now show on the map. Whoever holds a shore can close one, which chokes trade and blocks armies. Others will try to force it, ship against ship, and some wars start over nothing else.'],['eye','Covert ops','Tap any foreign city: stir up protests, fund a strike, sabotage its mines or power, or back a breakaway in land that was once yours. Get caught and everyone knows. Rivals do the same to you.'],['rally','People in the streets','Bread riots, student sit-ins, anti-war marches and draft-office fires. Police sometimes make it worse, and you decide how to answer.'],['war','Mistakes under fire','Friendly fire, wrong roads and panicked units, in battles you command and in the news of battles you do not.'],['edit','A nation of your own','Pick any nation, then Make it yours: your name, your face, your flag, your capital. The whole history book uses them.'],['star','A life\'s work','One long goal for your whole time in office, with a last page and a hall of leaders when you retire.'],['clock','The years replayed','News, then History. Drag through time and watch borders move, starting long before you arrived.'],['def','Last stand','Under Quick battle. Endless waves, a gift every third one, and a record to beat.'],['bolt','God mode','It starts moving at once. Eight new powers, from falling stars to revolutions, and an eye that follows events.'],['mail','Twenty new decisions','Pirates, pensions, a leaked list, a wedding, and a general with one suitcase.'],['rain','Weather and seasons','Rain, snow, fog, dust and night change how far you see and how fast you move. Winter walks down the map every year.'],['scale','Honest odds','The chance on the battle card now matches what happens when you take command.'],['gov','Help when you want it','An advisor on the map, first steps for new leaders, and ministers who can build and recruit for you.']].map(([i,a,b])=>`<div>${ic(i)}<span><b>${a}</b>${b}</span></div>`).join('')}</div>`}))};
 })(globalThis.D=globalThis.D||{});
 
 /* ==== ui4.js ==== */
@@ -13236,7 +13236,7 @@ U.PN.gov_elect=function(){
   const election=n.gov==='pres'?'Presidential':'Parliamentary';
   return `<div class="signal">${election.toUpperCase()} ELECTION · ${s.date(n.nextEl)}</div>
   ${q&&U.mine()?`<button class="btn pri" style="width:100%" data-a="studio">Join debate ${f.rounds.length+1} of 3 · ${q.t}</button>
-  <p class="say">Each answer becomes a pledge if you win. The press checks it after one year.</p>`:
+  <p class="say">Each answer becomes a pledge if you win. Pulse checks it after one year.</p>`:
   `<p class="say">${f?'The debate series is complete.':'Debates open in the last five months of the campaign.'}</p>`}
   ${f?.rounds.map(r=>`<div class="li"><b>${esc(r.t)}</b><div class="g">${esc(r.label)}</div><small>${esc(r.winning)} led</small></div>`).join('')||''}
   ${n.record?.length?'<h3>Mandate tracker</h3>'+n.record.map(r=>`<div class="li"><div class="g">${esc(r.t)} · ${esc(r.label)}</div><b>${esc(r.status||s.date(r.due))}</b></div>`).join(''):''}
@@ -13758,7 +13758,7 @@ M.exposeCamp=function(n,c,how,by=-1){
  this.scarred(n,conc?16:8,'The camps');
  (S.rights??=[]).unshift({d:S.day,n:n.i,k:c.k,r:c.r,by,how});S.rights.length=Math.min(S.rights.length,24);
  S.condemn=n.i;
- const source={leak:'Survivors and smuggled photographs reached Pulse.',sat:(finder?finder.name:'A foreign government')+' released satellite images of the site.',spy:(finder?finder.name:'A foreign intelligence service')+' published what its agents found.',liberated:(finder?finder.name:'Foreign')+' troops opened the gates.',fall:'The new government opened the gates.'}[how]||'The site is now public.';
+ const source={leak:'Survivors and smuggled photographs reached Pulse.',sat:(finder?finder.name:'A foreign government')+' released orbital scans of the site.',spy:(finder?finder.name:'A foreign intelligence service')+' published what its agents found.',liberated:(finder?finder.name:'Foreign')+' troops opened the gates.',fall:'The new government opened the gates.'}[how]||'The site is now public.';
  this.news('scandal',[n.i].concat(finder?[finder.i]:[]),(conc?'Concentration camp':'Forced labor camp')+' exposed in '+n.name,[x.nm+' · '+source+' About '+(this.held(c)*1000).toLocaleString('en-US')+' people were held there.',conc?'Democracies are recalling ambassadors. A Council vote on human rights is expected.':'Trading partners are reviewing contracts. Rights groups are calling for sanctions.'],{i:3,r:c.r});
  if(this.isMe(n.i)){
   const m=S.me;m.pc=Math.max(0,m.pc-(pm(n)?14:6));
@@ -14131,7 +14131,7 @@ M.tieMonth=function(){
    const hostile=Math.min(S.O[c.i][t.a],S.O[c.i][t.b])<-10;
    if(!this.isMe(c.i)&&hostile&&this.r.chance(.3)){this.leakTie(t,c.i,c.name+' published intercepted records.');break}
   }
-  if(!t.exposed&&this.r.chance(.003+(A.corr+B.corr)*.004))this.leakTie(t,-1,'An aide talked to reporters.');
+  if(!t.exposed&&this.r.chance(.003+(A.corr+B.corr)*.004))this.leakTie(t,-1,'An aide posted about it.');
  }
  this.aiTalks();
  this.aiCalls();
@@ -15475,7 +15475,7 @@ const race=(n,ev,need,total)=>{const L=n.parties.map((p,i)=>[ev[i],p]).filter(x=
   const s=U.sim,n=s.n(U.vn);if(!D.GOV[n.gov].demo)return base();
   const mine=U.mine(),v=mine?s.myBallot():null,us=n.gov==='pres';let h='<section class="ops">';
   if(mine&&n.camp&&!v)h+=`<div class="signal">YOUR BALLOT</div><div class="console"><p>${us?`You vote in ${E(S().R[s.homeState(n)].nm)}, your home state. A leader's own vote moves a state by about 2.5 points, and the rest of the country by half a point.`:'Your own vote moves the national count by about a point.'} Voting for the other side wins you 10 influence and the respect of Pragmatists, but it helps your rivals.</p><div class="vote2">${s.onBallot(n).map(p=>`<button data-a="early:${p.i}" style="--c:${p.c}"><b>${E(D.short(p))}</b><span>${D.wingName(D.wing(p))}${p.i===me().party?' · your party':''}</span></button>`).join('')}</div></div>`;
-  else if(v)h+=`<div class="signal">YOUR BALLOT</div><div class="console"><p class="ok">${v.p<0?'You are sitting this one out.':`You voted ${E(D.short(n.parties[v.p]))}. The photo made every front page.`}</p></div>`;
+  else if(v)h+=`<div class="signal">YOUR BALLOT</div><div class="console"><p class="ok">${v.p<0?'You are sitting this one out.':`You voted ${E(D.short(n.parties[v.p]))}. The clip is on every feed.`}</p></div>`;
   if(us){
     const t=s.tally(n,{still:1,ballot:v&&v.p>=0?v:null}),sw=t.states.filter(z=>!z.shut&&z.gap<.06).sort((a,b)=>a.gap-b.gap);
     h+=`<div class="signal">ELECTORAL VOTES · IF THEY VOTED TODAY</div><div class="console">${U.stateMap(n,t.states,{fill:z=>shade(n,z),label:'Electoral map'})}${race(n,t.ev,t.need,t.total)}
@@ -15774,7 +15774,7 @@ PN.gov_sports=()=>{
   const w=x=>mine?s.sportWait(x):0,cost=v=>{const was=q.f[lv];q.f[lv]=v;const z=s.sportCost(n,lv);q.f[lv]=was;return z};
   return `<section class="ops">
   <div class="signal">NATIONAL SPORT · ${D.SPORT[k].n.toUpperCase()}</div>
-  ${c&&!c.done&&mine&&(c.a===n.i||c.b===n.i)?`<div class="console cup"><small>${D.SPORT[c.k].cup} ${c.y}</small><h2>${E(s.n(c.a).name)} against ${E(s.n(c.b).name)}</h2><p>The whole world is watching. Win it and the country will not sleep for a week.</p>${btn('cupplay','Play the final',false,'pri')}${btn('cupsim','Watch it on television')}</div>`:''}
+  ${c&&!c.done&&mine&&(c.a===n.i||c.b===n.i)?`<div class="console cup"><small>${D.SPORT[c.k].cup} ${c.y}</small><h2>${E(s.n(c.a).name)} against ${E(s.n(c.b).name)}</h2><p>The whole world is watching. Win it and the country will not sleep for a week.</p>${btn('cupplay','Play the final',false,'pri')}${btn('cupsim','Watch it live on Pulse')}</div>`:''}
   <div class="seg">${D.LVS.map(x=>{const f=q.lg?.[x]?.fin;return `<button data-a="slv:${x}" class="${x===lv?'on':''}">${D.LV[x].n}${mine&&f&&!f.s?' ●':''}</button>`}).join('')}</div>
   ${open&&mine?`<div class="console cup"><small>${D.cap(D.LV[lv].title)}</small><h2>${crest(g.t[F.a])}${E(g.t[F.a].nm)}${tag(F.a)}</h2><h2>${crest(g.t[F.b])}${E(g.t[F.b].nm)}${tag(F.b)}</h2><p>Pick a side and play it, or let them settle it. ${{hs:'Teenagers remember who showed up.',col:'The student section has been in line since Tuesday.',pro:'Nobody in the country is doing anything else tonight.'}[lv]}</p><div class="paths">${btn('finalplay:a','Play as '+E(g.t[F.a].nm),false,'pri')}${btn('finalplay:b','Play as '+E(g.t[F.b].nm),false,'pri')}</div>${btn('finalsim','Just watch')}</div>`:''}
   <div class="console"><b>${D.LV[lv].n} ${D.SPORT[k].n.toLowerCase()}</b><p>${E(st.t)}</p>${mine?`<p class="gold">Your team: ${E(g.t[my].nm)}. Tap another team to switch.</p>`:''}
@@ -16259,7 +16259,7 @@ P.econ_resources=()=>{
   ${debts.map(l=>'<small>6 due to '+E(s.n(l.from).name)+' · '+s.date(l.due)+' · '+D.money(l.cost)+'/missing unit</small>').join('<br>')+order('borrow:'+k,b?'Borrow 6 · '+E(b.name):'No surplus supplier',!b||q[k]>18||debts.length>=6)}</div>`;
  }).join('');
  return section(n,'Strategic reserves',card('Supply lines',`
-  ${row('Oil demand',s.atWar(n.i)?'2 per month':'1 per month')}
+  ${row('Carbon demand',s.atWar(n.i)?'2 per month':'1 per month')}
   ${row('Field readiness',h.dry?'−35% · fuel shortage':'Fueled')}
   ${row('Arms production',q.metal?'1 metal per month':'Halted · no metal')}
   <p>Borrow for 12 months. Up to six loans per resource. Return stock first, then pay for missing units. Allies offer a discount.</p>
@@ -16450,7 +16450,7 @@ M.buyOfficial=function(kind,r){
  const c=this.pactPrice(n,x,kind,P.id);if(!c||m.pc<c)return false;
  m.pc-=c;this.signPact(n,x,kind,P.id,true);
  /* a deal can leak */
- if(this.r.chance(.1)){P.mom-=.03;this.news('scandal',n.i,`Leaked Files Show ${P.nm} Paid Off ${x.nm}`,[`Reporters in ${this.S.R[x.r].nm} found the terms of the deal. Opponents call it a purchase.`],{r:x.r,i:2});return 'leak'}
+ if(this.r.chance(.1)){P.mom-=.03;this.news('scandal',n.i,`Leaked Files Show ${P.nm} Paid Off ${x.nm}`,[`Accounts in ${this.S.R[x.r].nm} found the terms of the deal. Opponents call it a purchase.`],{r:x.r,i:2});return 'leak'}
  return true;
 };
 
@@ -16560,7 +16560,7 @@ PN.gov_leaders=()=>{
 };
 A.buyPact=([k,r])=>{
  const s=U.sim;if(!U.mine())return;const v=s.buyOfficial(k,+r);if(!v)return;
- D.audio.play('gavel');U.events(s.drain());U.hud();U.panel();U.autosave(1);U.toast(v==='leak'?'Deal signed, but the papers leaked':'Pact signed');
+ D.audio.play('gavel');U.events(s.drain());U.hud();U.panel();U.autosave(1);U.toast(v==='leak'?'Deal signed, but the files leaked':'Pact signed');
 };
 A.fedOrder=()=>{const s=U.sim;if(!U.mine()||!s.federalOrder())return;U.events(s.drain());U.hud();U.panel();U.autosave(1);U.toast('Governors ordered to comply')};
 })(globalThis.D);
@@ -19435,9 +19435,9 @@ M.leave=function(z,to){
 /* ================= your own companies ================= */
 D.trades=[
  {k:'Works',s:'Steel, cars and concrete',on:'Pays well when factories are supplied and people are buying'},
- {k:'Logistics',s:'Ships, trucks and ports',on:'Pays more with every trade pact, less in wartime'},
+ {k:'Logistics',s:'Ships, haulers and orbital ports',on:'Pays more with every trade pact, less in wartime'},
  {k:'Power',s:'Plants and the grid',on:'Pays best when energy is dear'},
- {k:'Networks',s:'Phones, clouds and cables',on:'Pays more with research in signals and good schools'},
+ {k:'Networks',s:'Lenses, clouds and laser links',on:'Pays more with research in signals and good schools'},
  {k:'Robotics',s:'Machines that build machines',on:'Needs AI chips. Rich with them, idle without'},
  {k:'Finance',s:'Loans, funds and fees',on:'Follows the mood on Wall Street, up and down'}
 ];
@@ -19566,7 +19566,7 @@ M.streetCrash=function(r){
  for(const {k} of this.companies())this.nudge(k,-r.r(.16,.36));
  for(const n of this.live()){n.ec.shock+=.018+.006*this.L(n,'fdi');this.mod(n,'conf',-.05,10,'the Wall Street crash');if(n.bourse){n.bourse.price*=.8}}
  this.tape(null,'Black Monday: Wall Street loses a quarter of its value',-1);
- this.news('econ',this.live().slice(0,3).map(n=>n.i),'Wall Street Crashes',['Prices that had climbed for years came down between breakfast and lunch. Traders stopped answering their phones.','Banks everywhere are counting what they are owed. Every economy will feel it for a year.'],{i:3});
+ this.news('econ',this.live().slice(0,3).map(n=>n.i),'Wall Street Crashes',['Prices that had climbed for years came down between breakfast and lunch. Traders stopped answering their calls.','Banks everywhere are counting what they are owed. Every economy will feel it for a year.'],{i:3});
  if(this.me?.alive&&S.me.office==='head'){S.dec.push({k:'crash'});this.emit('decision')}
 };
 D.DEC.crash={
@@ -21289,13 +21289,13 @@ choice('Impact','A voice on the debris channel',(b,r)=>'A pilot is calling from 
 ]);
 choice('Witness','The pilot asks for asylum',b=>'The pilot says a freight algorithm sent the tug through a closed corridor. '+b+' wants its citizen back before the hearing.',[
  ['Protect the witness','Lose diplomatic trust. Gain 12 influence and the recorder.',(s,n,b)=>{sway(s,n,b,-12);s.S.me.pc+=12;heat(s,8);log(s,'The witness names the operator','The carrier had sold the same flight window twice. Parliament calls for an audit.')}],
- ['Arrange a public handover','Restore relations. The carrier keeps its secret.',(s,n,b)=>{sway(s,n,b,18);heat(s,-12);log(s,'A pilot comes home','A live broadcast ends with a handshake between the two crews.','dip')}]
+ ['Arrange a public handover','Restore relations. The carrier keeps its secret.',(s,n,b)=>{sway(s,n,b,18);heat(s,-12);log(s,'A pilot comes home','A live post ends with a handshake between the two crews.','dip')}]
 ]);
 choice('Inquiry','Six missing minutes',(b,r)=>'A recording of the fight at '+r+' ends before the first shot. Families want the uncut feed. '+b+' threatens to walk out of talks.',[
  ['Release the whole feed','Lose 6 influence. Reduce tension and rebuild public trust.',(s,n,b)=>{s.S.me.pc-=6;sway(s,n,b,10);heat(s,-18);n.stab=C(n.stab+4,0,100);log(s,'The archive opens','The missing frames show two patrols following contradictory orders.')}],
  ['Back the commander','Gain 10 influence. Risk a border war.',(s,n,b)=>{s.S.me.pc+=10;sway(s,n,b,-20);heat(s,24);log(s,'Reservists called up',b.name+' recalls its ambassador.','war')}]
 ]);
-choice('Leak','The whole planet is watching',b=>'A private broadcaster has the shared flight logs. Citizens of '+b+' are using the feed to find stranded crews. Your admirals see their own positions on television.',[
+choice('Leak','The whole planet is watching',b=>'A private account has the shared flight logs. Citizens of '+b+' are using the feed to find stranded crews. Your admirals see their own positions trending.',[
  ['Keep the channel open','Gain mutual trust. Expose another 15 intelligence points.',(s,n,b)=>{sway(s,n,b,12);heat(s,-10);b.intel[n.i]=C(b.intel[n.i]+15,0,100);log(s,'Civilian crews join the search','Rescue beacons now cross both networks.')}],
  ['Replace the transponders','Spend $2B and cut foreign intelligence by 25.',(s,n,b)=>{b.intel[n.i]=C(b.intel[n.i]-25,0,100);heat(s,8);log(s,'Fleet returns to private channels','The open feed drops to static.')},2]
 ]);
@@ -22883,6 +22883,16 @@ const N=D.din,Q=N?.RECIPE;if(Q){const E=(t,k)=>t<0?0:Math.exp(-t*k),sat=Math.tan
  Q.cannon=[1.6,H=>{const a=rail(H,{f:120}),b=old(H);return t=>sat(a(t)*.9+b(t)*.62)}];Q.howitzer=[2.0,H=>{const a=rail(H,{f:78}),b=how(H);return t=>sat(a(t)*.8+b(t)*.8)}];
  Q.engine=[1.0,H=>{const a=H.lp(),b=H.lp();return t=>Math.sin(TAU*62*t)*.6+Math.sin(TAU*124*t+Math.sin(TAU*5*t)*.6)*.4+Math.sin(TAU*310*t+Math.sin(TAU*3*t)*1.4)*.16+a(b(H.rnd(),700),900)*.9}];Q.rotor=[1.0,H=>{const a=H.lp(),b=H.hp();return t=>b(a(H.rnd(),1500),180)*(.9+.1*Math.sin(TAU*9*t))+Math.sin(TAU*210*t+Math.sin(TAU*6*t))*.22+Math.sin(TAU*420*t)*.08}]}
 })(globalThis.D);
+/* ---------- who is who ---------- Two countries can own nearly the same color. On the field the other side then wears one you cannot confuse. */
+(function(D){'use strict';
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lab=h=>{const[r,g,b]=rgb(h).map(v=>v>.04045?((v+.055)/1.055)**2.4:v/12.92),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);return[116*y-16,500*(x-y),200*(y-z)]};
+/* how far apart two colors look. Hue counts for more than light, because dust and night eat the light */
+D.apart=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot((p[0]-q[0])*.6,(p[1]-q[1]),(p[2]-q[2]))};
+const STAND=[['#ff5a36','#7a1c0c'],['#38b2ff','#0f4a80'],['#ffcb3a','#7d5a08'],['#c65cff','#5a1f86'],['#4fe08a','#14613a']];
+D.contrast2100=L=>{const[a,b]=L;if(!a?.col||!b?.col||D.apart(a.col,b.col)>=52)return L;const c=STAND.slice().sort((x,y)=>D.apart(a.col,y[0])-D.apart(a.col,x[0]))[0];b.home=b.col;b.col=c[0];b.col2=c[1];return L};
+const B=D.Battle;if(!B)return;
+D.Battle=class Battle extends B{constructor(c){if(c?.sides?.length===2)c.sides=D.contrast2100(c.sides.map(s=>({...s})));super(c)}};
+})(globalThis.D=globalThis.D||{});
 
 /* ==== armada.js ==== The fleets of 2100: wave-piercing trimarans, drone carriers, boats that barely break the surface.
    Lengths, beams and gun places are those of the ships they replace. */
