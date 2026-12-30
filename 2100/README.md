@@ -28,10 +28,26 @@ Open the globe in the campaign header. Drag or use arrow keys to rotate, then ta
 
 The northernmost 18 percent of land regions use snow and tundra in campaign field battles. During the last ten seconds of every forty-second cycle, a whiteout slows ground movement by another 22 percent. Walkers retain traction. Run node 2100/tests/aurora.mjs to test navigation, geometry and whiteout movement. The mock canvas timing excludes rasterization.
 
+## Third look
+
+Everything here is applied to the generated 2100 page only. The 2030 game reads none of it.
+
+| File | What it holds |
+| --- | --- |
+| `matter.glsl` | New surfaces (ceramic armor, shell, carbon, alloy, curtain-wall glass, solar, plasma, hologram), glowing roads, the film grade, and the shader of the campaign map |
+| `forge.js` | The army: hover armor, rail guns, striders, ducted aircraft, drones, powered infantry, missiles, field works |
+| `metropolis.js` | Homes, towers, skyline, industry, rolling stock, roads and light |
+| `storm.js` | Bolts, rail slugs, lasers, shock fronts, plasma blasts, arcs, and the sounds that go with them |
+| `armada.js` | Warships, submarines, drone carriers and freighters |
+| `meridian.js` | The cities of the campaign map, and the battle models redrawn for it |
+| `social.js` | Pulse: every event as a post, trends, threads, the player's account and rumors |
+
+Turret sockets, muzzle points, footprints, roof heights and floors match the models they replace, so no rule of battle changes. `node 2100/tests/third.mjs` checks that against the 2030 page.
+
 ## Orbit and Pulse
 
 Orbit opens the campaign globe, the fictional lunar survey map, a schematic Solar System and a galaxy chart. Select a marker or use the destination list, zoom and drag to inspect the chart. The Moon surface shows the existing Shackleton base status. Navigation does not spend campaign resources or assign territory. The terrain asset is embedded by the builder. To regenerate it, run node bake-moon.mjs from 2100 with @napi-rs/canvas installed.
 
-Pulse contains a simulated social feed, AI election archive, news, standings and history. Posts and replies are visible only in this campaign and are part of its save. Following subscribes to a nation's posts. A new campaign runs opening elections with robot nominees in selected democracies. Older campaigns keep incumbents and introduce robot challengers at future elections. A national AI outage penalizes robotic candidates.
+Pulse replaces the news. Each event is posted by somebody who would know: a medic at the front, a foreign office, a leader, a market bot. The line at the top of the screen shows the loudest post, and opening any event opens its thread with replies. Trending groups posts by tag. The player posts freely, or spends influence on five kinds of public post, each with odds to land and effects on voter groups or relations, once every six days. Now and then a false story about the player trends for fourteen days. It can be answered with the originals, traced by the national AI, or left alone. Posts, follows and rumors are part of the campaign save. A new campaign runs opening elections with robot nominees in selected democracies. Older campaigns keep incumbents and introduce robot challengers at future elections. A national AI outage penalizes robotic candidates.
 
 Run node 2100/tests/network.mjs for navigation, polar geometry, ballot results, network activity and migration.

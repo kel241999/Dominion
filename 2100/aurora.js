@@ -188,7 +188,7 @@ U.reSheet=function(){
  };
 })(globalThis.D);
 (function(D){
- const U=D.ui,labels={gov:'Government',econ:'Economy',mil:'Military',news:'News'};
+ const U=D.ui,labels={gov:'Government',econ:'Economy',mil:'Military',news:'Pulse'};
  U.ACT.deckIndex=()=>{
   const buttons=[...document.querySelectorAll('#pt button[data-a]')];
   const body=buttons.map(b=>'<button data-a="deckPick:'+U.esc(b.dataset.a.split(':')[1])+'">'+U.esc(b.textContent)+'</button>').join('');

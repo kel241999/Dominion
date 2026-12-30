@@ -74,7 +74,7 @@ function launch(s,opening){
   const alt=s.me.parties.filter(p=>p.i!==s.me.pm&&p.i!==s.S.me.party&&!p.veteran&&!p.fromFloor).sort((a,b)=>b.sup-a.sup)[0];
   if(alt){nominate(s,s.me,alt);post(s,s.me,'Election desk',alt.ld+' joins the ballot for '+alt.nm+'.','ballot')}
  }
- if(s.me)post(s,s.me,'Meridian dispatch','Live from '+s.S.R[s.me.cap].nm+'. Follow a nation to pin its voices to your network.','desk')
+ if(s.me)post(s,s.me,'Pulse','Welcome to Pulse, '+s.S.R[s.me.cap].nm+'. The world posts here first. Follow a nation to keep its voices close.','desk')
 }
 const create=D.newGame;
 D.newGame=function(cfg){
@@ -95,17 +95,9 @@ M.dayParts=function*(){
  }
  if(S.day%7)return;
  const r=new D.Rng(S.seed+'/pulse/'+S.day);
- const event=S.news.find(e=>e.d>S.day-7&&e.n?.length&&this.n(e.n[0])?.alive&&['elect','lead','war','peace','econ','tech','sport','treaty','nature'].includes(e.t));
- if(event)post(this,this.n(event.n[0]),'Wire relay',event.h,'news');
  for(const n of new Set([this.me,r.pick(this.live())])){
   if(!n?.alive)continue;
-  const city=S.R[n.cap].nm,voices=[
-   'Approval at '+Math.round(n.appr)+'% in '+n.name+'. '+(n.appr>=55?'A strong week for the government.':'The opposition sees an opening.'),
-   this.atWar(n.i)?'Families in '+city+' are waiting for news from the front.':'Night shift in '+city+'. The flight lanes are glowing again.',
-   n.nationalAI?'The national AI is online. Who gets to audit its decisions?':'Our AI services are still down. Any word on restoration?',
-   n.leader.robot?n.leader.nm+' won a mandate. I want public logs of every policy change.':'What should '+n.leader.nm+' prioritize this month?'
-  ];
-  post(this,n,'@'+r.pick(['civic','north','metro','harbor','skyline'])+'_'+(n.i+1),r.pick(voices),'citizen')
+  const v=D.voice2100(this,n,r);post(this,n,v.who,v.text,'citizen')
  }
 };
 M.pulseWrite=function(text,parent=0){
