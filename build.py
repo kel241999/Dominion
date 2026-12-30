@@ -114,12 +114,43 @@ modern("const i=D.urban.nearestHouse(b,d.x,d.y),h=b.houses[i];","const i=this.ho
 modern("if(h&&(!d.u||hyp(d.u.x-d.x,d.u.y-d.y)>hyp(h[0]-d.x,h[1]-d.y))){","if(h&&!d.into&&(!d.u||hyp(d.u.x-d.x,d.u.y-d.y)>hyp(h[0]-d.x,h[1]-d.y))){")
 modern("'Tap a mint building to take cover'","(D.rooms.can(S)?'Tap a building to go inside':'Tap a mint building to take cover')")
 modern("(D.urban.heavy(S)?'Tap a gold building to demolish · drag to move'","(S.room?'Tap the field to send them out':D.urban.heavy(S)?'Tap a gold building to demolish · drag to move'")
+# post2030.js: depth next to color, shade worked out from it, and a sharper last pass
+modern("G3.P=P;G3.X=X;G3.calls=0;","G3.VS_FULL=VS_FULL;G3.P=P;G3.X=X;G3.calls=0;")
+modern("R.one=target(w,h);const s=Math.min(want,maxS);","R.one=target(w,h);G3.depthFor(R,w,h);const s=Math.min(want,maxS);")
+modern("  if(!R.ms){const b=rb(gl.DEPTH_COMPONENT24,0);","  if(!R.ms&&!R.dt){const b=rb(gl.DEPTH_COMPONENT24,0);")
+modern("function wipe(){","function wipe(){G3.wipeMore(R);")
+modern("gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);","gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|(R.dt?gl.DEPTH_BUFFER_BIT:0),gl.NEAREST);")
+modern("gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null)}\n  gl.bindVertexArray(empty);","gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null)}\n  G3.occlude(R,w,h);gl.bindVertexArray(empty);")
+modern("u=use(P.last);gl.uniform4fv(u.uGr,g.gr);","u=use(P.last);G3.lastMore(u,R);gl.uniform4fv(u.uGr,g.gr);")
+modern("gl.clearColor(clear[0],clear[1],clear[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);return p=>","gl.clearColor(clear[0],clear[1],clear[2],hdr?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);return p=>")
+modern("const FS_LAST=`precision highp float;uniform sampler2D uTex,uBl;uniform vec4 uGr,uLf,uGn;in vec2 vU;layout(location=0)out vec4 o;\nvoid main(){vec3 c=texture(uTex,vU).rgb;c+=texture(uBl,vU).rgb*uGr.w;","""const FS_LAST=`precision highp float;uniform sampler2D uTex,uBl,uAo;uniform highp sampler2D uDep;uniform vec4 uGr,uLf,uGn,uFx,uAq;in vec2 vU;layout(location=0)out vec4 o;
+void main(){vec4 c4=texture(uTex,vU);vec3 c=c4.rgb;
+ /* sharper, but never beyond what its neighbors allow */if(uFx.y>0.){vec2 t=uFx.zw;vec3 a=texture(uTex,vU+vec2(t.x,0.)).rgb,b=texture(uTex,vU-vec2(t.x,0.)).rgb,d=texture(uTex,vU+vec2(0.,t.y)).rgb,e=texture(uTex,vU-vec2(0.,t.y)).rgb,lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*uFx.y*.25,lo*.86,hi*1.12);}
+ /* the shade lies on solid things only: smoke and water in front of them (kept in alpha) stay as they are */if(uFx.x>0.){float z=uAq.y/(texture(uDep,vU).r*2.-1.+uAq.x)/uAq.z;vec2 s=vec2(textureSize(uAo,0)),q=vU*s-.5,f=fract(q);q=(floor(q)+.5)/s;float w=0.,v=0.;for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1);vec4 t=texture(uAo,q+k/s);vec2 g=mix(1.-f,f,k);float p=g.x*g.y*(.002+max(0.,1.-abs(t.g+t.b/255.-z)*300.));v+=t.r*p;w+=p;}v/=w;v=mix(1.,v,uFx.x*(1.-clamp(c4.a,0.,1.)));c*=mix(vec3(.16,.13,.17)*(1.-v)+v,vec3(v),.5);}
+ c+=texture(uBl,vU).rgb*uGr.w;""")
+modern("c.vp=G3.mul(P,V);c.e=e;","c.vp=G3.mul(P,V);G3.pm=P;G3.far=far;c.e=e;")
+modern("let u=use(P.rigid);st.solid.draw();","G3.shadeOff=!!(this.low||this.lite);gl.colorMask(true,true,true,!G3.hdr);let u=use(P.rigid);st.solid.draw();")
+modern("    gl.enable(gl.BLEND);gl.depthMask(false);\n    if(this.water.on)","    gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.depthMask(false);\n    if(this.water.on)")
+# dress2030.js: pavements under the roads, marks on them, and grass with blades
+modern("  /* rails first, then dirt, then paved roads on top */","  L3.streets(b,g,z,run,off,rect,smudge);\n  /* rails first, then dirt, then paved roads on top */")
+modern("  /* oil, tyre marks and patches */","  L3.lanes(b,g,z,run,off);\n  /* oil, tyre marks and patches */")
+modern("if(c.z>1.7&&!this.low)st.grass.draw();","if(c.z>1.7&&!this.low){if(st.meadow?.length){use(P.rigid);this.grass(x0,x1,z0,z1)}else st.grass.draw()}")
+modern(" if(vM==10||vM==11||vM==23||vM==25){float s=aC.a*uWind.z,"," if(vM==38){float s=max(p.y,0.)*uWind.z*.17,t=uCam.w*2.1+w.x*.05+w.z*.037;w.xz+=vec2(sin(t)+.5*sin(t*2.3+iD.z*9.),cos(t*.8)*.6)*s;}\n if(vM==10||vM==11||vM==23||vM==25){float s=aC.a*uWind.z,")
+# close to the ground its grain shows
+modern(" float wd=m.b*2.;N=normalize(N+vec3(q.x,0.,q.y)*.62+nn*.8);",""" {float D2=length(vW-uCam.xyz),k9=smoothstep(620.,170.,D2);if(k9>.01){vec4 a9=texture(uAlb,vec3(u*5.3,0.)),b9=texture(uAlb,vec3(u*3.7+.3,1.)),c9=texture(uAlb,vec3(vW.xz*.155,5.));float w9=clamp(p.a*1.3,0.,1.),g9=mix(mix(a9.a,b9.a,d),c9.a,w9*max(k.r,k.b));b*=mix(1.,.52+g9*.98,k9*.62);vec2 n9=mix(texture(uNrm,vec3(u*5.3,0.)).xy,texture(uNrm,vec3(vW.xz*.155,5.)).xy,w9)*2.-1.;q+=n9*k9*.55;}}
+ float wd=m.b*2.;N=normalize(N+vec3(q.x,0.,q.y)*.62+nn*.8);""")
+# phones that struggle get the plainer copies of the houses
+modern("M=(k,f)=>G3.mesh(k,f),solid=new G3.Crowd(1)","M=(k,f)=>(low||D.auto3?.lite)&&f.lite?G3.mesh(k+'~',f.lite):G3.mesh(k,f),solid=new G3.Crowd(1)")
+modern(" if(m!=17&&m!=11&&m!=12&&vD.x>.01){float n=texture(uAlb,",glsl('armor')+"\n if(m!=17&&m!=11&&m!=12&&vD.x>.01){float n=texture(uAlb,")
+# leaves in the sun were close to neon
+modern("b*=vT.rgb*2.;b=mix(b,vec3(.02,.016,.012),vD.x*.85);","b*=vT.rgb*2.;if(vM!=23){b*=vec3(.80,.74,.86);b=mix(vec3(dot(b,vec3(.3,.59,.11))),b,.86);th*=.55;}b=mix(b,vec3(.02,.016,.012),vD.x*.85);")
+modern("else if(m==11){b*=vT.rgb*2.;t=tri(0.,vW,nl,.05,nn);b*=.5+t.a;th=.2;","else if(m==11){b*=vT.rgb*2.*vec3(.88,.84,.92);t=tri(0.,vW,nl,.05,nn);b*=.5+t.a;th=.12;")
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
 js+= '\n'+field+'\n'+open('new/tracking.js').read()
 js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
 js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read()
-js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()
+js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

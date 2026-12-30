@@ -18,3 +18,8 @@
   /* half the rooms have a curtain */float cu=fract(rs*5.3);if(cu<.45){float z=smoothstep(.0,.02,abs(fract(tu/W*2.)-.5)-(.24+.1*cu));k3=mix(k3,b*(.75+.35*sin(tu*9.)),z);}
   float day=exp(-q*.13)*.85;vec3 sd=(uSunC.rgb*.16+uSkyC.rgb*.42)*day;float on=step(uGndC.w>.5?.42:.86,fract(rs*3.7));vec3 la=vec3(1.,.70,.38)*on*(uGndC.w>.5?1.5:.22)*(1.-vD.x)*(.55+.45*exp(-length(h-vec3(W*.5,H,3.))*.22));
   e=k3*(sd+la);e*=1.-vD.x*.9;b=vec3(.006,.010,.012);ro=.05;sp=.24;t=texture(uNrm,vec3((sx?vL.zy:vL.xy)*.018,10.));nn=vec3(t.x-.5,t.y-.5,t.x-.5)*.10;}
+ else if(m==38){/* a blade of grass */b*=vT.rgb*2.;th=.16;ro=.92;sp=0.;float k=clamp(vL.y*.30,0.,1.);ao=mix(.62,1.,k);b*=mix(vec3(.72,.80,.62),vec3(1.02,1.02,.90),k);}
+//@ armor
+ /* plates, seams and bolts, and paint worn thin along the edges: only where you are close enough to see them */
+ if((m==1||m==20||m==16)&&dst<760.){vec2 pu=abs(nl.y)>.5?vL.xz:abs(nl.x)>.5?vL.zy:vL.xy,ce=pu/vec2(5.4,3.3);ce.x+=floor(ce.y)*.37;vec2 id=floor(ce),f=ce-id,w=fwidth(ce);float near=smoothstep(.34,.08,max(w.x,w.y)),h=h11(id+floor(vD.z*17.));vec2 ed=min(f,1.-f)*vec2(5.4,3.3);float ln=smoothstep(.02,.10+max(w.x*5.4,w.y*3.3),min(ed.x,ed.y)),bolt=1.-smoothstep(.09,.17,length(fract(pu/1.35)-.5)*1.35);bolt*=step(min(ed.x,ed.y),.52)*step(.30,h);
+  float n5=texture(uAlb,vec3(pu*.13+h,5.)).a;b*=mix(1.,(.90+.20*h)*mix(.52,1.,ln)*(1.+bolt*.42)*(.84+n5*.32),near);float chip=smoothstep(.60,.72,n5+(1.-ln)*.16)*step(.45,h);if(m==1)b=mix(b,vec3(.19,.18,.165),chip*near*.55);nn+=vec3(1.-ln)*vec3(sign(f.x-.5),sign(f.y-.5),0.)*.20*near;if(m==16)b*=mix(1.,.80+.20*step(.42,fract((pu.x+pu.y)*.42)),near);}
