@@ -44,7 +44,7 @@ function tagOf(s,e){const a=s.n(e.n[0]),b=s.n(e.n[1]);switch(GROUP[e.t]){case'wa
 /* what is loud right now */
 D.trends2030=s=>{const T=new Map();for(const e of s.S.news){const age=s.S.day-e.d;if(age>60)break;const t=tagOf(s,e),q=T.get(t)||{tag:t,v:0,new:0,e};q.v+=[0,4e4,1.1e6,3e7,8e7][C(e.i||1,1,4)]*Math.exp(-age/16);if(age<5)q.new=1;T.set(t,q)}const r=net(s).rumor;if(r)T.set('#'+r.tag,{tag:'#'+r.tag,v:4.4e7,new:1,hot:1});for(const q of T.values())q.v*=.55+(Math.abs(H(s,q.tag))%90)/100;return[...T.values()].sort((a,b)=>b.v-a.v).slice(0,10)};
 D.feed2030=(s,f='all',tag)=>{const ch=net(s),L=[];if(f!=='mine')for(const e of s.S.news){if(L.length>=70)break;if(!e.n?.length||!s.n(e.n[0]))continue;if((e.i||1)<2&&s.me?.i!==e.n[0]&&f==='all'&&!tag)continue;L.push(asPost(s,e))}for(const p of ch.posts)if(p.kind!=='news')L.push({...p,row:p});
- return L.filter(p=>tag?p.tag===tag||(p.text||'').includes(tag):f==='all'||(f==='follow'?ch.follow.includes(p.n):f==='mine'?p.row?.kind==='mine':p.g===f)).sort((a,b)=>b.d-a.d||(b.views||0)-(a.views||0)).slice(0,24)};
+ return L.filter(p=>tag?p.tag===tag||(p.text||'').includes(tag):f==='all'||(f==='follow'?(ch.follow.includes(p.n)||ch.founders?.includes(p.founder)):f==='mine'?p.row?.kind==='mine':p.g===f)).sort((a,b)=>b.d-a.d||(b.views||0)-(a.views||0)).slice(0,24)};
 /* ---------- faces and pictures ---------- */
 const orb=(ic2,col)=>'<span class="pAv org" style="--c:'+col+'">'+D.ic(ic2)+'</span>';
 const avatar=(s,p)=>{const n=s.n(p.n),col=n?.col||'#7fd7ff';try{if(p.row){const k=p.row.kind;if(k==='mine')return '<span class="pAv me">'+D.face(p.author,col)+'</span>';if(k==='ballot')return orb('vote',col);if(k==='desk')return orb('star','#7ff0dd');return '<span class="pAv">'+D.face(handleName(p.author),col)+'</span>'}if(p.kind===3)return '<span class="pAv">'+D.face(n.leader.nm,col)+'</span>';if(p.kind===1)return '<span class="pAv flag">'+U.fl(n)+'</span>';if(p.kind===2)return orb({econ:'econ',sport:'ball',nat:'smoke',war:'target'}[p.g]||'spark','#7ff0dd');return '<span class="pAv">'+D.face(handleName(p.handle),col)+'</span>'}catch(e){return orb('star',col)}};
@@ -58,7 +58,7 @@ function snap(s,p){const n=s.n(p.n),h=H(s,'snap/'+p.id),[a,b,c]=SKY[p.g]||SKY.po
 /* ---------- the card ---------- */
 const tick='<i class="pOk" aria-label="Verified">✓</i>',num=(ic2,v,l)=>'<span aria-label="'+l+'">'+ic2+' '+count(v)+'</span>';
 function card(s,p,open){const n=s.n(p.n),ch=net(s);
- if(p.row){const r=p.row,mine=r.kind==='mine';return '<article class="pPost'+(mine?' own':'')+'">'+avatar(s,p)+'<div><header><b>'+E(r.author)+(mine||r.kind!=='citizen'?tick:'')+'</b><small>'+E(n?.name||'Archive')+' · '+ago(s,p.d)+'</small></header><p>'+E(r.text)+'</p>'+(r.out?'<p class="pOut '+(r.win?'up':'dn')+'">'+E(r.out)+'</p>':'')+'<footer><button data-a="pulseHeart:'+r.id+'" class="'+(r.liked?'lit':'')+'">♥ '+count((r.views?r.views*.05:r.likes)+Number(!!r.liked))+'</button>'+(r.views?num('👁',r.views,'Views'):'')+'<button data-a="pulseFollow:'+p.n+'">'+(ch.follow.includes(p.n)?'Following':'+ Follow')+'</button></footer><details'+(open?' open':'')+'><summary>Replies · '+r.replies.length+'</summary>'+r.replies.map(x=>'<p>'+E(x)+'</p>').join('')+(s.me&&r.replies.length<9?compose(r.id,'Write a reply'):'')+'</details></div></article>'}
+ if(p.row){const r=p.row,mine=r.kind==='mine';return '<article class="pPost'+(mine?' own':'')+'">'+avatar(s,p)+'<div><header><b>'+E(r.author)+(r.founder?' · '+count(fans(s,{id:r.founder,carrier:s.street().rich.find(z=>z.id===r.founder)?.carrier}))+' followers':'')+(mine||r.kind!=='citizen'?tick:'')+'</b><small>'+E(n?.name||'Archive')+' · '+ago(s,p.d)+'</small></header><p>'+E(r.text)+'</p>'+(r.out?'<p class="pOut '+(r.win?'up':'dn')+'">'+E(r.out)+'</p>':'')+'<footer><button data-a="pulseHeart:'+r.id+'" class="'+(r.liked?'lit':'')+'">♥ '+count((r.views?r.views*.05:r.likes)+Number(!!r.liked))+'</button>'+(r.views?num('👁',r.views,'Views'):'')+'<button data-a="'+(r.founder?'followFounder:'+r.founder:'pulseFollow:'+p.n)+'">'+((r.founder?ch.founders?.includes(r.founder):ch.follow.includes(p.n))?'Following':'+ Follow')+'</button></footer><details'+(open?' open':'')+'><summary>Replies · '+r.replies.length+'</summary>'+r.replies.map(x=>'<p>'+E(x)+'</p>').join('')+(s.me&&r.replies.length<9?compose(r.id,'Write a reply'):'')+'</details></div></article>'}
  const k='l'+p.id,liked=ch.hearts?.includes(p.id);
  return '<article class="pPost">'+avatar(s,p)+'<div><header><b>'+E(p.author)+(p.kind===1||p.kind===3?tick:p.kind===2?'<i class="pBot">AI</i>':'')+'</b><small>@'+E(p.handle)+' · '+ago(s,p.d)+'</small></header><button class="pBody" data-a="pulseThread:'+p.e.id+'"><p>'+E(p.lead)+' '+E(p.text)+(/[.!?]$/.test(p.text)?'':'.')+' <em>'+E(p.tag)+'</em></p>'+(open?'':'<p class="pSub">'+E(p.more)+'</p>')+((p.e.i||1)>=2||open?snap(s,p):'')+'</button><footer><button data-a="pulseThread:'+p.e.id+'">💬 '+count(p.talk)+'</button><span>⟳ '+count(p.re)+'</span><button data-a="pulseLove:'+p.id+'" class="'+(liked?'lit':'')+'">♥ '+count(p.likes+(liked?1:0))+'</button>'+num('👁',p.views,'Views')+'</footer></div></article>'}
 const compose=(id,label)=>'<div class="pulseInput"><input id="pulseText'+id+'" aria-label="'+label+'" maxlength="200" placeholder="'+label+'"><button data-a="pulseSend:'+id+'">Send</button></div>';
@@ -104,6 +104,7 @@ M.answerRumor=function(k){const ch=net(this),r=ch.rumor,n=this.me,m=this.S.me;if
 M.traceCost=function(){return+Math.max(.2,this.me.ec.gdp*.0008).toFixed(2)};
 const day=M.dayParts;M.dayParts=function*(){const d=this.S.day;yield*day.call(this);const S=this.S;if(d===S.day)return;
  const ch=net(this),n=this.me;
+ this.crewDay();
  for(const row of ch.posts)if(row.kind==='mine'&&row.d===d&&row.replies.length<9){
   row.likes+=D.hash(row.text+S.seed)%750+5;
   row.replies.push(this.n(row.n)?.appr>=50?'@marketwalk  We’re listening. What happens next?':'@civicwatch  Can we see the numbers?')
@@ -191,4 +192,96 @@ U.PN.news_trends=()=>{const s=U.sim,T=D.trends2030(s);return '<div class="pNet">
 /* an event opened from the ticker, the map or the feed is a thread */
 A.pulseThread=id=>{const s=U.sim,e=s.S.news.find(e=>e.id===+id);if(!e)return;if(U.hot&&U.hot.id===e.id)U.hot=e;const p=asPost(s,e),L=SAY[p.g]||SAY.pol,h=H(s,'say/'+e.id),K=[...new Set([0,1,2,3].map(i=>pick(L,(h>>>i*3)+i)))];
  U.open(()=>({t:'Pulse',s:'@'+p.handle+' · '+s.date(e.d),b:'<div class="pNet thread">'+card(s,p,1)+e.b.map(t=>'<p class="pLong">'+E(t)+'</p>').join('')+'<div class="chips">'+e.n.map(i=>s.n(i)).filter(Boolean).map(n=>'<button class="chip" data-a="nation:'+n.i+'">'+U.fl(n)+E(n.name)+'</button>').join('')+'<button class="chip" data-a="pulseTag:'+E(p.tag)+'">'+E(p.tag)+'</button></div><h3>'+count(p.talk)+' replies</h3>'+K.map((t,i)=>{const nm=handleName('c'+e.id+i),q=p.likes*(.02+(h>>>i)%9/200);return '<div class="pRe"><span class="pAv">'+D.face(nm,s.n(p.n).col2||'#456')+'</span><div><b>'+E(nm)+'</b><p>'+E(t)+'</p><small>♥ '+count(q)+'</small></div></div>'}).join('')+'</div>',f:e.r>=0?'<button class="btn pri" data-a="where:'+e.r+'">'+D.ic('pin')+'Show '+E(s.S.R[e.r].nm)+' on the map</button>':''}))};
+
+// Civilian spaceflight runs beside the military and cargo launch schedules.
+const missions={
+ orbit:{name:'Orbital research',days:7,crew:3,cost:1,oil:1,metal:1,water:1,reward:'chips'},
+ moon:{name:'Lunar flyby',days:14,crew:4,cost:3,oil:3,metal:2,water:2,reward:'silicon'}
+};
+function lock(s,m){
+ const n=s.me;
+ if(!n?.alive||s.may('budget'))return 'Budget authority required';
+ if(!n.operations?.rocket)return 'Establish the rocket program below';
+ if(n.ec.tre<m.cost)return 'Insufficient treasury';
+ return ['oil','metal','water'].filter(k=>!(n.hz.stock[k]>=m[k])).map(k=>'Need '+m[k]+' '+k).join(' · ')
+}
+M.flyCrew=function(k){
+ if(!Object.hasOwn(missions,k))return false;
+ const m=missions[k],n=this.me;
+ if(lock(this,m))return false;
+ D.payOnce(n,'operations',m.cost);
+ for(const key of ['oil','metal','water'])n.hz.stock[key]-=m[key];
+ const a=n.operations.agency??={serial:0,done:0,active:[]};
+ const id=++a.serial;
+ a.active.push({id,k,due:this.S.day+m.days});
+ post(this,n,n.name+' Space Agency',m.name+' #'+id+' is airborne with '+m.crew+' astronauts. Splashdown expected '+this.date(this.S.day+m.days)+'.','space',{views:450000});
+ return true
+};
+const brand=z=>z.nm.split(' ').pop()+' '+['Orbital','Aerospace','Starflight','Spaceways'][z.id%4];
+const fans=(s,z)=>5000000+Math.abs(H(s,'founder/'+z.id))%72000000+(z.carrier?.trips||0)*350000;
+const owners=s=>s.street().rich.filter(z=>z.don!=null||z.carrier);
+M.crewDay=function(){
+ const day=this.S.day;
+ for(const n of this.S.N){
+  const a=n.operations?.agency;
+  if(!a?.active.length)continue;
+  a.active=a.active.filter(f=>{
+   if(f.due>day)return true;
+   const m=missions[f.k];a.done++;
+   if(n.alive){
+    n.hz.stock[m.reward]+=2;
+    this.news('tech',n.i,m.name+' #'+f.id+' returned safely',[m.crew+' astronauts recovered. Research delivered 2 '+m.reward+'.'],{i:2})
+   }
+   return false
+  })
+ }
+ if(!this.S.street&&day%7)return;
+ for(const z of owners(this)){
+  const n=this.n(z.home);if(!n?.alive)continue;
+  if(!z.carrier){
+   if(z.cash<1||z.don==null)continue;
+   z.cash-=.5;z.carrier={trips:0,next:day+2+z.id*3}
+  }
+  const c=z.carrier;
+  if(c.due!=null){
+   if(c.due>day)continue;
+   delete c.due;c.trips++;z.cash+=.15;c.next=day+52+z.id*5;
+   post(this,n,z.nm,brand(z)+' flight '+c.trips+' is home. All six passengers are back on Earth.','space',{founder:z.id,views:Math.round(fans(this,z)*.18)})
+  }else if(day>=c.next&&z.cash>=.1){
+   z.cash-=.1;c.due=day+3;
+   post(this,n,z.nm,brand(z)+' just launched six paying passengers for three days in orbit. Watch from the ground tonight!','space',{founder:z.id,views:Math.round(fans(this,z)*.32)})
+  }
+ }
+};
+A.flyCrew=k=>{
+ const s=U.sim;
+ if(!U.mine()||!s.flyCrew(k))return U.toast('Check launch requirements');
+ U.hud();U.panel();U.autosave(1);U.toast('Crew launched')
+};
+A.followFounder=id=>{
+ const ch=net(U.sim),ids=ch.founders??=[];
+ if(ids.includes(+id))ids.splice(ids.indexOf(+id),1);else ids.push(+id);
+ U.panel();U.autosave(1)
+};
+U.crewSchedule=s=>{
+ const rows=(s.me?.operations?.agency?.active||[]).map(f=>[missions[f.k].name+' #'+f.id,f.due]);
+ for(const z of s.S.street?.rich||[])if(z.carrier?.due)rows.push([brand(z),z.carrier.due]);
+ return rows.length?'<h3>Crew returns</h3>'+rows.map(([name,d])=>'<div class="trackRow">'+E(name)+'<b>'+s.date(d)+'</b></div>').join(''):''
+};
+const force=U.PN.mil_space;
+U.PN.mil_space=()=>{
+ const base=force(),s=U.sim,n=s.me;
+ if(!n||!U.mine())return base;
+ const a=n.operations?.agency,stock=n.hz.stock;
+ const buttons=Object.entries(missions).map(([k,m])=>{
+  const why=lock(s,m);
+  return '<div class="console"><b>'+m.name+' · '+m.crew+' astronauts</b><small>'+m.days+' days · +2 '+m.reward+' on return</small><p>'+m.oil+' oil · '+m.metal+' metal · '+m.water+' water</p><button class="btn pri" data-a="flyCrew:'+k+'" '+(why?'disabled':'')+'>Launch · $'+m.cost+'B</button><small>'+why+'</small></div>'
+ }).join('');
+ const flights=(a?.active||[]).map(f=>'<p>'+missions[f.k].name+' #'+f.id+' · Returns '+s.date(f.due)+'</p>').join('');
+ const companies=owners(s).map(z=>{
+  const c=z.carrier;
+  return '<div class="console"><b>'+E(brand(z))+'</b><small>'+E(z.nm)+' · '+count(fans(s,z))+' followers</small><p>'+E(s.n(z.home).name)+' · '+(c?c.trips+' trips · '+(c.due?'Landing '+s.date(c.due):z.cash<.1?'Awaiting funding':'Launch '+s.date(c.next)):'Seeking capital')+'</p><button class="btn" data-a="followFounder:'+z.id+'">'+(net(s).founders?.includes(z.id)?'Following':'Follow on Pulse')+'</button></div>'
+ }).join('');
+ return '<section class="ops"><div class="signal">NASA · CIVIL SPACE</div><h3>'+E(n.name)+' Space Agency</h3><p>'+stock.oil+' oil · '+stock.metal+' metal · '+stock.water+' water</p>'+buttons+'<h3>Mission control · '+(a?.done||0)+' returned</h3>'+flights+'<details><summary>Private spaceflight · '+owners(s).length+' founders</summary><p>Founders pay for their own flights and earn ticket revenue.</p>'+companies+'</details></section>'+base
+};
 })(globalThis.D);

@@ -241,7 +241,7 @@ function sheet(s,moon,polar){
   '<small>'+(moon?'Mission diagram · Not to scale':polar?'Drag to rotate · Tap a number for patrols':'Drag to rotate · Tap a capital or the polar ice')+'</small>'+
   (polar?content:n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
   (moon?'':'<button class="trackAction" data-a="tab:mil:arctic">Arctic · '+(D.arcticOpen(s.S.day)?'Summer passage':'Pack ice')+' ↗</button>')+
-  (polar?'':content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
+  (polar?'':content+(moon?'':U.crewSchedule(s)+ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
   (upcoming?'<h3>Flight schedule</h3>'+upcoming:''))+'</section>'}
 }
 A.orbitDesk=mode=>{

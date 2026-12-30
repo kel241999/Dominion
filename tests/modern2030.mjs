@@ -52,3 +52,20 @@ assert(legacy.pulseWrite('First post'));
 assert.equal(legacy.S.pulse.posts.filter(p=>p.kind==='mine').length,1);
 assert(legacy.S.pulse.posts.some(p=>p.kind==='citizen'));
 console.log('Legacy saves, follow, likes and city meshes passed');
+{
+ const sim=U.sim=D.newGame({me:0,seed:'Crew',mode:'lead',shape:5}),n=sim.me;
+ U.vn=n.i;U.live=true;n.ec.tre=100;
+ assert(!sim.flyCrew('orbit'));assert(sim.opsOrder(n,'rocket'));
+ Object.assign(n.hz.stock,{oil:4,water:3,metal:3});
+ assert(sim.flyCrew('orbit'));assert(sim.flyCrew('moon'));assert(!sim.flyCrew('orbit'));
+ assert.equal(n.ec.tre,84);assert.equal(n.hz.stock.water,0);
+ assert.match(U.PN.mil_space(),/Lunar flyby #2/);
+ sim.step();
+ const saved=U.sim=D.revive(JSON.stringify(sim.save()));
+ for(let i=0;i<17;i++)saved.step();
+ assert.equal(saved.me.operations.agency.done,2);
+ assert(saved.street().rich.some(z=>z.carrier?.trips));
+ assert(saved.S.pulse.posts.some(p=>p.founder));
+ assert.match(U.PN.news_pulse(),/followers/);
+ console.log('Concurrent astronaut launches, resource lock, reload, returns and private flights passed')
+}
