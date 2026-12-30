@@ -202,7 +202,7 @@ def module(name):
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','social.js','cosmos.js','forge.js','metropolis.js','storm.js','armada.js','meridian.js'])
+js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','social.js','cosmos.js','forge.js','metropolis.js','storm.js','armada.js','meridian.js','arc.js'])
 js=js.replace('SELENE_ASSET',base64.b64encode((root/'selene.webp').read_bytes()).decode())
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+"\nfor(const k of ['pointerdown','pointermove','wheel','keydown','resize'])addEventListener(k,()=>{D.ui.stirred=performance.now()},{passive:true});\nD.ui.boot();\nif('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});\n</script>\n</body>\n</html>\n")

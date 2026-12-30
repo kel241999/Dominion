@@ -32,7 +32,7 @@ function choice(k,title,story,options){
   if(cost)D.payOnce(n,'space',cost);
   o.handled++;act(s,n,b,d);
   s.hist('me',n.i,title+' — '+name);
-  o.due=s.S.day+(o.next?16:s.r.i(29,53));
+  o.due=s.S.day+(o.next?16:s.callGap2100());
  },cost?(s,n)=>n.ec.tre>=cost:undefined])}
 }
 choice('Impact','A voice on the debris channel',(b,r)=>'A pilot is calling from a broken cargo tug. Two satellites have gone dark. Below you, a patrol from '+b+' has occupied the relay at '+r+'. Your last clear channel can carry one order.',[
@@ -79,6 +79,7 @@ choice('Relay','The border goes dark',(b,r)=>'An unmanned column flying the colo
  ['Take field command','Play a tactical battle. Risk escalation.',(s,n,b,d)=>{sway(s,n,b,-10);heat(s,16);log(s,'Field crews mobilize','The command link shifts to the forward patrol.','war');s.emit('skirmish',d)}],
  ['Negotiate a withdrawal','Give up 6 national pride to lower tension.',(s,n,b)=>{n.pride-=6;sway(s,n,b,6);heat(s,-16);log(s,'A line in the dust','The patrols return to their posts.','dip')}]
 ]);
+D.crisis2100={choice,state,log,call,sway,heat,rival};
 const create=D.newGame;
 D.newGame=function(cfg){
  const s=create(cfg),S=s.S;
@@ -131,8 +132,8 @@ M.dayParts=function*(){
  if(!n?.alive||S.me.office!=='head'||S.me.pass||S.me.side||S.day<o.due||S.dec.length||S.fights.some(f=>f.w))return;
  const b=(o.next&&this.n(o.contact)?.alive&&o.contact!==n.i?this.n(o.contact):rival(this));
  if(!b)return;
- if(!o.bag.length)o.bag=this.r.shuffle(['Freight','Voice','Water','Relay']);
- const k=o.next||o.bag.pop();o.next=null;o.contact=b.i;call(this,k,b);o.due=S.day+45
+ if(o.quiet)return;
+ const k=o.next||this.nextCall2100();o.next=null;o.contact=b.i;call(this,k,b);o.due=S.day+45
 };
 const actions=[
  ['Retask the constellation',2,'+12% orbital battle support for 30 days. Requires national AI.',(s,n,o)=>{o.boost=s.S.day+30;o.sponsor=n.i}],
