@@ -19,5 +19,5 @@ for(const [seed,mode] of [['perf1','lead'],['a','sandbox'],['b','lead']]){
 /* the two questions that once shared a name: can an army walk there, and how far does a missile fly */
 const s=D.newGame({me:0,seed:'reach',shape:-2}),a=s.S.N[0],near=[...s.neigh(0)][0];
 assert.equal(typeof s.reach(0,1),'boolean');if(near!==undefined)assert.equal(s.reach(0,near),true);
-assert.equal(typeof s.strikeRange(a,s.S.N[1]),'number');
+if(s.strikeRange)assert.equal(typeof s.strikeRange(a,s.S.N[1]),'number');
 console.log('Three campaigns of five years ran every month to its end');

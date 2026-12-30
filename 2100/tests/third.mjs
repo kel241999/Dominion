@@ -5,7 +5,8 @@ import vm from 'node:vm';
 const noop=()=>{},g2=new Proxy({},{get:(t,k)=>k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k==='measureText'?()=>({width:40}):/create.*Gradient/.test(String(k))?()=>({addColorStop:noop}):t[k]??noop,set:(t,k,v)=>{t[k]=v;return true}});
 const el={addEventListener:noop,classList:{remove:noop,add:noop,toggle:noop,contains:()=>true},getContext:()=>g2,toDataURL:()=>'data:,',style:{},dataset:{},querySelector:()=>el};
 const load=path=>{const source=fs.readFileSync(new URL(path,import.meta.url),'utf8'),data=new Map();const x={console,crypto,performance,fetch:noop,navigator:{userAgent:''},document:{querySelector:()=>el,querySelectorAll:()=>[],createElement:()=>({...el}),addEventListener:noop,documentElement:el,body:el},matchMedia:()=>({matches:false,addEventListener:noop}),requestAnimationFrame:noop,addEventListener:noop,setTimeout:noop,clearTimeout:noop,innerWidth:390,innerHeight:844,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},Image:class{},devicePixelRatio:2};x.window=x;vm.runInNewContext(source.slice(source.indexOf('/* ==== core.js'),source.lastIndexOf('D.ui.boot();')),x);return{D:x.D,source}};
-const {D,source}=load('../index.html'),old=load('../../index.html').D,K=D.K3,O=old.K3,U=D.ui;D.audio.play=noop;
+// 2030 has houses of its own by now: the shared ones are the ones to compare with.
+const {D,source}=load('../index.html'),old=load('../../index.html').D,K=D.K3,O={...old.K3,H:{...old.K3.H,...old.H2030.was}},U=D.ui;D.audio.play=noop;
 const tris=f=>{const b=new D.G3.MB();f(b);assert(b.i.length>0,'empty mesh');for(const v of b.v)for(let i=0;i<7;i++)assert(Number.isFinite(v[i]),'bad vertex');return b.i.length/3};
 // Every machine: solid, light enough for a phone, and its muzzle where the rules expect it.
 let sum=0;

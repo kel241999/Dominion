@@ -1,0 +1,37 @@
+// Houses with an inside: their plans, what a hit does to them, and the rules for squads that go in, climb, storm and leave.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const noop=()=>{},el={addEventListener:noop,classList:{remove:noop,add:noop,toggle:noop,contains:()=>true},getContext:()=>({}),style:{setProperty:noop},dataset:{},querySelector:()=>el,querySelectorAll:()=>[]};
+const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),data=new Map();
+const x={console,crypto,performance,fetch:noop,navigator:{userAgent:''},document:{querySelector:()=>el,querySelectorAll:()=>[],createElement:()=>el,addEventListener:noop,documentElement:el,body:el},matchMedia:()=>({matches:false,addEventListener:noop}),requestAnimationFrame:noop,addEventListener:noop,setTimeout:noop,setInterval:noop,clearTimeout:noop,innerWidth:390,innerHeight:844,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},Image:class{},devicePixelRatio:2};
+vm.runInNewContext(source.slice(source.indexOf('/* ==== core.js'),source.lastIndexOf('D.ui.boot();')),x);const D=x.D,H=D.H2030,R=D.rooms;D.audio.play=noop;
+/* ---------- plans ---------- */
+let most=0,n=0;const solid=(p,what,max)=>{assert(p.ni>30,what+' is empty');assert(p.ni/3<max,what+' is too heavy: '+p.ni/3);for(let i=0;i<p.nv*5;i+=5)assert(Number.isFinite(p.f[i]+p.f[i+1]+p.f[i+2]),what+' has a bad corner');for(let i=0;i<p.ni;i++)assert(p.i[i]<p.nv,what+' points outside itself');most=Math.max(most,p.ni/3)};
+for(const st in H.COUNT)for(let v=0;v<H.COUNT[st];v++){const P=H.plan(st,v),name=st+v,rooms=H.rooms(P,v);n++;
+  const closed=new H.Pen();H.draw(closed,P,null);solid(closed,name,6000);const W=new H.Wear(P,rooms),open=new H.Pen();H.draw(open,P,W,{rooms});solid(open,name+' open',18000);
+  assert(P.ops.some(o=>o.t==='door'||o.t==='gate'),name+' has no way in');for(let f=0;f<P.n;f++){assert(rooms[f].rooms.length>0,name+' has no rooms');const cut=new H.Pen();H.draw(cut,P,W,{rooms,cut:f});solid(cut,name+' cut',14000);let top=0;for(let i=1;i<cut.nv*5;i+=5)top=Math.max(top,cut.f[i]);assert(top<P.F[f]+9,name+' is not cut at floor '+f)}
+  /* hit it until little is left: more and more is gone, and every piece that falls is a real one */
+  let gone=0;for(let k=0;k<6;k++){const A=W.snap();W.hit(k%2?P.a:-P.a,P.F[0]+3+k*2,(k-3)*2,4+k*.4,{seed:k});const q=H.pieces(P,A,W,true);for(const l of q.L)assert(l.v1>l.v0&&Number.isFinite(l.x+l.y+l.z),name+' loses a bad piece');assert(W.share>=gone);gone=W.share;const p=new H.Pen();H.draw(p,P,W,{rooms});solid(p,name+' hit',26000)}
+  assert(gone>.03,name+' cannot be damaged');const A=W.snap();W.raze(3);assert(H.pieces(P,A,W,false).L.length>2,name+' does not fall');const p=new H.Pen();H.draw(p,P,W,{rooms,ruin:1});solid(p,name+' ruin',14000);let top=0;for(let i=1;i<p.nv*5;i+=5)top=Math.max(top,p.f[i]);assert(top<P.lift+P.F[0]+P.H*(P.st==='stilt'?1.6:1.4)+4,name+' leaves something in the air: '+top.toFixed(1))}
+console.log(n+' houses: closed, open, cut at every floor, hit and fallen, heaviest '+Math.round(most)+' triangles');
+/* ---------- rules ---------- */
+const field=(houses,units,seed='rooms')=>{const side=p=>['inf','inf','arm'].map((t,i)=>({i:p+i,t,x:12,h:1})),b=new D.Battle({seed,type:'field',terr:'plains',ground:'ridge',me:0,hard:1,odds:.5,p0:20,sky:'clear',sides:[0,1].map(s=>({kit:D.trials.combined,name:'S'+s,col:'#4fb8ff',col2:'#cfeaff',tech:4,ready:1,mor:1,units:side(s?'b':'a'),res:0}))});
+  b.g.fill(0);b.sites=[];b.orders=[];b.trenches.length=0;b.houses=houses.map(([x,y,st,tall])=>{const h=[x,y,20,19,0,0];h.st=st;h.tall=tall;b.set(x,y,4);return h});D.urban.init(b);b.phase='fight';b.brain=noop;const U=units.map(([t,s,x,y])=>{const u=b.mk(t,s,x,y,{i:-1,x:20,h:1});if(!b.units.includes(u))b.units.push(u);u.mode='hold';u.px=x;u.py=y;return u});return{b,U,run(sec){for(let i=0;i<sec*30&&b.phase==='fight';i++){b.step(1/30);b.drain()}}}};
+{const{b,U:[u,v,w,z],run}=field([[210,430,'block',3],[330,430,'home']],[['inf',0,210,470],['marine',0,240,470],['ranger',0,180,470],['med',0,300,470]]);
+  assert.equal(D.urban.orderHouse(b,u,0),'Going in');run(3);assert.equal(u.room?.i,0,'the squad never got in');run(3);assert.equal(u.room.fl,1,'it takes the second floor when there is one');assert(b.inn.get(0).includes(u));
+  assert.equal(R.floorTo(b,u,1),'Going to floor 3');run(2);assert.equal(u.room.fl,2);assert.equal(R.floorTo(b,u,1),'This is the top floor');
+  D.urban.orderHouse(b,v,0);D.urban.orderHouse(b,w,0);run(6);assert.deepEqual([u,v,w].map(q=>q.room?.i),[0,0,0],'three squads fit into three floors');assert.equal(new Set([u,v,w].map(q=>q.room.fl)).size,3,'one squad to a floor');assert.equal(D.urban.orderHouse(b,z,0),'Building full');
+  assert.equal(D.urban.orderHouse(b,z,1),'Going in');run(5);assert.equal(z.room?.i,1);
+  /* down the stairs first, then out */
+  assert.equal(R.goOut(b,u),'Leaving the building');run(.5);assert(u.room,'nobody jumps out of the third floor');run(5);assert.equal(u.room,null);assert(D.urban.houseAt(b,u.x,u.y)<0);
+  /* the top goes first, and whoever was up there comes down with it */
+  const h=b.houses[0],top=[v,w].reduce((a,q)=>q.room.fl>a.room.fl?q:a),hp=top.hp;R.floorTo(b,top,2);run(2);h[6]=h[7]*.5;run(.4);assert.equal(h.fl,2);assert(top.room.fl<2&&top.hp<hp);h[6]=h[7]*.2;run(.4);assert.equal(h.fl,1);D.urban.collapse(b,0,1);run(.3);assert(![v,w].some(q=>q.room),'nobody is inside a ruin');assert.equal(D.urban.orderHouse(b,z,0),'Order unavailable')}
+{/* a house the enemy holds is stormed room by room, and somebody wins */
+  let won=0,lost=0;for(let k=0;k<30;k++){const{b,U:[a,c,d],run}=field([[210,430,'block',2]],[[k%2?'seal':'inf',0,210,520],['inf',0,240,520],['inf',1,210,430]],'storm'+k);run(1);assert.equal(d.room?.i,0);if(k%3===0){c.hp=0;c.gone=1}assert.equal(D.urban.orderHouse(b,a,0),'Storming the building');let seen=0;for(let i=0;i<60&&!(b.stats[0].stormed+b.stats[1].thrown);i++){run(.4);seen+=b.duels.length;for(const q of b.duels)assert(q.a.every(u=>u.s===0)&&q.d.every(u=>u.s===1))}if(b.stats[0].stormed){won++;run(2);assert(!R.who(b,0,1).length,'the loser is still inside')}if(b.stats[1].thrown)lost++;assert.equal(b.duels.length,0)}
+  assert(won>8&&lost>2,'storming is one-sided: '+won+'/'+lost);console.log('30 assaults on a house: '+won+' won, '+lost+' thrown back')}
+{/* upstairs you see over a house in between, from the street you do not */
+  const{b,U:[u,e],run}=field([[210,480,'block',3],[210,420,'home']],[['inf',0,210,480],['inf',1,210,370]]);u.manualHold=e.manualHold=true;run(.4);assert.equal(D.sight(b,u.x,u.y,e.x,e.y),false);run(4);assert.equal(u.room?.fl,1);assert.equal(D.sight(b,u.x,u.y,e.x,e.y),true)}
+{/* the same seed is the same battle, to the last point of health */
+  const play=()=>{const side=p=>['inf','inf','marine','arm','rpg','ranger','rec'].map((t,i)=>({i:p+i,t,x:12,h:1})),b=new D.Battle({seed:'twice',type:'field',terr:'plains',ground:'downtown',me:-1,hard:1,odds:.5,p0:20,sky:'clear',sides:[0,1].map(s=>({kit:D.trials.combined,name:'S'+s,col:'#4fb8ff',col2:'#cfeaff',tech:4,ready:1,mor:1,units:side(s?'b':'a'),res:3}))});b.auto=[1,1];b.start();for(let i=0;i<30*40&&b.phase==='fight';i++){b.step(1/30);b.drain()}return JSON.stringify([b.units.map(u=>[u.t,u.s,u.hp,u.x,u.y,u.room]),b.houses.map(h=>h[6]),b.stats])};assert.equal(play(),play())}
+console.log('Floors, sharing, leaving, damage, sight and repeatable battles passed');

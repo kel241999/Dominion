@@ -66,7 +66,7 @@ void main(){float t=uCam.w,hh=0.;vec2 p=vW.xz,g=vec2(0.);
  vec2 w=uSw.xy*t;vec2 n=(texture(uNrm,vec3(p*.019-w*.010,3.)).xy+texture(uNrm,vec3(p*.043+w.yx*.012+.3,10.)).xy+texture(uNrm,vec3(p*.10-w*.03,3.)).xy*.7-1.35);
  vec4 f=texture(uPaint,(p-uPR.xy)*uPR.zw);if(any(greaterThan(abs((p-uPR.xy)*uPR.zw-.5),vec2(.499))))f=vec4(0.);
  float calm=1.-.45*min(f.g*1.6,1.),ch=.30*calm;vec3 N=normalize(vec3(g.x+n.x*ch,1.,g.y+n.y*ch)),V=normalize(uCam.xyz-vW);
- float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.),k=shade(vW,vec3(0.,1.,0.))*cloud(vW),cr=smoothstep(-.09,.15,hh);
+ float fr=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.),k=shade(vW,vec3(0.,1.,0.))*cloud(vW),cr=smoothstep(-.09,.15,hh);
  float pa=texture(uAlb,vec3(p*.034+n*.03,10.)).a*.50+texture(uAlb,vec3(p*.11-n*.04+.2,10.)).a*.36+texture(uAlb,vec3(p*.23+n*.02,1.)).a*.24;
  vec3 c=mix(uWd.rgb,uWc.rgb,cr*.55+.10+max(g.x*uSun.x+g.y*uSun.z,0.)*1.4);c=mix(c,uWc.rgb*1.25+vec3(.006,.060,.055),clamp(f.g*(.10+pa*1.1),0.,.62));
  vec3 q=c*(uSkyC.rgb*.9+uSunC.rgb*max(uSun.y,0.)*k*.75)+(c+.02)*lamp(vW,vec3(0.,1.,0.));

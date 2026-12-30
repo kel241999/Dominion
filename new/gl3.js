@@ -81,7 +81,7 @@ vec3 lit(vec3 b,vec3 N,vec3 w,float ro,float sp,float ao,float th){
  vec3 V=normalize(uCam.xyz-w),L=uSun.xyz,H=normalize(V+L);float nl=dot(N,L),k=(nl>-.2||th>0.)?shade(w,N)*cloud(w):0.;
  float wrap=th>0.?max(nl*.62+.38,0.):max(nl,0.);vec3 c=b*uSunC.rgb*wrap*k;if(th>0.)c+=b*vec3(1.05,1.2,.55)*uSunC.rgb*pow(max(dot(-V,L),0.),3.)*th*k;
  vec3 am=mix(uGndC.rgb,uSkyC.rgb,N.y*.5+.5);c+=b*am*ao;c+=b*lamp(w,N);
- float a=ro*ro,nh=max(dot(N,H),0.),q=nh*nh*(a*a-1.)+1.,dd=a*a/(3.1416*q*q),fr=pow(1.-max(dot(N,V),0.),5.);c+=uSunC.rgb*max(nl,0.)*k*min(dd*.25,14.)*(sp+(1.-sp)*fr*(1.-ro)*.6);
+ float a=ro*ro,nh=max(dot(N,H),0.),q=nh*nh*(a*a-1.)+1.,dd=a*a/(3.1416*q*q),fr=pow(clamp(1.-dot(N,V),0.,1.),5.);c+=uSunC.rgb*max(nl,0.)*k*min(dd*.25,14.)*(sp+(1.-sp)*fr*(1.-ro)*.6);
  if(sp>.05){vec3 r=reflect(-V,N);c+=sky(r)*(sp+(1.-sp)*fr)*(1.-ro)*ao*.8;}return c;}
 /* a tiled surface seen along its three axes */
 vec4 tri(float l,vec3 p,vec3 n,float s,out vec3 nn){vec3 a=abs(n);vec2 u=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;vec4 t=texture(uAlb,vec3(u*s,l));vec2 q=texture(uNrm,vec3(u*s,l)).xy*2.-1.;nn=a.y>a.x&&a.y>a.z?vec3(q.x,0.,q.y):a.x>a.z?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.);return t;}
@@ -186,7 +186,7 @@ in vec3 vW;uniform sampler2D uHt;uniform vec4 uWc,uWd;uniform float uLv;uniform 
 float hgt(vec2 p){return texture(uHt,(p-uHR.xy)*uHR.zw).r;}
 void main(){float h=hgt(vW.xz),dp=uLv-h;if(dp<-.6)discard;float t=uCam.w;vec2 a=vW.xz*.021+uFlow*t,b=vW.xz*.047-uFlow.yx*t*.8;
  vec2 n=(texture(uNrm,vec3(a,3.)).xy+texture(uNrm,vec3(b+.3,3.)).xy+texture(uNrm,vec3(a*3.1+t*.02,10.)).xy*.7-1.35);float ch=uWc.w;vec3 N=normalize(vec3(n.x*ch,1.,n.y*ch));
- vec3 V=normalize(uCam.xyz-vW);float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.);vec3 c=mix(uWd.rgb,uWc.rgb,exp(-max(dp,0.)*uWd.w));
+ vec3 V=normalize(uCam.xyz-vW);float fr=.03+.97*pow(clamp(1.-dot(N,V),0.,1.),5.);vec3 c=mix(uWd.rgb,uWc.rgb,exp(-max(dp,0.)*uWd.w));
  float k=shade(vW,vec3(0.,1.,0.))*cloud(vW);vec3 q=c*(uSkyC.rgb*.9+uSunC.rgb*max(uSun.y,0.)*k*.75)+c*lamp(vW,vec3(0.,1.,0.));
  /* slow swells of light and dark, so still water is never one flat color */q*=1.+(texture(uAlb,vec3(vW.xz*.013+uFlow*t*.45,10.)).a+texture(uAlb,vec3(vW.zx*.031-uFlow*t*.7,10.)).a-1.)*.42;
  vec3 r=reflect(-V,N);r.y=abs(r.y);q=mix(q,sky(r),fr*.9);vec3 H=normalize(V+uSun.xyz);q+=uSunC.rgb*k*pow(max(dot(N,H),0.),240.)*3.;

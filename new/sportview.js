@@ -11,7 +11,7 @@ const crest=t=>`<i class="crest" style="background:linear-gradient(90deg,${t.c[0
 const YOU='<em class="you">YOU</em>';
 /* your team at each level, chosen by tapping the table. Kept with the campaign */
 const myTeam=(q,g)=>{const i=g.t.findIndex(t=>t.nm===q.my?.[lv]);return i<0?0:i};
-A.myteam=i=>{const s=U.sim,q=s.sports(s.me),t=s.league(s.me,lv).t[+i];if(!U.mine()||!t)return;(q.my??={})[lv]=t.nm;done(t.nm+' is your team')};
+A.myteam=i=>{const s=U.sim;if(!s.me)return;const q=s.sports(s.me),t=s.league(s.me,lv).t[+i];if(!U.mine()||!t)return;(q.my??={})[lv]=t.nm;done(t.nm+' is your team')};
 PN.gov_sports=()=>{
   const s=U.sim,n=s.n(U.vn),q=s.sports(n),mine=U.mine(),head=mine&&me().office==='head',k=q.k,g=s.league(n,lv),st=s.seasonStage(n,lv),o=D.placing(k,g.t),F=g.fin,open=F&&!F.s,mood=s.sportMood(n),y=n.blocs.youth,c=S().cup,fb=k==='fb',my=mine?myTeam(q,g):-1,tag=i=>i===my?YOU:'';
   const w=x=>mine?s.sportWait(x):0,cost=v=>{const was=q.f[lv];q.f[lv]=v;const z=s.sportCost(n,lv);q.f[lv]=was;return z};
