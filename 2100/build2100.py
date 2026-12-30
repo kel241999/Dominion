@@ -18,7 +18,19 @@ def module(name):
     if name=='ui':
         s=s.replace('1:5,2:10,5:25,10:60','1:8,2:16,5:40,10:80')
         s=s.replace('D.store.init().then(()=>U.title())',"D.store.init().then(()=>{if(!U.live&&!U.ngo)U.title()})")
-        s=s.replace("mil:[['force'", "mil:[['orbit2100','Orbital command'],['force'")
+        s=s.replace("mil:[['force'", "mil:[['orbit2100','Orbital command'],['polar','Polar command'],['force'")
+    if name=='airgroup': s=s.replace('dt*3.55','dt*(u.hyper?7.8:3.55)')
+    if name=='seazoneview':
+        s=s.replace('/* the patrol itself', """if(lens&&s.polarRoutes){
+   const r=s.polarRoutes().find(v=>v.z===q);
+   if(r){
+    const open=m.S.day>=r.day;
+    g.save();g.textAlign='center';g.fillStyle=open?'#98ffd6':'#c1e6ff';
+    const label=open?'◆ Arctic freight · '+r.resource:'❄ Ice · '+s.date(r.day);
+    g.lineWidth=4;g.strokeStyle='#061b30';g.strokeText(label,x,y+H);g.fillText(label,x,y+H);g.restore()
+   }
+  }
+  /* the patrol itself""")
     if name=='sim': s=s.replace('y0:2030','y0:2100')
     if name=='dip':
         s=s.replace('1972,2024','2042,2094').replace('(y-1970)','(y-2040)').replace('1995,2028','2065,2098')
@@ -27,8 +39,8 @@ def module(name):
         s=s.replace('if(!S||S.v!==1','if(!S||S.y0!==2100||!S.orbit2100||S.v!==1').replace('Not a Dominion save','This slot requires a Dominion 2100 save')
     if name=='orbit': s=s.replace('dominion.display','dominion2100.display')
     return s
-js='\n'.join(module(n) for n in order if (modern/'new'/(n+'.js')).exists())
+js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()
+js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+'\nD.ui.boot();\n</script>\n</body>\n</html>\n')
