@@ -139,6 +139,10 @@ const add={
  starbeam:{n:'Intergalactic laser',s:'A satellite fires a concentrated beam. Requires an online orbital link in campaigns.',cd:68,r:66,icon:'bolt',color:'#f5baff'}
 };
 Object.assign(D.ABIL,add);Object.assign(D.ARSENAL,add);
+D.spaceDuties.warning={name:'Missile warning',sat:'surv',effect:'Raise kinetic interception from 75% to 85% in field battles.',
+ lock:(s,n)=>n.polar?.gear?.mesh?'':'Install the kinetic interceptor mesh'};
+D.spaceDuties.beam={name:'Laser coordination',sat:'war',effect:'Cut the support cooldown after a satellite laser strike by 25%.',
+ lock:(s,n)=>n.polar?.gear?.beam?s.projectGap(n,true):'Install the intergalactic laser'};
 const build=D.battleFrom;
 D.battleFrom=function(s,f,side,watch){
  const b=build.apply(this,arguments);
@@ -147,9 +151,11 @@ D.battleFrom=function(s,f,side,watch){
   if(down(s,n,'power'))g.hel=g.hpm=g.ew=false;
   if(down(s,n,'pipe'))g.hel=false;
   g.beam=!!(g.beam&&s.sats(n,'war')&&!s.projectGap(n,true));
+  g.fastBeam=g.beam&&s.spaceActive(n,'beam');
+  g.warning=s.spaceActive(n,'warning');
   return g
  });
- b.cover=b.layers.map(g=>g.mesh?.75:0);
+ b.cover=b.layers.map(g=>g.mesh?(g.warning?.85:.75):0);
  return b
 };
 const ability=B.ability;
@@ -158,6 +164,9 @@ B.ability=function(k,x,y,s=0){
   this.emit('say',{x,y,s,x2:'Needs laser, military satellite and online AI'});return false
  }
  const last=this.blockedAt,ok=ability.apply(this,arguments);
+ if(ok&&s===0&&k==='starbeam'&&this.layers?.[s]?.fastBeam){
+  this.cd.strike*=.75;this.strikeTimer=this.cd.strike
+ }
  if(ok&&this.blockedAt!==last)this.emit('say',{x,y,s:1-s,x2:'Kinetic interception'});
  return ok
 };

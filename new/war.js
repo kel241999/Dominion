@@ -65,7 +65,7 @@ M.civilOffice=function(n,id,role){
 };
 M.staffMonth=function(n){
  if(!this.isMe(n.i)&&this.S.mo%6===0&&n.ec.tre>n.ec.gdp*.018+4){
-   const k=Object.keys(D.branches).find(k=>!this.branchLock(n,k));
+   const k=Object.keys(D.branches).find(k=>(k!=='space'||n.space?.surv||n.space?.war)&&!this.branchLock(n,k));
    if(k)this.foundBranch(n,k);
  }
  for(const a of this.S.armies){
@@ -197,11 +197,12 @@ D.branches={
  special:['Special Operations',1,2,'SEAL raiding boats, Delta Force, Rangers and Pathfinders'],
  navy:['Navy',2,4,'Submarines, aircraft carriers and missile batteries. +20% fleet strength, +8% patrol strength'],
  marines:['Marine Corps',2,3,'Infantry, shield Marines, amphibious mortars and fleet escorts. Deployed Marines reduce the sea assault penalty (20% to 5%)'],
- guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations']
+ guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations'],
+ space:['Space Force',2,5,'Direct active satellites from Military › Space Force. Choose one mission at a time.']
 };
 M.branchLock=function(n,k){
  const b=D.branches[k];if(!b||n.branches?.[k])return 'Already established';
- if(k!=='special'&&!this.coastal(n.i))return 'Coast required';
+ if(k!=='special'&&k!=='space'&&!this.coastal(n.i))return 'Coast required';
  if(n.tech.mil<b[1]&&n.ec.gdp<500)return 'Arms '+b[1]+' or $500B GDP';
  if(this.isMe(n.i)&&this.may('budget'))return 'Cabinet controls budget';
  return n.ec.tre<b[2]?'Insufficient funds':'';

@@ -194,7 +194,7 @@ Choose **Quick battle → Rescue drill** for a prepared city defense. Start with
 
 - **Government → Security** (`camps.js`). Dictatorships, and prime ministers ruling by decree (Emergency powers at Broad decrees or higher), can open work camps and concentration camps. Camps raise output or stability and cost happiness, division and running money. Rogue prime ministers lose coalition cohesion and party support, and the high court can strike the decree down within 90 days. Camps stay secret until a leak, a CIA mission, a surveillance satellite or a liberating army exposes them; then democracies cut ties, sanction and the Council votes on human rights. Rival regimes open camps too, rarely.
 - **Government → Private talks** (`backchannel.js`). One-on-one calls build a personal bond between leaders, separate from relations between the nations but still moving opinion, deals and the will to go to war. Agreements: no-strike understanding, quiet commerce, shared intelligence, a Council vote, coordination against a rival, peace feelers. Foreign leaders call you and talk among themselves. Only a top-tier counterintelligence directorate (Military → Intel: FBI, CIA and National AI or Signals level 4) sees channels between other leaders. Exposed channels become scandals.
-- **Military → Space** (`orbital.js`). With an operational National AI: surveillance satellites sharpen estimates, cut false field reports, find hidden camps and survey a rival every quarter; warfare satellites add strength in battle, more the farther the fight is from the capital.
+- **Military → Space Force** (`orbital.js`). With an operational National AI: surveillance satellites sharpen estimates, cut false field reports, find hidden camps and survey a rival every quarter; warfare satellites add strength in battle, more the farther the fight is from the capital.
 - **Stock markets** (`bourse.js`). Large companies, plus an AI company once a data center runs, list on their home exchange and on the exchanges of allies that share the same currency. Their moves feed the index. Trade them from Budget → Stock markets.
 - **Combat** (`urban.js`). Armored carriers drop a rifle squad at first contact. RPG teams hit armor, gunships and drones, and can shoot down strike jets. Infantry throw grenades that reach into buildings and trenches. Every battle type has buildings; they take damage and collapse into rubble. National AI makes grenades, rockets and carrier turrets more accurate.
 - Old campaigns load as they are. Run `node test/statecraft.js` (Chrome) plus the checks above.
@@ -485,6 +485,17 @@ SEAL Teams, Delta Force, Rangers and Pathfinders now join an Army, Navy, Air For
 
 ## Orbit in DOMINION 2030
 
-Open Orbit on the navigation bar or Military → Space. Drag Earth or use arrow keys, then tap a capital to visit it. The schematic shows your surveillance (S) and warfare (W) spacecraft. An offline national AI dims satellites without deleting them. Manage launches opens the existing Space panel. The rocket program unlocks a simple Moon chart that tracks the existing lunar mining flight and mine. All status comes from the current campaign.
+Open Orbit on the navigation bar or Military → Space Force. Drag Earth or use arrow keys, then tap a capital to visit it. The schematic shows your surveillance (S) and warfare (W) spacecraft. An offline national AI dims satellites without deleting them. Tap Space Force to manage launches and missions. The rocket program unlocks a simple Moon chart that tracks the existing lunar mining flight and mine. All status comes from the current campaign.
 
 The modern builder loads new/tracking.js and new/tracking.css separately so the 2100 builder keeps its own navigation. Run node tests/tracking.mjs after python3 build.py.
+
+## Space Force
+
+In either campaign, open Military → Space Force or select the branch in Forces. Establishing it costs $5B once and requires Arms 2 or $500B GDP. Existing satellites keep their normal functions. Assign one mission at a time with National AI online. Orders pause when their satellite or equipment becomes unavailable and resume automatically.
+
+- Reconnaissance uses a surveillance satellite to add 8 intelligence points, capped at 100.
+- Combat communications uses a warfare satellite to improve your orbital support bonus by 25%.
+- Missile warning uses a surveillance satellite and an equipped 2030 military base for 5 extra percentage points of strategic interception. In 2100 the same order raises kinetic mesh coverage from 75% to 85%.
+- Laser coordination in 2100 requires the orbital laser and a warfare satellite. It shortens the shared support cooldown after a commanded laser strike by 25%.
+
+Build both pages and run `node tests/space-force.mjs` to check both campaign rulesets.

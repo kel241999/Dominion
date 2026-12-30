@@ -170,10 +170,37 @@ A.ciReview=()=>{
 A.ciFound=()=>{const s=U.sim;if(U.mine()&&s.foundCI(s.me))done('Counterintelligence directorate operational')};
 
 /* ================= Military › Space ================= */
+U.spaceStatus=(s,n)=>{
+ if(!n?.branches?.space)return 'Establish branch';
+ const k=n.space?.duty;
+ if(!k||!Object.hasOwn(D.spaceDuties,k))return 'Choose mission';
+ return D.spaceDuties[k].name+(s.spaceActive(n,k)?' · Active':' · Suspended')
+};
+U.spaceDesk=(s,n)=>{
+ if(!U.mine())return '';
+ const founded=n.branches?.space,lock=s.branchLock(n,'space'),cost=D.branches.space[2];
+ const orders=Object.entries(D.spaceDuties).map(([k,d])=>{
+  const chosen=n.space?.duty===k,reason=s.spaceDutyLock(n,k);
+  const state=chosen?(reason?'Suspended':'Active'):'Assign';
+  return `<div class="console"><b>${d.name}</b><p>${d.effect}</p>
+   <small>${reason||D.SATS[d.sat].n+' online'}</small>
+   ${btn('spaceTask:'+k,state,chosen||reason||s.may('budget'),chosen&&!reason?'pri':'')}</div>`
+ }).join('');
+ return `<section class="ops accounts"><div class="signal">SPACE FORCE · ${founded?'MISSION CONTROL':'SERVICE COMMAND'}</div>
+  ${founded?`<p>One mission at a time. Orders resume when lost links return. Field battles use the mission in effect at deployment.</p>${orders}`:
+    `<div class="console"><b>Establish Space Force</b><p>${Object.values(D.spaceDuties).map(d=>d.name).join(' · ')}</p>
+    <small>Arms 2 or $500B GDP · Missions require an online National AI and satellites.</small>
+    ${btn('establish:space',lock||'Establish · '+cash(cost),!!lock,'pri')}</div>`}
+ </section>`
+};
+A.spaceTask=k=>{
+ const s=U.sim;
+ if(U.mine()&&s.assignSpace(s.me,k))done('Space Force · '+D.spaceDuties[k].name)
+};
 P.mil_space=()=>{
  const s=U.sim,n=view(),mine=U.mine(),sp=n.space||{surv:0,war:0,q:[]},online=!!n.nationalAI,head=mine&&s.S.me.office==='head';
  const status=online?'National AI operational':n.hz?.offline?'National AI offline · satellites grounded':n.aiDue?'National AI training':'No National AI';
- const base=(.04+.035*Math.min(3,sp.war));
+ const base=s.spaceSupport(n);
  const fronts=s.S.fights.filter(f=>f.an===n.i||f.bn===n.i).slice(0,6).map(f=>{const foe=s.n(f.an===n.i?f.bn:f.an);return row(E(s.S.R[f.r].nm)+' · vs '+E(foe.name),'+'+Math.round(100*s.orbitNet(n,foe,f.r))+'%')}).join('');
  const card=k=>{
   const z=D.SATS[k],lock=s.satLock(n,k);
@@ -190,7 +217,7 @@ P.mil_space=()=>{
   ${row('Surveillance satellites',sp.surv)}${row('Warfare satellites',sp.war)}
   ${sp.q.map(q=>row(D.SATS[q.k].n,'Launch '+s.date(q.due))).join('')}
   ${!online&&mine?btn('tab:mil:command','National AI · Military › Command'):''}</div>
-  ${sp.surv?`<div class="console"><b>Watching the world</b>${row('Estimate certainty','+'+5*Math.min(3,sp.surv)+' points')}${row('False field reports','−'+Math.round(18*Math.min(3,sp.surv))+'%')}${row('Free survey each quarter',sp.surv>=2?'Yes':'Needs 2')}${row('Hidden camps','Searched every month')}</div>`:''}
+  ${sp.surv?`<div class="console"><b>Watching the world</b>${row('Estimate certainty','+'+s.spaceIntel(n)+' points')}${row('False field reports','−'+Math.round(18*Math.min(3,s.sats(n,'surv')))+'%')}${row('Free survey each quarter',sp.surv>=2?'Yes':'Needs 2')}${row('Hidden camps','Searched every month')}</div>`:''}
   ${sp.war?`<div class="console"><b>Orbital support</b>${row('Near your capital','+'+Math.round(base*35)+'%')}${row('Halfway across the world','+'+Math.round(base*67)+'%')}${row('Far side of the world','+'+Math.round(base*100)+'%')}
    <small>Applies to battle strength and to every unit you command in the field. A rival constellation over the same battle cancels half.</small>${fronts?'<h3>Current fronts</h3>'+fronts:''}</div>`:''}
   ${card('surv')}${card('war')}

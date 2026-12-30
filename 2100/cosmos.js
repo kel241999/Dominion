@@ -182,5 +182,5 @@ U.reSheet=function(){
  if(canvas?.dataset?.survey)render(canvas,canvas.dataset.survey,U.sim)
 };
 const orbit=U.PN.mil_orbit2100;
-U.PN.mil_orbit2100=()=>rail('')+orbit();
+U.PN.mil_orbit2100=()=>rail('')+(U.mine()?'<button class="btn" data-a="tab:mil:space">Space Force · '+U.spaceStatus(U.sim,U.sim.me)+' ↗</button>':'')+orbit();
 })(globalThis.D);

@@ -2387,7 +2387,7 @@ M.civilOffice=function(n,id,role){
 };
 M.staffMonth=function(n){
  if(!this.isMe(n.i)&&this.S.mo%6===0&&n.ec.tre>n.ec.gdp*.018+4){
-   const k=Object.keys(D.branches).find(k=>!this.branchLock(n,k));
+   const k=Object.keys(D.branches).find(k=>(k!=='space'||n.space?.surv||n.space?.war)&&!this.branchLock(n,k));
    if(k)this.foundBranch(n,k);
  }
  for(const a of this.S.armies){
@@ -2519,11 +2519,12 @@ D.branches={
  special:['Special Operations',1,2,'SEAL raiding boats, Delta Force, Rangers and Pathfinders'],
  navy:['Navy',2,4,'Submarines, aircraft carriers and missile batteries. +20% fleet strength, +8% patrol strength'],
  marines:['Marine Corps',2,3,'Infantry, shield Marines, amphibious mortars and fleet escorts. Deployed Marines reduce the sea assault penalty (20% to 5%)'],
- guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations']
+ guard:['Coast Guard',1,1.5,'Fleet air defense, capital patrols and anti-cartel operations'],
+ space:['Space Force',2,5,'Direct active satellites from Military › Space Force. Choose one mission at a time.']
 };
 M.branchLock=function(n,k){
  const b=D.branches[k];if(!b||n.branches?.[k])return 'Already established';
- if(k!=='special'&&!this.coastal(n.i))return 'Coast required';
+ if(k!=='special'&&k!=='space'&&!this.coastal(n.i))return 'Coast required';
  if(n.tech.mil<b[1]&&n.ec.gdp<500)return 'Arms '+b[1]+' or $500B GDP';
  if(this.isMe(n.i)&&this.may('budget'))return 'Cabinet controls budget';
  return n.ec.tre<b[2]?'Insufficient funds':'';
@@ -12252,7 +12253,7 @@ U.hud=function(){D.today=U.sim.S.day;if(U.sim.S.nuclearLinks)U.sim.nuclearRelati
   const w=m?s.wars.filter(w=>w.A.includes(m.n)||w.B.includes(m.n)).length:s.wars.length;$('#nav').innerHTML=[['world','World'],['gov','Government'],['econ','Economy'],['mil','Military'],['news','News']].map(([k,l])=>`<button data-a="go:${k}" class="${U.tab===k?'on':''}" aria-current="${U.tab===k}">${ic(k)}${l}${k==='mil'&&w?`<i>${w}</i>`:at[k]&&U.tab!==k?'<u></u>':''}</button>`).join('');
   $('#gm').classList.toggle('godm',s.mode==='god');$('#gm').classList.toggle('obs',!m);{const g=$('#gods'),sl=g.scrollLeft;g.innerHTML=s.mode==='god'?`<button data-a="gods" aria-label="All powers">${ic('menu')}All</button>`+Object.entries(D.GODP).filter(([k])=>k!=='rise'||s.N.some(n=>!n.alive)).map(([k,v])=>`<button data-a="god:${k}" class="${U.gp===k?'on':''}">${ic(v[2])}${v[0]}</button>`).join(''):'';g.scrollLeft=sl}U.tip();const ls=innerWidth>innerHeight&&innerHeight<561;U.map.pads=ls?{t:62,b:8,l:84,r:8}:innerWidth>=900?{t:150,b:130,l:20,r:20}:{t:m?innerWidth<=600?100:148:100,b:140,l:0,r:0}};
 /* ---------- panels ---------- */
-const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
+const TABS={gov:[['over','Overview'],['cabinet','Cabinet'],['leaders','Leaders'],['laws','Laws'],['senate','Congress'],['chamber','Chamber'],['bench','Court'],['elect','Elections'],['succession','Succession'],['family','Family'],['see','Sacred See'],['people','People'],['society','Society'],['security','Security'],['conferences','Conferences'],['coups','Coups'],['summits','Summits'],['talks','Private talks'],['sports','Sports']],econ:[['over','Overview'],['build','Build'],['budget','Budget'],['biz','Business'],['wall','Wall Street'],['chips','AI chips'],['tourism','Tourism'],['resources','Resources'],['assets','Exchange'],['bank','Banking'],['coin','Currency'],['trade','Trade'],['silk','Silk Roads']],mil:[['force','Forces'],['operations','Bases & operations'],['navy','Navy'],['armory','Armory'],['staff','Officers'],['branches','Branches'],['command','Command'],['space','Space Force'],['wars','Wars'],['rearm','Rearmament'],['lab','Research'],['intel','Intel']],news:[['wire','The Wire'],['rank','Standings'],['hist','History']]};
 U.go=function(t,s){if(s)U.sub[t]=s;if(t!==U.tab)$('#toast').classList.remove('on');const was=U.tab;U.tab=t;U.shut(true);if(U.map.arm){U.map.arm=0}$('#pn').classList.toggle('on',t!=='world');$('#gm').classList.toggle('pan',t!=='world');$('#ctl').style.opacity=t==='world'?1:0;if(t!==was)A.play(t==='world'?'close':'open');U.hud();if(t!=='world')U.panel(true)};
 U.panel=function(top){if(U.tab==='world')return;const t=U.tab,s=U.sub[t];if(me())U.vn=me().n;else if(!N()||!N().alive)U.vn=U.sim.live()[0].i;$('#pf').hidden=!!me()||t==='news';if(!me())$('#pf').innerHTML=U.sim.live().map(n=>`<button data-a="vn:${n.i}" class="${n.i===U.vn?'on':''}" aria-label="${esc(n.name)}">${fl(n)}</button>`).join('');
   $('#pt').innerHTML=TABS[t].map(([k,l])=>`<button data-a="sub:${k}" class="${k===s?'on':''}">${l}</button>`).join('');const b=$('#pb'),y=b.scrollTop;
@@ -12294,7 +12295,7 @@ let service='army';
 PN.mil_force=function(){const n=N(),s=U.sim,m=n.mil,mi=U.mine(),all=S().armies.filter(a=>a.n===n.i&&a.u.length),inSvc=(a,k)=>k==='special'?a.u.some(u=>D.service(u.t)==='special'):D.corps(a)===k,L=all.filter(a=>inSvc(a,service)),partner=D.partner[service],locked=D.branches[service]&&!n.branches?.[service];return`<div class="kp"><div><span>Recruits ready</span><b>${m.man.toFixed(0)}k</b><small>of ${(m.mx||0).toFixed(0)}k, set by conscription</small></div><div><span>Weapons in store</span><b>${m.arms.toFixed(0)}</b><small>+${(m.mk||0).toFixed(1)} a month</small></div></div>
   <div class="card" style="margin-top:10px"><div class="row"><div class="g"><b>Military budget</b><div style="font-size:14px;color:var(--dim)" id="mbs">${D.money(m.bud/100*n.ec.gdp/12)} a month. Readiness ${pct(m.ready*100)}${m.ready>1.005?', above full strength: the extra money buys drills and spares':''}</div></div><b class="c" style="font-size:25px" id="mbv">${m.bud.toFixed(1)}%</b></div>${mi?(s.may('budget')?`<p style="font-size:14px;color:var(--dim);margin-top:6px">${esc(s.may('budget'))}</p>`:`<input type="range" min=".5" max="8" step=".1" value="${m.bud.toFixed(1)}" data-i="mbud" data-c="mbudc" aria-label="Military budget as a share of the economy">`):''}</div>
   <h3>Service commands</h3>
-  <div class="serviceList">${Object.entries(D.services).map(([k,label])=>`<button aria-pressed="${service===k}" data-a="service:${k}">${label}<small>${all.filter(a=>inSvc(a,k)).length} in field · ${D.branches[k]&&!n.branches?.[k]?'Locked':(n.tq||[]).filter(q=>D.service(q.t)===k).length+' training'}</small></button>`).join('')}</div>
+  <div class="serviceList">${mi?`<button style="grid-column:1/-1" data-a="tab:mil:space">Space Force ↗<small>${U.spaceStatus(s,n)}</small></button>`:''}${Object.entries(D.services).map(([k,label])=>`<button aria-pressed="${service===k}" data-a="service:${k}">${label}<small>${all.filter(a=>inSvc(a,k)).length} in field · ${D.branches[k]&&!n.branches?.[k]?'Locked':(n.tq||[]).filter(q=>D.service(q.t)===k).length+' training'}</small></button>`).join('')}</div>
   <h3>${D.services[service]}</h3>
   ${service==='guard'?'<p class="say">Defend your capital and neighboring home regions by land, or fight a drug cartel.</p>':''}
   ${service==='special'?'<p class="say">Special teams ride with Army, Navy, Air Force and Marine squads for +15% in battle. Open a squad to send its team on a stealth mission.</p>':''}
@@ -14011,6 +14012,35 @@ D.SATS={
 M.space=function(n){return n.space??={surv:0,war:0,q:[]}};
 /* satellites need the national AI to fly them */
 M.sats=function(n,k){return n?.nationalAI&&n.space?n.space[k]||0:0};
+// Era modules register their own missions. Only the order is persisted.
+// Check live assets on each use so a broken link suspends the order automatically.
+D.spaceDuties={
+ recon:{name:'Reconnaissance',sat:'surv',effect:'+8 points of intelligence certainty about other nations.'},
+ relay:{name:'Combat communications',sat:'war',effect:'Increase the orbital battle support bonus by 25%.'}
+};
+M.spaceDutyLock=function(n,k){
+ if(!Object.hasOwn(D.spaceDuties,k))return 'Unknown mission';
+ if(!n?.alive||!n.branches?.space)return 'Establish Space Force';
+ if(!n.nationalAI)return 'Requires an online National AI';
+ const d=D.spaceDuties[k];
+ if(!this.sats(n,d.sat))return 'Launch a '+D.SATS[d.sat].n.toLowerCase();
+ return d.lock?.(this,n)||''
+};
+M.spaceActive=function(n,k){
+ return n?.space?.duty===k&&!this.spaceDutyLock(n,k)
+};
+M.assignSpace=function(n,k){
+ if(this.spaceDutyLock(n,k)||this.isMe(n.i)&&this.may('budget')||n.space.duty===k)return false;
+ n.space.duty=k;
+ return true
+};
+M.spaceIntel=function(n){
+ return 5*Math.min(3,this.sats(n,'surv'))+(this.spaceActive(n,'recon')?8:0)
+};
+M.spaceSupport=function(n){
+ const w=this.sats(n,'war');
+ return w?(.04+.035*Math.min(3,w))*(this.spaceActive(n,'relay')?1.25:1):0
+};
 M.satLock=function(n,k){
  const z=D.SATS[k];if(!z)return 'Unknown satellite';
  if(!n?.alive)return 'No government';
@@ -14050,8 +14080,8 @@ M.farness=function(n,r){
  return C((D.dist(a.x,a.y,b.x,b.y)/c.span-.15)/.55,0,1);
 };
 M.orbitBonus=function(n,r){
- const w=this.sats(n,'war');if(!w||r==null||r<0)return 0;
- return (.04+.035*Math.min(3,w))*(.35+.65*this.farness(n,r));
+ const base=this.spaceSupport(n);if(!base||r==null||r<0)return 0;
+ return base*(.35+.65*this.farness(n,r));
 };
 /* a rival constellation over the same battle cancels half of yours */
 M.orbitNet=function(n,foe,r){
@@ -14068,7 +14098,7 @@ M.sidePow=function(f,s){
 const sure=M.sure;
 M.sure=function(i,b){
  const v=sure.call(this,i,b);
- return i===b?v:Math.min(100,v+5*Math.min(3,this.sats(this.n(i),'surv')));
+ return i===b?v:Math.min(100,v+this.spaceIntel(this.n(i)));
 };
 const fieldReport=M.fieldReport;
 M.fieldReport=function(i,j){
@@ -14101,7 +14131,14 @@ M.spaceMonth=function(){
     if(this.isMe(n.i))this.news('tech',n.i,D.SATS[q.k].n+' reaches orbit',[n.name+' now flies '+s.surv+' surveillance and '+s.war+' warfare satellites.'],{i:2});
    }
   }
-  if(!this.isMe(n.i))this.spaceAI(n);
+  if(!this.isMe(n.i)){
+   this.spaceAI(n);
+   if(n.branches?.space&&n.nationalAI){
+    const order=this.atWar(n.i)?['warning','relay','recon']:['recon','warning','relay'];
+    const next=order.find(k=>!this.spaceDutyLock(n,k));
+    if(next)this.assignSpace(n,next)
+   }
+  }
   const k=this.sats(n,'surv');
   if(!k)continue;
   /* the cameras find what is hidden on the ground */
@@ -14852,10 +14889,37 @@ A.ciReview=()=>{
 A.ciFound=()=>{const s=U.sim;if(U.mine()&&s.foundCI(s.me))done('Counterintelligence directorate operational')};
 
 /* ================= Military › Space ================= */
+U.spaceStatus=(s,n)=>{
+ if(!n?.branches?.space)return 'Establish branch';
+ const k=n.space?.duty;
+ if(!k||!Object.hasOwn(D.spaceDuties,k))return 'Choose mission';
+ return D.spaceDuties[k].name+(s.spaceActive(n,k)?' · Active':' · Suspended')
+};
+U.spaceDesk=(s,n)=>{
+ if(!U.mine())return '';
+ const founded=n.branches?.space,lock=s.branchLock(n,'space'),cost=D.branches.space[2];
+ const orders=Object.entries(D.spaceDuties).map(([k,d])=>{
+  const chosen=n.space?.duty===k,reason=s.spaceDutyLock(n,k);
+  const state=chosen?(reason?'Suspended':'Active'):'Assign';
+  return `<div class="console"><b>${d.name}</b><p>${d.effect}</p>
+   <small>${reason||D.SATS[d.sat].n+' online'}</small>
+   ${btn('spaceTask:'+k,state,chosen||reason||s.may('budget'),chosen&&!reason?'pri':'')}</div>`
+ }).join('');
+ return `<section class="ops accounts"><div class="signal">SPACE FORCE · ${founded?'MISSION CONTROL':'SERVICE COMMAND'}</div>
+  ${founded?`<p>One mission at a time. Orders resume when lost links return. Field battles use the mission in effect at deployment.</p>${orders}`:
+    `<div class="console"><b>Establish Space Force</b><p>${Object.values(D.spaceDuties).map(d=>d.name).join(' · ')}</p>
+    <small>Arms 2 or $500B GDP · Missions require an online National AI and satellites.</small>
+    ${btn('establish:space',lock||'Establish · '+cash(cost),!!lock,'pri')}</div>`}
+ </section>`
+};
+A.spaceTask=k=>{
+ const s=U.sim;
+ if(U.mine()&&s.assignSpace(s.me,k))done('Space Force · '+D.spaceDuties[k].name)
+};
 P.mil_space=()=>{
  const s=U.sim,n=view(),mine=U.mine(),sp=n.space||{surv:0,war:0,q:[]},online=!!n.nationalAI,head=mine&&s.S.me.office==='head';
  const status=online?'National AI operational':n.hz?.offline?'National AI offline · satellites grounded':n.aiDue?'National AI training':'No National AI';
- const base=(.04+.035*Math.min(3,sp.war));
+ const base=s.spaceSupport(n);
  const fronts=s.S.fights.filter(f=>f.an===n.i||f.bn===n.i).slice(0,6).map(f=>{const foe=s.n(f.an===n.i?f.bn:f.an);return row(E(s.S.R[f.r].nm)+' · vs '+E(foe.name),'+'+Math.round(100*s.orbitNet(n,foe,f.r))+'%')}).join('');
  const card=k=>{
   const z=D.SATS[k],lock=s.satLock(n,k);
@@ -14872,7 +14936,7 @@ P.mil_space=()=>{
   ${row('Surveillance satellites',sp.surv)}${row('Warfare satellites',sp.war)}
   ${sp.q.map(q=>row(D.SATS[q.k].n,'Launch '+s.date(q.due))).join('')}
   ${!online&&mine?btn('tab:mil:command','National AI · Military › Command'):''}</div>
-  ${sp.surv?`<div class="console"><b>Watching the world</b>${row('Estimate certainty','+'+5*Math.min(3,sp.surv)+' points')}${row('False field reports','−'+Math.round(18*Math.min(3,sp.surv))+'%')}${row('Free survey each quarter',sp.surv>=2?'Yes':'Needs 2')}${row('Hidden camps','Searched every month')}</div>`:''}
+  ${sp.surv?`<div class="console"><b>Watching the world</b>${row('Estimate certainty','+'+s.spaceIntel(n)+' points')}${row('False field reports','−'+Math.round(18*Math.min(3,s.sats(n,'surv')))+'%')}${row('Free survey each quarter',sp.surv>=2?'Yes':'Needs 2')}${row('Hidden camps','Searched every month')}</div>`:''}
   ${sp.war?`<div class="console"><b>Orbital support</b>${row('Near your capital','+'+Math.round(base*35)+'%')}${row('Halfway across the world','+'+Math.round(base*67)+'%')}${row('Far side of the world','+'+Math.round(base*100)+'%')}
    <small>Applies to battle strength and to every unit you command in the field. A rival constellation over the same battle cancels half.</small>${fronts?'<h3>Current fronts</h3>'+fronts:''}</div>`:''}
   ${card('surv')}${card('war')}
@@ -20946,7 +21010,7 @@ U.PN.mil_operations=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);if(!U.mine())return 
  if(v?.known[n.i])h+='<p>'+E(v.type)+' · '+E(s.S.R[v.r].nm)+'</p>';
  if(s.war(n.i,b.i)){if(v?.known[n.i])h+=button('buster','Strike disclosed bunker · $4B',b.i);if(!b.plantOffline)h+=button('plant','Strike weapons production · $5B',b.i)}h+='</details>'}
  return h+'</section>'};
-const space=U.PN.mil_space;U.PN.mil_space=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);return (U.mine()?'<section class="ops"><h3>Space exploration</h3>'+(z.rocket?'Rocket program operational':button('rocket','Establish rocket program · $12B'))+(z.flight?'<p>Rocket arrives '+s.date(z.flight.due)+'</p>':z.rocket?(z.mine?'Lunar mine · +2 metal/month':button('mine','Launch lunar mining rocket · $8B'))+(z.data?' · Orbital data center · +1 chip/month':button('data','Launch orbital data center · $10B')):'')+'</section>':'')+space()};
+const space=U.PN.mil_space;U.PN.mil_space=()=>{const s=U.sim,n=s.n(U.vn),z=ops(n);return U.spaceDesk(s,n)+(U.mine()?'<section class="ops"><h3>Space exploration</h3>'+(z.rocket?'Rocket program operational':button('rocket','Establish rocket program · $12B'))+(z.flight?'<p>Rocket arrives '+s.date(z.flight.due)+'</p>':z.rocket?(z.mine?'Lunar mine · +2 metal/month':button('mine','Launch lunar mining rocket · $8B'))+(z.data?' · Orbital data center · +1 chip/month':button('data','Launch orbital data center · $10B')):'')+'</section>':'')+space()};
 const trade=U.PN.econ_trade;U.PN.econ_trade=()=>{const s=U.sim,n=s.n(U.vn);return (U.mine()?'<section class="ops"><h3>Partner tariffs and internet access</h3>'+s.live().filter(b=>b!==n).map(b=>'<details><summary>'+E(b.name)+' · '+Math.round(price(n,b.i)*100)+'%</summary>'+[0,.1,.25,.5].map(v=>button('tariff',v*100+'%',b.i,v)).join('')+((lead(s,n)||ops(n).links[b.i])?button('link',ops(n).links[b.i]?'Restore internet transit':'Restrict internet transit · −20% trade access',b.i):'')+'</details>').join('')+'</section>':'')+trade()};
 })(globalThis.D);
 
@@ -20962,8 +21026,13 @@ const km=(s,i,j)=>{
  return Math.round(20000*Math.hypot(a.x-b.x,a.y-b.y)/Math.hypot(s.G.W,s.G.H))
 };
 M.radar=function(n){return shield(this,n)};
+D.spaceDuties.warning={name:'Missile warning',sat:'surv',effect:'+5 percentage points to strategic missile and nuclear interception.',
+ lock:(s,n)=>s.radar(n)?'':'Install air defense at a military base'};
+M.interceptRate=function(n,nuclear=false){
+ return (nuclear?.6:.8)+(grid(n).focus==='shield'?.1:0)+(this.spaceActive(n,'warning')?.05:0)
+};
 M.intercept=function(n,nuclear=false){
- return shield(this,n)&&this.r.chance((nuclear?.6:.8)+(grid(n).focus==='shield'?.1:0))
+ return shield(this,n)&&this.r.chance(this.interceptRate(n,nuclear))
 };
 M.reach=function(n,b){
  return Math.min(...bases(this,n).map(x=>km(this,x.id,b.cap)))
@@ -21069,7 +21138,7 @@ U.ACT.grid=([k,i])=>{
 U.PN.mil_operations=()=>{
  if(!U.mine())return panel();
  const s=U.sim,n=s.me,g=grid(n),list=bases(s,n),E=U.esc;
- let h='<section class="ops"><h3>Strategic command</h3><p>Base radar · 80% missile interception, 60% nuclear. National strategic coverage. Tactical protection at the equipped base.</p>';
+ let h='<section class="ops"><h3>Strategic command</h3><p>Base radar · '+Math.round(s.interceptRate(n)*100)+'% missile interception, '+Math.round(s.interceptRate(n,true)*100)+'% nuclear. National strategic coverage. Tactical protection at the equipped base.</p>';
  for(const x of list)h+=g.sites[x.id]?'<p>◈ '+E(x.nm)+' · radar online</p>':btn('site','Air defense · '+E(x.nm)+' · $8B',x.id);
  h+='<details><summary>Conventional ICBM · 12,000 km · $5B</summary><p>Nearest base to foreign capital. Two days to impact. Firing in peace starts a war.</p>';
  if(!list.length)h+='Build a base below.';
@@ -21252,7 +21321,7 @@ function sheet(s,moon){
   (n?'<button data-a="orbitDesk:moon" aria-pressed="'+moon+'" '+(!z.rocket?'disabled':'')+'>Moon'+(!z.rocket?' · Locked':'')+'</button>':'')+'</div>'+
   '<canvas width="600" height="530" data-track="'+(moon?'moon':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':'Drag or use the arrow keys to rotate. Tap a capital to visit.')+'"></canvas>'+
   '<small>'+(moon?'Mission diagram · Not to scale':'Drag to rotate · Tap a capital to visit')+'</small>'+
-  (n?'<button class="trackAction" data-a="tab:mil:space">Manage launches ↗</button>':'')+
+  (n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
   content+(moon?'':ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+
   (upcoming?'<h3>Flight schedule</h3>'+upcoming:'')+'</section>'}
 }

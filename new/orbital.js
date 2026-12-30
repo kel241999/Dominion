@@ -13,6 +13,35 @@ D.SATS={
 M.space=function(n){return n.space??={surv:0,war:0,q:[]}};
 /* satellites need the national AI to fly them */
 M.sats=function(n,k){return n?.nationalAI&&n.space?n.space[k]||0:0};
+// Era modules register their own missions. Only the order is persisted.
+// Check live assets on each use so a broken link suspends the order automatically.
+D.spaceDuties={
+ recon:{name:'Reconnaissance',sat:'surv',effect:'+8 points of intelligence certainty about other nations.'},
+ relay:{name:'Combat communications',sat:'war',effect:'Increase the orbital battle support bonus by 25%.'}
+};
+M.spaceDutyLock=function(n,k){
+ if(!Object.hasOwn(D.spaceDuties,k))return 'Unknown mission';
+ if(!n?.alive||!n.branches?.space)return 'Establish Space Force';
+ if(!n.nationalAI)return 'Requires an online National AI';
+ const d=D.spaceDuties[k];
+ if(!this.sats(n,d.sat))return 'Launch a '+D.SATS[d.sat].n.toLowerCase();
+ return d.lock?.(this,n)||''
+};
+M.spaceActive=function(n,k){
+ return n?.space?.duty===k&&!this.spaceDutyLock(n,k)
+};
+M.assignSpace=function(n,k){
+ if(this.spaceDutyLock(n,k)||this.isMe(n.i)&&this.may('budget')||n.space.duty===k)return false;
+ n.space.duty=k;
+ return true
+};
+M.spaceIntel=function(n){
+ return 5*Math.min(3,this.sats(n,'surv'))+(this.spaceActive(n,'recon')?8:0)
+};
+M.spaceSupport=function(n){
+ const w=this.sats(n,'war');
+ return w?(.04+.035*Math.min(3,w))*(this.spaceActive(n,'relay')?1.25:1):0
+};
 M.satLock=function(n,k){
  const z=D.SATS[k];if(!z)return 'Unknown satellite';
  if(!n?.alive)return 'No government';
@@ -52,8 +81,8 @@ M.farness=function(n,r){
  return C((D.dist(a.x,a.y,b.x,b.y)/c.span-.15)/.55,0,1);
 };
 M.orbitBonus=function(n,r){
- const w=this.sats(n,'war');if(!w||r==null||r<0)return 0;
- return (.04+.035*Math.min(3,w))*(.35+.65*this.farness(n,r));
+ const base=this.spaceSupport(n);if(!base||r==null||r<0)return 0;
+ return base*(.35+.65*this.farness(n,r));
 };
 /* a rival constellation over the same battle cancels half of yours */
 M.orbitNet=function(n,foe,r){
@@ -70,7 +99,7 @@ M.sidePow=function(f,s){
 const sure=M.sure;
 M.sure=function(i,b){
  const v=sure.call(this,i,b);
- return i===b?v:Math.min(100,v+5*Math.min(3,this.sats(this.n(i),'surv')));
+ return i===b?v:Math.min(100,v+this.spaceIntel(this.n(i)));
 };
 const fieldReport=M.fieldReport;
 M.fieldReport=function(i,j){
@@ -103,7 +132,14 @@ M.spaceMonth=function(){
     if(this.isMe(n.i))this.news('tech',n.i,D.SATS[q.k].n+' reaches orbit',[n.name+' now flies '+s.surv+' surveillance and '+s.war+' warfare satellites.'],{i:2});
    }
   }
-  if(!this.isMe(n.i))this.spaceAI(n);
+  if(!this.isMe(n.i)){
+   this.spaceAI(n);
+   if(n.branches?.space&&n.nationalAI){
+    const order=this.atWar(n.i)?['warning','relay','recon']:['recon','warning','relay'];
+    const next=order.find(k=>!this.spaceDutyLock(n,k));
+    if(next)this.assignSpace(n,next)
+   }
+  }
   const k=this.sats(n,'surv');
   if(!k)continue;
   /* the cameras find what is hidden on the ground */

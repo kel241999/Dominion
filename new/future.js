@@ -10,8 +10,13 @@ const km=(s,i,j)=>{
  return Math.round(20000*Math.hypot(a.x-b.x,a.y-b.y)/Math.hypot(s.G.W,s.G.H))
 };
 M.radar=function(n){return shield(this,n)};
+D.spaceDuties.warning={name:'Missile warning',sat:'surv',effect:'+5 percentage points to strategic missile and nuclear interception.',
+ lock:(s,n)=>s.radar(n)?'':'Install air defense at a military base'};
+M.interceptRate=function(n,nuclear=false){
+ return (nuclear?.6:.8)+(grid(n).focus==='shield'?.1:0)+(this.spaceActive(n,'warning')?.05:0)
+};
 M.intercept=function(n,nuclear=false){
- return shield(this,n)&&this.r.chance((nuclear?.6:.8)+(grid(n).focus==='shield'?.1:0))
+ return shield(this,n)&&this.r.chance(this.interceptRate(n,nuclear))
 };
 M.reach=function(n,b){
  return Math.min(...bases(this,n).map(x=>km(this,x.id,b.cap)))
@@ -117,7 +122,7 @@ U.ACT.grid=([k,i])=>{
 U.PN.mil_operations=()=>{
  if(!U.mine())return panel();
  const s=U.sim,n=s.me,g=grid(n),list=bases(s,n),E=U.esc;
- let h='<section class="ops"><h3>Strategic command</h3><p>Base radar · 80% missile interception, 60% nuclear. National strategic coverage. Tactical protection at the equipped base.</p>';
+ let h='<section class="ops"><h3>Strategic command</h3><p>Base radar · '+Math.round(s.interceptRate(n)*100)+'% missile interception, '+Math.round(s.interceptRate(n,true)*100)+'% nuclear. National strategic coverage. Tactical protection at the equipped base.</p>';
  for(const x of list)h+=g.sites[x.id]?'<p>◈ '+E(x.nm)+' · radar online</p>':btn('site','Air defense · '+E(x.nm)+' · $8B',x.id);
  h+='<details><summary>Conventional ICBM · 12,000 km · $5B</summary><p>Nearest base to foreign capital. Two days to impact. Firing in peace starts a war.</p>';
  if(!list.length)h+='Build a base below.';
