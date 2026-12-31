@@ -1261,7 +1261,7 @@ class Sim{
     try{
       do if(this.parts.next().done){this.parts=null;return true}
       while(performance.now()-t<ms);
-    }catch(e){this.parts=null;this.sliced=false;throw e}
+    }catch(e){this.parts=null;throw e}
     finally{this.cutting=false}
     return false;
   }
@@ -1274,16 +1274,17 @@ class Sim{
   *dayParts(){
     const S=this.S;if(S.me?.killed)return;S.day++;
     if(this.armiesParts)yield*this.armiesParts();if(S.me?.killed)return;if(this.me)for(const b of this.me.bills)if(b.status==='Pending'&&(S.day-b.d>=30||S.me.office!=='head'))this.assent(this.me,b,false);
-    if(S.day%30===0){yield;yield*this.monthParts();this.sliced=true;this.month();yield}
+    if(S.day%30===0){yield;yield*this.monthParts();yield;yield*this.monthExtras();yield}
     this.worldTick();this.nuclearClock();this.aiClock();this.resolveIntel();this.cyberDay();
     if(S.council.cur&&S.day>=S.council.cur.end)this.councilEnd();
     if(this.buryWars)this.buryWars();
   }
   /* Later modules add their own round after this one. When the pieces have been played already, only theirs are left. */
   month(){
-    if(this.sliced){this.sliced=false;return}
     for(const _ of this.monthParts());
+    for(const _ of this.monthExtras());
   }
+  *monthExtras(){}
   *monthParts(){
     const S=this.S;S.mo=(S.mo||0)+1;
     for(const n of S.N)n.mods=n.mods.filter(m=>m.u>S.day);
@@ -1296,11 +1297,11 @@ class Sim{
       if(!this.isMe(n.i)&&S.mo%48===0&&S.day>=c.next)this.decideGuns(n,D.GOV[n.gov].demo?'vote':'court');
     }
     yield;
-    this.medicineMonth();this.industryMonth();this.restoreSites();this.weather();yield;this.market();yield;
+    this.medicineMonth();yield;this.industryMonth();yield;this.restoreSites();this.weather();yield;this.market();yield;
     for(const n of this.live()){this.econ(n);this.build(n);this.people(n);yield}
     this.closeExchanges();yield;this.migrate();yield;this.horizonMonth();yield;
     for(const n of this.live()){this.politics(n);if(!this.cyberActive(n,'labs')){this.research(n);this.specialize(n)}this.workshop(n);this.staffMonth(n);this.courtMonth(n);this.executiveMonth(n);yield}
-    this.dipMonth();yield;this.warMonth();yield;if(this.straitMonth){this.straitMonth();this.covertAI()}yield;
+    this.dipMonth();yield;this.warMonth();yield;if(this.straitMonth){this.straitMonth();yield;this.covertAI()}yield;
     for(const n of this.live()){this.think(n);yield}
     if(S.me)this.meMonth();
     if(S.day%120===0)this.council();
@@ -1655,11 +1656,13 @@ M.market=function(dry){
     if(n.reactor)e.prod.n+=1.25*k.n;
     e.need.f=n._p*(.9+.1*w);e.need.n=n._p*.45*Math.sqrt(w)+n._f*1.1*(1-.045*(g-2));e.need.m=n._f*.75+n.mil.plants*.8+n.queue.length*.35;e.need.g=n._p*.5*Math.pow(w,.92)*C(e.D,.7,1.15)}
   if(dry)return;
+  const rates=N.map(()=>[]);
+  const rate=(i,j)=>rates[i][j]??=this.access(i,j);
   const F=N.map(()=>N.map(()=>0)),delivery=S.wars.length&&this.shipping?this.shipping():()=>1;
   for(const c of CK){
     const sur=N.map(n=>Math.max(0,n.ec.prod[c]-n.ec.need[c])),def=N.map(n=>Math.max(0,n.ec.need[c]-n.ec.prod[c])),s0=sur.slice(),got=N.map(()=>0),sold=N.map(()=>0),used=N.map(()=>N.map(()=>0));
     for(let it=0;it<3;it++){const claim=N.map(()=>N.map(()=>0)),tot=N.map(()=>0);
-      for(let i=0;i<S.N.length;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=this.access(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<S.N.length;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
+      for(let i=0;i<S.N.length;i++){if(def[i]<1e-6)continue;let w=0;const av=N.map((_,j)=>{if(i===j||sur[j]<=0)return 0;const a=rate(i,j);const v=Math.max(0,Math.min(sur[j],s0[j]*a-used[i][j]));w+=v;return v});if(w<=0)continue;for(let j=0;j<S.N.length;j++){const v=Math.min(av[j],def[i]*av[j]/w);claim[i][j]=v;tot[j]+=v}}
       for(let i=0;i<S.N.length;i++)for(let j=0;j<S.N.length;j++){let v=claim[i][j];if(!v)continue;if(tot[j]>sur[j])v*=sur[j]/tot[j];got[i]+=v*delivery(i,j);def[i]-=v;used[i][j]+=v;sold[j]+=v;F[i][j]+=v*VAL[c]*S.px[c]}
       for(let j=0;j<S.N.length;j++)sur[j]=s0[j]-sold[j]}
     let P=0,Q=0;
@@ -1669,7 +1672,7 @@ M.market=function(dry){
     S.px[c]+=(C(Math.pow(Q/Math.max(1e-6,P),2.1),.6,2.7)-S.px[c])*.18;
   }
   /* everyday two-way trade between open economies */
-  for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){if(!N[i].alive||!N[j].alive)continue;const a=Math.min(this.access(i,j),this.access(j,i)),v=.034*Math.sqrt(Math.max(0,N[i].ec.gdp)*Math.max(0,N[j].ec.gdp))*a*a;F[i][j]+=v;F[j][i]+=v}
+  for(let i=0;i<S.N.length;i++)for(let j=i+1;j<S.N.length;j++){if(!N[i].alive||!N[j].alive)continue;const a=Math.min(rate(i,j),rate(j,i)),v=.034*Math.sqrt(Math.max(0,N[i].ec.gdp)*Math.max(0,N[j].ec.gdp))*a*a;F[i][j]+=v;F[j][i]+=v}
   S.flow=F;
 };
 /* ---- the state's books for one month. L gives a law's level, so the same sums price a law before it passes ---- */
@@ -5966,9 +5969,8 @@ M.skirmish=function(a,b,fight){
  this.news('war',[a.i,b.i],result,[loser.name+' lost a supply convoy. War weariness rose by 2 and trade was disrupted.'],{i:2,r:b.cap});
  return result
 };
-const month=M.month;
-M.month=function(){
- month.call(this);
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;
  this.S.compacts=(this.S.compacts||[]).filter(p=>p.ids.every(i=>this.n(i).alive&&!this.isNeu(i)));
  if(this.S.mo%12===0)this.formVacant();
  for(const n of this.live()){
@@ -6877,9 +6879,8 @@ M.sportMonth=function(n){
     if(g.fin&&!g.fin.s&&(!had||had!==g.fin)&&this.S.mo===g.key)this.emit('toast',`${D.LV[lv].n} final this month: ${g.t[g.fin.a].nm} against ${g.t[g.fin.b].nm}`);
   }
 };
-const step=M.month;
-M.month=function(){
-  step.call(this);
+const step=M.monthExtras;
+M.monthExtras=function*(){yield*step.call(this);yield;
   for(const n of this.live())this.sportMonth(n);
   this.cupMonth();
 };
@@ -7114,8 +7115,8 @@ M.coinPolitics=function(){
     }
   }
 };
-const step=M.month;
-M.month=function(){step.call(this);this.coinMonth()};
+const step=M.monthExtras;
+M.monthExtras=function*(){yield*step.call(this);yield;this.coinMonth()};
 /* a union sets one interest rate for all its members */
 D.ownRate=e=>e.policy??D.autoRate(e);
 D.policyRate=e=>e.zone??D.ownRate(e);
@@ -9386,12 +9387,21 @@ function labels(m,g){
   const {S,G,w,h}=m,z=m.c.z,k=z/.4,live=D.ui.live,rects=[];
   if(!live&&!D.ui.ngo)return;
   g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  function label(text,x,y,size,color,style='700',force=false){
+  function label(text,x,y,size,color,style='700',force=false,capital=false){
     if(x<-60||x>w+60||y<0||y>h)return;
     g.font=style+' '+size+'px '+(style==='italic'?'Georgia,serif':'"Barlow Condensed","Liberation Sans Narrow",sans-serif');
-    const r=g.measureText(text).width/2+4;
+    const r=g.measureText(text).width/2+4+(capital?9:0);
     if(!force&&rects.some(q=>Math.abs(q.x-x)<q.r+r&&Math.abs(q.y-y)<(q.size+size)*.53+2))return;
-    rects.push({x,y,r,size});g.lineWidth=3.5;g.strokeStyle='#071e30c4';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y);return true;
+    rects.push({x,y,r,size});
+    if(capital){
+      g.beginPath();
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5-Math.PI/2,d=i%2?3.3:7;
+        g.lineTo(x-r+11+Math.cos(a)*d,y+Math.sin(a)*d)
+      }
+      g.closePath();g.lineWidth=2.5;g.strokeStyle='#081932';g.stroke();g.fillStyle='#ffda79';g.fill();x+=9
+    }
+    g.lineWidth=3.5;g.strokeStyle='#071e30c4';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y);return true;
   }
   const armyPos=S.armies.filter(a=>a.u.length&&!a.mv&&!m.quiet(a,k));
   // Chip foundries carry a marker at every distance, and names keep clear of it.
@@ -9416,7 +9426,7 @@ function labels(m,g){
     if(X<-80||Y<-110||X>w+80||Y>h+80)continue;
     if(cap||z>1.36||x.pop>=4){
       const dy=14+Math.min(58,13*z*m.up);
-      label((cap?'★  ':'')+x.nm,X,Y+dy,cap?16:14,cap?'#ffe7a3':'#f9fcff',cap?'700':'600',cap&&z>1.3);
+      label(x.nm,X,Y+dy,cap?16:14,cap?'#ffe7a3':'#f9fcff',cap?'700':'600',cap&&z>1.3,cap);
       if(D.ui.live&&z>2.22)D.cityLabel(m,x,label,X,Y,dy);
       if(z>2.75&&D.sites(x).length){
         const b=D.sites(x)[0];label(D.siteName(x,b).slice(x.nm.length+1)+(b.level?' · '+D.siteState(b):''),X,Y+dy+19,13,b.level?'#ffab82':'#e0f4ff','600');
@@ -9801,10 +9811,7 @@ function boat(m,g,x,y,angle,t,n,scale,patrol=false){
   const drift=D.display.reduced?0:Math.sin(t*2+x*.01)*.65;
   g.save();g.translate(x,y+drift);g.scale(scale,scale);
   g.save();g.scale(1,m.up);g.rotate(angle);
-  g.strokeStyle='#aeeafa99';g.lineWidth=1.3;
-  for(const s of [-1,1]){
-    g.beginPath();g.moveTo(19,2*s);g.quadraticCurveTo(10,8*s,-19,8*s);g.lineTo(-32,12*s);g.stroke();
-  }
+  D.wake2030(g,t,x);
   g.restore();
   draw(g,patrol?'ship':'cargo',[n.col,n.col2],0,0,1,angle,angle,m.tilt);
   g.restore();
@@ -9923,6 +9930,10 @@ function explosion(v,f,q){
   const radius=r*(.15+Math.sqrt(q)*1.1);
   g.beginPath();g.ellipse(0,0,radius,radius*v.flatten,0,0,tau);
   g.strokeStyle='rgba(255,227,176,'+(.92*(1-q))+')';g.lineWidth=1+3*(1-q);g.stroke();
+  if(!v.still&&q<.32&&D.display.quality!=='Low'){
+    const size=r*(.8+q),glow=D.blastGlow2030();
+    g.save();g.globalAlpha=1-q/.32;g.drawImage(glow,-size,-size,size*2,size*2);g.restore()
+  }
   if(v.still){disc(g,0,0,r*.34,'rgba(237,145,66,'+(1-q)+')');g.restore();return}
   for(let i=0;i<particles;i++){
     const a=f.x+i*2.39996,F0=.45+.46*Math.cos(i*1.38+f.y);
@@ -10118,7 +10129,7 @@ class MapView extends D.WorldCamera{
     const g=this.g,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,t=D.display.reduced?0:this.t,k=C(z/.4,.5,6),me=S.me?S.me.n:-1;
     g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(D.display.terrain&&!D.ui.live)return;
     D.twilight(this,g);this.plane(g,D.display.terrain?-8:0);g.lineCap=g.lineJoin='round';
-    g.strokeStyle='rgba(190,232,222,.28)';g.lineWidth=1.5;if(!D.display.reduced)for(const v of this.wv){const a=Math.sin(t*.9+v.o);if(a<0)continue;g.globalAlpha=a;const x=v.x+Math.sin(t*.3+v.o)*5;g.beginPath();g.moveTo(x-9,v.y);g.quadraticCurveTo(x-4,v.y-4,x,v.y);g.quadraticCurveTo(x+4,v.y-4,x+9,v.y);g.stroke()}g.globalAlpha=1;
+    D.swell2030(this,g,t);
     this.plane(g);
     /* front lines */
     if(S.wars.length){
@@ -10164,7 +10175,7 @@ class MapView extends D.WorldCamera{
       g.restore();continue;
     }
     g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=on?1:.6;if(b[2]){g.fillStyle='#f4efe2';g.beginPath();g.moveTo(8,0);g.quadraticCurveTo(3,-4,-6,-3.4);g.lineTo(-6,3.4);g.quadraticCurveTo(3,4,8,0);g.fill();g.fillStyle='#e2654a';g.fillRect(-4,-1.8,5,3.6)}else{g.fillStyle='#0c2226';g.fillRect(-4.4,-2.8,9,5.6);g.fillStyle='#f4efe2';g.fillRect(-3.4,-2,4.6,4);g.fillStyle='#f2c25b';g.fillRect(1.8,-2,2,4)}g.restore()}}
-    if(this.sel>=0&&this.sel<this.p2.length){const p=.5+.5*Math.sin(t*3.4);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=(9+p*4)/Math.max(.6,z);g.stroke(this.p2[this.sel]);g.strokeStyle='#fff';g.lineWidth=2.6/Math.max(.5,z);g.stroke(this.p2[this.sel])}
+    if(this.sel>=0&&this.sel<this.p2.length){const p=.5+.5*Math.sin(t*3.4);g.fillStyle='#65f5eb1a';g.fill(this.p2[this.sel]);g.strokeStyle='#49f8eb65';g.lineWidth=(9+p*4)/Math.max(.6,z);g.stroke(this.p2[this.sel]);g.strokeStyle='#e6fffa';g.lineWidth=2.6/Math.max(.5,z);g.stroke(this.p2[this.sel])}
     if(this.reach)for(const r of this.reach){g.fillStyle=`rgba(255,255,255,${.1+.06*Math.sin(t*3)})`;g.fill(this.p2[r])}
     g.setTransform(d,0,0,d,0,0);const cs=C(.8*Math.pow(k,.42),.75,1.35);
     /* sieges and battles */
@@ -10172,7 +10183,7 @@ class MapView extends D.WorldCamera{
     if(D.display.terrain)D.forces.fleets(this,g,t);
     D.drawCarriers(this,g,t);
     this.armies(g,fr,cs);
-    for(const f of S.fights){const c=G.land[f.r],[X,Y]=this.screen(c.x,c.y);for(let i=0;i<5;i++){const q=(t*1.3+i*.37+f.id*.1)%1,a=i*2.4+f.id,R=15*cs;g.fillStyle=`rgba(255,${200-q*120|0},${120-q*90|0},${.9*(1-q)})`;g.beginPath();g.arc(X+Math.cos(a+Math.floor(t*1.3+i*.37)*1.7)*R,Y+Math.sin(a*1.7)*R*.7,(2+q*7)*cs,0,TAU);g.fill()}const p=1+.1*Math.sin(t*6);this.chip(g,X,Y,'war','#e2543f','#fff',12.5*cs*p);g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(X,Y,12.5*cs*p,0,TAU);g.stroke()}
+    for(const f of S.fights){const c=G.land[f.r],[X,Y]=this.screen(c.x,c.y);D.battle2030(g,X,Y,cs,t,f.id);const p=1+.1*Math.sin(t*6);this.chip(g,X,Y,'war','#e2543f','#fff',12.5*cs*p);g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(X,Y,12.5*cs*p,0,TAU);g.stroke()}
     /* headlines pinned to the place they happened */
     this.straitHits=[];if(D.straitsOf){const SQ=D.straitsOf(G,S);for(const q of SQ){const l=G.lanes[q.l],a=G.land[l.a],b=G.land[l.b],z0=S.st&&S.st[q.l],cl=z0&&S.N[z0.by].alive;let[X,Y]=this.screen(q.x,q.y);if(X<-120||Y<-60||X>this.w+120||Y>this.h+60)continue;if(cl&&D.passage){/* clear of the ships that hold it: past the end of their line */const w=D.passage(G,q),e=Math.min(this.screen(...w.p(w.u0),-8)[1],this.screen(...w.p(w.u1),-8)[1]);Y=Math.max(Math.min(Y,Math.max(74,Y>74?0:Y)),Math.min(Y-18,e-16))}
       g.save();g.lineCap='round';g.beginPath();g.moveTo(...this.screen(a.x,a.y));g.quadraticCurveTo(...this.screen(l.cx,l.cy),...this.screen(b.x,b.y));if(cl){g.strokeStyle='rgba(255,122,90,.5)';g.lineWidth=2.2*cs;g.setLineDash([2*cs,6*cs]);g.lineDashOffset=-t*6}else{g.strokeStyle='rgba(121,217,214,.6)';g.lineWidth=2.4*cs;g.setLineDash([8*cs,6*cs]);g.lineDashOffset=-t*10}g.stroke();g.setLineDash([]);
@@ -12403,7 +12414,7 @@ U.held=()=>U.busy||!!(me()&&(me().pass||me().side))||U.tab!=='world'||U.modal||(
 U.settle=function(){if(!U.sim||!U.sim.finish())return;U.acc=Math.max(0,U.acc-1);U.events(U.sim.drain())};
 U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.bv){D.pace(dt);U.bv.frame(dt);return}if(!U.sim)return;const R=U.live?(U.spd&&!U.held()?RATE[U.spd]:0):5;if(!R)U.settle();U.acc=R?Math.min(15,U.acc+dt*R):U.acc%1;let n=0;const start=performance.now();
   /* the first of a month is a lot of work, so it is spread over a few frames */
-  while(U.acc>=1&&n++<40){if(!U.sim.slice(Math.max(1,8-performance.now()+start)))break;U.acc-=1;U.events(U.sim.drain(),1);if(U.live&&U.held()){U.acc=0;break}if(U.acc>=1&&performance.now()-start>=8)break}if(n>=40)U.acc=0;if(U.hudDue){U.hudDue=0;U.hud();if(U.sheet&&U.sheet.peek)U.reSheet()}
+  while(U.acc>=1&&n++<40){if(!U.sim.slice(Math.max(1,5-performance.now()+start)))break;U.acc-=1;U.events(U.sim.drain(),1);if(U.live&&U.held()){U.acc=0;break}if(U.acc>=1&&performance.now()-start>=5)break}if(n>=40)U.acc=0;if(U.hudDue){U.hudDue=0;U.hud();if(U.sheet&&U.sheet.peek)U.reSheet()}
   if(U.live&&U.day!==S().day){U.day=S().day;const b=$('#dt');if(b)b.textContent=U.sim.date()}if(U.live)U.beat(dt);
   const idle=!U.map.dirty&&!U.map.an&&!U.map.vel;U.skip=(U.skip||0)+dt;if(U.live&&U.tab!=='world'){
     if(U.skip<.2)return;
@@ -12412,7 +12423,7 @@ U.frame=function(dt){if(U.gd){U.gd.frame(dt);return}if(U.bv){D.pace(dt);U.bv.fra
   }
   if(idle&&U.skip<1/31)return;if(U.map.vel||U.map.an)D.pace(dt);U.map.frame(U.skip,R?Math.min(1,U.acc):0);U.skip=0;if(U.live&&!U.modal)U.pump()};
 U.events=function(L,later){const M=U.map;let hud=0;for(const e of L){const x=e.x;switch(e.t){
-  case'map':M.news=2;break;case'month':M.news=M.news||1;M.route_();hud=1;if(U.live&&S().day%360===0)U.autosave();break;
+  case'map':M.news=2;break;case'month':M.news=M.news||1;M.route_();hud=1;if(U.live&&S().day%360===0){U.sv=0;U.svd=S().day;U.autosave()}break;
   case'news':if(U.live)U.onNews(x);if(U.live&&x.i>1){U.hot=x;hud=1;if(x.i>2)A.play(x.t==='war'?'alarm':'news')}break;
   case'amb':if(U.live)U.mq.push({k:'ambok',a:x});break;case'battle':U.mq.push({k:'battle',f:x});break;case'election':if(U.live&&U.isMe(x.n)){U.mq.push({k:'elect',r:x})}break;case'vote':U.mq.push({k:'vote',b:x});break;case'decision':break;
   case'skirmish':U.mq.push({k:'small',ty:'skir',d:x});break;case'convoy':U.mq.push({k:'small',ty:'conv',d:x});break;
@@ -12913,7 +12924,7 @@ X.init().then(async()=>{U.fs=await X.kept('steps',{});U.best=await X.kept('best'
 addEventListener('pagehide',()=>{if(U.sim&&U.live)U.autosave(1)});
 U.beat=function(dt){const s=S();
   /* phones close pages without asking, so the last twenty seconds are always safe */
-  U.sv=(U.sv||0)+dt;if(U.sv>20&&s.day!==U.svd){U.sv=0;U.svd=s.day;U.autosave()}
+  U.sv=(U.sv||0)+dt;if(U.sv>20&&!U.sim.parts&&s.day!==U.svd){U.sv=0;U.svd=s.day;U.autosave()}
   if(me()&&s.day>4&&!U.fs.off)U.step('clock');
   if(U.follow&&!me()&&U.tab==='world'&&!U.sheet&&!U.modal&&!U.gp&&performance.now()-(U.map.tt||0)>7000){U.fw=(U.fw||0)-dt;if(U.fw<=0){if(U.fq){U.map.focus(U.fq.r,2,1);U.fw=U.fq.i>2?4.2:3.2;U.fq=null;U.fz=1}else if(U.fz){U.map.fit();U.fz=0;U.fw=1.2}}}};
 const SHOW=[[/^Drought|^Harvest Fails/,'sun'],[/^River Floods|^Perfect Rains/,'rain'],[/Storm/,'wind'],[/^Earthquake/,'quake'],[/^Epidemic/,'sick'],[/^A Star Falls/,'star'],[/ Found Near | Golden Age |^Golden Age/,'gold'],[/^A Strange Calm/,'calm'],[/^Old Wounds| Declares War |^War: /,'rage'],[/^Army Seizes|^Revolution|Flag Flies Again/,'flag']];
@@ -13584,7 +13595,7 @@ M.intelMonth=function(){
   }
  }
 };
-const month=M.month;M.month=function(){month.call(this);this.intelMonth();this.cyberMonth()};
+const month=M.monthExtras;M.monthExtras=function*(){yield*month.call(this);yield;this.intelMonth();yield;this.cyberMonth()};
 const intel=U.PN.mil_intel;
 U.PN.mil_intel=function(){
  const base=intel();if(!U.mine())return base;
@@ -13893,8 +13904,8 @@ M.council=function(){
  }
  return council.apply(this,arguments);
 };
-const month=M.month;
-M.month=function(){month.call(this);this.campMonth()};
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;this.campMonth()};
 })(globalThis.D);
 
 /* ==== backchannel.js ==== Private talks between world leaders.
@@ -14156,8 +14167,8 @@ M.aiCalls=function(){
  m.callNext=S.day+150;
  S.dec.push({k:'privateCall',a:z.b.i,topic:z.topic});this.emit('decision');
 };
-const month=M.month;
-M.month=function(){month.call(this);this.tieMonth()};
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;this.tieMonth()};
 /* the call itself, as a decision on the desk */
 D.DEC.privateCall={
  t:(s,n,d)=>s.n(d.a).leader.nm+' asks for a private call',
@@ -14339,8 +14350,8 @@ M.spaceAI=function(n){
  const s=this.space(n),k=s.surv<2?'surv':(this.atWar(n.i)||n.leader.t.agg>.55)&&s.war<2?'war':s.surv<3?'surv':null;
  if(k&&!this.satLock(n,k))this.launchSat(n,k);
 };
-const month=M.month;
-M.month=function(){month.call(this);this.spaceMonth()};
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;this.spaceMonth()};
 })(globalThis.D);
 
 /* ==== bourse.js ==== Big companies trade on their home stock market. A country
@@ -16486,9 +16497,8 @@ M.federalOrder=function(){
 };
 
 /* ================= the monthly round ================= */
-const month=M.month;
-M.month=function(){
- month.call(this);
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;
  const day=this.S.day,me=this.S.me;
  for(const n of this.live()){
   const H=this.statehouse(n);if(!H)continue;
@@ -16903,7 +16913,7 @@ M.recordService=function(n,count){
  shares(n).forEach((p,i)=>z.service[i]+=count*p/100);
  if(this.atWar(n.i))n.wear=C(n.wear+count*shares(n)[0]/Math.max(1,this.pop(n.i))*.08,0,100);
 };
-const vote=M.voteFactor,casus=M.casus,month=M.month;
+const vote=M.voteFactor,casus=M.casus,month=M.monthExtras;
 M.voteFactor=function(n,p){
  const z=n.civicSec;
  const backlash=z?.straitCrisis;
@@ -17014,7 +17024,7 @@ M.securityMonth=function(n){
  report(this,n,z,msg);
  }
 };
-M.month=function(){month.call(this);for(const n of this.live())this.securityMonth(n)};
+M.monthExtras=function*(){yield*month.call(this);yield;for(const n of this.live())this.securityMonth(n)};
 if(!U?.PN)return;
 const E=U.esc;
 if(U.bookNames)U.bookNames.civicFunds='Private funding and favors';
@@ -19568,8 +19578,8 @@ D.DEC.crash={
 /* a company you listed, or sold, stays on the board */
 const listed=M.listed;
 M.listed=function(b,x,k){return x.own!=null?!!b?.alive&&!!b.biz?.some(q=>q.key===k):x.sold?!!b?.alive:listed.call(this,b,x,k)};
-const month=M.month;
-M.month=function(){month.call(this);this.streetMonth()};
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;this.streetMonth()};
 /* campaign money comes out of a real fortune, and the market watches how the favor ends */
 const order=M.civicOrder;
 M.civicOrder=function(n,k,i){
@@ -19750,8 +19760,8 @@ M.senateMonth=function(){
   if(S.me.office==='head'&&mine<total/2&&n.corr>.26&&S.day>(H.hear||540)&&S.dec.length<2&&h01(S.seed+'/hearing/'+S.mo)<.05+n.corr*.09){H.hear=S.day+1080;S.dec.push({k:'hearing'});this.emit('decision')}
  }
 };
-const month=M.month;
-M.month=function(){month.call(this);this.senateMonth()};
+const month=M.monthExtras;
+M.monthExtras=function*(){yield*month.call(this);yield;this.senateMonth()};
 /* a country that starts a war asks the Senate what it thinks. It cannot stop you, but people listen */
 const declare=M.declare;
 M.declare=function(a,b,why,goal){
@@ -21690,34 +21700,103 @@ D.rooftops2030=(m,c,x,capital)=>{
 };
 // A world-anchored night grid beneath the unit and label layers.
 const lights=Array.from({length:12},(_,i)=>[(i%4-1.5)*4.4,(Math.floor(i/4)-1)*4.35]);
-let halo;
+// Reuse soft particles across cities, ships and battles. No per-frame canvas allocation.
+const stamps={};
+function stamp(name,core,rim){
+ if(stamps[name])return stamps[name];
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const g=c.getContext('2d'),a=g.createRadialGradient(32,32,0,32,32,32);
+ a.addColorStop(0,core);a.addColorStop(.4,rim);a.addColorStop(1,rim.slice(0,7)+'00');
+ g.fillStyle=a;g.fillRect(0,0,64,64);return stamps[name]=c
+}
+const lean=()=>D.display.quality==='Low'||(D.display.quality==='Auto'&&D.res?.q<=1.25);
 D.twilight=(m,g)=>{
  if(D.display.reduced||!['pol','sat'].includes(m.lens))return;
  const {w,h}=m,x=(Math.sin(m.t/24-1.45)*.9+.5)*w;
- if(x<-.4*w)return;
- const shade=g.createLinearGradient(x-w*.4,0,x+w*.4,h*.18);
- shade.addColorStop(0,'#020c29ac');shade.addColorStop(.58,'#0a284853');shade.addColorStop(.86,'#ffae5011');shade.addColorStop(1,'#ffc47000');
+ if(x<-.39*w)return;
+ const shade=g.createLinearGradient(x-w*.43,0,x+w*.39,h*.18);
+ shade.addColorStop(0,'#02112e88');shade.addColorStop(.35,'#14255172');
+ shade.addColorStop(.56,'#673b6833');shade.addColorStop(.68,'#ff936132');
+ shade.addColorStop(.78,'#ffce8219');shade.addColorStop(1,'#ffe39200');
  g.fillStyle=shade;g.fillRect(0,0,w,h);
- const low=D.display.quality==='Low';
- if(!halo&&!low){
-  halo=document.createElement('canvas');halo.width=halo.height=48;
-  const p=halo.getContext('2d'),a=p.createRadialGradient(24,24,0,24,24,24);
-  a.addColorStop(0,'#ffdd8dc9');a.addColorStop(.32,'#ff993b63');a.addColorStop(1,'#ff803400');
-  p.fillStyle=a;p.fillRect(0,0,48,48)
+ const low=lean(),z=m.c.z,halo=low?null:stamp('city','#fff2bcbf','#ff942a44');
+ // Project the street grid once per camera pose instead of once per window.
+ const key=[m.co,m.si,m.up,z].join('/');
+ if(m.lightKey!==key){
+  m.lightKey=key;
+  m.lightOffsets=lights.map(([u,v])=>[(m.co*u-m.si*v)*z,(m.si*u+m.co*v)*z*m.up])
  }
  for(const c of m.G.land){
   const [X,Y]=m.screen(c.x,c.y);
   if(X>x||X<0||X>w||Y<0||Y>h)continue;
   const city=m.S.R[c.r],size=Math.min(12,Math.ceil(city.pop*2));
-  g.globalAlpha=D.clamp((x-X)/100,0,1)*(1-D.clamp(city.dev||0,0,.94));
-  if(!low&&size>2){const r=Math.min(26,6+size*m.c.z);g.drawImage(halo,X-r,Y-r,r*2,r*2)}
-  g.fillStyle='#ffe3a3';
+  const a=D.clamp((x-X)/100,0,1)*(1-D.clamp(city.dev||0,0,.94));
+  g.globalAlpha=a;
+  if(halo&&size>2){const r=Math.min(28,5+size*z);g.drawImage(halo,X-r,Y-r*.8,r*2,r*1.6)}
+  g.fillStyle=c.r%3?'#ffe6a9':'#c5ecff';
   for(let i=0;i<size;i++){
-   const [dx,dy]=lights[(i*7+c.r)%12],[u,v]=m.screen(c.x+dx,c.y+dy);
-   g.fillRect(u,v,1.55,1.15)
+   const [dx,dy]=m.lightOffsets[(i*7+c.r)%12];g.fillRect(X+dx,Y+dy,1.55,1.15)
+  }
+  if(halo&&size>5&&z>.6){
+   const f=(m.t*.32+c.r*.13)%1;
+   g.fillStyle='#fff9db';g.fillRect(X+(f-.5)*12*z*m.co,Y+(f-.5)*12*z*m.si*m.up,1.9,1.4)
   }
  }
  g.globalAlpha=1
+};
+D.wake2030=(g,t,x)=>{
+ const detail=!D.display.reduced&&!lean();
+ g.beginPath();
+ for(const side of [-1,1]){
+  g.moveTo(17,2*side);g.quadraticCurveTo(6,7*side,-13,7*side);
+  g.quadraticCurveTo(-24,8*side,-38,15*side)
+ }
+ g.strokeStyle='#bcf8ff94';g.lineWidth=1.35;g.stroke();
+ if(!detail)return;
+ g.lineWidth=3.2;g.strokeStyle='#78dded38';g.stroke();
+ g.lineWidth=1.4;g.strokeStyle='#dbffffa0';
+ for(let i=0;i<3;i++){
+  const p=(t*.83+i/3+Math.abs(x)*.001)%1,d=-12-30*p;
+  g.globalAlpha=(1-p)*.78;g.beginPath();
+  g.moveTo(d,3+6*p);g.quadraticCurveTo(d-6,0,d,-3-6*p);g.stroke()
+ }
+ g.globalAlpha=1
+};
+D.swell2030=(m,g,t)=>{
+ if(D.display.reduced)return;
+ const detail=!lean()&&m.c.z>.45;
+ g.strokeStyle='#b9f5fc';g.lineWidth=1.3;
+ for(const v of m.wv){
+  const phase=t*.84+v.o,a=Math.sin(phase);if(a<=0)continue;
+  const x=v.x+Math.sin(phase*.5)*6,y=v.y+Math.cos(phase)*2;
+  g.globalAlpha=.35*a;g.beginPath();g.moveTo(x-10,y);
+  g.bezierCurveTo(x-5,y-3,x+2,y+2,x+9,y-1);
+  if(detail){g.moveTo(x-3,y+3);g.lineTo(x+4,y+3);g.moveTo(x+9,y-4);g.lineTo(x+12,y-4)}
+  g.stroke()
+ }
+ g.globalAlpha=1
+};
+D.blastGlow2030=()=>stamp('fire','#fff6bdff','#ff652994');
+D.battle2030=(g,x,y,cs,t,id)=>{
+ if(D.display.reduced)return;
+ const low=lean(),fire=stamp('fire','#fff6bdff','#ff652994');
+ const smoke=low?null:stamp('smoke','#263041ed','#424354a0');
+ g.save();g.translate(x,y);g.scale(cs,cs);
+ for(let i=0;i<(low?1:3);i++){
+  const cycle=t*.72+i/3+id*.13,p=cycle%1;
+  const a=i*2.4+id+Math.floor(cycle)*1.7,X=Math.cos(a)*17,Y=Math.sin(a)*11;
+  if(p<.55){
+   const r=9+19*Math.sqrt(p);g.globalAlpha=1-p/.55;
+   g.drawImage(fire,X-r,Y-r,r*2,r*2);
+   g.strokeStyle='#ffd090';g.lineWidth=1.35;g.beginPath();
+   g.ellipse(X,Y,r,r*.52,0,0,Math.PI*2);g.stroke()
+  }
+  if(smoke){
+   const r=8+14*p;g.globalAlpha=Math.sin(p*Math.PI)*.83;
+   g.drawImage(smoke,X+p*10-r,Y-p*25-r,r*2,r*2)
+  }
+ }
+ g.restore()
 };
 })(globalThis.D);
 // At continental scale simplify the silhouette while preserving the civic landmarks.

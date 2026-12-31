@@ -62,34 +62,103 @@ D.rooftops2030=(m,c,x,capital)=>{
 };
 // A world-anchored night grid beneath the unit and label layers.
 const lights=Array.from({length:12},(_,i)=>[(i%4-1.5)*4.4,(Math.floor(i/4)-1)*4.35]);
-let halo;
+// Reuse soft particles across cities, ships and battles. No per-frame canvas allocation.
+const stamps={};
+function stamp(name,core,rim){
+ if(stamps[name])return stamps[name];
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const g=c.getContext('2d'),a=g.createRadialGradient(32,32,0,32,32,32);
+ a.addColorStop(0,core);a.addColorStop(.4,rim);a.addColorStop(1,rim.slice(0,7)+'00');
+ g.fillStyle=a;g.fillRect(0,0,64,64);return stamps[name]=c
+}
+const lean=()=>D.display.quality==='Low'||(D.display.quality==='Auto'&&D.res?.q<=1.25);
 D.twilight=(m,g)=>{
  if(D.display.reduced||!['pol','sat'].includes(m.lens))return;
  const {w,h}=m,x=(Math.sin(m.t/24-1.45)*.9+.5)*w;
- if(x<-.4*w)return;
- const shade=g.createLinearGradient(x-w*.4,0,x+w*.4,h*.18);
- shade.addColorStop(0,'#020c29ac');shade.addColorStop(.58,'#0a284853');shade.addColorStop(.86,'#ffae5011');shade.addColorStop(1,'#ffc47000');
+ if(x<-.39*w)return;
+ const shade=g.createLinearGradient(x-w*.43,0,x+w*.39,h*.18);
+ shade.addColorStop(0,'#02112e88');shade.addColorStop(.35,'#14255172');
+ shade.addColorStop(.56,'#673b6833');shade.addColorStop(.68,'#ff936132');
+ shade.addColorStop(.78,'#ffce8219');shade.addColorStop(1,'#ffe39200');
  g.fillStyle=shade;g.fillRect(0,0,w,h);
- const low=D.display.quality==='Low';
- if(!halo&&!low){
-  halo=document.createElement('canvas');halo.width=halo.height=48;
-  const p=halo.getContext('2d'),a=p.createRadialGradient(24,24,0,24,24,24);
-  a.addColorStop(0,'#ffdd8dc9');a.addColorStop(.32,'#ff993b63');a.addColorStop(1,'#ff803400');
-  p.fillStyle=a;p.fillRect(0,0,48,48)
+ const low=lean(),z=m.c.z,halo=low?null:stamp('city','#fff2bcbf','#ff942a44');
+ // Project the street grid once per camera pose instead of once per window.
+ const key=[m.co,m.si,m.up,z].join('/');
+ if(m.lightKey!==key){
+  m.lightKey=key;
+  m.lightOffsets=lights.map(([u,v])=>[(m.co*u-m.si*v)*z,(m.si*u+m.co*v)*z*m.up])
  }
  for(const c of m.G.land){
   const [X,Y]=m.screen(c.x,c.y);
   if(X>x||X<0||X>w||Y<0||Y>h)continue;
   const city=m.S.R[c.r],size=Math.min(12,Math.ceil(city.pop*2));
-  g.globalAlpha=D.clamp((x-X)/100,0,1)*(1-D.clamp(city.dev||0,0,.94));
-  if(!low&&size>2){const r=Math.min(26,6+size*m.c.z);g.drawImage(halo,X-r,Y-r,r*2,r*2)}
-  g.fillStyle='#ffe3a3';
+  const a=D.clamp((x-X)/100,0,1)*(1-D.clamp(city.dev||0,0,.94));
+  g.globalAlpha=a;
+  if(halo&&size>2){const r=Math.min(28,5+size*z);g.drawImage(halo,X-r,Y-r*.8,r*2,r*1.6)}
+  g.fillStyle=c.r%3?'#ffe6a9':'#c5ecff';
   for(let i=0;i<size;i++){
-   const [dx,dy]=lights[(i*7+c.r)%12],[u,v]=m.screen(c.x+dx,c.y+dy);
-   g.fillRect(u,v,1.55,1.15)
+   const [dx,dy]=m.lightOffsets[(i*7+c.r)%12];g.fillRect(X+dx,Y+dy,1.55,1.15)
+  }
+  if(halo&&size>5&&z>.6){
+   const f=(m.t*.32+c.r*.13)%1;
+   g.fillStyle='#fff9db';g.fillRect(X+(f-.5)*12*z*m.co,Y+(f-.5)*12*z*m.si*m.up,1.9,1.4)
   }
  }
  g.globalAlpha=1
+};
+D.wake2030=(g,t,x)=>{
+ const detail=!D.display.reduced&&!lean();
+ g.beginPath();
+ for(const side of [-1,1]){
+  g.moveTo(17,2*side);g.quadraticCurveTo(6,7*side,-13,7*side);
+  g.quadraticCurveTo(-24,8*side,-38,15*side)
+ }
+ g.strokeStyle='#bcf8ff94';g.lineWidth=1.35;g.stroke();
+ if(!detail)return;
+ g.lineWidth=3.2;g.strokeStyle='#78dded38';g.stroke();
+ g.lineWidth=1.4;g.strokeStyle='#dbffffa0';
+ for(let i=0;i<3;i++){
+  const p=(t*.83+i/3+Math.abs(x)*.001)%1,d=-12-30*p;
+  g.globalAlpha=(1-p)*.78;g.beginPath();
+  g.moveTo(d,3+6*p);g.quadraticCurveTo(d-6,0,d,-3-6*p);g.stroke()
+ }
+ g.globalAlpha=1
+};
+D.swell2030=(m,g,t)=>{
+ if(D.display.reduced)return;
+ const detail=!lean()&&m.c.z>.45;
+ g.strokeStyle='#b9f5fc';g.lineWidth=1.3;
+ for(const v of m.wv){
+  const phase=t*.84+v.o,a=Math.sin(phase);if(a<=0)continue;
+  const x=v.x+Math.sin(phase*.5)*6,y=v.y+Math.cos(phase)*2;
+  g.globalAlpha=.35*a;g.beginPath();g.moveTo(x-10,y);
+  g.bezierCurveTo(x-5,y-3,x+2,y+2,x+9,y-1);
+  if(detail){g.moveTo(x-3,y+3);g.lineTo(x+4,y+3);g.moveTo(x+9,y-4);g.lineTo(x+12,y-4)}
+  g.stroke()
+ }
+ g.globalAlpha=1
+};
+D.blastGlow2030=()=>stamp('fire','#fff6bdff','#ff652994');
+D.battle2030=(g,x,y,cs,t,id)=>{
+ if(D.display.reduced)return;
+ const low=lean(),fire=stamp('fire','#fff6bdff','#ff652994');
+ const smoke=low?null:stamp('smoke','#263041ed','#424354a0');
+ g.save();g.translate(x,y);g.scale(cs,cs);
+ for(let i=0;i<(low?1:3);i++){
+  const cycle=t*.72+i/3+id*.13,p=cycle%1;
+  const a=i*2.4+id+Math.floor(cycle)*1.7,X=Math.cos(a)*17,Y=Math.sin(a)*11;
+  if(p<.55){
+   const r=9+19*Math.sqrt(p);g.globalAlpha=1-p/.55;
+   g.drawImage(fire,X-r,Y-r,r*2,r*2);
+   g.strokeStyle='#ffd090';g.lineWidth=1.35;g.beginPath();
+   g.ellipse(X,Y,r,r*.52,0,0,Math.PI*2);g.stroke()
+  }
+  if(smoke){
+   const r=8+14*p;g.globalAlpha=Math.sin(p*Math.PI)*.83;
+   g.drawImage(smoke,X+p*10-r,Y-p*25-r,r*2,r*2)
+  }
+ }
+ g.restore()
 };
 })(globalThis.D);
 // At continental scale simplify the silhouette while preserving the civic landmarks.

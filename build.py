@@ -166,6 +166,69 @@ modern("const d=Math.min(m.d,gpu?2:motionResolution(moving),","const d=Math.min(
 modern("{for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}\n    s.now=v.now;s.hard=v.hard;s.job=null;","{for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}\n    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}")
 # bare rock and snow are still ground, not walls with windows
 modern("return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),tex];","return [x,y,z,R*s,G*(s+blue*.5),B*(s+blue),Math.max(.03,tex)];")
+# Yield between 2030 monthly extensions as well as between the core simulation phases.
+# Keep the synchronous month() entry point for callers outside the frame loop.
+modern('this.sliced=true;this.month();yield','yield;yield*this.monthExtras();yield')
+modern('if(this.sliced){this.sliced=false;return}', 'for(const _ of this.monthParts());')
+modern('    for(const _ of this.monthParts());\n  }\n  *monthParts(){',
+       '    for(const _ of this.monthExtras());\n  }\n  *monthExtras(){}\n  *monthParts(){')
+modern('this.parts=null;this.sliced=false;throw e','this.parts=null;throw e')
+# Each module chains its predecessor before running its own work, in build order.
+def monthly_extension(match):
+    return 'M.monthExtras=function*(){yield*'+match[1]+'.call(this);yield;'
+js,count=re.subn(r'M\.month=function\(\)\{\s*(month|step)\.call\(this\);',monthly_extension,js)
+if count!=11 or js.count('=M.month;')!=count:
+    raise ValueError('Review 2030 monthly extension order')
+js=js.replace('=M.month;', '=M.monthExtras;')
+modern('this.intelMonth();this.cyberMonth()', 'this.intelMonth();yield;this.cyberMonth()')
+modern('this.medicineMonth();this.industryMonth();this.restoreSites();',
+       'this.medicineMonth();yield;this.industryMonth();yield;this.restoreSites();')
+modern('this.straitMonth();this.covertAI()', 'this.straitMonth();yield;this.covertAI()')
+# Trade access is directional and unchanged across goods within a single market clearing.
+modern('const F=N.map(()=>N.map(()=>0)),delivery=', '''const rates=N.map(()=>[]);
+  const rate=(i,j)=>rates[i][j]??=this.access(i,j);
+  const F=N.map(()=>N.map(()=>0)),delivery=''')
+modern('const a=this.access(i,j);const v=', 'const a=rate(i,j);const v=')
+modern('Math.min(this.access(i,j),this.access(j,i))','Math.min(rate(i,j),rate(j,i))')
+# A timed save must not force the rest of a partial day through sim.save().
+# Leave the timer due until a complete day. Lifecycle saves still run immediately.
+modern('if(U.sv>20&&s.day!==U.svd)', 'if(U.sv>20&&!U.sim.parts&&s.day!==U.svd)')
+modern('if(U.live&&S().day%360===0)U.autosave();',
+       'if(U.live&&S().day%360===0){U.sv=0;U.svd=S().day;U.autosave()}')
+# Leave time for drawing the map and handling input on busy frames.
+modern('8-performance.now()+start','5-performance.now()+start')
+modern('if(U.acc>=1&&performance.now()-start>=8)', 'if(U.acc>=1&&performance.now()-start>=5)')
+# Use a drawn capital star so the atlas does not depend on the phone's symbol fonts.
+modern("function label(text,x,y,size,color,style='700',force=false){","function label(text,x,y,size,color,style='700',force=false,capital=false){")
+modern('const r=g.measureText(text).width/2+4;', 'const r=g.measureText(text).width/2+4+(capital?9:0);')
+modern("rects.push({x,y,r,size});g.lineWidth=3.5;", """rects.push({x,y,r,size});
+    if(capital){
+      g.beginPath();
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5-Math.PI/2,d=i%2?3.3:7;
+        g.lineTo(x-r+11+Math.cos(a)*d,y+Math.sin(a)*d)
+      }
+      g.closePath();g.lineWidth=2.5;g.strokeStyle='#081932';g.stroke();g.fillStyle='#ffda79';g.fill();x+=9
+    }
+    g.lineWidth=3.5;""")
+modern("label((cap?'★  ':'')+x.nm,X,Y+dy,","label(x.nm,X,Y+dy,")
+modern("cap?'700':'600',cap&&z>1.3);","cap?'700':'600',cap&&z>1.3,cap);")
+
+# Keep presentation hooks isolated from the 2100 renderer.
+def section(start,end,replacement):
+    left=js.index(start)
+    right=js.index(end,left)
+    modern(js[left:right],replacement)
+section("g.strokeStyle='#aeeafa99';g.lineWidth=1.3;", "  g.restore();", "D.wake2030(g,t,x);\n")
+section("g.strokeStyle='rgba(190,232,222,.28)';", "    this.plane(g);", "D.swell2030(this,g,t);\n")
+section('for(let i=0;i<5;i++){const q=(t*1.3+i*.37+f.id*.1)%1','const p=1+.1*Math.sin(t*6);','D.battle2030(g,X,Y,cs,t,f.id);')
+modern("g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=(9+p*4)", "g.fillStyle='#65f5eb1a';g.fill(this.p2[this.sel]);g.strokeStyle='#49f8eb65';g.lineWidth=(9+p*4)")
+modern("g.strokeStyle='#fff';g.lineWidth=2.6/Math.max(.5,z)", "g.strokeStyle='#e6fffa';g.lineWidth=2.6/Math.max(.5,z)")
+modern("if(v.still){disc(g,0,0,r*.34,",'''if(!v.still&&q<.32&&D.display.quality!=='Low'){
+    const size=r*(.8+q),glow=D.blastGlow2030();
+    g.save();g.globalAlpha=1-q/.32;g.drawImage(glow,-size,-size,size*2,size*2);g.restore()
+  }
+  if(v.still){disc(g,0,0,r*.34,''')
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
