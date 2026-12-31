@@ -167,7 +167,7 @@ M.vote=function(n,b){
   const R=this.S.R.filter(r=>r.owner===n.i),q=new D.Rng(this.S.seed+':v'+b.id),seats=[];let y=0,no=0,ab=0;
   const ord=n.parties.slice().sort((a,c)=>a.p.econ-c.p.econ);
   for(const p of ord){const s=this.lean(n,b,p);for(let i=0;i<p.seats;i++){const r=R[(i*7+p.i*3)%R.length],rural=r.farm>r.fac*1.6;let x=s+q.gauss(0,.4);const d=Math.sign(b.t-b.f);if(b.k==='trade')x+=rural?.12*d:0;else if(b.k==='green')x-=(rural?.1:r.fac>2?.14:0)*d;else if(b.k==='housing'||b.k==='welfare')x+=(rural?-.08:.1+r.unr*.3)*d;else if(b.k==='draft')x-=r.unr*.3*d;
-    const v=x>.05?1:x<-.05?-1:0;if(v>0)y++;else if(v<0)no++;else ab++;seats.push({p:p.i,v})}}
+    const v=this.committedSeat?.(p.i,i)??(x>.05?1:x<-.05?-1:0);if(v>0)y++;else if(v<0)no++;else ab++;seats.push({p:p.i,v})}}
   b.y=y;b.n=no;b.a=ab;b.ok=y>no&&y>=Math.ceil((y+no)/2);b.seats=seats;b.d=this.S.day;
   /* what passes here goes to the Senate, see senate.js */
   const house=b.ok;if(house&&this.senateVote)this.senateVote(n,b);const stopped=house&&!b.ok;

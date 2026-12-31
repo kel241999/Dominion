@@ -173,5 +173,6 @@ js+= '\n'+field+'\n'+open('new/tracking.js').read()
 js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
 js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read()
 js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()+'\n'+open('new/map2030.js').read()
+js+='\n'+open('new/caucus.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
