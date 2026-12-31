@@ -21794,9 +21794,9 @@ function snap(s,p){const n=s.n(p.n),h=H(s,'snap/'+p.id),[a,b,c]=SKY[p.g]||SKY.po
 /* ---------- the card ---------- */
 const tick='<i class="pOk" aria-label="Verified">✓</i>',num=(ic2,v,l)=>'<span aria-label="'+l+'">'+ic2+' '+count(v)+'</span>';
 function card(s,p,open){const n=s.n(p.n),ch=net(s);
- if(p.row){const r=p.row,mine=r.kind==='mine';return '<article class="pPost'+(mine?' own':'')+'">'+avatar(s,p)+'<div><header><b>'+E(r.author)+(r.founder?' · '+count(fans(s,{id:r.founder,carrier:s.street().rich.find(z=>z.id===r.founder)?.carrier}))+' followers':'')+(mine||r.kind!=='citizen'?tick:'')+'</b><small>'+E(n?.name||'Archive')+' · '+ago(s,p.d)+'</small></header><p>'+E(r.text)+'</p>'+(r.out?'<p class="pOut '+(r.win?'up':'dn')+'">'+E(r.out)+'</p>':'')+'<footer><button data-a="pulseHeart:'+r.id+'" class="'+(r.liked?'lit':'')+'">♥ '+count((r.views?r.views*.05:r.likes)+Number(!!r.liked))+'</button>'+(r.views?num('👁',r.views,'Views'):'')+'<button data-a="'+(r.founder?'followFounder:'+r.founder:'pulseFollow:'+p.n)+'">'+((r.founder?ch.founders?.includes(r.founder):ch.follow.includes(p.n))?'Following':'+ Follow')+'</button></footer><details'+(open?' open':'')+'><summary>Replies · '+r.replies.length+'</summary>'+r.replies.map(x=>'<p>'+E(x)+'</p>').join('')+(s.me&&r.replies.length<9?compose(r.id,'Write a reply'):'')+'</details></div></article>'}
+ if(p.row){const r=p.row,mine=r.kind==='mine';return '<article class="pPost'+(mine?' own':'')+'">'+avatar(s,p)+'<div><header><b>'+E(r.author)+(r.founder?' · '+count(fans(s,{id:r.founder,carrier:s.street().rich.find(z=>z.id===r.founder)?.carrier}))+' followers':'')+(mine||r.kind!=='citizen'?tick:'')+'</b><small>'+E(n?.name||'Archive')+' · '+ago(s,p.d)+'</small></header><p>'+E(r.text)+'</p>'+(r.out?'<p class="pOut '+(r.win?'up':'dn')+'">'+E(r.out)+'</p>':'')+'<footer style="flex-wrap:wrap">'+toolsFor(s,p)+'<button data-a="pulseHeart:'+r.id+'" class="'+(r.liked?'lit':'')+'">♥ '+count((r.views?r.views*.05:r.likes)+Number(!!r.liked))+'</button>'+(r.views?num('👁',r.views,'Views'):'')+'<button data-a="'+(r.founder?'followFounder:'+r.founder:'pulseFollow:'+p.n)+'">'+((r.founder?ch.founders?.includes(r.founder):ch.follow.includes(p.n))?'Following':'+ Follow')+'</button></footer><details'+(open?' open':'')+'><summary>Replies · '+r.replies.length+'</summary>'+r.replies.map(x=>'<p>'+E(x)+'</p>').join('')+(s.me&&r.replies.length<9?compose(r.id,'Write a reply'):'')+'</details></div></article>'}
  const k='l'+p.id,liked=ch.hearts?.includes(p.id);
- return '<article class="pPost">'+avatar(s,p)+'<div><header><b>'+E(p.author)+(p.kind===1||p.kind===3?tick:p.kind===2?'<i class="pBot">AI</i>':'')+'</b><small>@'+E(p.handle)+' · '+ago(s,p.d)+'</small></header><button class="pBody" data-a="pulseThread:'+p.e.id+'"><p>'+E(p.lead)+' '+E(p.text)+(/[.!?]$/.test(p.text)?'':'.')+' <em>'+E(p.tag)+'</em></p>'+(open?'':'<p class="pSub">'+E(p.more)+'</p>')+((p.e.i||1)>=2||open?snap(s,p):'')+'</button><footer><button data-a="pulseThread:'+p.e.id+'">💬 '+count(p.talk)+'</button><span>⟳ '+count(p.re)+'</span><button data-a="pulseLove:'+p.id+'" class="'+(liked?'lit':'')+'">♥ '+count(p.likes+(liked?1:0))+'</button>'+num('👁',p.views,'Views')+'</footer></div></article>'}
+ return '<article class="pPost">'+avatar(s,p)+'<div><header><b>'+E(p.author)+(p.kind===1||p.kind===3?tick:p.kind===2?'<i class="pBot">AI</i>':'')+'</b><small>@'+E(p.handle)+' · '+ago(s,p.d)+'</small></header><button class="pBody" data-a="pulseThread:'+p.e.id+'"><p>'+E(p.lead)+' '+E(p.text)+(/[.!?]$/.test(p.text)?'':'.')+' <em>'+E(p.tag)+'</em></p>'+(open?'':'<p class="pSub">'+E(p.more)+'</p>')+((p.e.i||1)>=2||open?snap(s,p):'')+'</button><footer style="flex-wrap:wrap">'+toolsFor(s,p)+'<button data-a="pulseThread:'+p.e.id+'">💬 '+count(p.talk)+'</button><button data-a="pulseLove:'+p.id+'" class="'+(liked?'lit':'')+'">♥ '+count(p.likes+(liked?1:0))+'</button>'+num('👁',p.views,'Views')+'</footer></div></article>'}
 const compose=(id,label)=>'<div class="pulseInput"><input id="pulseText'+id+'" aria-label="'+label+'" maxlength="200" placeholder="'+label+'"><button data-a="pulseSend:'+id+'">Send</button></div>';
 /* ---------- everybody else ---------- */
 const TALK=[
@@ -21917,7 +21917,7 @@ A.pulseMove=k=>{const s=U.sim,r=s.pulsePost(k);if(!r)return U.toast(MOVES[k]?.to
 A.pulseRumor=k=>{const s=U.sim,r=s.answerRumor(k);if(!r)return U.toast(k==='proof'?'You need 6 influence':'Needs your national AI and $'+D.money(s.traceCost()));U.toast(k==='proof'?'You posted the originals. It is over':r.by>=0?'Traced to '+s.n(r.by).name:'It was a teenager. The internet has moved on');U.hud();redo()};
 const leaders=s=>{const me=s.me?.i,ch=net(s);return s.live().map(n=>({n,w:(n.i===me?1e3:0)+(me!==undefined&&s.war(me,n.i)?400:0)+(ch.follow.includes(n.i)?200:0)+(s.atWar(n.i)?60:0)+Math.min(50,s.pow(n.i)/8)})).sort((a,b)=>b.w-a.w).slice(0,12).map(({n})=>'<button data-a="pulseFollow:'+n.i+'" aria-pressed="'+ch.follow.includes(n.i)+'" class="'+(s.atWar(n.i)?'hot':'')+'"><span class="pAv">'+D.face(n.leader.nm,n.col)+'</span><small>'+E((ch.follow.includes(n.i)?'✓ ':'+ ')+n.name)+'</small></button>').join('')};
 U.PN.news_pulse=()=>{const s=U.sim,ch=net(s),f=ch.filter||'all',tag=U.tagOn,m=s.S.me,wait=s.me?s.pulseWait():0,r=s.me&&ch.rumor;
- return '<div class="pNet"><div class="pTop"><h2>Pulse</h2>'+(s.me?'<span><b>'+count(s.followers())+'</b> followers</span>':'<span>The whole world, live</span>')+'</div><small>CAMPAIGN NETWORK · SIMULATED POSTS</small><div class="pBar">'+leaders(s)+'</div>'
+ return '<div class="pNet"><div class="pTop"><h2>Pulse</h2>'+(s.me?'<span><b>'+count(s.followers())+'</b> followers</span>':'<span>The whole world, live</span>')+'</div><small>CAMPAIGN NETWORK · SIMULATED POSTS</small>'+bulletin(s)+'<div class="pBar">'+leaders(s)+'</div>'
  +(r?'<section class="pLie"><small>TRENDING ABOUT YOU · '+Math.max(0,r.end-s.S.day)+' DAYS LEFT</small><h3>#'+E(r.tag)+'</h3><p>'+E(r.x)+'</p><button data-a="pulseRumor:proof"><b>Post the originals</b><span>6 influence. Ends it</span></button><button data-a="pulseRumor:trace"><b>Trace the source</b><span>$'+D.money(s.traceCost())+'. Needs your national AI</span></button><p class="pSub">Or say nothing. It may burn out, or it may stick.</p></section>':'')
  +(s.me?'<section class="pSay">'+compose(0,'Post as '+E(myName(s)))+'<details><summary>Public statements · spend influence</summary><div class="pMoves">'+Object.entries(MOVES).map(([k,v])=>{const b=v.to?.(s);return '<button data-a="pulseMove:'+k+'"'+(wait||m.pc<v.c?' class="off"':'')+'><b>'+v.n+(b?' · '+E(b.name):'')+'</b><span>'+v.s+'</span><i>'+v.c+' influence · '+Math.round(s.pulseOdds(k)*100)+'% to land</i></button>'}).join('')+'</div></details>'+(wait?'<p class="pSub">Next big post in '+wait+' day'+(wait>1?'s':'')+'. Replies and small talk are always open.</p>':'')+'</section>':'')
  +'<div class="pTags">'+D.trends2030(s).slice(0,6).map(t=>'<button data-a="pulseTag:'+E(t.tag)+'" class="'+(t.tag===tag?'lit':t.hot?'hot':'')+'">'+E(t.tag)+'</button>').join('')+'</div>'
@@ -21928,6 +21928,119 @@ U.PN.news_trends=()=>{const s=U.sim,T=D.trends2030(s);return '<div class="pNet">
 /* an event opened from the ticker, the map or the feed is a thread */
 A.pulseThread=id=>{const s=U.sim,e=s.S.news.find(e=>e.id===+id);if(!e)return;if(U.hot&&U.hot.id===e.id)U.hot=e;const p=asPost(s,e),L=SAY[p.g]||SAY.pol,h=H(s,'say/'+e.id),K=[...new Set([0,1,2,3].map(i=>pick(L,(h>>>i*3)+i)))];
  U.open(()=>({t:'Pulse',s:'@'+p.handle+' · '+s.date(e.d),b:'<div class="pNet thread">'+card(s,p,1)+e.b.map(t=>'<p class="pLong">'+E(t)+'</p>').join('')+'<div class="chips">'+e.n.map(i=>s.n(i)).filter(Boolean).map(n=>'<button class="chip" data-a="nation:'+n.i+'">'+U.fl(n)+E(n.name)+'</button>').join('')+'<button class="chip" data-a="pulseTag:'+E(p.tag)+'">'+E(p.tag)+'</button></div><h3>'+count(p.talk)+' replies</h3>'+K.map((t,i)=>{const nm=handleName('c'+e.id+i),q=p.likes*(.02+(h>>>i)%9/200);return '<div class="pRe"><span class="pAv">'+D.face(nm,s.n(p.n).col2||'#456')+'</span><div><b>'+E(nm)+'</b><p>'+E(t)+'</p><small>♥ '+count(q)+'</small></div></div>'}).join('')+'</div>',f:e.r>=0?'<button class="btn pri" data-a="where:'+e.r+'">'+D.ic('pin')+'Show '+E(s.S.R[e.r].nm)+' on the map</button>':''}))};
+
+// Pulse • dispatches, public profiles and activity
+const desks=[
+ ['The Ledger','Business','What will this cost local employers?'],
+ ['Common Ground','Labor','Who picks up the tab on payday?'],
+ ['The Sentinel','Security','What changes at the border tonight?']
+];
+function notice(s,msg){
+ const ch=net(s),box=ch.alerts??=[];
+ box.unshift({d:s.S.day,msg});box.length=Math.min(box.length,30);
+ ch.unread=Math.min(box.length,(ch.unread||0)+1)
+}
+function owner(s){
+ const list=s.street().rich;
+ return list.find(z=>z.id===net(s).publisher)||list[0]
+}
+function priority(s){
+ const z=owner(s);
+ return z?['econ','pol','war'][H(s,'media'+z.id)%3]:''
+}
+const dispatchDay=M.dayParts;
+M.dayParts=function*(){
+ const before=this.S.day;
+ yield*dispatchDay.call(this);
+ const s=this,S=s.S,d=S.day,n=s.me;
+ if(d===before||!n?.alive)return;
+ const ch=net(s);
+ for(const r of ch.posts){
+  if(r.kind!=='mine'||r.d!==before)continue;
+  if(!r.out&&!r.shared&&d>=(ch.nextOrganic||0)){
+   ch.nextOrganic=d+5;
+   const h=H(s,r.text+d),ok=h%100<C(n.appr+10,15,90),viral=h%7===0;
+   r.win=ok;r.views=Math.round(s.followers()*(viral?3.2:.15+(h%50)/100));
+   r.out=(viral?'Viral · ':'')+(ok?'New followers after your post':'Boycott calls spread · followers lost');
+   ch.fame=C((ch.fame||0)+(ok?1:-1)*(viral?3:1),-40,80);
+   if(!ok&&viral)bl(n,'youth',-2);
+   if(r.replies.length<9)r.replies.push(ok?'@frontrow  Sharing this with my whole group.':'@walkout  Unfollowed. #Boycott')
+  }
+  notice(s,(r.out||'New reactions')+' · '+r.text.slice(0,80))
+ }
+ if(d<(ch.nextDesk||0))return;
+ const e=S.news.find(x=>x.n?.includes(n.i)&&d-x.d<=5&&!(ch.covered||[]).includes(x.id)&&
+  (x.i>=2||['elect','scandal','unrest','battle','law','econ'].includes(x.t)));
+ if(!e)return;
+ ch.nextDesk=d+3;
+ (ch.covered??=[]).unshift(e.id);ch.covered.length=Math.min(8,ch.covered.length);
+ const h=H(s,'desk'+e.id),g=GROUP[e.t]||'pol',tag=tagOf(s,e),desk=desks[h%3];
+ const leak=e.t==='scandal'||(e.t==='inc'&&/sp(y|ies)|intel|agent/i.test(e.h));
+ const send=(who,role,line,country=n,kind='desk')=>post(s,country,who,line+' '+tag,kind,
+ {role,g,tag,story:e.id,views:12000+h%760000,replies:[]});
+ send(desk[0],desk[1]+' desk',(leak?'Leaked briefing · ':'')+e.h+' — '+desk[2]);
+ const abroad=s.live().find(b=>b!==n&&e.n.includes(b.i))||pick(s.live().filter(b=>b!==n),h);
+ const a=g==='war'&&S.armies.find(a=>a.n===n.i&&a.officer&&a.u.length);
+ if(a)send(a.officer.nm,D.grades[D.grade(a.officer)],'Our families heard the news too. Give them a call when you can.');
+ else if(abroad&&h%2)send(abroad.leader.nm,'Head of state','We’re following developments in '+n.name+'. '+(s.O(abroad.i,n.i)<0?'Our patience has limits.':'We stand ready to talk.'),abroad);
+ else send('Nova Vale','Recording artist',pick(['Paused rehearsal to watch this. Is everyone back home okay?','The crowd started chanting this between songs last night.','I asked for a night off politics. My group chat had other plans.'],h));
+ if(abroad&&h%2===0)send('@MetroWindow','Citizen','Watching from '+abroad.name+'. This just took over our entire feed.',abroad,'citizen');
+ if(e.i>=3||leak||e.t==='elect'){
+  ch.stream={id:e.id,d,tag,title:e.h,desk:desk[0]};
+  notice(s,'Live · '+e.h);
+  if(leak&&e.n[0]===n.i){bl(n,'mid',-1);ch.fame=C((ch.fame||0)-2,-40,80);notice(s,'Leak backlash · middle class support and followers fell')}
+ }
+ if(g==='war'||n.appr<45||leak)send('@BudgetGoblin','Satire',pick(['My tax money is having a more exciting year than I am 😭','The spokesperson just opened a second bottle of water. We’re cooked.','Breaking: the emergency meeting has scheduled another meeting.'],h),n,'citizen')
+};
+const originalFeed=D.feed2030;
+D.feed2030=(s,f='all',tag)=>{
+ const rows=originalFeed(s,f,tag),ch=net(s);
+ if(f!=='all'||tag||ch.latest)return rows;
+ const topic=priority(s);
+ const score=p=>p.d+(p.g===topic?3:0)+(p.founder&&p.founder===owner(s)?.id?4:0);
+ return rows.sort((a,b)=>score(b)-score(a))
+};
+function lookup(s,key){
+ if(key.startsWith('s')){
+  const e=s.S.news.find(x=>'s'+x.id===key);
+  return e&&asPost(s,e)
+ }
+ const row=net(s).posts.find(r=>r.id===+key);
+ return row&&{...row,row}
+}
+function toolsFor(s,p){
+ const shared=net(s).posts.some(r=>r.shared===String(p.id));
+ return '<button data-a="pulseBio:'+p.id+'">Profile</button>'+(s.me&&p.kind!=='mine'?'<button data-a="pulseShare:'+p.id+'" '+(shared?'disabled':'')+'>↻ '+(shared?'Reposted':count(p.re??Math.floor((p.views||p.likes*15)*.012)))+'</button>':'')
+}
+A.pulseShare=id=>{
+ const s=U.sim,p=lookup(s,id),ch=net(s);
+ if(!p||!s.me||p.kind==='mine'||ch.posts.some(r=>r.shared===String(id)))return;
+ post(s,s.me,myName(s),'↻ '+p.author+' · '+p.text,'mine',{shared:String(id),g:p.g,tag:p.tag});
+ ch.filter='mine';U.tagOn=null;redraw();U.toast('Reposted to your profile')
+};
+A.pulseBio=id=>{
+ const s=U.sim,p=lookup(s,id);if(!p)return;
+ const list=[...net(s).posts,...s.S.news.filter(x=>x.n?.length&&s.n(x.n[0])).slice(0,70).map(e=>asPost(s,e))]
+ .filter(x=>x.author===p.author&&x.n===p.n).sort((a,b)=>b.d-a.d);
+ U.open(()=>({t:E(p.author),s:E(s.n(p.n)?.name||'Archive'),b:'<div class="pNet"><h3>'+E(p.role||({'mine':'Your account',official:'Public figure',3:'Head of state',1:'Organization',2:'Automated account'}[p.kind]|| (p.founder?'Founder':'Citizen')))+'</h3><small>'+count(list.reduce((v,x)=>v+(x.views||0),0))+' recent views · '+list.length+' posts</small>'+list.slice(0,10).map(x=>'<article class="console"><small>'+ago(s,x.d)+'</small><p>'+E(x.text)+'</p></article>').join('')+'</div>'}))
+};
+A.pulseInbox=()=>{
+ const s=U.sim,ch=net(s);ch.unread=0;redraw();
+ U.open(()=>({t:'Activity',s:'Pulse',b:(ch.alerts||[]).map(x=>'<div class="console"><small>'+ago(s,x.d)+'</small><p>'+E(x.msg)+'</p></div>').join('')||'Replies and major broadcasts will appear here.'}))
+};
+A.pulseOrder=()=>{const ch=net(U.sim);ch.latest=!ch.latest;ch.filter='all';U.tagOn=null;redraw()};
+A.pulseTrends=()=>U.go('news','trends');
+function bulletin(s){
+ const ch=net(s),z=owner(s),v=ch.stream,age=v?s.S.day-v.d:99;
+ if(z)ch.publisher=z.id;
+ let html='<div class="pFilter wide"><button data-a="pulseInbox">Activity '+(ch.unread||'')+'</button><button data-a="pulseOrder">'+(ch.latest?'Show recommended':'Show latest')+'</button><button data-a="pulseTrends">Trending</button></div>'+
+ '<small>'+(ch.latest?'Latest first':z?'Pulse · Owned by '+E(z.nm)+' · Recommends '+({econ:'business',pol:'politics',war:'defense'}[priority(s)]):'Recommended')+'</small>';
+ if(age<4&&age>=0){
+ const updates=s.S.news.filter(x=>x.d>=v.d&&x.n?.includes(s.me?.i)&&x.id!==v.id).slice(0,3);
+ html+='<section class="pSay" style="border-left:3px solid #fa6578"><small style="color:#fa8090">● LIVE · '+E(v.desk)+' · '+count((H(s,v.title)%900000+50000)*(1+age*.24))+' watching</small><h3>'+E(v.title)+'</h3>'+updates.map(x=>'<p>'+ago(s,x.d)+' · '+E(x.h)+'</p>').join('')+'<button data-a="pulseTag:'+E(v.tag)+'">Join '+E(v.tag)+'</button></section>'
+ }
+ return html
+}
 
 // Civilian spaceflight runs beside the military and cargo launch schedules.
 const missions={
