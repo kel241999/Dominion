@@ -51,3 +51,17 @@ Orbit opens the campaign globe, the fictional lunar survey map, a schematic Sola
 Pulse replaces the news. Each event is posted by somebody who would know: a medic at the front, a foreign office, a leader, a market bot. The line at the top of the screen shows the loudest post, and opening any event opens its thread with replies. Trending groups posts by tag. The player posts freely, or spends influence on five kinds of public post, each with odds to land and effects on voter groups or relations, once every six days. Now and then a false story about the player trends for fourteen days. It can be answered with the originals, traced by the national AI, or left alone. Posts, follows and rumors are part of the campaign save. A new campaign runs opening elections with robot nominees in selected democracies. Older campaigns keep incumbents and introduce robot challengers at future elections. A national AI outage penalizes robotic candidates.
 
 Run node 2100/tests/network.mjs for navigation, polar geometry, ballot results, network activity and migration.
+
+## Sea Guard and Civic life
+
+Open Forces → Sea Guard. Manta costs $24B and 3 chips at Arms 5. Eclipse requires Manta, Arms 6, $56B and 6 chips. A Breakwater giant costs $72B and 6 chips at Arms 5. All three require national AI. Use the Arsenal in a commanded battle, or try them without purchases in Quick Battle.
+
+Breakwater watches one sea at a time. Use Find on map to see the beacon. Assign a warship to that sea to reinforce the patrol. The giant can fight on adjacent shores. Losing access to the coast suspends the watch. Changing stations starts a 30-day cooldown.
+
+Convert an existing carrier for $48B and 4 metal at Arms 5. A core runs for 1,800 campaign days. With escorts, the carrier strengthens the fleet, carries an extra wing up to the fleet cap, and shortens support cooldowns on the coast. At expiry the ship functions as a conventional carrier until a reload ($8B and 4 metal).
+
+State → Civic life sets the monthly volunteer priority. Participation depends on automation, available time, happiness and stability. Neighborhood care, citizen labs, open studios and rescue work increase happiness, research, pride and safety respectively.
+
+Pulse → Feed accepts typed statements. Choose the topic or let keywords determine it. Check My posts for the response. Each nation has one public reaction every six days. Additional posts stay conversational. Repeating the same subject within 30 days gives 40% of the usual effect. Replies and page views never move markets.
+
+The optional shared module new/pulse-impact.js exports D.pulseImpact(sim, text, topic, reach). Load it once and call it on a new public statement. Save its summary with the post. It uses the existing exchange, Orbit, blocs and bilateral relations. Only the 2100 build enables it. Run node 2100/tests/watch.mjs after rebuilding both eras to exercise this API with both simulations.

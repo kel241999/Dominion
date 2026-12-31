@@ -163,3 +163,20 @@
 @media(max-width:479px){.fl+small,.portrait small{font-size:12px}}
 .eyeb.zoomb.rb{bottom:calc(var(--fh,180px) + 60px)}.eyeb.on{background:#7eead9;color:#062540}
 .pPic.real img{position:static;display:block;width:100%;height:auto;filter:none;transform:none}
+
+/* Sea Guard and Civic life */
+.watchPanel{max-width:700px;margin:auto;color:#e8f7ff}
+.watchPanel p,.watchCard span{font-size:15px;line-height:1.5;color:#b7cfe2;margin:7px 0 13px}
+.watchPanel small{font:700 11px/1.5 system-ui;letter-spacing:.09em;color:#89e9ff}
+.watchCard,.watchStat{display:block;width:100%;background:linear-gradient(123deg,#122d45ed,#081426ec);border:1px solid #8bdcff40;border-radius:15px;margin:12px 0;padding:15px;text-align:left;color:#eef9ff;overflow:hidden;white-space:normal}
+.watchCard img{width:42%;max-width:190px;float:right;margin:0 -6px 4px 4px;filter:drop-shadow(0 8px 10px #020a15)}
+.watchCard b,.watchStat b{display:block;font-size:19px;line-height:1.2;margin:6px 0}
+.watchCard span,.watchCard strong{display:block}
+.watchCard strong,.watchStat span{color:#81fce1;font-size:14px}
+.watchCard[aria-pressed=true]{border-color:#64eed0;background:linear-gradient(120deg,#184346,#0b2337)}
+.watchCard .btn,.watchLink{margin:4px 4px 4px 0;max-width:100%;white-space:normal;height:auto;min-height:44px}
+.watchLink{width:100%;margin-bottom:10px}
+.watchCard .btn[disabled]{opacity:.72}
+.postIntent{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:14px;color:#c1e8ff}
+.postIntent select{font-size:16px;background:#071e33;color:#d9faff;border:1px solid #719db8;border-radius:9px;padding:7px;max-width:72%;min-height:42px}
+.pSay .pulseInput input{font-size:16px}

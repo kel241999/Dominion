@@ -79,6 +79,10 @@ def module(name):
     if name=='mapview':
         s=s.replace('    /* front lines */','    D.auroraMap(this,g,t);\n    /* front lines */')
     if name=='battle':
+        s=swap(s,'t:u.t,s:u.s,a:u.ta,r:u.r});if(hit)', 't:u.t,s:u.s,a:u.ta,r:u.r,i:u.id,g:g.id,hit});if(hit)')
+    if name=='navy':
+        s=swap(s,'D.sum(hulls)*1.51','D.sum(hulls)*1.51+(a.cores?.filter(Boolean).length||0)*.55')
+    if name=='battle':
         s=s.replace('sky:D.skyFor(c.terr,', "sky:c.y<=D.iceLine(sim.G)?'snow':D.skyFor(c.terr,").replace('terr:c.terr,river:!!c.river', "terr:c.y<=D.iceLine(sim.G)?'tundra':c.terr,river:!!c.river")
     if name=='land3':
         s=swap(s,"paving:['#6e6a63'","paving:['#565d62'");s=swap(s,"plaza:['#8f8679'","plaza:['#8b9296'");s=swap(s,"concrete:['#918d84'","concrete:['#868d90'")
@@ -139,7 +143,33 @@ def module(name):
     if name=='view3':
         s=swap(s,"this.root.insertBefore(z,this.E('.bpause'))}","this.root.insertBefore(z,this.E('.bpause'));D.eye2100?.(this)}")
         s=s.replace("Math.min(d,q==='Low'?1:q==='High'?2.5:2)", "q==='High'?Math.min(3,Math.max(1.25,d*1.12)):Math.min(d,q==='Low'?1:2)")
+    if name=='battleview':
+        s=swap(s,'Object.entries(D.ARSENAL).sort','Object.entries(D.ARSENAL).filter(([k])=>b.guardAvailable(k)).sort')
+    if name=='forces3d':
+        s=swap(s,"const body=u.flight?", "const body=u.frame|| (u.flight?")
+        s=swap(s,"?'bomber':u.t;", "?'bomber':u.t);")
+        s=swap(s,"0,-lift,k,a,ta", "0,body==='warden'?-22:-lift,k,a,ta")
+    if name=='maritime':
+        s=swap(s,"u.cv=i;", "u.cv=i;if(f.cores?.[i]){u.mx*=1.55;u.hp=u.mx;u.dmg*=1.35;u.reload*=.8;u.nuclear=true}")
+    if name=='seapower':
+        s=swap(s,"'carrier',x,y,h,n,z,{go:1", "'carrier',x,y,h,n,c.core>m.S.day?z*1.23:z,{go:1")
+        s=swap(s,"m.c.z>.75?c.nm:''","m.c.z>.75?(c.core>m.S.day?'☢ ':'')+c.nm:''")
     if name=='field3':
+        s=swap(s,"if(t==='swarm'){for(let i=0;i<4;i++)", """if(u.frame){
+      D2.add(G3.mesh('frame-'+u.frame,K[u.frame]),r.X,r.Y,r.Z,r.H,r.p,r.r,this.big,tc,w,1,r.seed,.1);
+      return
+    }
+    if(t==='swarm'){for(let i=0;i<4;i++)""")
+        s=swap(s,"y=r.Y+bob;D2.add(G3.mesh('Vwalker'", """y=r.Y+bob;
+    if(u.frame==='warden'){
+      D2.add(G3.mesh('guard-torso',K.torso),r.X,y,r.Z,r.Q,0,0,s,tc,w,1,r.seed,this.dirt);
+      for(const i of [-1,1]){
+        const q=5*i,angle=go?i*Math.sin(ph)*.34:0;
+        D2.add(G3.mesh('guard-leg',K.stride),r.X-sa*q*s,y+21*s,r.Z+ca*q*s,r.A,angle,0,s,tc,w,1,r.seed,this.dirt)
+      }
+      return
+    }
+    D2.add(G3.mesh('Vwalker'""")
         s=swap(s,"mix(1.36,1,sm(1,2.3,this.cam.z))","mix(1.58,1.05,sm(1,2.9,this.cam.z))")
         s=swap(s,"fx.put(x,y,z,Math.cos(a),0,Math.sin(a),.75,.5,.05,[255,232,170,1],[255,180,90,.4],15,1,{len:10});if(R()<.5)fx.light(x,z,34,[1,.7,.35],.5,.05);continue","D.storm.slug(this,p,x,y,z,a,dt);continue")
         s=swap(s,"if(r.tread>9){","if(r.tread>9&&!V.hover){")
@@ -169,7 +199,8 @@ def module(name):
         s=s.replace('data-a="menu" aria-label="Menu">${ic(\'menu\')}', 'data-a="menu" aria-label="Globe menu">${ic(\'world\')}')
         s=s.replace('1:5,2:10,5:25,10:60','1:8,2:16,5:40,10:80')
         s=s.replace('D.store.init().then(()=>U.title())',"D.store.init().then(()=>{if(!U.live&&!U.ngo)U.title()})")
-        s=s.replace("mil:[['force'", "mil:[['orbit2100','Orbital command'],['polar','Polar command'],['force'")
+        s=s.replace("mil:[['force'", "mil:[['orbit2100','Orbital command'],['watch','Sea Guard'],['polar','Polar command'],['force'")
+        s=swap(s,"gov:[['over','Overview']", "gov:[['over','Overview'],['commons','Civic life']")
     if name=='airgroup': s=s.replace('dt*3.55','dt*(u.hyper?7.8:3.55)')
     if name=='seazoneview':
         s=s.replace('/* the patrol itself', """if(lens&&s.polarRoutes){
@@ -202,7 +233,7 @@ def module(name):
     return s
 js='\n'.join(module(n) for n in order if n!='future' and (modern/'new'/(n+'.js')).exists())
 field=read('blender/field.js').replace('FIELD_DATA',json.dumps(json.loads(read('blender/kit.json')),separators=(',',':')))
-js+='\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','social.js','cosmos.js','forge.js','metropolis.js','storm.js','armada.js','meridian.js','arc.js'])
+js+='\n'+read('new/pulse-impact.js')+'\n'+field+'\n'+(root/'crisis.js').read_text()+'\n'+(root/'bridge.js').read_text()+'\n'+(root/'polar.js').read_text()+'\n'+(root/'nova.js').read_text()+'\n'+(root/'aurora.js').read_text()+'\n'+'\n'.join((root/f).read_text() for f in ['ice.js','pulse.js','social.js','cosmos.js','forge.js','metropolis.js','storm.js','armada.js','meridian.js','arc.js','commons.js','watch.js','hulls.js'])
 js=js.replace('SELENE_ASSET',base64.b64encode((root/'selene.webp').read_bytes()).decode())
 assert 'orbit2100' in module('ui') and 'U.bridge()' in js and 'y0:2100' in js
 (root/'index.html').write_text(head+'<script>\n'+js+"\nfor(const k of ['pointerdown','pointermove','wheel','keydown','resize'])addEventListener(k,()=>{D.ui.stirred=performance.now()},{passive:true});\nD.ui.boot();\nif('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});\n</script>\n</body>\n</html>\n")

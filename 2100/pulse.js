@@ -100,14 +100,17 @@ M.dayParts=function*(){
   const v=D.voice2100(this,n,r);post(this,n,v.who,v.text,'citizen')
  }
 };
-M.pulseWrite=function(text,parent=0){
+M.pulseWrite=function(text,parent=0,topic='auto'){
  if(!this.me)return false;
  const msg=String(text||'').trim().slice(0,200);if(!msg)return false;
  if(parent){
   const item=channel(this).posts.find(p=>p.id===parent);
   if(!item||item.replies.length>=9)return false;
   item.replies.push(this.me.name+'  '+msg)
- }else post(this,this.me,this.me.name,msg,'mine');
+ }else{
+  const impact=D.pulseImpact(this,msg,topic);
+  post(this,this.me,this.me.name,msg,'mine',{impact,out:impact.summary,win:impact.approval>=0,views:Math.round(this.followers()*(impact.quiet?.06:.55))})
+ }
  return true
 };
 function redraw(){
@@ -121,8 +124,10 @@ function redraw(){
 }
 A.pulseSend=id=>{
  const field=document.querySelector('#pulseText'+id);
- if(!U.sim.pulseWrite(field?.value,+id))return U.toast('Enter a message or choose another thread');
- field.value='';redraw()
+ if(!U.sim.pulseWrite(field?.value,+id,document.querySelector('#pulseTopic')?.value))return U.toast('Enter a message or choose another thread');
+ field.value='';
+ if(!+id){channel(U.sim).filter='mine';U.tagOn=null;U.hud()}
+ redraw()
 };
 A.pulseHeart=id=>{
  const row=channel(U.sim).posts.find(p=>p.id===+id);if(!row)return;
