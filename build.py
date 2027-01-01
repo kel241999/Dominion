@@ -286,5 +286,7 @@ js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'
 js+='\n'+open('new/caucus.js').read()
 js+='\n'+open('new/living2030.js').read()
 js+='\n'+open('new/missiles2030.js').read()
+from new.pbr2030 import install
+js=install(js)
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
