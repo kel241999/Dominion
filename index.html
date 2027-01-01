@@ -8790,7 +8790,7 @@ function trees(c,rng,lake){
         if(Math.hypot(x-c.x,y-c.y)<16||!D.inPoly(c.poly,x,y)||lake&&Math.hypot((x-lake.x)/lake.rx,(y-lake.y)/lake.ry)<1.3)continue;
         const h=rng.r(5,10)*p.s,w=h*.27;
         const color=rng.pick([0x274a33,0x35593a,0x466a3f,0x5c7a48,0x2f5040]);
-        m.round(x,y,0,[[w,.1],[w*.86,h*.45],[0,h]],color,5);
+        D.canopy2030(m,c,x,y,w,h,color);
         m.shadow(x,y,w,w*.75,h*.62);
       }
     }
@@ -8928,9 +8928,9 @@ class Landscape{
     const n=S?.N[x.owner],base=x.ctrl===x.owner&&n?.operations?.bases?.[x.id]&&x.owner===S.me?.n,radar=base&&n.commandGrid?.sites[x.id];
     const sig=[base,radar,Math.ceil(x.pop*1.8),Math.floor(x.inf*.7),x.fac>=1,x.fort>=1,Math.floor(x.dev*10),capital,
       x.seat?.style,x.seat?.level,x.temple?.style,x.temple?.level].join('/');
-    if(sig!==tile.sig){tile.city=city(c,x,capital,rng('city'),base,radar);tile.sig=sig}
+    if(sig!==tile.sig){this.revision=(this.revision||0)+1;tile.city=city(c,x,capital,rng('city'),base,radar);tile.sig=sig}
     const has=S?this.has?.[c.r]:null,own=has?has.join()+S.N[x.owner].col:'';
-    if(own!==tile.own){tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
+    if(own!==tile.own){this.revision=(this.revision||0)+1;tile.own=own;tile.base=has?D.baseMesh(this.G,c,has,tile.land,tile.lake,S.N[x.owner].col):null}
     return tile;
   }
 }
@@ -8985,7 +8985,15 @@ class Raster{
           zbuf[idx]=z;
           if(sample){this.pick=id;continue}
           let R=flat,G=flat,B=flat;
-          if(k&&tex){
+          if(k&&tex&&v.filter){
+            const u=(buf[i]+dx*f+ex*g+off)*step-.5,vv=(buf[i+1]+dy*f+ey*g+off)*step-.5;
+            const x0=Math.floor(u),y0=Math.floor(vv),p=u-x0,q=vv-y0;
+            const j=(y0*tex.w+x0)*4,l=j+tex.w*4,T=tex.data;
+            const A=k*(1-p)*(1-q),B1=k*p*(1-q),E=k*(1-p)*q,F=k*p*q;
+            R+=T[j]*A+T[j+4]*B1+T[l]*E+T[l+4]*F;
+            G+=T[j+1]*A+T[j+5]*B1+T[l+1]*E+T[l+5]*F;
+            B+=T[j+2]*A+T[j+6]*B1+T[l+2]*E+T[l+6]*F;
+          }else if(k&&tex){
             const ix=Math.floor((buf[i]+dx*f+ex*g+off)*step),iy=Math.floor((buf[i+1]+dy*f+ey*g+off)*step);
             const ix4=(iy*tex.w+ix)*4,data=tex.data;
             R+=data[ix4]*k;G+=data[ix4+1]*k;B+=data[ix4+2]*k;
@@ -9158,6 +9166,7 @@ function render(m,s){
   }
   if(!soft)soft=new Raster();
   if(!t.data)t.data=t.ink?D.flatSheet(t):t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;
+  v.filter=!moving&&m.c.z>1.8&&D.display.quality!=='Low';
   soft.clear(w,h);
   for(const mesh of s.visible)soft.draw(mesh.data,v,t);
   if(moving){
@@ -9272,7 +9281,7 @@ function* plate(m,s,detail,close,quick){
     stroke(g,v.p,'#3b553299',7);stroke(g,v.p,'#1f4a5c',4);stroke(g,v.p,'#3f7f97',2.6);stroke(g,v.p,'#86b7c266',.9);if(++k9%4===0)yield flush(g);
   }
   yield flush(g);
-  stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g)}
+  stroke(g,roads,'#b8b5a7d9',3.1);stroke(g,roads,'#414a50',2.2);g.setLineDash([3,2]);yield flush(g);stroke(g,roads,lens==='infra'?'#e1ffff':'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g)}
   for(const[c,w]of[['#c9b27e55',9],['#dcc793a8',5],['#f1e4bfe0',2]]){stroke(g,m.coast,c,w);yield flush(g)}
   // Mountains and hills throw their shadow to the south-east.
   for(const c of G.land){
@@ -9285,7 +9294,8 @@ function* plate(m,s,detail,close,quick){
   }
   if(detail){
     for(const c of G.land){
-      const t=s.cells[c.r],a=S.R[c.r];if(++k9%20===0)yield flush(g);
+      const t=s.cells[c.r],a=S.R[c.r];
+      if(natural||political)D.ground2030(g,c,t,a,G);if(++k9%20===0)yield flush(g);
       const d=Math.min(13,6+a.inf*.72);
       if(!ink){g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2)}
       g.fillStyle='#f7ebe370';
@@ -9379,6 +9389,7 @@ function ocean(m,g){
   stroke(g,shore,'#36dfd634',10);stroke(g,shore,'#adffefa1',3);
   const wall=cliffs(m);for(const c in wall){g.fillStyle=c;g.fill(wall[c])}
   stroke(g,shore,'#d7fdf3a3',1.2);
+  D.cliff2030(m,g,wall);
   m.plane(g);g.setLineDash([4,6]);g.lineWidth=1.35;g.strokeStyle='#e7fff957';
   for(const l of G.lanes){const a=G.land[l.a],b=G.land[l.b];g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(l.cx,l.cy,b.x,b.y);g.stroke()}
   g.setLineDash([]);
@@ -9403,7 +9414,7 @@ function labels(m,g){
     }
     g.lineWidth=3.5;g.strokeStyle='#071e30c4';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y);return true;
   }
-  const armyPos=S.armies.filter(a=>a.u.length&&!a.mv&&!m.quiet(a,k));
+  const armyPos=!live||z>=.98?[]:S.armies.filter(a=>a.u.length&&!a.mv&&!m.quiet(a,k));
   // Chip foundries carry a marker at every distance, and names keep clear of it.
   const fabs=live?(S.foundry?.lands||[]).map(l=>{const [x,y]=m.screen(G.land[l.r].x,G.land[l.r].y);return [x-Math.max(13,13*z),y-Math.max(9,9*z)]}):[];
   for(const [x,y] of fabs)rects.push({x,y,r:11,size:19});
@@ -9436,6 +9447,7 @@ function labels(m,g){
   if(m.lens==='res'||live&&z>1.05)for(const x of S.R){
     if(!x.res)continue;
     const c=G.land[x.id],[X,Y]=m.screen(c.x,c.y);
+    if(X+Math.max(18,16*z)<-14||X>w+14||Y<-10||Y>h+24)continue;
     m.chip(g,X+Math.max(18,16*z),Y-8,{oil:'n',gas:'n',uran:'n',ore:'m',rare:'m',grain:'f',port:'trade'}[x.res],
       m.lens==='res'?'#f4efe2':'#09243bdd',m.lens==='res'?'#12292d':'#fff5de',m.lens==='res'?11:9);
   }
@@ -9453,19 +9465,19 @@ function look(m,s){
   // A little slack at both steps, so a pinch around them does not paint the ground again and again.
   const detail=m.lens==='infra'||z>(s.detail?.47:.51),close=z>(s.close?1.3:1.4);
   const ground=[detail,close,winter(S)],hard=[winter(S)],all=[D.ui.live],rest=z>.98?'':S.armies.filter(a=>a.u.length&&!a.mv&&m.sim.spotsArmy(a)).map(a=>a.r+'.'+a.n).join();
-  s.visible=[];s.detail=detail;s.close=close;s.has=D.assets&&m.sim?D.assets(S,G,m.sim):null;
+  const slack=D.panSlack2030(m);s.visible=[];s.detail=detail;s.close=close;s.has=D.assets&&m.sim?D.assets(S,G,m.sim):null;
   for(const c of G.land){
     const x=S.R[c.r],cap=S.N[x.owner].cap===c.r,t=s.region(c,x,cap,S);
     ground.push(x.owner,x.ctrl,x.fallout>S.day?1:0,Math.floor(x.dev*8),m.tint(c.r));
     hard.push(x.owner,x.ctrl,x.fallout>S.day?1:0,x.dev>.35?1:0);
-    if(!visible(m,c,100))continue;
+    if(!visible(m,c,100+slack))continue;
     all.push(c.r,t.sig,x.pop>=4?1:0,t.own||'');
     s.visible.push(t.land);
     if(detail&&(!low||close)&&(gpu||close||!(m.an||m.vel||performance.now()-(m.tt||0)<100)))s.visible.push(t.trees);
     if(detail||cap||x.seat||x.temple)s.visible.push(z<.42?D.skyline2030(t,c,x,cap):t.city);
     if(close&&D.ui.live){
-      const key=D.districtKey(S,x,cap)+t.sig;
-      if(t.dKey!==key){t.district=D.districtMesh(c,x,t,S,cap);t.dKey=key}
+      const key=D.districtKey(S,x,cap)+t.sig+low;
+      if(t.dKey!==key){if(t.dKey)s.revision=(s.revision||0)+1;t.district=D.districtMesh(c,x,t,S,cap,G);t.dKey=key}
       s.visible.push(t.district);all.push(key);
     }
     if(t.base&&z>.5)s.visible.push(t.base);
@@ -9480,10 +9492,8 @@ D.atlas=function(m){
     s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}
   }else if(!s.job&&s.key!==v.ground){s.job=plate(m,s,s.detail,s.close);s.next=v.ground;s.hard=v.hard}
   s.all=v.all;s.rest=v.rest;s.names=v.names;
-  ocean(m,g);
-  const frame=render(m,s);
+  D.travel2030(m,s,ocean,render);
   g.setTransform(m.d,0,0,m.d,0,0);
-  g.drawImage(frame,0,0,m.w,m.h);
   labels(m,g);
 };
 // Called with every frame: a few more strokes of the ground that comes next.
@@ -10114,7 +10124,7 @@ class MapView extends D.WorldCamera{
   frame(dt,fr){if(!this.S)return;this.size();if(!this.w)return;this.t+=dt;
     if(this.an){const a=this.an;a.t=Math.min(1,a.t+dt*2.6);const e=1-Math.pow(1-a.t,3);this.c={x:D.lerp(a.x0,a.x,e),y:D.lerp(a.y0,a.y,e),z:Math.exp(D.lerp(Math.log(a.z0),Math.log(a.z),e))};this.dirty=true;if(a.t>=1)this.an=null}
     if(this.vel){this.pan(this.vel[0]*dt*1000,this.vel[1]*dt*1000);this.vel[0]*=Math.pow(.02,dt);this.vel[1]*=Math.pow(.02,dt);this.clampc();this.dirty=true;if(Math.hypot(...this.vel)<.02)this.vel=null}
-    if(this.news){const big=this.news>1;this.news=0;if(!this.dirty&&(!D.display.terrain||D.atlasNews(this,big)))this.dirty=true}
+    if(this.news){if(this.scene)this.scene.travel=null;const big=this.news>1;this.news=0;if(!this.dirty&&(!D.display.terrain||D.atlasNews(this,big)))this.dirty=true}
     if(D.display.terrain)D.atlasWork(this);
     if(this.dirty){
       this.dirty=false;
@@ -10128,7 +10138,7 @@ class MapView extends D.WorldCamera{
     }
     const g=this.g,S=this.S,G=this.G,z=this.c.z,d=this.d,w=this.w,h=this.h,t=D.display.reduced?0:this.t,k=C(z/.4,.5,6),me=S.me?S.me.n:-1;
     g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(D.display.terrain&&!D.ui.live)return;
-    D.twilight(this,g);this.plane(g,D.display.terrain?-8:0);g.lineCap=g.lineJoin='round';
+    D.twilight(this,g);D.life2030(this,g,t);this.plane(g,D.display.terrain?-8:0);g.lineCap=g.lineJoin='round';
     D.swell2030(this,g,t);
     this.plane(g);
     /* front lines */
@@ -10174,7 +10184,7 @@ class MapView extends D.WorldCamera{
       D.forces.boat(this,g,X,Y,an+this.yaw*Math.PI/180,t,S.N[bk?r.b:r.a],C(z*.38,.38,1.05));
       g.restore();continue;
     }
-    g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=on?1:.6;if(b[2]){g.fillStyle='#f4efe2';g.beginPath();g.moveTo(8,0);g.quadraticCurveTo(3,-4,-6,-3.4);g.lineTo(-6,3.4);g.quadraticCurveTo(3,4,8,0);g.fill();g.fillStyle='#e2654a';g.fillRect(-4,-1.8,5,3.6)}else{g.fillStyle='#0c2226';g.fillRect(-4.4,-2.8,9,5.6);g.fillStyle='#f4efe2';g.fillRect(-3.4,-2,4.6,4);g.fillStyle='#f2c25b';g.fillRect(1.8,-2,2,4)}g.restore()}}
+    g.save();g.translate(x,y);g.rotate(an);if(!b[2]&&D.display.terrain){const size=C(1.45/z,.32,1);g.scale(size,size)}g.globalAlpha=on?1:.6;if(b[2]){g.fillStyle='#f4efe2';g.beginPath();g.moveTo(8,0);g.quadraticCurveTo(3,-4,-6,-3.4);g.lineTo(-6,3.4);g.quadraticCurveTo(3,4,8,0);g.fill();g.fillStyle='#e2654a';g.fillRect(-4,-1.8,5,3.6)}else{g.fillStyle='#0c2226';g.fillRect(-4.4,-2.8,9,5.6);g.fillStyle='#f4efe2';g.fillRect(-3.4,-2,4.6,4);g.fillStyle='#f2c25b';g.fillRect(1.8,-2,2,4)}g.restore()}}
     if(this.sel>=0&&this.sel<this.p2.length){const p=.5+.5*Math.sin(t*3.4);g.fillStyle='#65f5eb1a';g.fill(this.p2[this.sel]);g.strokeStyle='#49f8eb65';g.lineWidth=(9+p*4)/Math.max(.6,z);g.stroke(this.p2[this.sel]);g.strokeStyle='#e6fffa';g.lineWidth=2.6/Math.max(.5,z);g.stroke(this.p2[this.sel])}
     if(this.reach)for(const r of this.reach){g.fillStyle=`rgba(255,255,255,${.1+.06*Math.sin(t*3)})`;g.fill(this.p2[r])}
     g.setTransform(d,0,0,d,0,0);const cs=C(.8*Math.pow(k,.42),.75,1.35);
@@ -20422,7 +20432,7 @@ D.districtKey=(S,x,cap)=>{
 };
 // Near detail only. Lots sit on the local terrain. Leave the center free
 // for the landmark, temple, and the older residential mesh.
-D.districtMesh=function(c,x,t,S,cap){
+D.districtMesh=function(c,x,t,S,cap,G){
  const m=new D.Mesh(c),n=S.N[x.owner],q=project(n,x.id);
  const intact=C(1-Math.floor(x.dev*10)/10,.17,1),lost=x.ctrl!==x.owner;
  const paint=parseInt(S.N[x.ctrl].col.slice(1),16),white=0xeae6ce,steel=0x576577;
@@ -20491,6 +20501,7 @@ D.districtMesh=function(c,x,t,S,cap){
    m.shadow(X,Y,1.55,1.55,h)
   }
  }
+ if(G)D.suburbs2030(m,c,t,x,S,G);
  return m.finish()
 };
 D.cityLabel=(m,x,label,X,Y,dy)=>{
@@ -23535,6 +23546,329 @@ function panel(){
 for(const k of ['gov_leaders','gov_chamber','gov_senate']){
  const old=U.PN[k];U.PN[k]=()=> (valid(U.sim,U.sim.me)?'<button class="btn pri" data-a="politics">Political careers & voter pacts</button>':'')+old()
 }
+})(globalThis.D);
+
+/* Modern world map. All decoration is derived from visible geography, never simulation RNG. */
+(function(D){
+'use strict';
+const C=D.clamp, tau=Math.PI*2;
+const moving=m=>!!(m.vel||m.an||performance.now()-(m.tt||0)<100);
+
+D.panSlack2030=m=>D.ui.live&&moving(m)&&!m.an?64/m.c.z:0;
+
+// Orthographic translation is exact at any height. Keep one padded image of the
+// terrain during a drag. Text, unit positions and hit targets stay at device resolution.
+D.travel2030=function(m,s,ocean,render){
+ const g=m.bg,{d,w,h,c}=m;
+ function paint(view,ctx){
+  ocean(view,ctx);
+  const frame=render(view,s);
+  ctx.setTransform(view.d,0,0,view.d,0,0);
+  ctx.drawImage(frame,0,0,view.w,view.h);
+ }
+ const prior=s.pose2030;
+ s.pose2030={z:c.z,yaw:m.yaw,tilt:m.tilt};
+ if(!D.ui.live||!moving(m)||m.an||!prior||prior.z!==c.z||prior.yaw!==m.yaw||prior.tilt!==m.tilt){
+  s.travel=null;
+  return paint(m,g)
+ }
+ const pad=64,W=w+2*pad,H=h+2*pad;
+ const scale=Math.min(d,1.5,Math.sqrt(1800000/(W*H)));
+ const key=[w,h,d,m.yaw,m.tilt,c.z,m.lens,D.display.quality,s.revision,D.arcticOpen(m.S.day)].join('/');
+ let p=s.travel,X,Y;
+ if(p&&p.key===key&&p.tex===s.tex){
+  const [x,y]=m.screen(p.x,p.y);
+  X=x-p.cx-pad;Y=y-p.cy-pad;
+  if(X>0||Y>0||X+W<w||Y+H<h)p=null
+ }else p=null;
+ if(!p){
+  const cv=s.buffer2030??=document.createElement('canvas');
+  const cw=Math.ceil(W*scale),ch=Math.ceil(H*scale);
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  const ctx=cv.getContext('2d',{alpha:false});
+  const view=Object.assign(Object.create(m),{w:W,h:H,d:scale,bg:ctx});
+  // Retry and resolution timers must wake the actual map, including after a context loss.
+  for(const prop of ['dirty','asking','settle'])Object.defineProperty(view,prop,{get:()=>m[prop],set:v=>{m[prop]=v}});
+  paint(view,ctx);
+  s.travel={x:c.x,y:c.y,cx:m.cx(),cy:m.cy(),key,tex:s.tex};
+  X=Y=-pad
+ }
+ clearTimeout(m.settle);
+ m.settle=setTimeout(()=>{m.dirty=true},165);
+ g.setTransform(d,0,0,d,0,0);
+ g.drawImage(s.buffer2030,0,0,W*scale,H*scale,X,Y,W,H)
+};
+
+// Vary silhouettes without touching the campaign or the placement RNG.
+D.canopy2030=function(m,c,x,y,w,h,col){
+ const k=Math.abs(Math.floor(x*17+y*29))%9;
+ if(c.temp<.4||k<3){
+  m.round(x,y,0,[[w*.38,0],[w,h*.23],[w*.53,h*.51],[w*.72,h*.48],[0,h]],col,4)
+ }else{
+  const r=w*(k===5?1.43:1.18),z=h*(k%2?.78:.9);
+  m.round(x,y,0,[[r*.32,0],[r,z*.34],[r*.84,z*.78],[r*.31,z]],k===6?0x768841:k===8?0x406942:col,5)
+ }
+};
+// The forest floor and the occasional crop strip belong to the static ground texture.
+D.ground2030=function(g,c,t,a,G){
+ if(D.display.quality==='Low'||c.y<=D.iceLine(G)||a.dev>.45)return;
+ const forest=c.terr==='forest';
+ if(!forest&&c.terr!=='plains'&&c.terr!=='farm')return;
+ g.save();
+ if(forest){
+  g.fillStyle='#102f283d';
+  for(const [x,y,w] of t.trees.shadows){
+   g.beginPath();g.ellipse(x,y,w*1.75,w*1.42,.44,0,tau);g.fill()
+  }
+ }else{
+  const rng=new D.Rng('hedges/'+c.id);
+  for(let n=0;n<(c.terr==='farm'?7:3);n++){
+   const b=rng.r(0,tau),x=c.x+Math.cos(b)*27,y=c.y+Math.sin(b)*27;
+   if(![-7,7].every(i=>[-6,6].every(j=>D.inPoly(c.poly,x+i,y+j)))||t.lake&&Math.hypot(x-t.lake.x,y-t.lake.y)<Math.max(t.lake.rx,t.lake.ry)+9)continue;
+   g.save();g.translate(x,y);g.rotate((c.id%7-3)*.21);
+   g.fillStyle=rng.pick(['#eec06a50','#425c253e','#ad733d50','#bcc65651']);
+   g.fillRect(-6,-4,12,8);g.fillStyle='#243b3054';g.fillRect(-6,-4,12,.75);
+   g.fillStyle='#fff1bf3a';for(let i=-5;i<6;i+=2)g.fillRect(i,-3.5,.62,7);
+   g.restore()
+  }
+ }
+ g.restore()
+};
+
+// Residential streets fringe larger, intact towns. Test each lot against water,
+// the region outline and real connecting roads before laying its foundations.
+D.suburbs2030=function(m,c,t,x,S,G){
+ if(D.display.quality==='Low'||x.dev>.26||x.fallout>S.day||t.land.tops?.length||x.inf<1)return;
+ const rng=new D.Rng('street/'+c.id),roads=[];
+ for(const e of G.adj[c.r]){
+  if(e.sea||x.inf+S.R[e.r].inf<3)continue;
+  const b=G.land[e.r],dx=(b.x-c.x)*(e.r>c.r?.36:.64),dy=(b.y-c.y)*(e.r>c.r?.54:.46);
+  roads.push([dx,dy,Math.hypot(dx,dy)])
+ }
+ const roofs=[0xb46140,0x80584b,0x536876,0x6d7978,0x924634];
+ const count=C(Math.round(x.pop*.9+x.inf),2,8);
+ for(let j=0;j<count;j++){
+  const side=j%4,swap=side<2,a=(side%2?1:-1)*23,b=(j<4?-1:1)*rng.r(4,11);
+  const X=c.x+(swap?a:b),Y=c.y+(swap?b:a);
+  if(roads.some(([u,v,l])=>Math.abs((X-c.x)*v-(Y-c.y)*u)<l*5))continue;
+  if(![-4,4].every(i=>[-4,4].every(k=>D.inPoly(c.poly,X+i,Y+k))))continue;
+  if(t.lake&&Math.hypot(X-t.lake.x,Y-t.lake.y)<Math.max(t.lake.rx,t.lake.ry)+6)continue;
+  if(t.trees.shadows.some(([u,v])=>Math.abs(u-X)<5&&Math.abs(v-Y)<5))continue;
+  const z=(t.land.height?.(X,Y)||0)+.28;
+  m.box(X,Y,z-1.3,swap?2.15:4.1,swap?4.1:2.15,1.3,0x596344,0x82915a);
+  const offset=Math.sign(a)*-1.72;
+  m.box(X+(swap?offset:0),Y+(swap?0:offset),z,swap?.38:4,swap?4:.38,.05,0x7a7a72,0x666969);
+  for(let i=-1;i<=1;i++){
+   const u=X+(swap?0:i*2.65),v=Y+(swap?i*2.65:0),h=rng.r(1.25,2.05),r=rng.pick(roofs);
+   m.box(u,v,z,1.12,.94,h,0xedddba,r);
+   const q=z+h,A=[u-1.26,v-1.04,q],B=[u+1.26,v-1.04,q],E=[u-1.26,v,q+.85],F=[u+1.26,v,q+.85],L=[u-1.26,v+1.04,q],R=[u+1.26,v+1.04,q];
+   m.roof([A,B,F,E],r);m.roof([E,F,R,L],r);m.face(A,E,L,0xe7d4b0);m.face(B,R,F,0xe7d4b0)
+  }
+ }
+};
+
+const inside=(m,x,y,r)=>x>=-r&&x<=m.w+r&&y>=-r&&y<=m.h+r;
+let vapor;
+function plume(g,x,y,z,t,seed){
+ if(!vapor){
+  vapor=document.createElement('canvas');vapor.width=vapor.height=48;
+  const h=vapor.getContext('2d'),a=h.createRadialGradient(24,24,0,24,24,24);
+  a.addColorStop(0,'#f9faf0cf');a.addColorStop(.58,'#dde5e389');a.addColorStop(1,'#bfcdd600');
+  h.fillStyle=a;h.fillRect(0,0,48,48)
+ }
+ for(let i=0;i<6;i++){
+  const p=(t*.21+seed*.17+i/6)%1,r=(.8+2.55*p)*z;
+  g.globalAlpha=.65*(1-p);
+  g.drawImage(vapor,x+z*(p*p*8+Math.sin(t*1.7+p*6)*p)-r,y-z*9*p-r,r*2,r*2)
+ }
+ g.globalAlpha=1
+}
+
+// Road bends match the two-segment polylines in the atlas. Cache only the
+// geometry. Capacity, damage and active fighting affect today's traffic.
+function roads(m){
+ const list=[];
+ for(const a of m.G.land)for(const e of m.G.adj[a.r]){
+  if(e.sea||e.r<=a.r)continue;
+  const b=m.G.land[e.r],x=.64*a.x+.36*b.x,y=.46*a.y+.54*b.y;
+  const p=Math.hypot(x-a.x,y-a.y),l=p+Math.hypot(b.x-x,b.y-y);
+  if(l<41||p<1||l-p<1)continue;
+  list.push({a,b,x,y,p,l,seed:(a.r*73+b.r*127)%101})
+ }
+ return list
+}
+const paint=['#eaf4fc','#ca5347','#9cbbb9','#344758','#f8dfa3'];
+function traffic(m,g,z,t){
+ const s=m.scene;
+ if(!s.roads2030)s.roads2030=roads(m);
+ const light=m.lens==='infra'?0:Math.sin(t/24-1.45)*.9+.5;
+ let budget=32;
+ for(const r of s.roads2030){
+  const {a,b,x,y,l,p,seed}=r,A=m.S.R[a.r],B=m.S.R[b.r];
+  const inf=A.inf+B.inf;
+  if(inf<3||A.sg||B.sg||A.dev+B.dev>.65||a.terr==='mount'||b.terr==='mount')continue;
+  const [mx,my]=m.screen(x,y);
+  if(!inside(m,mx,my,z*l*.75))continue;
+  const n=inf>5?2:1;
+  for(let i=0;i<n;i++){
+   const back=(i+seed)%2,q=(t*(4+seed%5)+seed*.317+i*l*.52)%l,d=back?l-q:q;
+   if(d<15||d>l-15)continue;
+   const first=d<p,u=first?a.x:x,v=first?a.y:y,dx=(first?x:b.x)-u,dy=(first?y:b.y)-v;
+   const len=first?p:l-p,f=(first?d:d-p)/len,lane=(back?-.45:.45)/len;
+   const X=u+dx*f-dy*lane,Y=v+dy*f+dx*lane;
+   const tile=s.cells[(d<l*.5?a:b).r];
+   if(!tile)continue;
+   const h=tile.land.height?.(X,Y)||0,[sx,sy]=m.screen(X,Y,h+.2);
+   if(!inside(m,sx,sy,10))continue;
+   const angle=Math.atan2(dy,dx)+m.yaw*Math.PI/180+back*Math.PI,k=C(z*.42,.86,2.6);
+   g.save();g.translate(sx,sy);g.scale(k,k*m.up);g.rotate(angle);
+   g.globalAlpha=C((Math.min(d,l-d)-15)/5,0,1);
+   g.fillStyle='#0a182cab';g.fillRect(-2,-.72,4.4,2.16);
+   g.fillStyle=paint[(seed+i)%5];g.fillRect(-2,-.94,4,1.88);
+   g.fillStyle='#263e51';g.fillRect(.37,-.8,.78,1.6);
+   g.fillStyle='#ef5344';g.fillRect(-2,-.85,.43,1.7);
+   if(sx<m.w*light){g.fillStyle='#ffedaf55';g.beginPath();g.moveTo(2,-.6);g.lineTo(6,-1.6);g.lineTo(6,1.6);g.lineTo(2,.6);g.fill()}
+   g.fillStyle='#fffbd4';g.fillRect(1.65,-.8,.55,1.6);
+   g.restore();
+   if(!--budget)return
+  }
+ }
+}
+
+// Strata in exposed rock, clipped by the existing coast geometry.
+let stone;
+D.cliff2030=function(m,g,wall){
+ if(m.c.z<1.6||D.display.quality==='Low')return;
+ if(!stone){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const h=c.getContext('2d'),rng=new D.Rng('coastal rock');
+  for(let i=0;i<460;i++){
+   h.fillStyle=rng.pick(['#100e1357','#d7c59e4f','#d8cfa343','#13252b7a']);
+   h.fillRect(rng.r(-2,64),rng.r(-1,64),rng.r(1,7),rng.r(.45,1.7))
+  }
+  stone=c
+ }
+ g.save();
+ const ink=g.createPattern(stone,'repeat');
+ if(ink.setTransform&&typeof DOMMatrix!=='undefined')ink.setTransform(new DOMMatrix().scale(.39,.34));
+ g.fillStyle=ink;
+ for(const col in wall)g.fill(wall[col]);
+ g.restore()
+};
+
+// A shallow breaking wave runs toward the real shore. Skip the far side of
+// the island, where the water plane would otherwise show through the land.
+function breakers(m,g,z,t){
+ const s=m.scene;
+ if(!s.surf2030){
+  const list=s.surf2030=[];
+  for(const e of m.ed){
+   if(e.a>=0&&e.b>=0)continue;
+   const c=m.G.land[Math.max(e.a,e.b)];
+   if(!c||c.y<=D.iceLine(m.G))continue;
+   for(let i=1;i<e.pts.length;i+=2){
+    const [x,y]=e.pts[i-1],[u,v]=e.pts[Math.min(i+1,e.pts.length-1)];
+    const dx=u-x,dy=v-y,l=Math.hypot(dx,dy);
+    if(l<2)continue;
+    const k=((x-c.x)*dy-(y-c.y)*dx>0?1:-1)/l;
+    list.push({x,y,u,v,nx:dy*k,ny:-dx*k,p:(x+y)*.045})
+   }
+  }
+ }
+ g.save();m.plane(g,-8);g.lineCap='round';
+ let budget=64;
+ for(const r of s.surf2030){
+  if(r.nx*m.si+r.ny*m.co<-.08)continue;
+  const {x,y,u,v,nx,ny}=r,[X,Y]=m.screen(x,y,-8);
+  if(!inside(m,X,Y,30*z))continue;
+  const a=.5+.5*Math.sin(t*1.18+r.p),k=2.1+3.2*a;
+  g.beginPath();g.moveTo(x+k*nx,y+k*ny);
+  g.quadraticCurveTo((x+u)*.5+(k+1.15)*nx,(y+v)*.5+(k+1.15)*ny,u+k*nx,v+k*ny);
+  g.globalAlpha=.38*(1-a);g.strokeStyle='#defffb';g.lineWidth=.43+.75*a;g.stroke();
+  g.globalAlpha=.18*(1-a);g.lineWidth=2.2;g.stroke();
+  if(!--budget)break
+ }
+ g.restore()
+}
+
+// A few passenger flights follow the biggest active trade connections.
+function flights(m,g,z,t){
+ for(let i=0;i<Math.min(4,m.routes.length);i++){
+  const r=m.routes[i],a=r.pts[0],b=r.pts[r.pts.length-1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+  if(L<115||m.sim.war(r.a,r.b))continue;
+  const p=(t*14/L+i*.247+.07)%1,q=Math.sin(p*Math.PI);
+  const [x,y]=m.screen(a[0]+p*dx,a[1]+p*dy,34*q);
+  if(!inside(m,x,y,80)||q<.15)continue;
+  const k=C(z*.68,.62,1.6);
+  g.save();g.translate(x,y);g.scale(k,k);
+  g.rotate(Math.atan2((m.si*dx+m.co*dy)*m.up-34*Math.PI*Math.cos(p*Math.PI)*m.rise,m.co*dx-m.si*dy));
+  g.globalAlpha=C((q-.15)*2,0,.95);
+  const trail=g.createLinearGradient(-51,0,-6,0);
+  trail.addColorStop(0,'#ffffff00');trail.addColorStop(1,'#e5fdffb0');
+  g.strokeStyle=trail;g.lineWidth=1.1;
+  for(const j of [-1,1]){
+   g.beginPath();g.moveTo(-4,j*2);g.lineTo(-51,j*3.7);g.stroke()
+  }
+  g.beginPath();
+  for(const [u,v] of [[8,0],[5,1],[1,1],[-3,7],[-4.5,7],[-2,1],[-6,.8],[-7,3],[-8,3],[-7,0],[-8,-3],[-7,-3],[-6,-.8],[-2,-1],[-4.5,-7],[-3,-7],[1,-1],[5,-1]])g.lineTo(u,v);
+  g.closePath();g.lineWidth=1.4;g.strokeStyle='#1a354881';g.stroke();g.fillStyle='#fafffe';g.fill();
+  g.fillStyle='#307c9a';g.fillRect(-7,-.8,2,1.6);g.restore()
+ }
+}
+
+// Anchor lit windows to the upper floors facing the camera. Only the most
+// prominent towers need individual panes at phone resolution.
+function windows(m,g,z,t){
+ const edge=m.w*(Math.sin(t/24-1.45)*.9+.5);
+ if(z<2.7||edge<0||m.rise<.35||m.lens==='infra')return;
+ const alongX=Math.abs(m.co)>Math.abs(m.si);
+ const side=Math.sign(alongX?m.co:m.si);
+ let budget=200;
+ g.save();
+ for(const c of m.G.land){
+  const city=m.scene.cells[c.r]?.city,region=m.S.R[c.r];
+  if(!city||region.dev>.3||region.fallout>m.S.day)continue;
+  const [X,Y]=m.screen(c.x,c.y);
+  if(!inside(m,X,Y,27*z)||X>edge+12*z)continue;
+  let left=5;
+  for(const [a,b,w,d,h] of city.shadows){
+   if(h<7)continue;
+   const u=alongX?a:a+side*w,v=alongX?b+side*d:b;
+   const [x,y]=m.screen(u,v,h);
+   if(x>edge||!inside(m,x,y,14*z))continue;
+   g.globalAlpha=C((edge-x)/85,0,.92);
+   const seed=Math.floor(a*23+b*19);
+   for(let i=1;i<=4;i++)for(let j=-1;j<=1;j++){
+    if((i*11+j*3+seed)%5<2)continue;
+    const dx=j*.69*z;
+    g.fillStyle=(seed+i)%3?'#ffe3a3':'#bfeaff';
+    g.fillRect(x+(alongX?m.co:-m.si)*dx-z*.2,y+(alongX?m.si:m.co)*m.up*dx+i*z*m.rise*1.16,z*.4,z*.24);
+    if(!--budget){g.restore();return}
+   }
+   if(!--left)break
+  }
+ }
+ g.restore()
+}
+
+D.life2030=function(m,g,t){
+ if(!D.display.terrain||!m.scene||D.display.reduced||D.display.quality==='Low'||!D.ui.live||!['pol','sat','infra'].includes(m.lens))return;
+ const z=m.c.z;
+ if(z<.32||moving(m))return;
+ if(z<3.6)flights(m,g,z,t);
+ if(z<1.12)return;
+ if(m.lens!=='infra')breakers(m,g,z,t);
+ traffic(m,g,z,t);
+ windows(m,g,z,t);
+ if(z<1.55)return;
+ for(const c of m.G.land){
+  const x=m.S.R[c.r];
+  if(x.fac<1||x.dev>.35||x.sg||x.fallout>m.S.day)continue;
+  const [X,Y]=m.screen(c.x+11,c.y-5,7.6);
+  if(!inside(m,X,Y,z*12))continue;
+  plume(g,X,Y,z,t,c.r)
+ }
+};
 })(globalThis.D);
 
 D.ui.boot();

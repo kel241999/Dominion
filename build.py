@@ -229,6 +229,44 @@ modern("if(v.still){disc(g,0,0,r*.34,",'''if(!v.still&&q<.32&&D.display.quality!
     g.save();g.globalAlpha=1-q/.32;g.drawImage(glow,-size,-size,size*2,size*2);g.restore()
   }
   if(v.still){disc(g,0,0,r*.34,''')
+# Only the modern campaign uses the animated landscape and pan cache.
+modern('  ocean(m,g);\n  const frame=render(m,s);\n  g.setTransform(m.d,0,0,m.d,0,0);\n  g.drawImage(frame,0,0,m.w,m.h);',
+       '  D.travel2030(m,s,ocean,render);\n  g.setTransform(m.d,0,0,m.d,0,0);')
+modern('s.visible=[];s.detail=detail;', 'const slack=D.panSlack2030(m);s.visible=[];s.detail=detail;')
+modern('if(!visible(m,c,100))continue;', 'if(!visible(m,c,100+slack))continue;')
+modern('if(sig!==tile.sig){tile.city=', 'if(sig!==tile.sig){this.revision=(this.revision||0)+1;tile.city=')
+modern('if(own!==tile.own){tile.own=', 'if(own!==tile.own){this.revision=(this.revision||0)+1;tile.own=')
+modern('if(t.dKey!==key){t.district=', 'if(t.dKey!==key){if(t.dKey)s.revision=(s.revision||0)+1;t.district=')
+modern('const armyPos=S.armies.filter(', 'const armyPos=!live||z>=.98?[]:S.armies.filter(')
+modern('m.chip(g,X+Math.max(18,16*z),Y-8,','if(X+Math.max(18,16*z)<-14||X>w+14||Y<-10||Y>h+24)continue;\n    m.chip(g,X+Math.max(18,16*z),Y-8,')
+modern('if(this.news){const big=', 'if(this.news){if(this.scene)this.scene.travel=null;const big=')
+modern('    D.twilight(this,g);this.plane(g,', '    D.twilight(this,g);D.life2030(this,g,t);this.plane(g,')
+modern("g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=on?1:.6;if(b[2])",
+       "g.save();g.translate(x,y);g.rotate(an);if(!b[2]&&D.display.terrain){const size=C(1.45/z,.32,1);g.scale(size,size)}g.globalAlpha=on?1:.6;if(b[2])")
+modern("m.round(x,y,0,[[w,.1],[w*.86,h*.45],[0,h]],color,5);",
+       "D.canopy2030(m,c,x,y,w,h,color);")
+modern("if(detail){\n    for(const c of G.land){\n      const t=s.cells[c.r],a=S.R[c.r];",
+       "if(detail){\n    for(const c of G.land){\n      const t=s.cells[c.r],a=S.R[c.r];\n      if(natural||political)D.ground2030(g,c,t,a,G);")
+modern('D.districtMesh(c,x,t,S,cap);','D.districtMesh(c,x,t,S,cap,G);')
+modern('D.districtMesh=function(c,x,t,S,cap){','D.districtMesh=function(c,x,t,S,cap,G){')
+modern(' return m.finish()\n};\nD.cityLabel=', ' if(G)D.suburbs2030(m,c,t,x,S,G);\n return m.finish()\n};\nD.cityLabel=')
+modern('const key=D.districtKey(S,x,cap)+t.sig;', "const key=D.districtKey(S,x,cap)+t.sig+low;")
+# Keep the CPU fallback sharp up close, skip texture filtering during gestures.
+modern('  soft.clear(w,h);', "  v.filter=!moving&&m.c.z>1.8&&D.display.quality!=='Low';\n  soft.clear(w,h);")
+modern('          if(k&&tex){\n            const ix=', '''          if(k&&tex&&v.filter){
+            const u=(buf[i]+dx*f+ex*g+off)*step-.5,vv=(buf[i+1]+dy*f+ey*g+off)*step-.5;
+            const x0=Math.floor(u),y0=Math.floor(vv),p=u-x0,q=vv-y0;
+            const j=(y0*tex.w+x0)*4,l=j+tex.w*4,T=tex.data;
+            const A=k*(1-p)*(1-q),B1=k*p*(1-q),E=k*(1-p)*q,F=k*p*q;
+            R+=T[j]*A+T[j+4]*B1+T[l]*E+T[l+4]*F;
+            G+=T[j+1]*A+T[j+5]*B1+T[l+1]*E+T[l+5]*F;
+            B+=T[j+2]*A+T[j+6]*B1+T[l+2]*E+T[l+6]*F;
+          }else if(k&&tex){
+            const ix=''')
+modern("stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);",
+       "stroke(g,roads,'#b8b5a7d9',3.1);stroke(g,roads,'#414a50',2.2);")
+modern("m.plane(g);g.setLineDash([4,6]);", "D.cliff2030(m,g,wall);\n  m.plane(g);g.setLineDash([4,6]);")
+
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
@@ -237,5 +275,6 @@ js+='\n'+open('new/modern2030.js').read()+'\n'+open('new/social2030.js').read()
 js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read()
 js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()+'\n'+open('new/map2030.js').read()
 js+='\n'+open('new/caucus.js').read()
+js+='\n'+open('new/living2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
