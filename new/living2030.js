@@ -4,7 +4,7 @@
 const C=D.clamp, tau=Math.PI*2;
 const moving=m=>!!(m.vel||m.an||performance.now()-(m.tt||0)<100);
 
-D.panSlack2030=m=>D.ui.live&&moving(m)&&!m.an?64/m.c.z:0;
+D.panSlack2030=m=>D.ui.live&&moving(m)&&!m.an?106/m.c.z:0;
 
 // Orthographic translation is exact at any height. Keep one padded image of the
 // terrain during a drag. Text, unit positions and hit targets stay at device resolution.
@@ -17,7 +17,7 @@ D.travel2030=function(m,s,ocean,render){
   ctx.drawImage(frame,0,0,view.w,view.h);
  }
  const prior=s.pose2030;
- s.pose2030={z:c.z,yaw:m.yaw,tilt:m.tilt};
+ s.pose2030={x:c.x,y:c.y,z:c.z,yaw:m.yaw,tilt:m.tilt};
  if(!D.ui.live||!moving(m)||m.an||!prior||prior.z!==c.z||prior.yaw!==m.yaw||prior.tilt!==m.tilt){
   s.travel=null;
   return paint(m,g)
@@ -28,7 +28,7 @@ D.travel2030=function(m,s,ocean,render){
  let p=s.travel,X,Y;
  if(p&&p.key===key&&p.tex===s.tex){
   const [x,y]=m.screen(p.x,p.y);
-  X=x-p.cx-pad;Y=y-p.cy-pad;
+  X=x-p.cx;Y=y-p.cy;
   if(X>0||Y>0||X+W<w||Y+H<h)p=null
  }else p=null;
  if(!p){
@@ -37,11 +37,16 @@ D.travel2030=function(m,s,ocean,render){
   if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
   const ctx=cv.getContext('2d',{alpha:false});
   const view=Object.assign(Object.create(m),{w:W,h:H,d:scale,bg:ctx});
+  // Spend more of the margin ahead of the drag, with 22px left for a reversal.
+  const [px,py]=m.screen(prior.x,prior.y);
+  const dx=px-m.cx(),dy=py-m.cy(),gain=42/Math.max(2,Math.hypot(dx,dy));
+  const cx=m.cx()+pad+dx*gain,cy=m.cy()+pad+dy*gain;
+  view.cx=()=>cx;view.cy=()=>cy;
   // Retry and resolution timers must wake the actual map, including after a context loss.
   for(const prop of ['dirty','asking','settle'])Object.defineProperty(view,prop,{get:()=>m[prop],set:v=>{m[prop]=v}});
   paint(view,ctx);
-  s.travel={x:c.x,y:c.y,cx:m.cx(),cy:m.cy(),key,tex:s.tex};
-  X=Y=-pad
+  s.travel={x:c.x,y:c.y,cx,cy,key,tex:s.tex};
+  X=m.cx()-cx;Y=m.cy()-cy
  }
  clearTimeout(m.settle);
  m.settle=setTimeout(()=>{m.dirty=true},165);
