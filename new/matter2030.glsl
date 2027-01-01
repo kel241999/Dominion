@@ -72,7 +72,21 @@
           /* the border: a dark bed and a pale line */
           float nw=max(mix(1.05,.52,opt.w),px*.78);b=mix(b,vec3(.07,.12,.20),ins(nat,nw+1.15,aa+.35)*.62);float nl=ins(nat,nw,aa);b=mix(b,opt.y>.5&&opt.y<.7?vec3(1.,.98,.89):vec3(1.,.955,.85),nl);line=max(line,nl);
           /* roads: shoulder, asphalt, painted lines */
-          float fl=smoothstep(.08,.62,k),rw=max(.98*mix(.62,1.,fl),px*.72),rd=ins(road,rw,aa)*mix(.55,1.,fl),sh=ins(road,rw+.55,aa+.18)*fl;b=mix(b,vec3(.36,.33,.27),(sh-rd)*.72);vec3 as=mix(vec3(.63,.70,.73),vec3(.235,.25,.27)*(.90+.25*g1),near);float edge=(ins(road,rw-.12,aa*.6)-ins(road,rw-.24,aa*.6))*near,ctr=ins(road,mix(.44,.33,near)+px*.10,.07+aa*.6);as=mix(as,vec3(.86,.86,.80),edge*.8);as=mix(vec3(.62,.57,.49),as,fl);as=mix(as,mix(vec3(1.,.89,.64),vec3(.95,.79,.36),near),ctr*mix(.75,.92,near)*fl);if(opt.z>.5)as=mix(as,vec3(.80,1.,1.),ctr*.8+.15);b=mix(b,as,rd);line=max(line,rd);}
+          float fl=smoothstep(.08,.62,k);
+          // Filter thin paint separately from the road. At a distance a lane
+          // becomes a single neutral line instead of switching gold and grey.
+          float pix=clamp(px,.025,3.2),rw=max(.98*mix(.62,1.,fl),pix*.70);
+          float coverage=ins(road,rw,pix*.7+.08);
+          float rd=coverage*mix(.60,1.,fl),sh=ins(road,rw+.48,pix*.7+.18);
+          b=mix(b,vec3(.43,.40,.36),max(0.,sh-coverage)*.72*fl);
+          float paint=(1.-smoothstep(.18,.88,pix))*fl,grainRoad=(g1-.5)*.1;
+          vec3 as=mix(vec3(.43,.46,.46),vec3(.245,.265,.28)+grainRoad,mid);
+          float edge=ins(abs(road-rw+.19),.09,pix*.65+.04);
+          float ctr=ins(road,.24,pix*.6+.11);
+          as=mix(as,vec3(.85,.86,.82),edge*.70*paint);
+          as=mix(as,vec3(.96,.81,.47),ctr*.84*paint);
+          if(opt.z>.5)as=mix(as,vec3(.80,1.,1.),.45+.35*ctr*paint);
+          b=mix(b,as,rd);line=max(line,rd);}
         c*=mix(vec3(1.),b,max(k,line*.92));
         /* rock: ledges, cracks and snow that lies in patches */
         float bare=(1.-smoothstep(.45,.95,k))*(1.-line);if(bare>.01&&mid>.01){vec3 w=N*N;w/=w.x+w.y+w.z;vec3 q=wp*vec3(.62,.62,.80);vec4 t=tri(q,w);float a=t.g,e=(.5-t.b)*.62,f=near>.003?tri(q*3.1+5.,w).g:.5,L=dot(c,vec3(.3,.59,.11));

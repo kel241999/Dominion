@@ -20,3 +20,15 @@
 .trackRow b{text-align:right;color:#ddf4ef}
 .tracking p{color:#e8ce97;font-size:14px;line-height:1.35}
 .tracking button.trackRow{width:100%;padding:14px 6px;color:#cceafa;text-align:left;background:transparent}
+.orbitFleet .btn{width:100%;margin:4px 0;min-height:42px;white-space:normal}
+.orbitFleet .btn:disabled{opacity:.56}
+.orbitFleet p{margin:4px 0 9px;color:#b3c8db}
+.orbitFleet small{font:500 12px/1.4 system-ui;color:#95becb}
+.orbitFleet h3{margin:17px 0 8px}
+.orbitUnit{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:7px 12px;border-top:1px solid #94cfd12b;padding:13px 0}
+.orbitUnit .btn{grid-column:1/-1;color:#90efda}
+.orbitUnit svg{color:#66d4d2;width:44px}
+.orbitReplay{width:100%;background:linear-gradient(#020615,#0b2846);border-radius:15px;border:1px solid #234c6c}
+.orbitSides{display:flex;justify-content:space-between;gap:8px;margin:7px 0 12px;font-size:14px}
+.orbitSides>:first-child{color:#80e3de}
+.orbitSides>:last-child{text-align:right;color:#ffbc9b}

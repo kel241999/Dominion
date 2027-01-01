@@ -15,20 +15,56 @@ function put(o,h,a,burnt,top,low){if(!o||!o.n)return;const gl=G3.gl,e=h.e,[sx,sy
 const glue=(p,q)=>{p.need(q.nv,q.ni);p.u.set(q.u,p.nv*20);const o=p.nv,I=p.i;for(let k=0;k<q.ni;k++)I[p.ni+k]=q.i[k]+o;p.nv+=q.nv;p.ni+=q.ni};
 /* ================= pieces on their way down ================= */
 class Fall{
-  constructor(o,src,mode,hit){const P=o.P,p=src.pen,n=p.nv;this.o=o;this.t=0;this.nv=n;this.ni=p.ni;this.L=src.L;this.src=new Float32Array(p.b.slice(0,n*20));this.sn=new Int8Array(this.src.buffer);this.u=new Uint8Array(this.src.buffer.slice(0));this.f=new Float32Array(this.u.buffer);this.nn=new Int8Array(this.u.buffer);this.i=p.i.slice(0,p.ni);this.thud=0;const all=mode==='all',max=all?1e9:mode==='top'?90:o.sc.low?20:44,keep=max/src.L.length,RR=Math.hypot(P.a,P.b),mh=all?1.5+P.n*1.05:0;
+  constructor(o,src,mode,hit){const P=o.P,p=src.pen,n=p.nv;this.o=o;this.t=0;this.nv=n;this.ni=p.ni;this.L=src.L;this.src=new Float32Array(p.b.slice(0,n*20));this.sn=new Int8Array(this.src.buffer);this.u=new Uint8Array(this.src.buffer.slice(0));this.f=new Float32Array(this.u.buffer);this.nn=new Int8Array(this.u.buffer);this.i=p.i.slice(0,p.ni);this.thud=0;this.cascade=mode!=='hit'&&!o.sc.low&&!o.sc.lite&&!o.sc.v.still&&!D.display.reduced;const all=mode==='all',max=all?1e9:mode==='top'?90:o.sc.low?20:44,keep=max/src.L.length,RR=Math.hypot(P.a,P.b),mh=all?1.5+P.n*1.05:0;
     for(const q of this.L){q.hide=!all&&R()>keep;const up=q.kind==='wall',nx=q.nx||0,nz=q.nz||0;let vx,vz,vy,y1;
       const under=y=>{/* the floor it would land on, if it stays inside */let f=Math.floor((y-P.F[0]-.6)/P.H);f=C(f,0,P.n-1);return P.F[f]+rr(.2,.7)};
       if(mode==='hit'){const out=up&&R()<.68,v=out?rr(8,24):-rr(3,9);vx=up?nx*v+rr(-6,6):rr(-5,5);vz=up?nz*v+rr(-6,6):rr(-5,5);vy=rr(-1,out?15:5);if(hit&&!out){vx+=(q.x-hit[0])*1.1;vz+=(q.z-hit[2])*1.1}y1=out?rr(-.5,.1):under(q.y)}
       else{const k=all?1:.8;vx=up?nx*rr(.6,8)*k+rr(-2,2):rr(-2.4,2.4);vz=up?nz*rr(.6,8)*k+rr(-2,2):rr(-2.4,2.4);vy=rr(-3,2.5);if(hit){vx+=(q.x-hit[0])*.12;vz+=(q.z-hit[2])*.12}y1=0}
-      q.g=GR;q.t0=mode==='hit'?rr(0,.05):all?rr(0,.16)+(q.y/P.F[P.n])*.16+(hit?Math.hypot(q.x-hit[0],q.z-hit[2])*.012:0):rr(0,.3);
+      // Let structural failure travel out from the damaged bay. Floors
+      // release in sequence and roof panels trail the walls underneath.
+      const floor=C(Math.floor((q.y-P.F[0]+.3)/P.H),0,P.n);
+      const dist=hit?Math.hypot(q.x-hit[0],q.z-hit[2]):Math.hypot(q.x,q.z);
+      q.g=GR;q.t0=mode==='hit'?rr(0,.05):this.cascade?
+       Math.min(.48,dist*.013)+floor*.105+(q.kind==='roof'?.13:up?0:.055)+rr(0,.055):rr(0,.15);
+      if(this.cascade&&up&&hit){
+       const push=Math.max(0,1-dist/RR)*5;
+       vx+=nx*push;vz+=nz*push
+      }
       const land=y=>(vy+Math.sqrt(Math.max(0,vy*vy+2*GR*Math.max(.01,q.y-y))))/GR;if(all||mode==='top'){const T=land(1),X=q.x+vx*T,Z=q.z+vz*T,in_=Math.abs(X)<P.a-.5&&Math.abs(Z)<P.b-.5;y1=all?Math.max(.1,P.y0+mh*(1-Math.hypot(X,Z)/RR*1.15)*rr(.3,1)):in_?(o.e.h.fl>0&&P.n>1&&q.y>P.F[o.e.h.fl]?P.F[Math.min(o.e.h.fl,P.n)]+rr(.2,1.2):under(q.y)):rr(-.4,.2)}
       q.T=Math.max(.05,land(y1));q.vx=vx;q.vz=vz;q.vy=vy;
+      q.impact=Math.max(0,GR*q.T-vy);
+      // One low restitution bounce followed by a short friction-limited slide.
+      q.settle=this.cascade?Math.min(.31,q.impact*(up?.009:.005)):0;
       /* walls go over outward, floors and roofs come down nearly flat */let ax,az,ang;if(up){const s=mode==='hit'?(R()<.5?-1:1):1;ax=nz*s;az=-nx*s;ang=mode==='hit'?rr(.8,4.4):rr(1.05,1.9)}else{const a=R()*TAU;ax=Math.cos(a);az=Math.sin(a);ang=q.kind==='roof'?rr(-.8,.8):rr(-.42,.42);if(mode==='hit')ang*=3}q.ax=ax;q.az=az;q.ay=mode==='hit'?rr(-.6,.6):rr(-.12,.12);const l=Math.hypot(q.ax,q.ay,q.az)||1;q.ax/=l;q.ay/=l;q.az/=l;q.ang=ang}
     this.m=load(kit(),this.u,this.i,this.ni,n,1)}
-  step(dt){this.t+=dt;const t=this.t,A=this.src,F=this.f,N0=this.sn,N1=this.nn,o=this.o;let live=0,moved=0;for(const q of this.L){if(q.done)continue;const s=q.hide?1:C((t-q.t0)/q.T,0,1);moved=1;if(s<1)live++;else q.done=1;const tt=s*q.T,x=q.x+q.vx*tt,z=q.z+q.vz*tt,y=q.hide?-900:q.y+q.vy*tt-.5*q.g*tt*tt,a=q.ang*Math.pow(s,1.3),c=Math.cos(a),d=Math.sin(a),k=1-c,X=q.ax,Y=q.ay,Z=q.az,
+  step(dt){this.t+=dt;const t=this.t,A=this.src,F=this.f,N0=this.sn,N1=this.nn,o=this.o;let live=0,moved=0;for(const q of this.L){
+      if(q.done)continue;
+      const age=t-q.t0;
+      if(age<0&&!q.hide){live++;continue}
+      const s=q.hide?1:C(age/q.T,0,1),tt=s*q.T;
+      const after=q.hide?0:C(age-q.T,0,q.settle);
+      const slide=q.settle?after*(1-.5*after/q.settle)*.44:0;
+      const rebound=.5*q.g*after*(q.settle-after);
+      moved=1;
+      if(!q.hide&&age<q.T+q.settle)live++;else q.done=1;
+      const x=q.x+q.vx*(tt+slide),z=q.z+q.vz*(tt+slide),
+        y=q.hide?-900:q.y+q.vy*tt-.5*q.g*tt*tt+rebound,
+        a=q.ang*(Math.pow(s,1.3)+.08*rebound),c=Math.cos(a),d=Math.sin(a),k=1-c,X=q.ax,Y=q.ay,Z=q.az,
         a0=c+X*X*k,a1=X*Y*k-Z*d,a2=X*Z*k+Y*d,b0=Y*X*k+Z*d,b1=c+Y*Y*k,b2=Y*Z*k-X*d,c0=Z*X*k-Y*d,c1=Z*Y*k+X*d,c2=c+Z*Z*k;
       for(let v=q.v0;v<q.v1;v++){const i=v*5,j=v*20+12,p=A[i]-q.x,r=A[i+1]-q.y,w=A[i+2]-q.z;F[i]=a0*p+a1*r+a2*w+x;F[i+1]=b0*p+b1*r+b2*w+y;F[i+2]=c0*p+c1*r+c2*w+z;const n=N0[j],m=N0[j+1],l=N0[j+2];N1[j]=a0*n+a1*m+a2*l;N1[j+1]=b0*n+b1*m+b2*l;N1[j+2]=c0*n+c1*m+c2*l}
-      if(s>=1&&!q.hide&&this.thud<14&&R()<.45){this.thud++;const w=o.toW(x,y,z);o.puff(w[0],w[1]+.5,w[2],rr(3,6),rr(2,7),.4)}}
+      if(s>=1&&!q.hide&&!q.landed){
+       q.landed=true;
+       if(this.thud<14&&q.impact>8){
+        this.thud++;
+        const [X,Y,Z]=o.toW(x,y,z);
+        o.puff(X,Y+.5,Z,rr(3,6),rr(2,7),.4);
+        if(this.cascade&&this.thud<=8){
+         const dir=o.face(q.nx??q.vx,q.nz??q.vz);
+         o.sc.fx.slabImpact(X,Y,Z,Math.cos(dir),Math.sin(dir),q.impact,o.dust,q.kind==='wall')
+        }
+       }
+      }
+    }
     if(moved){const gl=G3.gl;gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,this.m.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.u)}return live>0}
 }
 /* ================= one house ================= */
@@ -66,8 +102,8 @@ class House{
   shear(to){this.open();const P=this.P,W=this.W,A=W.snap();W.shear(P.n<2?3.8:to*P.rn+1.3,this.i*13+to);this.sweep(P.F[to]-.3);for(const f of this.falls)f.low=P.F[to]-.3;W.pile=W.pile.filter(q=>q[1]<P.F[to]-.3);this.loose(A,'top',null);const e=this.e;for(let j=0;j<(this.sc.low?8:18);j++){const w=this.toW(rr(-P.a,P.a),P.F[to]+rr(-2,6),rr(-P.b,P.b));this.puff(w[0],w[1],w[2],rr(8,15),rr(0,10),.62,rr(0,.4))}this.sc.shake(e.x,e.z,2.6)}
   /* and at last all of it */
   down(){if(this.gone)return;this.open();const P=this.P,W=this.W,e=this.e,A=W.snap(),fx=this.sc.fx;this.gone=1;e.gone=1;this.cut=-1;this.k=0;W.raze(this.i*31+5);this.sweep(3);for(const f of this.falls)f.low=3;this.loose(A,'all',this.last||null);
-    const n=this.sc.low?14:40;for(let j=0;j<n;j++){const a=R()*TAU,d=rr(.2,1.1),w=this.toW(Math.cos(a)*P.a*d,rr(0,P.F[P.n]*(1-d*.4)),Math.sin(a)*P.b*d),c=this.dust,v=rr(10,38),q=this.face(Math.cos(a),Math.sin(a));fx.put(w[0],w[1],w[2],Math.cos(q)*v,rr(0,9),Math.sin(q)*v,e.R*.4,e.R*rr(1,1.7),rr(1.8,4),[...c,.74],[c[0]+14,c[1]+14,c[2]+14,0],j&3,0,{drag:1.5,soft:3,vr:rr(-.4,.4),in:.06,wait:rr(0,.8)*(j%3?1:0)})}
-    this.sc.shake(e.x,e.z,3+P.n);if(R()<.55)this.sc.fires.push({x:e.x+rr(-5,5),z:e.z+rr(-5,5),y:e.y+3,r:e.R*.6,t:rr(8,18)})}
+    const n=this.sc.v.still||D.display.reduced?4:this.sc.low||this.sc.lite?14:24;for(let j=0;j<n;j++){const a=R()*TAU,d=rr(.2,1.1),w=this.toW(Math.cos(a)*P.a*d,rr(0,P.F[P.n]*(1-d*.4)),Math.sin(a)*P.b*d),c=this.dust,v=rr(10,38),q=this.face(Math.cos(a),Math.sin(a));fx.put(w[0],w[1],w[2],Math.cos(q)*v,rr(0,9),Math.sin(q)*v,e.R*.4,e.R*rr(1,1.7),rr(1.8,4),[...c,.74],[c[0]+14,c[1]+14,c[2]+14,0],j&3,0,{drag:1.5,soft:3,vr:rr(-.4,.4),in:.06,wait:rr(0,.8)*(j%3?1:0)})}
+    if(!this.sc.v.still&&!D.display.reduced)this.sc.shake(e.x,e.z,3+P.n);if(R()<.55)this.sc.fires.push({x:e.x+rr(-5,5),z:e.z+rr(-5,5),y:e.y+3,r:e.R*.6,t:rr(8,18)})}
   tick(dt){const sc=this.sc,b=sc.b,e=this.e,h=e.h,fx=sc.fx,P=this.P,W=this.W;for(const f of this.falls)if(!f.over&&!f.step(dt)){f.over=1;this.keep(f);if(f.low!==undefined)this.sweep(f.low);this.dirty=1;if(this.cut>=0)this.cdirty=1}
     if(this.gone)return;const q=1-h[6]/h[7];
     /* small arms wear it down too */if(h[6]<this.hp){this.hp=h[6]}
@@ -113,7 +149,18 @@ S.houseUnder=function(X,Y){const c=this.cam;if(!c.f||!this.hs)return-1;const a=(
     const[ox,oz]=L(c.e[0]-e.x,c.e[2]-e.z),[dx,dz]=L(d[0],d[2]);let t0=0,t1=1e9;for(const[p,v,lo,hi]of[[ox,dx,-A,A],[c.e[1]-e.y,d[1],-1,h],[oz,dz,-B,B]]){if(Math.abs(v)<1e-9){if(p<lo||p>hi)return;continue}let u=(lo-p)/v,w=(hi-p)/v;if(u>w)[u,w]=[w,u];t0=Math.max(t0,u);t1=Math.min(t1,w);if(t0>t1)return}if(t0<m){m=t0;best=i}});return best};
 /* ---------- what happened ---------- */
 const proj=S.projectiles;S.projectiles=function(dt,al){const L=this.shots3||(this.shots3=[]);for(const p of this.b.proj)if(!p.seen3){p.seen3=1;L.push(p);if(L.length>60)L.shift()}return proj.call(this,dt,al)};
-const events=S.events;S.events=function(L){if(!this.hs)this.housing();events.call(this,L);const b=this.b,fx=this.fx;for(const e of L)switch(e.k){
+const events=S.events;S.events=function(L){if(!this.hs)this.housing();
+  // Capture the final hit before the shared handler starts the collapse.
+  for(const e of L)if(e.k==='collapse'){
+   const o=this.hs[e.i];if(!o)continue;
+   let best=Infinity;
+   for(const hit of L)if(hit.k==='boom'){
+    const distance=hyp(hit.x-e.x,hit.y-e.y);
+    if(distance>hit.r+14||distance>=best)continue;
+    best=distance;o.last=o.toL(hit.x,o.e.y,hit.y)
+   }
+  }
+  events.call(this,L);const b=this.b,fx=this.fx;for(const e of L)switch(e.k){
     case'boom':{const key=(this.hb.get(Math.floor(e.x/40)+Math.floor(e.y/40)*100)||[]).slice();for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(const o of this.hb.get(Math.floor(e.x/40)+a+(Math.floor(e.y/40)+c)*100)||[])if(!key.includes(o))key.push(o);const p=this.shots3.find(p=>Math.abs(p.tx-e.x)<.02&&Math.abs(p.ty-e.y)<.02);for(const o of key){if(o.gone)continue;const h=o.e.h,dq=(o.hp-Math.max(0,h[6]))/h[7];if(dq<=.004)continue;o.hp=h[6];o.last=o.toL(e.x,0,e.y);if(dq>.018)o.blast(e,dq,p);else o.nick+=dq}break}
     case'shear':this.hs[e.i]?.shear(e.to);break;
     case'shot':{const g=e.g!==undefined?this.units.get(e.g):null;if(g?.u.room&&R()<.5){const o=this.hs[g.u.room.i],p=this.spot(e.g);if(o&&p)o.shot(p.x,p.y,p.z)}break}

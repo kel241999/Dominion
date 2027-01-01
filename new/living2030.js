@@ -57,6 +57,23 @@ D.travel2030=function(m,s,ocean,render){
 // Vary silhouettes without touching the campaign or the placement RNG.
 D.canopy2030=function(m,c,x,y,w,h,col){
  const k=Math.abs(Math.floor(x*17+y*29))%9;
+ // Stagger each crown within the existing triangle budget. Retain the
+ // simpler profile for the low detail path.
+ if(D.display.quality!=='Low'){
+  const pine=c.temp<.4||k<3,phase=x*3.1+y*2.3;
+  const radius=w*(pine?1.09:k===5?1.45:1.27);
+  const ring=(r,z,j)=>Array.from({length:5},(_,i)=>{
+   const a=phase+i*tau/5+j*.16,v=Math.sin(a*3+j*2.13);
+   const t=radius*r*(.99+.15*v);
+   return [x+t*Math.cos(a),y+t*Math.sin(a),h*(z+v*.057)]
+  });
+  const skirt=ring(.53,.12,0),base=ring(1,pine?.29:.41,1);
+  const top=ring(pine?.53:.81,pine?.62:.73,2);
+  const tip=[x+w*.21*Math.sin(phase),y+w*.15*Math.cos(phase),h*(pine?1:.89)];
+  m.band(skirt,base,col);m.band(base,top,col);
+  for(let i=0;i<5;i++)m.face(top[i],top[(i+1)%5],tip,col,0,1.07);
+  return
+ }
  if(c.temp<.4||k<3){
   m.round(x,y,0,[[w*.38,0],[w,h*.23],[w*.53,h*.51],[w*.72,h*.48],[0,h]],col,4)
  }else{

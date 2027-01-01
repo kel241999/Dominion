@@ -161,6 +161,33 @@ function globe(canvas,s,polar){
    }
    g.globalAlpha=1
   }
+  // One selectable formation per unit class. Its position follows the
+  // campaign day, so a reload or paused clock never advances it.
+  const fleet=n.space?.fleet;
+  if(!polar&&fleet){
+   const online=n.nationalAI&&n.branches?.space;
+   for(const [j,k] of ['drone','bot','craft'].entries()){
+    if(!fleet[k])continue;
+    let a,x,y;
+    for(let i=0;i<48;i++){
+     a=s.S.day*.028+j*T/3+i*.14;x=X+236*Math.cos(a);y=Y+222*Math.sin(a);
+     if(placed.every(p=>Math.hypot(x-p.x,y-p.y)>62)&&hits.every(p=>Math.hypot(x-p.x,y-p.y)>50))break
+    }
+    placed.push({x,y});hits.push({x,y,fleet:true});
+    g.save();g.translate(x,y);g.fillStyle='#081c30';g.strokeStyle=online?'#68eee3':'#9eafb6';
+    g.lineWidth=2;g.beginPath();g.arc(0,0,22,0,T);g.fill();g.stroke();
+    g.fillStyle=g.strokeStyle;g.rotate(a+Math.PI/2);
+    if(k==='bot'){
+     g.fillRect(-6,-6,12,12);g.fillRect(-13,-10,5,20);g.fillRect(8,-10,5,20)
+    }else{
+     g.beginPath();g.moveTo(15,0);g.lineTo(-10,-12);
+     if(k==='craft'){g.lineTo(-7,-4);g.lineTo(-15,-4);g.lineTo(-15,4);g.lineTo(-7,4)}
+     else g.lineTo(-4,0);
+     g.lineTo(-10,12);g.closePath();g.fill()
+    }
+    g.restore()
+   }
+  }
  }
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,yaw,pitch]};
  let pending=false;
@@ -175,7 +202,7 @@ function globe(canvas,s,polar){
   const start=down;down=null;if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return;
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*530/r.height;
   const dist=h=>Math.hypot(h.x-x,h.y-y),v=hits.sort((a,b)=>dist(a)-dist(b))[0];
-  if(v&&dist(v)<32)return v.zone!=null?A.seaZone(v.zone):A.where(v.n.cap);
+  if(v&&dist(v)<32)return v.fleet?A.orbitFleet():v.zone!=null?A.seaZone(v.zone):A.where(v.n.cap);
   const u=(x-X)/R,w=(Y-y)/R,depth=1-u*u-w*w;
   if(!polar&&depth>=0&&w*Math.cos(pitch)+Math.sqrt(depth)*Math.sin(pitch)>=Math.cos(Math.PI*north/G.H))A.orbitDesk('arctic')
  };
@@ -239,6 +266,7 @@ function sheet(s,moon,polar){
   (n?'<button data-a="orbitDesk:moon" aria-pressed="'+moon+'" '+(!z.rocket?'disabled':'')+'>Moon'+(!z.rocket?' · Locked':'')+'</button>':'')+'</div>'+
   '<canvas width="600" height="530" data-track="'+(moon?'moon':polar?'arctic':'earth')+'" tabindex="0" aria-label="'+(moon?'Lunar mining mission':polar?'Arctic routes. Drag or use arrow keys to rotate. Select a route below for patrols.':'Drag or use the arrow keys to rotate. Tap a capital or the Arctic.')+'"></canvas>'+
   '<small>'+(moon?'Mission diagram · Not to scale':polar?'Drag to rotate · Tap a number for patrols':'Drag to rotate · Tap a capital or the polar ice')+'</small>'+
+  (n&&!polar&&!moon?'<button class="trackAction" data-a="orbitFleet">Orbital fleet · '+(sp.fleet?Object.values(sp.fleet).reduce((a,b)=>a+b,0)+' units':'Combat orders')+' ↗</button>':'')+
   (polar?content:n?'<button class="trackAction" data-a="tab:mil:space">Space Force · '+U.spaceStatus(s,n)+' ↗</button>':'')+
   (moon?'':'<button class="trackAction" data-a="tab:mil:arctic">Arctic · '+(D.arcticOpen(s.S.day)?'Summer passage':'Pack ice')+' ↗</button>')+
   (polar?'':content+(moon?'':U.crewSchedule(s)+ai)+(n&&!z.rocket?'<p>Establish the $12B rocket program to unlock the Moon chart.</p>':'')+

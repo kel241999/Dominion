@@ -13,21 +13,67 @@ const ring=(k,f)=>{const p=new Path2D(),n=k.w.length,q=i=>{const a=i/n*Math.PI*2
 /* a sheet that starts black, or the same one again with some of its colors wiped */
 function sheet(c,N,G,wipe){const k=N/(Math.max(G.W,G.H)+PAD*2);if(!c||c.width!==N){c=c||document.createElement('canvas');c.width=c.height=N;wipe='#000'}const g=c.getContext('2d',{alpha:false});g.setTransform(1,0,0,1,0,0);
   if(wipe){g.globalCompositeOperation=wipe==='#000'?'source-over':'multiply';g.fillStyle=wipe;g.fillRect(0,0,N,N)}g.setTransform(k,0,0,k,PAD*k,PAD*k);g.lineCap=g.lineJoin='round';g.globalCompositeOperation='lighten';return[c,g]}
-const roadsOf=(m,detail)=>{const{S,G}=m,p=new Path2D(),way=[];if(detail||m.lens==='infra')for(const c of G.land)for(const e of G.adj[c.r]){if(e.sea||e.r<c.r||S.R[c.r].inf+S.R[e.r].inf<3)continue;const b=G.land[e.r];way.push(c.r+'.'+e.r);p.moveTo(c.x,c.y);p.lineTo(.64*c.x+.36*b.x,.46*c.y+.54*b.y);p.lineTo(b.x,b.y)}return[p,way.join()]};
-const keys=(m,detail)=>{const low=D.display.quality==='Low'?'L':'H';return[low+roadsOf(m,detail)[1],low+m.S.R.map(x=>x.owner).join(),low+m.G.seed+m.G.shape]};
-/* may the ground leave its lines to the card? A first picture does not wait for them, unless they are there already */
-D.inkReady=(m,s,detail,quick)=>{if(D.mapPlain)return false;if(!quick)return true;const k=s.ink;return!!k&&keys(m,detail).join('|')===k.key};
-D.inkMap=function*(m,s,o){const{S,G}=m,low=D.display.quality==='Low',old=s.ink||{k:[]},K=keys(m,o.detail),key=K.join('|');let ink=old;
-  if(old.key!==key){const N=low?1024:2048,n=low?7:12,no=[0,1,2].map(i=>K[i]!==old.k[i]),all=no[2]||old.c?.width!==N,[c,g]=sheet(old.c,N,G,all?'#000':`rgb(${no[0]?0:255},${no[1]?0:255},255)`);
-    /* while it is being painted this sheet belongs to nobody */s.ink={...old,key:'',k:[]};
-    if(all||no[0])yield* far(g,roadsOf(m,o.detail)[0],0,REACH,n);if(all||no[1])yield* far(g,o.national,1,REACH,n);
-    if(all){const w=new Path2D();for(const v of m.riv)w.addPath(v.p);for(const q of G.land){const l=D.lakeOf(G,q);if(l)w.addPath(ring(l,.96))}yield* far(g,w,2,REACH,n);g.fillStyle='#0000ff';for(const q of G.land){const l=D.lakeOf(G,q);if(l)g.fill(ring(l,.96))}yield g.getImageData(0,0,1,1)}
-    const v=(old.v||0)+1;yield D.inkSend?.(G,0,c,v);let c2=old.c2,v2=old.v2||0;if(all||no[1]){const[b,h]=sheet(old.c2,low?512:1024,G,'#000');c2=b;yield* far(h,o.regions,2,NEAR,6);for(const q of G.land){const l=D.lakeOf(G,q);if(l)for(let i=0;i<7;i++){h.fillStyle=`rgb(0,${Math.round(255*(i+1)/7)},0)`;h.fill(ring(l,.94-i*.12))}}yield h.getImageData(0,0,1,1);v2++;yield D.inkSend?.(G,1,c2,v2)}
-    ink={...old,k:K,key,c,c2,v,v2}}
+// Snapshot infrastructure once. Painting a long path can span several
+// simulation days, but its cache key and its geometry must agree.
+function roadsOf(m,detail){
+ const {S,G}=m,path=new Path2D(),way=[];
+ if(detail||m.lens==='infra')for(const c of G.land)for(const e of G.adj[c.r]){
+  if(e.sea||e.r<=c.r||S.R[c.r].inf+S.R[e.r].inf<3)continue;
+  const b=G.land[e.r];way.push(c.r+'.'+e.r);path.moveTo(c.x,c.y);
+  path.lineTo(.64*c.x+.36*b.x,.46*c.y+.54*b.y);path.lineTo(b.x,b.y)
+ }
+ return {path,key:way.join()}
+}
+function keys(m,roads){
+ const low=D.display.quality==='Low'?'L':'H';
+ return [low+roads.key,low+m.S.R.map(x=>x.owner).join(),low+m.G.seed+m.G.shape]
+}
+D.inkReady=(m,s,detail,quick)=>!D.mapPlain&&(!quick||
+ !!s.ink&&keys(m,roadsOf(m,detail)).join('|')===s.ink.key);
+D.inkMap=function*(m,s,o){
+ const {S,G}=m,low=D.display.quality==='Low',old=s.ink||{k:[]};
+ const roads=roadsOf(m,o.detail),K=keys(m,roads),key=K.join('|');
+ let ink=old;
+ if(old.key!==key){
+  const N=low?1024:2048,n=low?7:12;
+  const all=K[2]!==old.k[2]||old.c?.width!==N;
+  const paintRoad=all||K[0]!==old.k[0],border=all||K[1]!==old.k[1];
+  // Never wipe the sheet sampled by the current frame. A cancelled job can
+  // be discarded at any yield without changing the active map.
+  const [c,g]=sheet(null,N,G,'#000');
+  if(!all){
+   g.save();g.resetTransform();g.globalCompositeOperation='copy';g.drawImage(old.c,0,0);
+   g.globalCompositeOperation='multiply';g.fillStyle=`rgb(${paintRoad?0:255},${border?0:255},255)`;
+   g.fillRect(0,0,N,N);g.restore()
+  }
+  if(paintRoad)yield* far(g,roads.path,0,REACH,n);
+  if(border)yield* far(g,o.national,1,REACH,n);
+  if(all){
+   const w=new Path2D();
+   for(const v of m.riv)w.addPath(v.p);
+   for(const q of G.land){const l=D.lakeOf(G,q);if(l)w.addPath(ring(l,.96))}
+   yield* far(g,w,2,REACH,n);g.fillStyle='#0000ff';
+   for(const q of G.land){const l=D.lakeOf(G,q);if(l)g.fill(ring(l,.96))}
+   yield g.getImageData(0,0,1,1)
+  }
+  let c2=old.c2;
+  if(border){
+   const [b,h]=sheet(null,low?512:1024,G,'#000');c2=b;
+   yield* far(h,o.regions,2,NEAR,6);
+   for(const q of G.land){
+    const l=D.lakeOf(G,q);if(!l)continue;
+    for(let i=0;i<7;i++){
+     h.fillStyle=`rgb(0,${Math.round(255*(i+1)/7)},0)`;h.fill(ring(l,.94-i*.12))
+    }
+   }
+   yield h.getImageData(0,0,1,1)
+  }
+  ink={k:K,key,c,c2}
+ }
   /* paving, fields and snow follow the season and the towns */
-  const[c3,h]=sheet(old.c3,512,G,'#000');for(const q of G.land){const x=S.R[q.r],white=D.clamp((.15+o.cold*.4-q.temp)*1.5,0,1),f=q.terr==='farm'?.82:q.terr==='plains'?.38:0;h.fillStyle=h.strokeStyle=`rgb(0,${Math.round(255*f*(1-white))},${Math.round(255*white)})`;h.lineWidth=1.5;h.fill(m.p2[q.r]);h.stroke(m.p2[q.r]);
+  const[c3,h]=sheet(s.spareTown2030,512,G,'#000');for(const q of G.land){const x=S.R[q.r],white=D.clamp((.15+o.cold*.4-q.temp)*1.5,0,1),f=q.terr==='farm'?.82:q.terr==='plains'?.38:0;h.fillStyle=h.strokeStyle=`rgb(0,${Math.round(255*f*(1-white))},${Math.round(255*white)})`;h.lineWidth=1.5;h.fill(m.p2[q.r]);h.stroke(m.p2[q.r]);
     if(o.detail){const d=Math.min(13,6+x.inf*.72);for(let i=0;i<4;i++){h.fillStyle=`rgb(${64*(i+1)-1},0,0)`;const e=d+1.6-i*1.1;h.fillRect(q.x-e,q.y-e,e*2,e*2)}}}
-  ink={...ink,c3,v3:(old.v3||0)+1};return s.ink=ink};
+  s.spareTown2030=old.c3;return s.ink={...ink,c3}};
 /* the sheet with its lines painted on, for when the card is gone and the processor has to draw */
 D.flatSheet=function(t){const c=document.createElement('canvas');c.width=c.height=t.w;const g=c.getContext('2d',{alpha:false});g.drawImage(t.canvas,0,0);const o=t.lines;if(o){g.scale(t.scale,t.scale);g.translate(t.off,t.off);g.lineCap=g.lineJoin='round';const st=(p,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.stroke(p)};D.paintLakes(g,o.G);st(o.regions,'#1a241c4a',1.1);st(o.national,'#1727399c',4.2);st(o.national,'#fff5dc',2.7);for(const v of o.riv){st(v.p,'#1f4a5c',4);st(v.p,'#3f7f97',2.6)}st(o.roads,'#242e38be',3.4);st(o.roads,'#94a6ae',2)}return g.getImageData(0,0,t.w,t.w).data};
 /* grain that repeats without a seam: red one size of lump, green three sizes together, blue and alpha how the sun falls on each. One look at it is cheaper for a phone than working it out dot by dot */
@@ -37,8 +83,15 @@ let at=0,late=0,step=0,tried=0;
 D.mapPace=(m,moving)=>{const t=performance.now(),dt=t-at;at=t;if(moving&&dt<1200){late=dt>30?late+1:Math.max(0,late-1);if(late>4&&step<2){step++;late=0;tried=t}else if(step&&t-tried>25e3){step--;late=0;tried=t}}if(!moving||!step)return 1;clearTimeout(m.settle);m.settle=setTimeout(()=>{m.dirty=true},260);return step===1?.72:.55};
 /* the card's side: the sheets are sent when they change */
 D.mapInk=function(gl,uniform){const P=(k,v)=>{gl.texParameteri(gl.TEXTURE_2D,k,v)},opt=uniform('opt'),tex=i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);return t},T=[1,2,3].map(i=>{const t=tex(i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));P(gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);P(gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);P(gl.TEXTURE_MIN_FILTER,gl.LINEAR);return t}),sent=['','',''];
-  tex(4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain());P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);['ink','kind','town','grain'].forEach((n,i)=>gl.uniform1i(uniform(n),i+1));gl.activeTexture(gl.TEXTURE0);let whose;
-  const send=D.inkSend=(G,i,c,v)=>{if(!c||gl.isContextLost())return;if(whose!==G){whose=G;sent.fill('')}if(sent[i]===v)return;sent[i]=v;gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,T[i]);P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)};
-  return t=>{const k=t.ink;if(k){const G=t.lines.G;send(G,0,k.c,k.v);send(G,1,k.c2,k.v2);send(G,2,k.c3,k.v3)}
+  tex(4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain());P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);['ink','kind','town','grain'].forEach((n,i)=>gl.uniform1i(uniform(n),i+1));gl.activeTexture(gl.TEXTURE0);
+  // Publish exactly once at draw time, without yielding between layers.
+  function send(i,c){
+   if(!c||sent[i]===c)return;
+   gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,T[i]);
+   P(gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+   gl.generateMipmap(gl.TEXTURE_2D);sent[i]=c;gl.activeTexture(gl.TEXTURE0)
+  }
+  return t=>{const k=t.ink;if(k){send(0,k.c);send(1,k.c2);send(2,k.c3)}
     gl.uniform4f(opt,k?1:0,t.lens==='pol'?1:t.lens==='sat'?.6:t.lens==='infra'?.4:.15,t.lens==='infra'?1:0,D.display.quality==='Low'?0:1)}};
 })(globalThis.D=globalThis.D||{});

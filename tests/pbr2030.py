@@ -65,14 +65,16 @@ def compile_all():
     for i,f in enumerate(fs):
         gl.glDeleteProgram(program(vs[min(i,len(vs)-1)],f,'map '+str(i)))
     for mode in ['', '#define LDR\n']:
-        for v,f in [('RIGID','RIGID'),('MAN','RIGID'),('CARD','RIGID'),('LAND','LAND'),('WATER','WATER'),('SEA','SEA')]:
+        for v,f in [('RIGID','RIGID'),('MAN','RIGID'),('CARD','RIGID'),('LAND','LAND'),('WATER','WATER'),('SEA','SEA'),('DOT','DOT')]:
             header='#version 300 es\nprecision highp float;\n'+mode
             if v=='CARD':
                 header+='#define CARD\n'
                 v='RIGID'
             header+=chunk('FRAME')+chunk('COMMON')
             gl.glDeleteProgram(program(header+chunk('VS_'+v),header+chunk('LIT')+chunk('FS_'+f),v+' '+mode))
-    print(len(fs)+12,'shader pairs linked')
+    header='#version 300 es\nprecision highp float;\n'+chunk('FRAME')+chunk('COMMON')
+    gl.glDeleteProgram(program(header+chunk('VS_FULL'),header+chunk('FS_LAST'),'tone map'))
+    print(len(fs)+15,'shader pairs linked')
 
 
 if __name__=='__main__':

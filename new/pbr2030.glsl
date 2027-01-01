@@ -31,11 +31,17 @@ vec3 lit(vec3 b,vec3 N,vec3 w,float ro,float sp,float ao,float th,float metal){
   float nh=clamp(dot(N,h)*inversesqrt(max(.0001,dot(h,h))),0.,1.);
   return c+uSunC.rgb*k*max(nl,0.)*sp*(1.-ro)*pow(nh,20.);
  }
- float r=clamp(ro,.16,1.);
+ // Suppress subpixel sparkle on distant highlights. The lobe broadens
+ // with distance instead of appearing and disappearing between pixels.
+ float r=sqrt(clamp(ro*ro+.055*smoothstep(180.,780.,length(ray)),.0256,1.));
  vec3 f0=mix(vec3(clamp(sp,.018,.09)),clamp(b*1.28+.16,.22,.94),metal);
  vec3 F=fresnel2030(f0,dot(N,V));
  vec3 R=reflect(-V,N);
  vec3 env=mix(uGndC.rgb,sky(R),smoothstep(-.24,.22,R.y));
+ // Warm ground bounce on the shaded side and a soft reflected horizon.
+ am+=uGndC.rgb*.19*max(0.,1.-N.y);
+ c+=b*am*ao*.14*(1.-max(0.,nl)*k);
+ env+=uHz.rgb*(1.-smoothstep(.0,.19,abs(R.y)))*.18;
  env=mix(env,am,r*r);
  vec3 diffuse=c*(1.-metal)*(1.-mix(f0,F,(1.-r)*.65));
  vec3 spec=uSunC.rgb*k*sun2030(N,V,L,f0,r);
@@ -50,10 +56,28 @@ vec3 lit(vec3 b,vec3 N,vec3 w,float ro,float sp,float ao,float th,float metal){
    float grain=clamp(dot(abs(nn),vec3(.75)),0.,1.);
    metal=(m==20?.86:m==9?.47:worn)*(1.-film);
    ro=clamp(ro+.14*grain-.14*metal,.2,1.);
+   // A fine, matte dirt layer accumulates on lower hulls. The coat
+   // breaks up in rain and leaves metallic edges visible higher up.
+   float dust=1.-smoothstep(.12,3.8,vL.y);
+   float grit=texture(uAlb,vec3(vL.xz*.15+vL.y*.046,2.)).a;
+   dust*=smoothstep(.16,.79,grit)*(.58-.32*wet)*(1.-smoothstep(300.,720.,dst));
+   b=mix(b,uX1.rgb,dust);
+   ro=mix(ro,.88,dust);metal*=1.-dust;
    sp=.042;
   }else if(m==3||m==18||m==31||m==36||m==32){
    sp=m==32?.055:.044;ro=max(.17,ro);
-  }else if(m==8||m==26||m==13){
+  }else if(m==14||m==21||m==29){
+   // Soft fiber sheen on clothing and canvas, strongest at grazing angles.
+   float rim=1.-abs(dot(N,normalize(uCam.xyz-vW)));
+   b+=vec3(.032,.034,.032)*rim*rim*(1.-wet*.5);
+   ro=.89;sp=.022;
+  }else if(m==8||m==26||m==13||m==30){
+   vec2 face=abs(nl.y)>.5?vL.xz:abs(nl.x)>.5?vL.zy:vL.xy;
+   vec2 pores=texture(uAlb,vec3(face*vec2(.064,.014)+vD.z,5.)).ra;
+   float runoff=smoothstep(.47,.72,pores.y)*(1.-abs(N.y));
+   b*=1.+(pores.x-.5)*.18-runoff*(.13+.17*wet);
+   ao*=1.-.17*(1.-smoothstep(-.1,1.8,vL.y))*runoff;
+
    ro=clamp(ro+.09*(abs(nn.x)+abs(nn.z)),.38,1.);sp=.036;
   }
  }
@@ -64,6 +88,12 @@ vec3 atlas2030(vec3 c,vec3 n,float surface,float water,float road,float snow,vec
  bool glass=surface<-.5&&surface>-1.5&&abs(n.z)<.8;
  bool steel=surface<-1.5&&surface>-2.5;
  float amount=max(max(water,road),snow);
+ if(surface< -2.5){
+  // Leaf transmission and canopy shade stay attached to the trees.
+  float rim=pow(clamp(1.-abs(dot(n,eye2030.xyz)),0.,1.),2.);
+  vec3 tint=c*mix(vec3(.84,.90,.91),vec3(1.11,1.09,.97),smoothstep(.4,5.,pos.z));
+  return mix(c,tint+vec3(.05,.064,.024)*rim,eye2030.w);
+ }
  if(!glass&&!steel&&amount<.02)return c;
  vec3 V=eye2030.xyz,N=dot(n,V)<0.?-n:n;
  vec3 L=normalize(vec3(-.59,-.39,.71));
@@ -93,3 +123,25 @@ vec3 atlas2030(vec3 c,vec3 n,float surface,float water,float road,float snow,vec
  vec3 shaded=sqrt(max(vec3(0.),base+spec/(1.+spec)));
  return mix(c,shaded,eye2030.w*(steel||glass?.87:amount*.66));
 }
+
+//@ particles
+ // The baked blue channel stores optical thickness. Light scatters through
+ // the thinner edges of smoke while dense centers shadow themselves.
+ float tile=floor(vD.x*255.+.5);
+ if(uX1.w>.5&&tile<8.){
+  float density=clamp(t.b,0.,1.);
+  if(tile<4.){
+   float forward=pow(clamp(dot(normalize(vW-uCam.xyz),uSun.xyz),0.,1.),5.);
+   float rim=(1.-density)*smoothstep(.02,.38,density);
+   c*=1.06-.31*density;
+   c+=uSunC.rgb*rim*(.075+.18*forward)*cloud(vW);
+   a*=.82+.23*density;
+  }else{
+   // A hot, nearly white heart, orange turbulent middle and cooling soot.
+   float heat=smoothstep(.13,.94,density)*smoothstep(.08,.78,vC.a);
+   vec3 ember=vec3(1.,.19,.028),core=vec3(1.,.83,.54);
+   c=mix(ember,core,heat)*mix(.8,6.2,heat)*(.38+.62*vC.g);
+   a*=.78+.22*density;
+  }
+ }
+ o=vec4(fin(c)*a,a*(1.-vD.y));

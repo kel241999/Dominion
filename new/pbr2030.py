@@ -21,6 +21,13 @@ def install(source):
           """U.set(F[k],48+i*4));
  if(D.display.quality==='Low'||(D.display.quality==='Auto'&&D.auto3?.lite))U[48+12*4+3]=0;
  gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);""")
+    # Preserve facade detail under overlapping street lamps at night. Apply
+    # the shoulder to luminance so orange blast light keeps its color.
+    patch('return g.rgb*g.rgb*9.*(.55+.45*N.y)*exp(-max(w.y,0.)*.016);',
+          '''vec3 energy=g.rgb*g.rgb*8.;
+ float peak=max(energy.r,max(energy.g,energy.b));
+ float falloff=(.47+.53*max(0.,N.y))*exp(-max(w.y,0.)*.035);
+ return energy*falloff/(1.+peak*.42);''')
     region('vec3 lit(vec3 b,vec3 N,vec3 w,', '/* a tiled surface',
            shader['common'] + shader['lit'])
     patch('float ro=.85,sp=.02,ao=1.,th=0.,wet=uSunC.w;',
@@ -54,6 +61,15 @@ def install(source):
     patch('q+=uSunC.rgb*k*min(pow(max(dot(N2,h),0.),340.)*uWd.w,1.3);',
           '''if(uX1.w>.5)q+=uSunC.rgb*k*min(sun2030(N2,V,uSun.xyz,vec3(.021),.23+.12*f.r)*uWd.w,vec3(1.6));
  else q+=uSunC.rgb*k*min(pow(max(dot(N2,h),0.),128.)*uWd.w,1.);''')
+    patch(' o=vec4(fin(c)*a,a*(1.-vD.y));', shader['particles'])
+    # Roll off bright chroma toward white before film mapping and use fixed
+    # dither. This avoids animated noise in a still or paused picture.
+    patch('c+=texture(uBl,vU).rgb*uGr.w;c*=uX0.x;', """vec3 bloom=texture(uBl,vU).rgb*uGr.w;
+ c+=bloom/(1.+max(max(bloom.r,bloom.g),bloom.b)*1.7);c*=uX0.x;
+ float peak=max(c.r,max(c.g,c.b));
+ c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),smoothstep(1.5,10.,peak)*.24);""")
+    patch('h11(gl_FragCoord.xy+fract(uCam.w)*61.)-.5)*.014',
+          'h11(gl_FragCoord.xy)-.5)*.006')
     # Negative texture weights tag solid faces. The CPU and plain WebGL paths
     # still see the original flat colors. No extra vertex attributes or draws.
     patch('r,g,bv,texture);', 'r,g,bv,texture||-(this.surface2030||0));')
@@ -110,7 +126,7 @@ def install(source):
     }
     if(last!==tex){''')
     patch('v=camera(m,d),t=s.tex;',"""v=camera(m,d),t=s.tex;
-  v.pbr2030=D.display.quality==='Low'||moving?0:Math.min(1,Math.max(0,(m.c.z-.65)*.84));
+  v.pbr2030=D.display.quality==='Low'?0:Math.min(1,Math.max(0,(m.c.z-.65)*.84));
   if(moving&&gpu&&m.c.z>.65&&D.display.quality!=='Low'){
     clearTimeout(m.settle);m.settle=setTimeout(()=>{m.dirty=true},170);
   }""")

@@ -17,6 +17,15 @@ def modern(old,new):
     global js
     if js.count(old)!=1: raise ValueError('2030 source hook changed: '+old)
     js=js.replace(old,new)
+# The 2100 builder reads the common rules separately. Only modern wars
+# require ten distinct countries. Existing world wars keep their treaty rules.
+modern("const count=w.A.length+w.B.length;\n if(count>=6){",
+       "const count=new Set([...w.A,...w.B]).size;\n if(count>=10){")
+modern("'Six nations have entered the conflict.", "count+' countries have entered the conflict.")
+modern("Six participants start a world war.", "10 or more countries in one conflict start a world war.")
+modern("Three participants make a regional war. Six make a world war.",
+       "3 countries start a regional war. 10 or more in the same conflict start a world war.")
+modern("return card(E(w.nm),", "return card(E(w.nm)+' · '+new Set([...w.A,...w.B]).size+' countries',")
 modern("news:'wire'", "news:'pulse'")
 modern("['news','News']", "['news','Pulse']")
 modern("news:[['wire','The Wire']", "news:[['pulse','Social'],['trends','Trending'],['wire','The Wire']")
@@ -153,6 +162,13 @@ modern("gl.generateMipmap(gl.TEXTURE_2D);last=tex;\n    }","gl.generateMipmap(gl
 modern("try{gpu=hardware()}catch(e){console.warn('Using CPU terrain',e);gpu=null}","try{gpu=hardware()}catch(e){gpu=null;if(!D.mapPlain){D.mapPlain=1;try{gpu=hardware()}catch(_){gpu=null}}if(!gpu)console.warn('Using CPU terrain',e)}")
 modern("function render(m,s){\n  card(m);","function render(m,s){\n  card(m);if(D.mapPlain&&s.tex.ink)for(const _ of plate(m,s,s.detail,s.close));")
 modern("  if(!t.data)t.data=t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;","  if(!t.data)t.data=t.ink?D.flatSheet(t):t.canvas.getContext('2d').getImageData(0,0,t.w,t.w).data;")
+# Keep the last complete terrain and distance sheets readable throughout
+# background work, including camera changes and GPU fallback.
+modern("const canvas=s.tex?.canvas||document.createElement('canvas');",
+       "const canvas=s.spare2030||document.createElement('canvas');")
+modern("  s.tex={w,off,scale,canvas};\n}","  const next={w,off,scale,canvas,lens,lines:{G,roads,national,regions,riv:m.riv},ink:ink?yield* D.inkMap(m,s,{national,regions,cold,detail:detail||lens==='infra'}):null};\n  s.spare2030=s.tex?.canvas;s.tex=next;\n}")
+modern("ground.push(x.owner,x.ctrl,x.fallout", "ground.push(detail?x.inf:0,x.owner,x.ctrl,x.fallout")
+modern("g.lineDashOffset=D.display.reduced?0:-t*8;g.stroke();","g.lineDashOffset=0;g.stroke();")
 modern("function* plate(m,s,detail,close){","function* plate(m,s,detail,close,quick){")
 modern("const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;","const {S,G,lens}=m,natural=lens==='sat',political=lens==='pol';let k9=0;const ink=!!card(m)&&D.inkReady(m,s,detail,quick);")
 modern("if((c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){","if(!ink&&(c.terr==='farm'||c.terr==='plains')&&(political||natural||lens==='infra')){")
@@ -160,7 +176,6 @@ modern("  D.paintLakes(g,G);\n","  if(!ink)D.paintLakes(g,G);\n")
 modern("  stroke(g,regions,natural?","  if(!ink){stroke(g,regions,natural?")
 modern("'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g);","'#ffe4a2ee',.65);g.setLineDash([]);yield flush(g)}")
 modern("      const d=Math.min(13,6+a.inf*.72);\n      g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2);\n      g.fillStyle='#f7ebe370';\n      for(let k=-11;k<=11;k+=4.4)if(Math.abs(k)<d){","      const d=Math.min(13,6+a.inf*.72);\n      if(!ink){g.fillStyle='#3e515973';g.fillRect(c.x-d,c.y-d,d*2,d*2)}\n      g.fillStyle='#f7ebe370';\n      for(let k=-11;k<=11&&!ink;k+=4.4)if(Math.abs(k)<d){")
-modern("  s.tex={w,off,scale,canvas};\n}","  s.tex={w,off,scale,canvas,lens,lines:{G,roads,national,regions,riv:m.riv},ink:ink?yield* D.inkMap(m,s,{national,regions,cold,detail:detail||lens==='infra'}):null};\n}")
 modern("const d=Math.min(m.d,gpu?2:motionResolution(moving),","const d=Math.min(m.d,gpu?2*D.mapPace(m,moving):motionResolution(moving),")
 # the first picture of a world is the quick one, and the sharp lines follow a few strokes at a time
 modern("{for(const _ of plate(m,s,s.detail,s.close));s.key=v.ground}\n    s.now=v.now;s.hard=v.hard;s.job=null;","{for(const _ of plate(m,s,s.detail,s.close,1));s.key=v.ground;s.job=null}\n    s.now=v.now;s.hard=v.hard;if(!s.job&&!s.tex.ink&&!D.mapPlain&&gpu){s.job=plate(m,s,s.detail,s.close);s.next=v.ground}")
@@ -288,5 +303,7 @@ js+='\n'+open('new/living2030.js').read()
 js+='\n'+open('new/missiles2030.js').read()
 from new.pbr2030 import install
 js=install(js)
+js+='\n'+open('new/impact2030.js').read()
+js+='\n'+open('new/spacecombat2030.js').read()+'\n'+open('new/spaceview2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))

@@ -150,7 +150,7 @@ The current 2030 campaign adds Government → Society and Succession, Economy �
 
 - Each country has eight fictional population groups. Politics, housing, unemployment and arrivals affect the risk of a revolt. Wartime asylum moves people between nations. Mandatory work visas last six months after a population decline over 10% or a deficit with unemployment at least 10%. The Society panel also runs community talks, religious visits and operations against cartels.
 - Endorsing a deputy or council-approved family member multiplies the party's vote weight by 1.42 for one election. Defeat follows the usual opposition rules. A one-party or military ruler can retire in favor of an adult child.
-- Three participants make a regional war. Six make a world war. A signed treaty, a binding Council ceasefire followed by 90 days of peacekeeping, or a nuclear strike on a country left without partners can end it. Control determines the default postwar border. The peace sheet can return individual states.
+- Three participants make a regional war. Ten or more countries in the same conflict make a world war in 2030. A signed treaty, a binding Council ceasefire followed by 90 days of peacekeeping, or a nuclear strike on a country left without partners can end it. Control determines the default postwar border. The peace sheet can return individual states.
 - Oil shortages reduce readiness by 35%. Metal supplies the armory. Semiconductor plants convert one unit each of silicon, copper and water into three chips. Resource loans last one year. Outstanding quantities settle in kind first, then in cash. Automatic borrowing is opt-in for the player.
 - Hire three scientist teams and two cyber engineering teams for advanced programs. National AI suspends if water or chips run short. The arsenal holds up to twelve weapons. A first test uses one and causes five years of contamination. Eligible allies can host it.
 - The exchange offers company shares, gold, diamonds and Orbit. Household crypto activity affects confidence. A foreign ally with businesses can take contracts from countries without local firms.
@@ -515,3 +515,15 @@ Open **Military → Arctic** or use the shortcut in Map views or Orbit. Explore 
 - The northern 18% of provinces use Arctic battle conditions. Ground units other than walkers slow by an extra 22% for the last 10 seconds of every 40-second cycle. Aircraft are unaffected. Arctic is also a terrain option in Quick Battle and Last Stand.
 - Summer freight runs on July 1, August 1 and September 1. Up to three sea zones with polar water and shore access qualify. Each uncontested holder gets $500M plus one unit of oil, metal or silicon. Ordinary patrols and sea trade continue year-round.
 - The terrain overlay is derived from the original map. The optional campaign field `arcticPaid` prevents duplicate settlement on reload. Test the build with `node tests/arctic2030.mjs`.
+
+## Dominion 2030 update
+
+A new world war requires at least 10 distinct countries in one conflict. Separate wars and civil wars do not count toward the threshold. World wars already in progress keep their status when you load a save.
+
+In **Pulse → Social**, switch between Feed, Following and My posts. Send a free post from the text field. Open Make a statement to see political actions and their influence costs.
+
+Open **Military → Space Force → Orbital fleet** or select the fleet on the Earth chart. With Space Force and National AI online, spend funds, chips and metal to build interceptor drones, guard bots and combat spacecraft. Drones counter bots, bots counter spacecraft and spacecraft counter drones. Your fleet guards satellites automatically. During a war you can order an engagement or target a surveillance or warfare satellite. The game resolves up to three rounds, saves the last six reports and allows another attack after 30 days.
+
+High detail adds weathering, reflected light, smoke and cascading structural failures. Low detail limits particle work. Road changes appear once the replacement terrain and road layers are complete.
+
+Build with `python3 build.py`. Run `node tests/orbital2030.mjs`, `node test/living2030.cjs` and `python3 tests/pbr2030.py` to check the simulation, map and shaders.
