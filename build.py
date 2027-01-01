@@ -266,7 +266,16 @@ modern('          if(k&&tex){\n            const ix=', '''          if(k&&tex&&v
 modern("stroke(g,roads,'#242e38be',3.4);stroke(g,roads,'#94a6ae',2);",
        "stroke(g,roads,'#b8b5a7d9',3.1);stroke(g,roads,'#414a50',2.2);")
 modern("m.plane(g);g.setLineDash([4,6]);", "D.cliff2030(m,g,wall);\n  m.plane(g);g.setLineDash([4,6]);")
+# 2030 conventional missile command. Preserve the old grid order and in-flight saves.
+modern("['force','Forces'],['operations','Bases & operations']", "['force','Forces'],['missiles','Missiles'],['operations','Bases & operations']")
+section(" if(k!=='fire'||!b?.alive", "\n};\nM.gridImpact=", " return k==='fire'&&this.launch2030(n,'icbm',id,b?.cap)")
+modern("'ICBM report',[this.gridImpact(this.n(q.from),this.n(q.to),q.r)]",
+       "D.missile2030(q).name+' report',[this.resolve2030(q)]")
+section(" h+='<details><summary>Conventional ICBM", " h+=g.core?", """ h+='<button class="btn" data-a="tab:mil:missiles">Missiles · Conventional ICBM and long-range arsenal →</button><h3>Singularity · 2070</h3>';
+""")
+modern('D.life2030(this,g,t);this.plane(g,', 'D.life2030(this,g,t);D.tracks2030(this,g,fr);this.plane(g,')
 
+modern('${U.cityBrief(s,n,x)}', """${me()&&!mine?`<button class="btn" data-a="target2030:${id}">Missile command →</button>`:''}${U.cityBrief(s,n,x)}""")
 import json
 kit=json.load(open('blender/kit.json'))
 field=open('blender/field.js').read().replace('FIELD_DATA',json.dumps(kit,separators=(',',':')))
@@ -276,5 +285,6 @@ js+='\n'+open('new/arctic2030.js').read()+'\n'+open('new/medicine2030.js').read(
 js+='\n'+open('new/houses2030.js').read()+'\n'+open('new/rooms2030.js').read()+'\n'+open('new/inside2030.js').read()+'\n'+open('new/roomsview2030.js').read()+'\n'+open('new/post2030.js').read()+'\n'+open('new/dress2030.js').read()+'\n'+open('new/map2030.js').read()
 js+='\n'+open('new/caucus.js').read()
 js+='\n'+open('new/living2030.js').read()
+js+='\n'+open('new/missiles2030.js').read()
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
