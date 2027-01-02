@@ -8,6 +8,8 @@ css=open('new/extra.css').read() if os.path.exists('new/extra.css') else ''
 # Near-Earth tracking belongs only to the modern release.
 css+='\n'+open('new/tracking.css').read()
 css+='\n'+open('new/social2030.css').read()+'\n'+open('new/modern2030.css').read()
+from new import assault2030
+css+=assault2030.css()
 head=s[:i].replace('</style>',css+'</style>',1)
 if os.path.exists('new/meta.txt'): head=re.sub(r'<meta name="claude:search" content="[^"]*">',lambda m:'<meta name="claude:search" content="'+open('new/meta.txt').read().strip()+'">',head)
 head=head.replace('<title>Dominion</title>','<title>Dominion 2030</title>',1)
@@ -305,5 +307,7 @@ from new.pbr2030 import install
 js=install(js)
 js+='\n'+open('new/impact2030.js').read()
 js+='\n'+open('new/spacecombat2030.js').read()+'\n'+open('new/spaceview2030.js').read()
+# Airborne troops, missions, the new battlegrounds and the night they are fought in.
+js=assault2030.append(assault2030.views(assault2030.install(js)))
 out=head+'<script>\n'+js+'\nD.ui.boot();\n'+s[j:]
 open(sys.argv[1] if len(sys.argv)>1 else 'index.html','w').write(out);print(len(out))
