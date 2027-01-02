@@ -20,3 +20,14 @@ U.qk={ty:'field',terr:'plains',d:1,a:army,seed:'plain'};{const a=U.qBattle(),b=(
 /* ---------- why a star was missed ---------- */
 for(const k of D.MISSION_ORDER){const b=new D.Battle(D.missionConfig(k,1,'w'+k));b.start();b.finish(0,'Test');const S=D.missionStars(b);for(let i=0;i<3;i++){const t=D.missionWhy(b,i,S);assert(t&&!/undefined|NaN/.test(t),k+' '+t)}for(let i=0;i<3;i++){const t=D.missionWhy(b,i,[true,false,false]);assert(!/undefined|NaN/.test(t),k+' '+t)}assert.equal(D.missionWhy(b,1,[false,false,false]),'Only counts when the mission is won')}
 assert.equal(new Set(D.MISSION_ORDER).size,D.MISSION_ORDER.length);console.log(n+' outlines, star records, shore battles and star reasons passed');
+// Replacing a forward base must move its reinforcement area even at the same count.
+{
+ const b=U.qBattle(),base=x=>({k:'base',s:0,hp:100,a:{x,y:100}});
+ b.works.push(base(100));
+ const first=U.msZone(b);
+ assert(inside(first,100,100));
+ b.works.pop();b.works.push(base(420));
+ const second=U.msZone(b);
+ assert(!inside(second,100,100)&&inside(second,420,100));
+ assert.equal(U.msZone(b),second);
+}

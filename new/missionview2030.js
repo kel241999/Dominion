@@ -170,8 +170,29 @@ D.msPaint=k=>{const f=PIC[k];if(!f)return null;const q=brush(k);return f(q)};
 /* painting takes a moment, so it happens when a picture is first asked for, one at a time, and the result is kept */
 const shots=new Map(),due=[];let painting=0;
 function paintNext(){if(painting||!due.length)return;painting=1;setTimeout(()=>{painting=0;const k=due.shift();if(!shots.has(k)){let u='';try{u=D.msPaint(k).toDataURL('image/jpeg',.88)}catch(e){console.warn(e)}shots.set(k,u)}const u=shots.get(k);if(u)for(const e of document.querySelectorAll(`img[data-pic="${k}"]`))if(!e.src){e.src=u;e.classList.add('in')}paintNext()},24)}
-/* fills every picture frame below this element */
-U.msPics=root=>{for(const e of root?.querySelectorAll?.('img[data-pic]')||[])if(!e.src){const k=e.dataset.pic,u=shots.get(k);if(u){e.src=u;e.classList.add('in')}else if(!due.includes(k))due.push(k)}paintNext()};
+/* Only paint cards near the visible part of the mission list. */
+let cards=null;
+function stopCards(){cards?.disconnect();cards=null;due.length=0}
+function requestPic(e){
+ if(e.src)return;
+ const k=e.dataset.pic,u=shots.get(k);
+ if(u){e.src=u;e.classList.add('in')}
+ else if(!due.includes(k))due.push(k);
+}
+U.msPics=root=>{
+ const list=root?.querySelector?.('.mxl');
+ if(list&&typeof IntersectionObserver==='function'){
+  cards=new IntersectionObserver((entries,observer)=>{
+   if(observer!==cards)return;
+   for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);requestPic(entry.target)}
+   paintNext()
+  },{root:list,rootMargin:'100px 0px'})
+ }
+ for(const e of root?.querySelectorAll?.('img[data-pic]')||[]){
+  if(list&&cards)cards.observe(e);else requestPic(e)
+ }
+ paintNext()
+};
 const pic=(k,c='')=>`<img class="${c}" data-pic="${k}" alt="">`;
 /* ================= what has been won: for each mission and level one bit per star ================= */
 const LOG=D.missionLog={
@@ -186,8 +207,8 @@ const star=(on,c='')=>`<svg class="sx ${on?'y':''} ${c}" viewBox="0 0 24 24" ari
 /* ================= the mission screen: list, briefing and debrief share one black page ================= */
 let at=null,lists=0;/* at: what is on the page */
 const page=()=>{let e=$('#mx');if(!e){e=document.createElement('section');e.id='mx';e.className='scr';e.setAttribute('role','dialog');e.setAttribute('aria-label','Missions');$('#app').append(e)}return e};
-function put(cls,html,k){const e=page(),t=k?look(k)[0]:'#79e8e0';e.className='scr on '+cls;e.style.setProperty('--t',t);e.innerHTML=html;U.msPics(e);return e}
-function leave(){const e=$('#mx');at=null;if(e){e.classList.remove('on');setTimeout(()=>{if(!at)e.innerHTML=''},320)}if(U.map)U.map.dirty=true}
+function put(cls,html,k){stopCards();const e=page(),t=k?look(k)[0]:'#79e8e0';e.className='scr on '+cls;e.style.setProperty('--t',t);e.innerHTML=html;U.msPics(e);return e}
+function leave(){stopCards();const e=$('#mx');at=null;if(e){e.classList.remove('on');setTimeout(()=>{if(!at)e.innerHTML=''},320)}if(U.map)U.map.dirty=true}
 U.msOpen=()=>!!at;
 /* the map under the page need not be drawn, and no day passes */
 {const fr=U.frame;U.frame=function(dt){if(at&&!U.bv&&!U.gd)return;return fr.call(this,dt)}}
@@ -237,7 +258,7 @@ ACT.ms=r=>{const[a,b]=[].concat(r);if(!at&&a!=='brief')return;
   else if(a==='level'){U.missionBrief(at.k)}
   else if(a==='skip')at.skip?.()};
 const after=k=>{const O=D.MISSION_ORDER;return O[(O.indexOf(k)+1)%O.length]};
-function go(){const me=at,b=build();if(me.raid&&me.raid.pay&&!me.raid.pay()){A.play('no');return}me.b=b;
+function go(){stopCards();const me=at,b=build();if(me.raid&&me.raid.pay&&!me.raid.pay()){A.play('no');return}me.b=b;
   U.battle(b,{leave:me.raid?'Call it off · counts as a loss':'Leave the mission',again:me.raid?null:()=>{U.endBattle();at={...me,p:'brief',seed:seed(me.k)};go()},
     quit(){if(me.raid){U.endBattle();me.raid.end?.(false,[false,false,false],b,null);return}U.endBattle();at=me;me.p='brief';U.missionBrief(me.k)},
     end(o){at=me;me.p='end';me.o2=o;if(me.raid){const S=D.missionStars(b);me.raid.end?.(o.w===0,S,b,o);return}const S=D.missionStars(b),fresh=LOG.add(U.mslog,me.k,me.lvl,S);keepLog();U.missionEnd?.(me,S,b,o,fresh);U.endBattle()}})}
@@ -255,7 +276,13 @@ function outline(f){const X0=-60,Y0=-60,G=10,NX=65,NY=95,at=(x,y)=>!!f(C(x,15,W-
   return{fill,edge}}
 const zones=new WeakMap();
 /* t: the card in the hand. Ships have waters of their own, and who comes by parachute needs no zone at all (null) */
-U.msZone=function(b,t){if(t&&D.jumps?.(b,t)||!t&&b.ms?.air&&b.phase==='deploy')return null;const bases=(b.works||[]).filter(w=>w.k==='base'&&w.s===0&&D.works.done(w)).length,k=(isShip(t)?t:'land')+bases;let m=zones.get(b);if(!m)zones.set(b,m={});return m[k]||(m[k]=outline(isShip(t)?(x,y)=>{const e=b.canPlace(t,x,y,0);return!e||e==='Too close to another unit'}:(x,y)=>b.zone(x,y)))};
+U.msZone=function(b,t){if(t&&D.jumps?.(b,t)||!t&&b.ms?.air&&b.phase==='deploy')return null;
+ let bases='';
+ for(const w of b.works||[])if(w.k==='base'&&w.s===0&&D.works.done(w))bases+=w.a.x+','+w.a.y+'|';
+ let m=zones.get(b);
+ if(!m||m.bases!==bases)zones.set(b,m={bases});
+ const k=isShip(t)?t:'land';
+ return m[k]||(m[k]=outline(isShip(t)?(x,y)=>{const e=b.canPlace(t,x,y,0);return!e||e==='Too close to another unit'}:(x,y)=>b.zone(x,y)))};
 D.zoneOutline=outline;
 /* ================= ways in ================= */
 {const t0=U.title;U.title=function(){t0.apply(this,arguments);const g=$('#ti .gdBtn');if(!g||$('#ti .msBtn'))return;const r=document.createElement('div');r.className='msRow';g.before(r);r.innerHTML=`<button class="btn msBtn" data-a="missions">${pic('roof')}<span>Missions</span></button>`;r.append(g);U.msPics(r)}}
