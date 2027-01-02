@@ -62,6 +62,7 @@ def atlas():
 
 def compile_all():
     vs,fs=atlas()
+    tide=dict(re.findall(r'(\w+):`([^`]*)`',source.split('G3.TIDE={',1)[1].split('const FS_LAND=',1)[0]))
     for i,f in enumerate(fs):
         gl.glDeleteProgram(program(vs[min(i,len(vs)-1)],f,'map '+str(i)))
     for mode in ['', '#define LDR\n']:
@@ -72,9 +73,18 @@ def compile_all():
                 v='RIGID'
             header+=chunk('FRAME')+chunk('COMMON')
             gl.glDeleteProgram(program(header+chunk('VS_'+v),header+chunk('LIT')+chunk('FS_'+f),v+' '+mode))
+        header='#version 300 es\nprecision highp float;\n'+mode+chunk('FRAME')+chunk('COMMON')
+        gl.glDeleteProgram(program(header+chunk('VS_LAST'),header+chunk('FS_LAST'),'tone map '+mode))
+        # Landings have their own surf shader. The lighting code is prepended
+        # directly, so a missing newline can break only the variants with defines.
+        for lite in ['', '#define LITE\n']:
+            for night in ['', '#define NIGHT3\n']:
+                v=tide['surf']+tide['vsea']
+                f=chunk('LIT')+lite+night+tide['surf']+tide['fsea']
+                gl.glDeleteProgram(program(header+v,header+f,'surf '+mode+lite+night))
     header='#version 300 es\nprecision highp float;\n'+chunk('FRAME')+chunk('COMMON')
-    gl.glDeleteProgram(program(header+chunk('VS_FULL'),header+chunk('FS_LAST'),'tone map'))
-    print(len(fs)+15,'shader pairs linked')
+    gl.glDeleteProgram(program(header+tide['vwake'],header+tide['fwake'],'wake'))
+    print(len(fs)+25,'shader pairs linked')
 
 
 if __name__=='__main__':
@@ -99,8 +109,17 @@ def lighting_probe():
     }"""
     p=program(vs,fs,'lighting probe')
     gl.glUseProgram(p)
-    for i,tex in enumerate(['uAlb','uNrm','uSh0','uSh1','uGlow']):
+    for i,tex in enumerate(['uAlb','uNrm','uSh0','uSh1','uGlow','uShF']):
         gl.glUniform1i(gl.glGetUniformLocation(p,tex.encode()),i)
+    # Match the renderer's separate night block, with all local lights off.
+    gl.glUniformBlockBinding(p,gl.glGetUniformBlockIndex(p,b'Nt'),1)
+    night=I()
+    gl.glGenBuffers(1,ct.byref(night))
+    gl.glBindBuffer(0x8A11,night)
+    neutral=(F*112)()
+    neutral[92:95]=[1,.5,1.6]
+    gl.glBufferData(0x8A11,ct.sizeof(neutral),neutral,0x88E8)
+    gl.glBindBufferBase(0x8A11,1,night)
     buf=I()
     gl.glGenBuffers(1,ct.byref(buf))
     gl.glBindBuffer(0x8A11,buf)

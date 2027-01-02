@@ -527,3 +527,11 @@ Open **Military → Space Force → Orbital fleet** or select the fleet on the E
 High detail adds weathering, reflected light, smoke and cascading structural failures. Low detail limits particle work. Road changes appear once the replacement terrain and road layers are complete.
 
 Build with `python3 build.py`. Run `node tests/orbital2030.mjs`, `node test/living2030.cjs` and `python3 tests/pbr2030.py` to check the simulation, map and shaders.
+
+## Dominion 2030 missions and sea landings
+
+Open **Missions** on the [official title screen](https://kel241999.github.io/Dominion/) to play any of ten missions. Each has three objectives on Recruit, Veteran and Elite. Tap a flare in a night battle, then tap the ground to light it up. The briefing lists available air support and any limits on its use.
+
+In a campaign, move a squad to a friendly port and select a hostile coast during a war. Choose **Land from the sea**, load the convoy and send it. You need at least two warships. Take command at the coast to launch the boats and fight inland. When a hostile fleet lands on your coast, take command to defend the beach.
+
+Rebuild with `python3 build.py`. Run `node tests/missions2030.mjs`, `node tests/missionview2030.mjs`, `node tests/airborne2030.mjs`, `node tests/maps2030.mjs`, `node tests/sea2030.mjs` and `python3 tests/pbr2030.py`. The graphics test covers surf, wakes and the night lighting pass on both rendering paths.

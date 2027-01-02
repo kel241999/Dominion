@@ -9,6 +9,10 @@ def install(js):
         if js.count(old)!=n: raise ValueError('2030 sea hook changed: '+old[:90])
         js=js.replace(old,new)
     part={k:v.rstrip('\n') for k,v in (p.split('\n',1) for p in Path(__file__).with_suffix('.glsl').read_text().split('//@ ')[1:])}
+    # LITS concatenates fragment code directly after LIT. The optional LITE
+    # and NIGHT3 directives must start on their own line, including on WebGL.
+    end = js.index('`;', js.index('const LIT=`'))
+    js = js[:end].rstrip('\n') + '\n' + js[end:]
     # the water's shaders, for seaview2030.js, and the surf that the ground shares with them
     put("const FS_LAND=`","G3.TIDE={surf:`"+part['surf']+"`,vsea:`"+part['vsea']+"`,fsea:`"+part['fsea']+"`,vwake:`"+part['vwake']+"`,fwake:`"+part['fwake']+"`};\nconst FS_LAND=`")
     # a beach: wet sand, the mirror of the last wave. uTide is zero on every other map
