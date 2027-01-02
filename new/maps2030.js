@@ -84,6 +84,7 @@ Object.assign(LAY,{
 D.NEW2030=['skyline','strip','port','plant','compound','caves'];
 /* how much a battleground helps (+) or hurts (-) your side, measured over some hundred battles each, so the odds on the card stay true */
 D.lieOf=(k,o)=>{const i=Object.keys(LAY).indexOf(k);if(D.LIE)for(const ty in o)D.LIE[ty][i]=o[ty]};
+for(const[k,o]of Object.entries({skyline:{city:-.83,fort:-1.06,conq:.03,field:-.08,skir:.54,conv:-1.47},strip:{city:-.79,fort:-1.46,conq:-.09,field:.03,skir:.37,conv:-1.46},port:{city:-.67,fort:-1.05,conq:-.25,field:.25,skir:.44,conv:-1.54},plant:{city:-.49,fort:-.5,conq:.28,field:.18,skir:.08,conv:-1.11},compound:{city:-.5,fort:-.87,conq:-.35,field:-.11,skir:-.02,conv:-1.45},caves:{city:.29,fort:.32,conq:.22,field:-.2,skir:.37,conv:-.8}}))D.lieOf(k,o);
 /* ---------- where the campaign uses them ---------- */
 const NEWFIT={plains:{plant:.9,compound:.9},farm:{plant:.8,compound:.6},forest:{compound:.7},hills:{compound:.9,caves:.7},mount:{caves:2,compound:.5},desert:{caves:1.6,compound:1.5},tundra:{compound:1,plant:.6},marsh:{}};
 const ground=D.groundFor;D.groundFor=function(c,ty){const k=ground(c,ty);if(c.drill||c.ground&&LAY[c.ground]||c.old2030)return k;

@@ -4,7 +4,7 @@ import importlib,os
 HERE=os.path.dirname(os.path.abspath(__file__))
 read=lambda f:open(os.path.join(HERE,f)).read()
 here=lambda f:os.path.exists(os.path.join(HERE,f))
-RULES=['airborne2030.js','maps2030.js','missions2030.js','sea2030.js']
+RULES=['airborne2030.js','maps2030.js','missions2030.js','sea2030.js','crossing2030.js']
 # what it looks like: the new maps, everything that flies or falls, the night, the mission screens.
 # Each may bring a .py with an install(js) of its own for the hooks it needs in the older drawing code.
 VIEWS=['mapview2030','airview2030','seaview2030','night2030','missionview2030']
@@ -47,6 +47,11 @@ def install(js):
     put("p.v=C(p.v+n*dt*.052,-1,1)","p.v=C(p.v+n*dt*(this.ms?.def.pace||.052),-1,1)")
     # ---- the odds on the card know the new battlegrounds too
     put("D.fair=(ty,o,p0,p1,big,k,gen)=>{","D.LIE=LIE;D.fair=(ty,o,p0,p1,big,k,gen)=>{")
+    # ---- the map offers a landing from the sea where one makes sense, also when there is no carrier to take the troops
+    put("if(!known&&(!me()||!S().armies.some(a=>s.transportReady(a,to)&&!s.path(a,to))))return '';","const land=U.landButton?.(to)||'';if(!known&&(!me()||!S().armies.some(a=>s.transportReady(a,to)&&!s.path(a,to))))return land;")
+    put('return `<button class="btn" style="margin-top:12px" data-a="embark:${to}">','return land+`<button class="btn" style="margin-top:12px" data-a="embark:${to}">')
+    put("if(!deck){\n  const reason=","if(!deck){\n  if(U.landSheet?.(to,initial))return;\n  const reason=")
+    put("${routes.some(([a,p])=>!p&&s.transportReady(a,id))?transportButton(id,true):''}","${routes.some(([a,p])=>!p&&s.transportReady(a,id))?transportButton(id,true):U.landButton?.(id)||''}")
     return js
 
 def views(js):

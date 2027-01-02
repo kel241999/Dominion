@@ -20,7 +20,7 @@ D.UPG.destroyer=[[['Autoloader','Fires 35% faster',150,u=>u.rt*=1.35],['Heavy sh
 const SHIPS=['gunboat','destroyer'];D.ships2030=SHIPS;const isShip=u=>SHIPS.includes(u.t||u);
 const spare=D.reserveUnit;D.reserveUnit=t=>!isShip(t)&&spare(t);
 /* what carries whom, until it reaches the beach. hp: the hull, over the heads of the people in it */
-const BOAT={rib:{n:'Assault boat',hp:115,sp:54,r:13},craft:{n:'Landing craft',hp:250,sp:36,r:16},hover:{n:'Hovercraft',hp:340,sp:44,r:19},amtrac:{n:'Amphibious carrier',hp:280,sp:32,r:16}};
+const BOAT={rib:{n:'Assault boat',hp:125,sp:37,r:13},craft:{n:'Landing craft',hp:265,sp:25,r:16},hover:{n:'Hovercraft',hp:350,sp:31,r:19},amtrac:{n:'Amphibious carrier',hp:300,sp:22.5,r:16}};
 D.BOATS=BOAT;
 const RIDE=t=>['seal','patrol','ranger','pathfinder','delta','fbi','cia','para','med'].includes(t)?'rib':t==='marine'||t==='rifle'||t==='ifv'?'amtrac':T[t].ar===0?'craft':'hover';D.rideOf=RIDE;
 D.WORKS.coast={n:'Coastal gun',c:70,hp:400,icon:'coastgun',s:'Long gun against ships and landing craft. Cannot hit what is already ashore',hide:1};
@@ -55,7 +55,7 @@ const ok=M.ok;M.ok=function(x,y,k){if(k==='ship')return wet(this,x,y);if(k==='de
 const cell=M.cell;M.cell=function(x,y){const v=cell.call(this,x,y);return v===3&&this.sea?.blind?0:v};
 const wt=M.wt;M.wt=function(v,k){if(k==='ship'||k==='deep')return v===3?1:99;if(this.sea&&v===3&&k==='foot')return 99;return wt.call(this,v,k)};
 const fixed=M.init_conq;M.init_conq=function(){if(!this.sea)return fixed.call(this);/* three lines: the beach, the town, the headquarters */
-  const r=this.r,sh=this.sea.shore;this.supply=[620,280];this.inc=[7,4.6];this.posts=[[260+r.r(-80,80),0],[260+r.r(-100,100),312],[260,112]].map(([x,y],i)=>({x,y:i?y:sh(x)-52,v:-1,o:1}));this.fixPosts();this.sec=0;this.left=(this.c.big?345:310)+55;this.zone=(x,y)=>y>sh(x)+44&&y<H-10;this.tmax=500;this.stance=['adv','def'];this.dug()};
+  const r=this.r,sh=this.sea.shore;this.supply=[620,280];this.inc=[7,4.6];this.posts=[[260+r.r(-80,80),0],[260+r.r(-100,100),312],[260,112]].map(([x,y],i)=>({x,y:i?y:sh(x)-52,v:-1,o:1}));this.fixPosts();this.sec=0;this.left=(this.c.big?345:310)+55;/* they start far enough out that the crossing counts */this.zone=(x,y)=>y>sh(x)+118&&y<H-10;this.tmax=500;this.stance=['adv','def'];this.dug()};
 for(const k of['init_city','init_fort']){const f=M[k];M[k]=function(){f.call(this);if(!this.sea)return;const sh=this.sea.shore,z=this.zone;this.zone=(x,y)=>(this.ty==='fort'?z(x,y)||y>sh(x)+24&&y<600:y>sh(x)+22)&&y<H-14&&y>sh(x)+22;this.supply[0]+=90;this.tmax+=40}}
 const end0=M.end0;M.end0=function(){return this.sea&&this.posts?[this.posts[0].x,this.posts[0].y-20]:end0.call(this)};
 /* ---------- getting into a boat and out of it ---------- */
@@ -120,7 +120,7 @@ D.btOf=(b,ty=b.ty)=>{const q=b.sea||b.c?.landing;return!q?D.BT[ty]:q.s===0?{n:'S
 /* ================= the campaign ================= */
 const P=D.Sim?.prototype;if(!P)return;
 /* did this army come over water */
-D.overSea=(sim,f)=>{const e=f.fr>=0&&sim.G.adj[f.fr]?.find(z=>z.r===f.r);return!!(e&&e.sea)};
+D.overSea=(sim,f)=>{if(f.sea)return true;const e=f.fr>=0&&sim.G.adj[f.fr]?.find(z=>z.r===f.r);return!!(e&&e.sea&&sim.war(f.an,sim.S.R[f.r].ctrl))};
 /* ships that come along: a third of the navy at most, more for whoever rules the sea */
 D.fleetFor=(sim,i,f,inv)=>{const n=sim.n(i),w=sim.war(f.an,f.bn),have=sim.coastal(i)?sim.navy(n):0,edge=w&&!w.civil&&sim.coastal(i)?sim.seaEdge?.(w,i)||0:0;if(inv)return{dd:C(Math.round(have/6*(1+edge*.6)),have>0?1:0,2),gb:C(Math.round(have/5*(1+edge*.5)),1,3)};return{dd:0,gb:have>2&&edge>-.5?C(Math.round(have/9*(1+edge*.6)),0,2):0}};
 const from=D.battleFrom;D.battleFrom=function(sim,f,side,watch){if(!D.overSea(sim,f))return from.apply(this,arguments);const atk=side==='A',s=atk?0:1,A=D.fleetFor(sim,f.an,f,true),B=D.fleetFor(sim,f.bn,f,false),town=f.ty==='city',q={...f,ty:atk?(town?'city':'fort'):f.ty==='field'?'city':f.ty};
