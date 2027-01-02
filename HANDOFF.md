@@ -53,7 +53,7 @@ Everything in the table is in and runs together. `index.html` on this branch is 
 3. **Look at each effect close up,** by day and at night: parachutes, men on the ropes, the evacuation helicopter, gunship, MOAB cloud, towers, sinking boats and ships. They run without errors, but nobody has polished them.
 4. **Check the color grade** in rain, snow, fog, dust and at golden hour. The last changes to it were only looked at on night, clear and golden scenes.
 5. **Balance.** Enemy strength per level is `hq:[recruit,veteran,elite]` in `new/missions2030.js`. The numbers come from a simple test player that won about 100, 75 and 45 percent. First Wave and Harbor 9 are short for it (about 60 to 90 seconds).
-6. **Still to build, if wanted:** raids on terror groups from Military, Intel (and a decision when a plot is found), and the entry in the "What is new" sheet (`ACT.whatsnew` in `new/ui3.js`).
+6. **Still to build, if wanted:** raids on terror groups from Military, Intel (and a decision when a plot is found; the briefing screen in `new/missionview2030.js` already takes a `raid` option with an `end(won,stars,battle,result)` callback), and the entry in the "What is new" sheet (`ACT.whatsnew` in `new/ui3.js`).
 7. **Merge:** add a section to `README.md`, merge this branch to `main` and `dev/modern-immersion`, and check the live page.
 8. **Engine repo:** the same branch name in `dominion-engine` has these files under `eras/2030-2100/`. Run `node tools/check-all.cjs` there before merging it.
 
