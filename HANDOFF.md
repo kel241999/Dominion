@@ -31,30 +31,34 @@ New rules use their own dice (`b.ar`), so old battles with the same seed end exa
 ## Checks
 
 ```
-python3 build.py /tmp/page.html
-node tests/airborne2030.mjs /tmp/page.html
-node tests/maps2030.mjs /tmp/page.html
-node tests/sea2030.mjs /tmp/page.html
+python3 build.py                 # writes index.html
 for f in tests/*.mjs; do node $f; done
+python3 tests/pbr2030.py
 ```
 
-`test/conduct.js`, `test/tactics.js` and `test/relief.js` already failed before this work. They are not regressions.
+State on 2 January 2027, on the page in this branch:
 
-## Status
+- Every test in `tests/` passes. In `test/`, battlegrounds, squads, special-teams, seapower and aircraft pass.
+- `test/conduct.js`, `test/tactics.js` and `test/relief.js` fail. They failed before this work too.
+- 26 battles on the old maps end exactly as they do on `main`.
+- Opened in Chrome at phone size (393 x 800): all ten missions, the neon strip at night, a sea invasion and the MOAB by day. No page errors and no graphics errors.
+- The 2100 edition is untouched. Its `2100/index.html` was already one line behind its sources (`committedSeat` in the vote) before this work.
 
-See "Done" and "Left" below. They are updated with every save.
+## Where to pick up
 
-### Done
+Everything in the table is in and runs together. `index.html` on this branch is built and up to date. Nothing is merged to `main` yet.
 
-- Rules for everything above, with passing tests
-- Odds on the battle card corrected for the six new maps
-- Campaign landings for the player and for hostile fleets
+1. **Play it on a real phone.** Nobody has yet. Check speed first, above all on the neon strip and the high-rise map at night, then landscape, and Low and Auto quality. If it is slow, start with `new/mapview2030.js` (lamps, signs, skyline) and the light count in `new/night2030.js`.
+2. **Go through the screens by hand:** title, Missions, briefing, placing squads, flare button, arsenal, build menu, debrief, next mission. In the campaign: the "Land from the sea" button on a hostile coast, its sheet, and a hostile fleet landing on your coast. The campaign part has only been tested in Node, not by clicking.
+3. **Look at each effect close up,** by day and at night: parachutes, men on the ropes, the evacuation helicopter, gunship, MOAB cloud, towers, sinking boats and ships. They run without errors, but nobody has polished them.
+4. **Check the color grade** in rain, snow, fog, dust and at golden hour. The last changes to it were only looked at on night, clear and golden scenes.
+5. **Balance.** Enemy strength per level is `hq:[recruit,veteran,elite]` in `new/missions2030.js`. The numbers come from a simple test player that won about 100, 75 and 45 percent. First Wave and Harbor 9 are short for it (about 60 to 90 seconds).
+6. **Still to build, if wanted:** raids on terror groups from Military, Intel (and a decision when a plot is found), and the entry in the "What is new" sheet (`ACT.whatsnew` in `new/ui3.js`).
+7. **Merge:** add a section to `README.md`, merge this branch to `main` and `dev/modern-immersion`, and check the live page.
+8. **Engine repo:** the same branch name in `dominion-engine` has these files under `eras/2030-2100/`. Run `node tools/check-all.cjs` there before merging it.
 
-### Left, in this order
+Good to know:
 
-1. Finish and check the look of the new things in the browser (files `*view2030.*` and `night2030.*`)
-2. Play every mission once on a phone-size screen, and set the enemy strength per level (`hq:[recruit,veteran,elite]` in `new/missions2030.js`)
-3. Campaign link for terror groups: raid button in Military, Intel, and a decision when a plot is found
-4. Run all suites, build and test the 2100 edition (`python3 2100/build2100.py`)
-5. Rebuild `index.html`, add a section to `README.md`, merge to `main` and `dev/modern-immersion`
-6. Copy the 2030 files to `dominion-engine/eras/2030-2100/` and run `node tools/check-all.cjs` there
+- The repository now answers as `kel241999/Dominion` (capital D). The old address still redirects.
+- A mood's grade (`m.gr`) carries its settings in `m.gr.g`. Copy it with `Object.assign(m.gr.slice(),{g:m.gr.g})`, or the picture goes dark.
+- Start any mission from the console: `D.ui.battle(new D.Battle(D.missionConfig('jump',1,'seed')),{leave:'x',quit(){D.ui.endBattle()},end(){}})`. Keys: line, roof, jump, tide, harbor, blackout, moab, shore, motorcade, last.
