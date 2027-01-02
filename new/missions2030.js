@@ -3,6 +3,11 @@
    screen what to show through b.ms: line, sub, clock, bars and marks. */
 (function(D){'use strict';
 const C=D.clamp,W=520,H=820,hyp=Math.hypot,M=D.Battle.prototype,T=D.BU,S=D.squads;
+Object.assign(D.ICONS,{energy:D.ICONS.bolt,
+ car:'M3 16v-4l2-5h12l3 5v4zM5 12h14M7 16a2 2 0 1 0 .01 0M17 16a2 2 0 1 0 .01 0',
+ helo:'M3 5h16M11 5v3M6 8h7l5 4v3H8l-2-3zM18 12h4M22 9v6M8 15v3M15 15v3M5 18h13',
+ target:'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 .01 0',
+ bomb:'M10 9a6 6 0 1 0 .01 0M14 9l3-3M17 6l2-2M20 7l1 1M15 3l1 1'});
 /* ================= small helpers ================= */
 const live=u=>u.hp>0&&!u.gone&&!u.down&&!(u.ls<0),foot=u=>u.ar===0&&u.k!=='air',soldier=u=>u.t!=='civ'&&u.t!=='trk'&&!u.lift&&!u.flight;
 const fx=(b,x)=>b.terra.flip?W-x:x,say=(b,t,tone='')=>b.emit('radio',{x2:t,tone});
@@ -88,7 +93,7 @@ Object.assign(MS,{
 /* ---------- hold a street with towers ---------- */
 line:{n:'Tower Line',tag:'Tower defense',icon:'tower',s:'Build gun and missile towers and stop a truck column on the Neon Mile.',place:'the Neon Mile',foe:'Cinder League',
  brief:['The Cinder League is driving up the Neon Mile. Some of the trucks are bombs.','Build towers, then hold the hotel until the last wave is gone.'],tip:'Stop bomb trucks far from your own line. The blast hurts everyone near it.',first:'Trucks on the boulevard. Hold the line.',
- type:'city',ground:'strip',sky:'night',terr:'desert',hq:[.72,.95,1.22],supply:330,eng:[340,290,250],dig:42,cap:18,handy:1,par:300,arms:['strike','gunship','rope','barrage'],left:{gunship:1,rope:2},team:[['inf',3],['rpg',2],['def',1],['sup',1],['med',1]],
+ type:'city',ground:'strip',sky:'night',terr:'desert',hq:[.9,.96,1],supply:330,eng:[340,290,250],dig:42,cap:18,handy:1,par:300,arms:['strike','gunship','rope','barrage'],left:{gunship:1,rope:2},team:[['inf',3],['rpg',2],['def',1],['sup',1],['med',1]],
  stars:[{n:'Stop every wave'},{n:'Keep the hotel above 60',done:b=>b.core.hp>60,fail:b=>b.core.hp<=60},{n:'Let no bomb truck through',done:b=>!b.ms.boomed,fail:b=>b.ms.boomed>0}],
  setup(b){const l=b.ms.lvl,L=[[['inf',3]],[['rec',2],['inf',2+l]],[['bomb',2],['inf',3]],[['scout',2],['swarm',1],['rec',1],['inf',2]],[['ifv',1+(l>0)],['rpg',2],['bomb',1+l],['inf',2]],[['bomb',3],['helo',1],['inf',3+l]],[['arm',1+(l>1)],['ifv',1],['bomb',2],['rpg',1],['inf',4]]];if(l>1)L.push([['jug',1],['bomb',2],['swarm',2],['inf',3]]);
   b.wv=L.map((w,i)=>w.flatMap(([t,n])=>Array(n).fill(0).map(()=>[{i:-1,t,x:i*3,h:1},t==='jug'?.5:1])));b.wi=-1;b.next=6;b.gapW=14;b.ms.lz=null},
@@ -96,7 +101,7 @@ line:{n:'Tower Line',tag:'Tower defense',icon:'tower',s:'Build gun and missile t
 /* ---------- bring people out of two towers ---------- */
 roof:{n:'Rooftop Rescue',tag:'Hostage rescue',icon:'rope',s:'Rope onto three high-rises, free the people inside and fly them out.',place:'Crown Plaza',foe:'Grey Banner',
  brief:['Grey Banner holds people in three high-rises at Crown Plaza.','Go in by rope or through the door, clear the buildings and bring everyone to the landing zone.'],tip:'Aim a rope drop at the building itself. The squad goes in from the roof.',first:'Three buildings, six groups of people. Clock is running.',
- ground:'skyline',sky:'night',hq:[.66,.86,1.08],supply:640,inc:5,par:230,arms:['rope','gunship'],left:{rope:4,gunship:0},reload:{rope:13},cap:8,eng:40,team:[['delta',1],['ranger',1],['fbi',1],['inf',2],['med',1],['rec',1]],
+ ground:'skyline',sky:'night',hq:[1,1.2,1.5],supply:640,inc:5,par:230,arms:['rope','gunship'],left:{rope:4,gunship:0},reload:{rope:13},cap:8,eng:40,team:[['delta',1],['ranger',1],['fbi',1],['inf',2],['med',1],['rec',1]],
  stars:[{n:'Fly at least four groups out'},{n:'Bring all six groups home',done:b=>b.ms.saved>=6,fail:b=>(b.ms.taken||0)+(b.ms.dead||0)>0,now:b=>b.ms.saved>=6},{n:'Be gone in three minutes',done:b=>b.t<=180,fail:b=>b.t>180}],
  spots:b=>[[262,548,46]],
  setup(b){const s=b.ms,r=b.ar,L=b.houses.map((h,i)=>({h,i})).filter(({h})=>h.st==='block'&&D.rooms.opens(h)&&h[1]>70&&h[1]<430&&h[0]>70&&h[0]<450),best=f=>L.filter(f).sort((p,q)=>(q.h.tall||1)-(p.h.tall||1)||Math.abs(p.h[1]-260)-Math.abs(q.h[1]-260))[0];
@@ -115,7 +120,7 @@ roof:{n:'Rooftop Rescue',tag:'Hostage rescue',icon:'rope',s:'Rope onto three hig
 /* ---------- take an airfield from above ---------- */
 jump:{n:'Night Jump',tag:'Airborne assault',icon:'chute',s:'Jump onto an enemy airfield, knock out its missiles and hold the tower.',place:'Kestrel Airfield',foe:'Covenant forces',
  brief:['Your paratroopers are already in the air. There is no front line, only the airfield.','Blow up both missile towers, take the control tower, then hold it until the heavy drop is down.'],tip:'Place squads anywhere before the jump. Stay clear of the missile towers until they are gone.',first:'Green light. Go, go, go.',
- ground:'airfield',sky:'night',hq:[.66,.88,1.1],supply:640,inc:6,air:1,par:270,arms:['rope','gunship','capJet'],left:{rope:2,gunship:1},eng:60,cap:8,team:[['para',8],['med',1]],zone:()=>false,
+ ground:'airfield',sky:'night',hq:[1,1.3,1.6],supply:640,inc:6,air:1,par:270,arms:['rope','gunship','capJet'],left:{rope:2,gunship:1},eng:60,cap:8,team:[['para',8],['med',1]],zone:()=>false,
  stars:[{n:'Hold the control tower'},{n:'Lose no more than two squads',done:b=>b.lostN[0]<=2,fail:b=>b.lostN[0]>2},{n:'Done in four minutes',done:b=>b.t<=240,fail:b=>b.t>240}],
  spots:b=>[[fx(b,104),300,30],[fx(b,430),236,30]],
  setup(b){const s=b.ms,r=b.ar,tw=b.houses.find(h=>h.st==='tower')||[300,430],near=(x,y,d)=>[C(x+r.r(-d,d),24,W-24),C(y+r.r(-d,d),24,H-24)];
@@ -134,7 +139,7 @@ jump:{n:'Night Jump',tag:'Airborne assault',icon:'chute',s:'Jump onto an enemy a
 /* ---------- mark a mountain ---------- */
 moab:{n:'Mother of All Bombs',tag:'Strike',icon:'moab',s:'Keep a laser on the gate of a mountain base until the big one comes down.',place:'Karak Stronghold',foe:'Hollow Crown',
  brief:['Hollow Crown sits under the mountain, and more of them come out of the gate every minute.','Get a squad into the marker ring, keep the laser on the gate, then get out of the blast.'],tip:'Any soldier in the ring holds the laser. Enemies in the ring slow it down.',first:'Eyes on the gate. Get a squad to the marker.',
- ground:'caves',sky:'clear',hour:'golden',terr:'desert',hq:[.7,.92,1.16],supply:760,inc:5,par:260,arms:['strike','barrage','lance'],eng:60,cap:8,team:[['ranger',2],['inf',3],['para',1],['rpg',1],['arm',1],['rec',1],['med',1]],
+ ground:'caves',sky:'clear',hour:'golden',terr:'desert',hq:[.85,1.05,1.14],supply:760,inc:5,par:260,arms:['strike','barrage','lance'],eng:60,cap:8,team:[['ranger',2],['inf',3],['para',1],['rpg',1],['arm',1],['rec',1],['med',1]],
  stars:[{n:'Destroy the gate'},{n:'Nobody of yours in the blast',done:b=>!b.ms.caught,fail:b=>b.ms.caught>0},{n:'Done in three and a half minutes',done:b=>b.t<=210,fail:b=>b.t>210}],
  spots:b=>[[fx(b,350),326,38],[262,196,30]],
  setup(b){const s=b.ms,r=b.ar,X=x=>fx(b,x);s.gate={x:262,y:150};s.pt=mark(b,{k:'laser',x:X(350),y:326,r:42,n:'Hold the laser here',icon:'target'});s.zone=mark(b,{k:'ring',x:262,y:150,r:D.MOAB,n:'Blast radius',c:'#ff6a3c',on:false});s.end=mark(b,{k:'hold',x:262,y:204,r:44,n:'The gate',icon:'flag',on:false});
@@ -149,7 +154,7 @@ moab:{n:'Mother of All Bombs',tag:'Strike',icon:'moab',s:'Keep a laser on the ga
 /* ---------- one of these containers is not full of shoes ---------- */
 harbor:{n:'Harbor 9',tag:'Bomb hunt',icon:'search',s:'Five containers, one bomb, and the clock is running. Find it and disarm it.',place:'Harbor 9',foe:'Hollow Crown',
  brief:['A bomb came in with the evening ship. It is in one of five containers, and the clock is running.','Search them, hold the ground around the right one, and disarm it.'],tip:'Agents and special forces search twice as fast. Some containers are traps.',first:'Five containers. Start searching.',
- ground:'port',sky:'night',storm:1,hq:[.68,.9,1.12],supply:700,inc:5,par:200,arms:['rope','gunship'],left:{rope:2,gunship:1},eng:40,cap:8,team:[['fbi',2],['seal',1],['inf',3],['rec',1],['med',1],['ifv',1]],
+ ground:'port',sky:'night',storm:1,hq:[.95,1.12,1.4],supply:700,inc:5,par:200,arms:['rope','gunship'],left:{rope:2,gunship:1},eng:40,cap:8,team:[['fbi',2],['seal',1],['inf',3],['rec',1],['med',1],['ifv',1]],
  stars:[{n:'Disarm the bomb'},{n:'Find it with a minute to spare',done:b=>b.ms.spare>=60,fail:b=>!b.ms.spare&&b.ms.limit-b.t<60,now:b=>b.ms.spare>=60},{n:'Lose no more than one squad',done:b=>b.lostN[0]<=1,fail:b=>b.lostN[0]>1}],
  spots:b=>[[186,118],[262,226],[392,250],[346,372],[186,392]].map(([x,y])=>[fx(b,x),y,30]),
  setup(b){const s=b.ms,r=b.ar;s.limit=[250,220,190][s.lvl];s.real=r.i(0,3);const what=r.shuffle(['trap','trap','intel','empty']);s.box=b.spots.map(([x,y],i)=>mark(b,{k:'find',x,y,r:33,n:'Container '+(i+1),icon:'search',c:'#ffd27a',real:i===s.real,what:i===s.real?'bomb':what.pop()}));
@@ -167,7 +172,7 @@ harbor:{n:'Harbor 9',tag:'Bomb hunt',icon:'search',s:'Five containers, one bomb,
 /* ---------- keep the lights on ---------- */
 blackout:{n:'Blackout',tag:'Terror defense',icon:'energy',s:'Keep three generators running while they come from every side in the dark.',place:'Northgate Power',foe:'Grey Banner',
  brief:['Grey Banner wants the whole region dark. Three emergency generators keep the grid alive.','Build towers, use flares, and keep at least one generator running until dawn.'],tip:'Every generator you lose puts out part of the lights. Support trucks repair them.',first:'They are in the dark out there. Light it up.',
- ground:'plant',sky:'night',hq:[.7,.94,1.2],supply:420,inc:5.5,eng:[250,210,180],dig:0,cap:15,handy:1,flare:.55,par:260,arms:['gunship','strike','barrage'],left:{gunship:1},team:[['inf',3],['def',1],['sup',1],['rpg',1],['marine',1],['med',1],['rec',1]],zone:(b,x,y)=>y>330&&y<H-12,
+ ground:'plant',sky:'night',hq:[1.3,1.45,1.5],supply:420,inc:5.5,eng:[250,210,180],dig:0,cap:15,handy:1,flare:.55,par:260,arms:['gunship','strike','barrage'],left:{gunship:1},team:[['inf',3],['def',1],['sup',1],['rpg',1],['marine',1],['med',1],['rec',1]],zone:(b,x,y)=>y>330&&y<H-12,
  stars:[{n:'Keep a generator running'},{n:'Save two generators',done:b=>b.ms.gen.filter(m=>m.w.hp>0).length>=2,fail:b=>b.ms.gen.filter(m=>m.w.hp>0).length<2},{n:'Save all three',done:b=>b.ms.gen.every(m=>m.w.hp>0),fail:b=>b.ms.gen.some(m=>!(m.w.hp>0))}],
  spots:b=>[[fx(b,88),474,32],[fx(b,318),600,32],[fx(b,456),494,32]],
  setup(b){const s=b.ms;s.gen=b.spots.map(([x,y],i)=>mark(b,{k:'gen',x,y,r:34,n:'Generator '+'ABC'[i],icon:'energy',c:'#ffe08a',w:build(b,'gen',0,x,y,[760,640,560][s.lvl])}));s.dark=0;s.wn=0;s.of=[6,7,8][s.lvl];s.next=7},

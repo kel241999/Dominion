@@ -48,8 +48,8 @@ float feed2030(vec2 p){float m=1e9,k=1.;for(int i=0;i<3;i++){if(uGe[i].w<.5)brea
   /* paved ground is a little damp at night even when it is dry elsewhere, and a mirror in the rain */
   float hard=(k.r+k.b*.6)*p.a,wet=max(wt,uNa.w*(.75+.5*(mid.a-.5))),damp=clamp(wet*(.50+mid.a)*hard,0.,1.);
   ro=mix(ro,min(ro,.27),damp);sp=mix(sp,.044,k.r*p.a);b*=1.-(.16+.34*wt)*damp;ro=clamp(ro+.08*(gr.a-.5),.17,1.);
-  if(uGndC.w>.5&&damp>.02){vec3 V=normalize(uCam.xyz-vW);float pud=smoothstep(.50,.60,mid.a*.62+so.a*.46);
-   shine=mirror(vW,normalize(vec3((gr.a-.5)*.12+q.x*.06,1.,(so.a-.5)*.12+q.y*.06)),V)*damp*mix(.12,.10+.62*pud,wt)*(.6+.8*gr.a);}
+  if(uGndC.w>.5&&damp>.02){vec3 V=normalize(uCam.xyz-vW);float pud=smoothstep(.50,.64,mid.a);
+   shine=mirror(vW,normalize(vec3((gr.a-.5)*.12+q.x*.06,1.,(so.a-.5)*.12+q.y*.06)),V)*damp*mix(.12,.10+.36*pud,wt);}
  }else if(uX1.w>.5){float asphalt=k.r*p.a;sp=mix(sp,.044,asphalt);ro=clamp(ro+.08*(gr.a-.5),.17,1.);}
 //@ air
 /* what flares and flashes throw on something that floats: smoke, rain */
@@ -106,7 +106,7 @@ void main(){vec4 c4=texture(uTex,vU);vec3 c=c4.rgb;
  c=clamp(mix(film(c),c*(film(vec3(peak)).r/max(peak,1e-4)),uGc.y),0.,1.);
  /* dull colors gain most, strong ones little, grass hardly at all */
  float l=dot(c,Y),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),s=(mx-mn)/max(mx,1e-3),g=clamp((c.g-max(c.r,c.b))/max(mx,1e-3)*3.2,0.,1.);
- c=max(mix(vec3(l),c,uGr.x*(1.+uGc.x*(1.-s)*(1.-uGc.w*g))),0.);
+ c=max(mix(vec3(l),c,uGr.x*(1.+uGc.x*(1.-s)*(1.-uGc.w*g)-.13*g)),0.);
  c*=mix(uGa.rgb,uGb.rgb,smoothstep(0.,uGb.w,l));c=mix(c,c*c*(3.-2.*c),uGr.y);c=max(c-uGa.w,0.)/(1.-uGa.w);c=clamp(c*uGn.rgb+uLf.rgb*(1.-c),0.,1.);
  /* A wide color screen: greys and skin are converted exactly, only strong colors reach out to what the screen can show beyond sRGB */
  if(uGc.z>.5){mx=max(c.r,max(c.g,c.b));mn=min(c.r,min(c.g,c.b));s=(mx-mn)/max(mx,1e-3);vec3 q=vec3(dot(c,vec3(.8225,.1775,0.)),dot(c,vec3(.0332,.9668,0.)),dot(c,vec3(.0171,.0724,.9105)));c=mix(q,c,smoothstep(.5,.96,s)*.85);}

@@ -12,13 +12,13 @@ const P=Sc.prototype,M=L3.MOOD,still=S=>D.display.reduced||S.v?.still;
    vibrance, how much hue a bright light keeps, how strictly grass is kept from turning neon, and how bright the hour is to the eye */
 const look=(gr,sh,hi,o)=>{gr.g={sh,hi,bp:.003,mid:.30,vib:.30,hue:.38,guard:.85,eye:.2,...o};return gr},hour=(k,o)=>Object.assign(M[k],{lift:[0,0,0],gain:[1,1,1]},o);
 hour('morning',{sc:[2.95,2.22,1.46],sky:[.34,.47,.74],gnd:[.19,.155,.105],cl:.75,ex:1.02,gr:look([1.02,.20,.34,.20],[.90,.98,1.13],[1.07,1.0,.92])});
-hour('noon',{sc:[3.0,2.72,2.30],sky:[.37,.51,.80],gnd:[.20,.175,.13],cl:.80,ex:.93,gr:look([1.02,.21,.30,.16],[.93,.99,1.10],[1.03,1.005,.965])});
+hour('noon',{sc:[3.0,2.72,2.30],sky:[.37,.51,.80],gnd:[.20,.175,.13],cl:.80,ex:.88,gr:look([1.0,.22,.30,.16],[.93,.99,1.10],[1.03,1.005,.965])});
 hour('golden',{sun:[-.80,.36,-.36],sc:[3.5,2.08,1.04],sky:[.31,.41,.70],gnd:[.20,.15,.10],cl:.62,ex:1.06,gr:look([1.03,.22,.36,.26],[.84,.94,1.20],[1.10,1.0,.86])});
 hour('overcast',{sc:[1.34,1.32,1.30],sky:[.62,.70,.83],gnd:[.27,.25,.225],ex:1.02,gr:look([1.04,.28,.38,.14],[.92,.99,1.09],[1.02,1.0,.97],{vib:.38})});
-hour('rain',{sc:[.74,.80,.90],sky:[.42,.51,.66],gnd:[.19,.195,.20],fog:[.30,.36,.43],ex:1.22,gr:look([1.02,.34,.46,.24],[.85,.99,1.15],[1.04,1.0,.95],{vib:.42,bp:.004})});
+hour('rain',{sc:[.74,.80,.90],sky:[.42,.51,.66],gnd:[.19,.195,.20],fog:[.30,.36,.43],ex:1.08,gr:look([1.02,.34,.46,.24],[.85,.99,1.15],[1.04,1.0,.95],{vib:.42,bp:.004})});
 hour('snow',{sc:[1.34,1.22,1.08],sky:[.40,.51,.76],gnd:[.30,.34,.42],ex:.76,gr:look([1.04,.30,.32,.14],[.90,.98,1.12],[1.03,1.0,.96],{vib:.34,mid:.5})});
 hour('fog',{sc:[1.10,1.02,.90],sky:[.58,.64,.70],gnd:[.30,.29,.275],ex:.94,gr:look([1.0,.26,.34,.16],[.92,.99,1.07],[1.04,1.0,.95],{vib:.40})});
-hour('dust',{sc:[2.45,1.46,.74],sky:[.46,.38,.31],gnd:[.27,.19,.12],ex:1.0,gr:look([1.02,.26,.44,.20],[.95,.95,1.04],[1.07,1.0,.90],{vib:.22})});
+hour('dust',{sc:[2.45,1.46,.74],sky:[.46,.38,.31],gnd:[.27,.19,.12],ex:.96,gr:look([.93,.27,.44,.20],[.95,.95,1.06],[1.07,1.0,.90],{vib:.22})});
 /* the moon stands low behind the enemy: long shadows toward you, and an edge of light on everything that stands up */
 hour('night',{sun:[-.60,.52,-.60],sc:[.205,.310,.560],sky:[.016,.028,.064],gnd:[.005,.007,.012],fog:[.007,.012,.028],den:.00055,hz:[.012,.022,.050],hg:.02,cl:.9,ex:2.0,gr:look([1.0,.18,.42,.46],[.88,.98,1.14],[1.05,1.0,.94],{bp:.0012,mid:.25,vib:.34,hue:.58,eye:.02}),night:1});
 N3.MOOD=M;N3.PLAIN=look([],[1,1,1],[1,1,1],{bp:0,vib:0});
@@ -45,11 +45,11 @@ void main(){float a,k=vC.w;
  o=vec4(c,0.);}`;
 /* the eye: how bright the picture is on average, and how wide the pupil opens for that. It closes fast and opens slowly */
 const FS_EYE=`uniform sampler2D uTex;uniform highp sampler2D uEye;uniform vec4 uEk;in vec2 vU;layout(location=0)out vec4 o;
-void main(){float s=0.;for(int j=0;j<6;j++)for(int i=0;i<6;i++)s+=log(texture(uTex,(vec2(i,j)+.5)/6.).a+.0015);float w=clamp(pow(uEk.z/exp(s/36.),.34),uEk.w,1.16),p=texelFetch(uEye,ivec2(0),0).r;o=vec4(vec3(mix(p,w,w<p?uEk.x:uEk.y)),1.);}`;
+void main(){float s=0.;for(int j=0;j<6;j++)for(int i=0;i<6;i++)s+=log(texture(uTex,(vec2(i,j)+.5)/6.).a+.0015);float w=clamp(pow(uEk.z/exp(s/36.),.34),uEk.w,1.03),p=texelFetch(uEye,ivec2(0),0).r;o=vec4(vec3(mix(p,w,w<p?uEk.x:uEk.y)),1.);}`;
 let own=null;
 /* afterwards unit 15, which nobody reads, is the active one: whoever makes a texture next must not push ours out */
 const unit=(i,t)=>{const gl=G3.gl;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE15)};
-function mine(){const gl=G3.gl;if(own&&own.gl===gl)return own;const ldr=G3.hdr?'':'#define LDR\n';own={gl,ubo:gl.createBuffer(),wide:false,veil:null,spark:null,sp:G3.prog(VS_SPARK,ldr+FS_SPARK),ep:G3.hdr?G3.prog(G3.VS_FULL,FS_EYE):null};
+function mine(){const gl=G3.gl;if(own&&own.gl===gl)return own;const ldr=G3.hdr?'':'\n#define LDR\n';/* on a line of its own, or it does not count */own={gl,ubo:gl.createBuffer(),wide:false,veil:null,spark:null,sp:G3.prog(VS_SPARK,ldr+FS_SPARK),ep:G3.hdr?G3.prog(G3.VS_FULL,FS_EYE):null};
   gl.useProgram(own.sp.p);for(const[k,i]of[['uHt',8],['uKind',6],['uPaint',5]])if(own.sp.u[k])gl.uniform1i(own.sp.u[k],i);own.spark=new G3.Flock(12,['f','f','f']);
   gl.bindBuffer(gl.UNIFORM_BUFFER,own.ubo);gl.bufferData(gl.UNIFORM_BUFFER,DEF.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,1,own.ubo);
   /* something to sample while no flare burns, and two dots that remember the exposure */own.none=depth(1);own.eye=G3.hdr?[dot1(),dot1()]:null;
@@ -63,7 +63,7 @@ let veiled=null;/* the flare's shadow picture of this frame */
 const bindAll=G3.bindAll;G3.bindAll=function(T){bindAll.call(this,T);unit(14,(veiled||mine().none).t)};
 /* ================= the last step: color ================= */
 let now=null,step=1/30,snap=0;const fin=G3.finish;G3.finish=function(g){now=g;fin.call(this,g);now=null;/* portraits are drawn between two pictures and expect a shadow here */unit(14,mine().none.t);veiled=null};
-const more=G3.lastMore;G3.lastMore=function(u,Q){const gl=G3.gl,o=mine(),g=now?.gr?.g||N3.PLAIN;
+const more=G3.lastMore;G3.lastMore=function(u,Q){const gl=G3.gl,o=mine(),g=now?.gr?.g||N3.PLAIN.g;
   if(o.ep&&Q.bl?.[4]){const[a,b]=o.eye;gl.useProgram(o.ep.p);gl.bindFramebuffer(gl.FRAMEBUFFER,b.fb);gl.viewport(0,0,1,1);unit(10,Q.bl[4].t);unit(14,a.t);gl.uniform4f(o.ep.u.uEk,snap>0?1:1-Math.exp(-step*5),snap>0?1:1-Math.exp(-step*1.1),g.eye,.60);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);o.eye=[b,a];gl.useProgram(G3.P.last.p)}
   more.call(this,u,Q);if(o.eye)unit(14,o.eye[0].t);
   if(u.uGa){gl.uniform4f(u.uGa,...g.sh,g.bp);gl.uniform4f(u.uGb,...g.hi,g.mid);gl.uniform4f(u.uGc,g.vib,g.hue,o.wide?1:0,g.guard)}};
@@ -111,19 +111,19 @@ const projectiles=P.projectiles;P.projectiles=function(dt,al){projectiles.call(t
 /* ================= flares ================= */
 /* The star swings under its parachute, so every shadow on the ground swings with it. Everybody who draws it asks here */
 const star=D.flareAt;if(star)D.flareAt=f=>{const p=star(f);if(D.display.reduced)return p;const t=f.t*1.25+(f.id||0)*2.1,w=7*C(f.t,0,1);p.x+=Math.sin(t)*w;p.z+=Math.cos(t*.83)*w*.8;p.y+=Math.sin(t*1.7)*1.2;return p};
-const OWN=[1,.79,.46],FOE=[1,.335,.10];
+const OWN=[1,.79,.46],FOE=[1,.335,.10],seen=new WeakMap();
 /* how strongly it burns right now */
 const burn=(f,S)=>{if(!(f.t>0))return 0;const k=C(f.t/.5,0,1)*C((f.T-f.t)/.9,0,1),n=still(S)?1:1+.05*Math.sin(f.t*21+f.id)+.045*Math.sin(f.t*33.7)+.05*(R()-.5);return k*k*(3-2*k)*n};
 function flares(S,n,a){const L=S.b.flares,best=n.best||(n.best=[]);best.length=0;if(!L||!L.length||!D.flareAt)return 0;const c=S.cam;
-  for(const f of L){const k=burn(f,S);if(k<=.002)continue;const p=D.flareAt(f),d=hyp(f.x-c.x,f.y-c.y)*Math.sqrt(c.zz||1);f.n3={k,x:p.x,y:p.y,z:p.z,w:k*(f.id===n.veilOf?1.5:1)/(1+(d/260)**2)};best.push(f)}
-  best.sort((p,q)=>q.n3.w-p.n3.w);if(best.length>3)best.length=3;
-  best.forEach((f,i)=>{const q=f.n3,c=f.s?FOE:OWN,g=S.at(C(q.x,-190,700),C(q.z,-290,890)),y=g+44+Math.max(0,q.y-g-44)*.55,H=y-g,far=f.r*2.3,w=Math.max(.2,1-H*H/(far*far)),I=q.k*(S.mood.night?1.15:.5)*(1+H*H/6400)/(w*w)*(f.s?1.1:1);
+  for(const f of L){const k=burn(f,S);if(k<=.002)continue;const p=D.flareAt(f),d=hyp(f.x-c.x,f.y-c.y)*Math.sqrt(c.zz||1);seen.set(f,{k,x:p.x,y:p.y,z:p.z,w:k*(f.id===n.veilOf?1.5:1)/(1+(d/260)**2)});best.push(f)}
+  best.sort((p,q)=>seen.get(q).w-seen.get(p).w);if(best.length>3)best.length=3;
+  best.forEach((f,i)=>{const q=seen.get(f),c=f.s?FOE:OWN,g=S.at(C(q.x,-190,700),C(q.z,-290,890)),y=g+44+Math.max(0,q.y-g-44)*.55,H=y-g,far=f.r*2.3,w=Math.max(.2,1-H*H/(far*far)),I=q.k*(S.mood.night?1.15:.5)*(1+H*H/6400)/(w*w)*(f.s?1.1:1);
    a.set([q.x,y,q.z,1/(far*far)],16+i*4);a.set([c[0]*I,c[1]*I,c[2]*I,1/6400],28+i*4);
    /* the star itself */if(!S.low||i<2){const s=q.k*(still(S)?1:1+.12*(R()-.5));own.spark.put(q.x,q.y,q.z,15,1,0,0,0,c[0]*6*s+s,c[1]*6*s+s,c[2]*6*s+s,1);own.spark.put(q.x,q.y,q.z,74,0,0,0,0,c[0]*.8*s,c[1]*.8*s,c[2]*.8*s,0)}});
   return best.length}
 /* Everything near the first flare, seen from the flare. Only what stands close is drawn, copied out once and kept while it lasts */
 N3.veil=function(S){const n=S.n3,f=n?.best?.[0];if(!f||S.low||!(n.nt[89]>0)||!n.M)return;const o=mine(),P3=G3.P,gl=G3.gl,size=S.lite?512:S.res<.8?768:1024;if(!o.veil)o.veil=depth(size);
-  const q=f.n3,rad=f.r*1.45;if(n.veilOf!==f.id||!n.near||n.fresh||hyp(q.x-n.nx,q.z-n.nz)>16){n.fresh=0;n.nx=q.x;n.nz=q.z;n.near=n.near||[new G3.Crowd(0),new G3.Crowd(0)];[S.st.solid,S.st.leaf].forEach((from,i)=>{const to=n.near[i];to.clear();for(const l of from.L.values()){if(!l.n)continue;const A=l.a;let t=null;for(let k=0;k<l.n;k++){const h=k*17,dx=A[h+3]-q.x,dz=A[h+11]-q.z;if(dx*dx+dz*dz>(rad+40)*(rad+40)||A[h+7]<-300)continue;t=t||to.list(l.m);const j=t.n++*17;for(let m=0;m<17;m++)t.a[j+m]=A[h+m]}}to.dirty=true})}
+  const q=seen.get(f),rad=f.r*1.45;if(n.veilOf!==f.id||!n.near||n.fresh||hyp(q.x-n.nx,q.z-n.nz)>16){n.fresh=0;n.nx=q.x;n.nz=q.z;n.near=n.near||[new G3.Crowd(0),new G3.Crowd(0)];[S.st.solid,S.st.leaf].forEach((from,i)=>{const to=n.near[i];to.clear();for(const l of from.L.values()){if(!l.n)continue;const A=l.a;let t=null;for(let k=0;k<l.n;k++){const h=k*17,dx=A[h+3]-q.x,dz=A[h+11]-q.z;if(dx*dx+dz*dz>(rad+40)*(rad+40)||A[h+7]<-300)continue;t=t||to.list(l.m);const j=t.n++*17;for(let m=0;m<17;m++)t.a[j+m]=A[h+m]}}to.dirty=true})}
   n.veilOf=f.id;if(!n.redraw){veiled=o.veil;return}
   unit(14,null);const keep=G3.X.sh1;G3.X.sh1=o.veil;G3.shadow(1,size,n.M,use=>{use(P3.sRigid);n.near[0].draw();S.dyn.draw();if(S.halls){S.halls(0);S.halls(1)}if(S.b.terra.rock?.length){use(P3.sLand);gl.bindVertexArray(S.land.va[0]);gl.drawElements(gl.TRIANGLES,S.land.n,gl.UNSIGNED_INT,0);gl.bindVertexArray(null)}use(P3.sCard);n.near[1].draw();use(P3.sMan);S.men.draw()});G3.X.sh1=keep;veiled=o.veil};
 /* from the star straight down, wide enough for its circle */
@@ -155,6 +155,7 @@ N3.pools=function(S){const G=G3,gl=G.gl,n=state(S),fx=S.fx,night=S.mood.night?1:
     for(const r of S.units.values()){const u=r.u,H=HEAD[u.t];if(!H||u.hp<=0||u.ls<0||u.boat||r.X===undefined||u.offline>b.t)continue;const k=(S.big||1)*1.02,ca=Math.cos(r.A),sa=Math.sin(r.A),f=H[0]*k;L.put(r.X+ca*(f+13),r.Z+sa*(f+13),17,1,1,.90,.70,.62);L.put(r.X+ca*(f+31),r.Z+sa*(f+31),27,1,1,.90,.70,.50);L.put(r.X+ca*(f+56),r.Z+sa*(f+56),36,1,1,.90,.70,.26);
      if(few>0&&view(S,r.X,r.Y||0,r.Z,40)){few--;const y=(r.Y||0)+H[1]*k,w=H[2]*k;for(const s of[-1,1]){const x=r.X+ca*f-sa*s*w,z=r.Z+sa*f+ca*s*w,X=x+ca*52-sa*s*3,Z=z+sa*52+ca*s*3;N3.glow(S,x,y,z,tint(BEAM,.9),3.6*k);own.spark.put(x,y,z,.8*k,X,S.at(X,Z)+1,Z,9*k,.17,.15,.115,2);N3.glow(S,r.X-ca*(f+2)-sa*s*w,y+.6*k,r.Z-sa*(f+2)+ca*s*w,tint(RED,.55),2.6*k)}}}
     /* a stream of bullets runs over the ground as light */let t=0;for(const p of fx.L)if(p.tex===15&&p.len>1.5&&p.glow===1&&p.t>=0&&p.vx*p.vx+p.vz*p.vz>9e4){if(++t>36)break;L.put(p.x,p.z,15,1,p.c0[0]/255,p.c0[1]/300,p.c0[2]/420,.42)}}
+   if(S.low&&b.flares&&D.flareAt)for(const f of b.flares){const k=burn(f,S);if(k<=.002)continue;const p=D.flareAt(f),q=f.s?FOE:OWN;L.put(p.x,p.z,f.r*1.35,1.5,q[0],q[1],q[2],(night?2.1:.7)*k);N3.glow(S,p.x,p.y,p.z,tint(q,5*k),15,1)}
    for(const l of fx.lights)if(l.t>=0){const k=l.T?1-l.t/l.T:1;L.put(l.x,l.z,l.r,1,l.c[0],l.c[1],l.c[2],l.i*k*(night?1.0:.45)*(l.in?.32:1))}
    for(let i=0,A=n.G;i<n.nG;i++){const o=i*8;L.put(A[o],A[o+1],A[o+2],A[o+3],A[o+4],A[o+5],A[o+6],A[o+7]*(night?1:.4))}L.draw()})};
 /* ================= storms ================= */
@@ -165,7 +166,7 @@ function storm(S,n,F,dt){if(still(S)||S.b.phase==='deploy'&&!n.bolt)return 0;if(
 N3.hour=function(S,F){const o=mine(),n=state(S),a=n.nt,night=S.mood.night?1:0,b=S.b,dt=n.dt||0,wet=b.c?.storm&&night||b.sky==='rain';step=C(n.dr||1/30,0,.1);snap=3-(n.age=(n.age||0)+1);F.nt=a;F.sun[3]=1;n.wet=wet;n.damp=night?wet?1:.16:0;n.T+=dt;
   if(night){F.wind[3]=.58;/* clouds drift over the moon */if(wet){const k=.62;F.sunC[0]*=k;F.sunC[1]*=k;F.sunC[2]*=k;F.sunC[3]=.85;F.wind[2]=1;F.fog[3]*=1.5;F.sky[0]*=1.25;F.sky[1]*=1.25;F.sky[2]*=1.2}}
   const bolt=b.c?.storm?storm(S,n,F,dt):0;if(bolt>0){const k=bolt;F.sunC[0]+=2.1*k;F.sunC[1]+=2.5*k;F.sunC[2]+=3.3*k;F.sky[0]+=.16*k;F.sky[1]+=.20*k;F.sky[2]+=.30*k;F.fog[0]+=.10*k;F.fog[1]+=.13*k;F.fog[2]+=.20*k;F.hz[0]+=.3*k;F.hz[1]+=.36*k;F.hz[2]+=.5*k;F.wind[3]*=1-k}
-  if(S.stale)n.fresh=1;const nf=S.low?0:flares(S,n,a),f=n.best?.[0];if(nf&&f){const q=f.n3,g=S.at(C(q.x,-190,700),C(q.z,-290,890));/* a phone that is short of time draws its shadows every other picture */n.odd=!n.odd;n.redraw=!((S.lite||S.res<.8)&&n.odd&&n.M&&n.veilOf===f.id);if(n.redraw)lens(n,a[16],a[17],a[18],g-4,f.r*1.45);a.set(n.M,0)}else if(!nf){n.M=null;if(n.near){for(const c of n.near)c.free();n.near=null}n.veilOf=0}
+  if(S.stale)n.fresh=1;const nf=S.low?0:flares(S,n,a),f=n.best?.[0];if(nf&&f){const q=seen.get(f),g=S.at(C(q.x,-190,700),C(q.z,-290,890));/* a phone that is short of time draws its shadows every other picture */n.odd=!n.odd;n.redraw=!((S.lite||S.res<.8)&&n.odd&&n.M&&n.veilOf===f.id);if(n.redraw)lens(n,a[16],a[17],a[18],g-4,f.r*1.45);a.set(n.M,0)}else if(!nf){n.M=null;if(n.near){for(const c of n.near)c.free();n.near=null}n.veilOf=0}
   a[88]=near(S,n,a,night);a[89]=nf;a[90]=nf?1.5/(S.lite?512:S.res<.8?768:1024):0;a[91]=n.damp*(wet?1:1);a[92]=1;a[93]=.55;a[94]=1.7;a[95]=bolt;if(wet)S.dusty=.15;
   const G=b.ms?.gen;for(let i=0;i<3;i++){const q=Array.isArray(G)?G[i]:null,h=100+i*4;a[h+3]=q?1:0;if(q){a[h]=q.x;a[h+1]=q.y;a[h+2]=q.st===-1?0:1}}};
 N3.fall=S=>S.n3?.wet?'rain':S.b.sky;
