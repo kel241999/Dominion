@@ -42,7 +42,7 @@ LAY.landing={n:['Beach Red','Cape Farrow','Saltwind Shore','Longreach Bay','Anvi
   if(town){for(const y of y1)o.road([[-30,y],[130,y],[390,y],[W+30,y]],18);o.pad(260,(y1[0]+(L.s===0?60:E[1]))/2,W+80,L.s===0?420:300,0,'paving');for(let i=0;i<46;i++){const x=r.r(26,494),y=L.s===0?r.r(40,edge(x)-112):r.r(edge(x)+118,H-60);o.house(x,y,r.i(24,29),r.i(23,27),0,'block',{raw:1,gap:31,tall:r.weighted([1,2,3,4],v=>[0,4,4,2,1][v])})}for(let i=0;i<14;i++)o.prop('car',r.r(40,480),r.pick(y1)+r.pick([-6,6]),0)}
   else{for(const y of y1)for(let i=0;i<9;i++)o.house(r.r(60,460),y+r.r(-58,58),r.i(15,20),r.i(13,17),r.r(-.3,.3),home,{raw:1});const n={forest:9,hills:5,plains:5,farm:4,marsh:6,mount:5,tundra:4,desert:2}[t]||4;for(let i=0;i<n;i++){const x=r.r(20,500),y=L.s===0?r.r(40,edge(x)-120):r.r(edge(x)+120,H-60);o.wood(o.flip?W-x:x,y,r.r(26,54),r.r(20,40),dry?.3:.72,r.r(0,3))}for(let i=0;i<4;i++)o.field(r.r(60,460),L.s===0?r.r(60,330):r.r(edge(260)+150,700),r.r(56,90),r.r(40,60),r.r(-.3,.3));if(L.s===0)for(let i=0;i<4;i++)o.hill(r.r(40,480),r.r(60,360),r.r(40,76),r.r(28,46),r.r(8,14),r.r(-.5,.5))}
   o.prop('pier',L.s===0?r.r(60,120):r.r(400,460),edge(90)-f*14,1.571);o.L.stones=(o.L.stones||0)+{mount:10,desert:8,tundra:6}[t]||2}};
-D.lieOf('landing',{city:-.65,fort:-2.1,conq:-1.6});
+D.lieOf('landing',{city:-.95,fort:-2.3,conq:-1.65});
 /* an attack over the sea always gets a shore. D.landNext is set by battleFrom for the battle it is about to make */
 const ground=D.groundFor;D.groundFor=(c,ty)=>c.landing?'landing':ground(c,ty);
 const map=M.map;M.map=function(){const q=this.c.landing||(this.c.landing=D.landNext||undefined);if(q)this.sea={s:q.s,town:q.town,dd:q.dd||[0,0],gb:q.gb||[0,0],lost:[{},{}]};const out=map.call(this);if(this.sea)chart(this);return out};

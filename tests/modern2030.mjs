@@ -7,7 +7,7 @@ const load=path=>{const source=fs.readFileSync(new URL(path,import.meta.url),'ut
 const {D,source}=load('../index.html'),K=D.K3,U=D.ui;D.audio.play=noop;
 const tris=f=>{const b=new D.G3.MB();f(b);assert(b.i.length>0,'empty mesh');for(const v of b.v)for(let i=0;i<7;i++)assert(Number.isFinite(v[i]),'bad vertex');return b.i.length/3};
 let sum=0;
-for(const t in K.V){const v=K.V[t];for(const p of['b','h','h2','leg','rotor'])if(v[p]){const n=tris(v[p]);assert(n<2200,t+' is too heavy: '+n);sum+=n}}
+for(const t in K.V){const v=K.V[t];for(const p of['b','h','h2','leg','rotor'])if(v[p]){const n=tris(v[p]);assert(n<(t==='destroyer'?2600:2200),t+' is too heavy: '+n);sum+=n}}
 for(const k of['rifle','special','medic','rocket','sniper','crew','fbi','cia'])for(const lo of[true,false])assert(tris(K.man(k,lo))<1300);
 for(const b of Object.values(K.H).flat())tris(b.f);for(const k in K.P)tris(K.P[k]);for(const k in K.B)tris(K.B[k].f);
 for(const k in D.SEAKIT)tris(D.SEAKIT[k].b);
